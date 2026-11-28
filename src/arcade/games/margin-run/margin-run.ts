@@ -3,6 +3,13 @@
 // next doodle obstacle. In choice mode the path forks around the obstacle and
 // each fork carries a number.
 //
+// The round goal (plan §5.8): a big doodle eraser chases Nib, rubbing out the
+// page behind. Each miss lets it creep a step closer; each streak of 3 pushes
+// it a step back. It never catches Nib: at its closest it nibbles the margin.
+// A gold paper clip floats over each obstacle; a right answer grabs it, a miss
+// smudges it out. At 10 in a row Nib glides on a golden quill. A quick answer
+// flashes the speed lines.
+//
 // The game only renders round events (plan §5.3, §7.8).
 
 import * as THREE from "three";
@@ -11,6 +18,7 @@ import type { Side } from "../../core/choices";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { createPaperGround, inkMesh, NotebookKit, PALETTE, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { SILENT } from "../../audio/types";
+import { ERASER, nextEraserGap } from "../round-goals";
 import type { ArcadeGame, GameContext } from "../types";
 
 const SPACING = 16;
@@ -18,6 +26,12 @@ const WAIT_GAP = 3.4;
 const LAND_GAP = 2.8;
 const LANE = 2.7;
 const AHEAD = 4;
+/** The eraser runs in the lane right of the number pad, this far behind Nib per step of its gap (worked out from the camera so it shows at the bottom right). */
+const ERASER_X = 3.8;
+const ERASER_NEAR = 0.6;
+const ERASER_STEP = 1.1;
+const GOLD = new THREE.Color("#e9b520");
+const ERASER_PINK = new THREE.Color("#f4a3b6");
 
 type MoveKind = "run" | "walk" | "leap" | "bump" | "cheer" | "hop";
 interface Move {
@@ -40,6 +54,9 @@ interface Obstacle {
   choiceSigns: Partial<Record<Side, THREE.Group>>;
   sinking: number | null;
   scribble: THREE.Group | null;
+  /** The gold paper clip over it (plan §5.8): grabbed by a right answer, smudged out by a miss. */
+  clip: THREE.Group | null;
+  clipFate: { kind: "grab" | "smudge"; t: number; from: THREE.Vector3 } | null;
 }
 
 interface Particle { position: THREE.Vector3; velocity: THREE.Vector3; spin: THREE.Vector3; rotation: THREE.Euler; life: number; color: THREE.Color }
@@ -80,6 +97,17 @@ export class MarginRun implements ArcadeGame {
   private readonly splashes: Splash[] = [];
   private readonly scenery: Scenery[] = [];
   private speedLines!: THREE.Group;
+  /** The eraser chasing Nib, its gap in steps, and how far behind it is drawn now. */
+  private eraser!: THREE.Group;
+  private eraserTrail!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private gap: number = ERASER.start;
+  private eraserOffset = ERASER_NEAR + (ERASER.start - 1) * ERASER_STEP;
+  private eraserLunge = 0;
+  private eraserPush = 0;
+  private quill!: THREE.Group;
+  private quillShow = 0;
+  private quickFlash = 0;
+  private clipGeometry!: THREE.TubeGeometry;
   private sizes = { width: 1, height: 1 };
   private frameTimes: number[] = [];
 
@@ -118,15 +146,21 @@ export class MarginRun implements ArcadeGame {
         break;
       case "answer_correct":
         this.streak = event.streak;
+        if (event.quick && !this.context.reducedMotion) this.quickFlash = 1;
         this.correct(event.index, event.streak, event.side);
+        this.moveEraser(nextEraserGap(this.gap, { right: true, streak: event.streak }));
         break;
       case "answer_wrong":
         this.streak = 0;
         this.wrong(event.index, event.side);
+        this.loseClip(event.index);
+        this.moveEraser(nextEraserGap(this.gap, { right: false }));
         break;
       case "answer_shown":
         this.streak = 0;
         this.shown(event.index);
+        this.loseClip(event.index);
+        this.moveEraser(nextEraserGap(this.gap, { right: false }));
         break;
       case "answer_corrected":
         // The child fixed it: a small cheer, and Nib hurries on.
@@ -237,6 +271,117 @@ export class MarginRun implements ArcadeGame {
     this.scene.add(this.speedLines);
 
     for (let i = 0; i < 34; i++) this.addScenery(i);
+    this.buildEraser();
+    this.buildQuill();
+    this.clipGeometry = kit.own(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
+      [[0.12, -0.1], [0.12, 0.5], [0.06, 0.62], [-0.06, 0.62], [-0.12, 0.5], [-0.12, -0.45], [-0.04, -0.6], [0.12, -0.6], [0.2, -0.45], [0.2, 0.65], [0.1, 0.8], [-0.1, 0.8], [-0.2, 0.65], [-0.2, 0.1]]
+        .map(([x, y]) => new THREE.Vector3(x * 2.3, y * 2.3, 0)),
+    ), 80, 0.065, 6));
+  }
+
+  /** The chasing eraser: pink, with eyes on top looking ahead at Nib, and the page rubbed out behind it. */
+  private buildEraser(): void {
+    const kit = this.kit;
+    const group = new THREE.Group();
+    const body = inkMesh(kit, kit.own(new THREE.BoxGeometry(1.3, 1, 2.2)), ERASER_PINK, 0.05);
+    body.position.y = 0.5;
+    const bevel = inkMesh(kit, kit.own(new THREE.BoxGeometry(1.32, 0.5, 0.5)), new THREE.Color("#e7859d"), 0.04);
+    bevel.position.set(0, 0.32, -1.0);
+    group.add(body, bevel);
+    const white = kit.own(new THREE.SphereGeometry(0.21, 12, 8));
+    const dark = kit.own(new THREE.SphereGeometry(0.1, 10, 6));
+    for (const x of [-0.3, 0.3]) {
+      const eye = inkMesh(kit, white, PALETTE.white, 0.03);
+      eye.position.set(x, 1.05, -0.62);
+      const pupil = new THREE.Mesh(dark, kit.surface(PALETTE.ink));
+      pupil.position.set(x * 0.9, 1.13, -0.78);
+      group.add(eye, pupil);
+    }
+    // Determined brows.
+    const brow = kit.own(new THREE.BoxGeometry(0.34, 0.06, 0.06));
+    for (const x of [-0.3, 0.3]) {
+      const line = new THREE.Mesh(brow, kit.hatch(PALETTE.ink, 1));
+      line.position.set(x, 1.3, -0.62);
+      line.rotation.z = x < 0 ? -0.35 : 0.35;
+      group.add(line);
+    }
+    this.scene.add(group);
+    this.eraser = group;
+    // The rubbed-out page behind it: the rules are gone.
+    const trail = new THREE.Mesh(kit.own(new THREE.PlaneGeometry(1.5, 40)), kit.own(new THREE.MeshBasicMaterial({ color: new THREE.Color("#fffefa"), transparent: true, opacity: 0.92, depthWrite: false })));
+    trail.rotation.x = -Math.PI / 2;
+    trail.renderOrder = 1;
+    this.scene.add(trail);
+    this.eraserTrail = trail;
+  }
+
+  /** The golden quill Nib rides at 10 in a row. */
+  private buildQuill(): void {
+    const kit = this.kit;
+    const quill = new THREE.Group();
+    const feather = inkMesh(kit, kit.own(new THREE.SphereGeometry(1, 14, 10)), GOLD, 0.03);
+    feather.scale.set(0.42, 0.1, 1.5);
+    feather.position.z = 0.6;
+    feather.rotation.x = 0.12;
+    const shaft = inkMesh(kit, kit.own(new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6)), new THREE.Color("#b8860b"), 0.03);
+    shaft.rotation.x = Math.PI / 2;
+    shaft.position.z = 0.2;
+    const tip = inkMesh(kit, kit.own(new THREE.ConeGeometry(0.12, 0.5, 8)), PALETTE.ink, 0.03);
+    tip.rotation.x = -Math.PI / 2;
+    tip.position.z = -1.3;
+    quill.add(feather, shaft, tip);
+    // Across the path, so it reads as a quill from the camera behind; Nib rides it like a broom.
+    quill.rotation.y = Math.PI / 2;
+    quill.rotation.z = 0.12;
+    quill.position.y = 0.15;
+    quill.scale.setScalar(0.01);
+    quill.visible = false;
+    this.nibRoot.add(quill);
+    this.quill = quill;
+  }
+
+  /** The eraser's new gap: closer after a miss (it rubs and lunges), further after a streak of 3 (it is pushed back). */
+  private moveEraser(gap: number): void {
+    if (gap === this.gap) return;
+    const closer = gap < this.gap;
+    this.gap = gap;
+    if (closer) {
+      this.eraserLunge = 1;
+      this.context.audio.play("rub", { duration: 0.45, delay: 0.1 });
+      this.crumbs(this.eraser.position.clone().add(new THREE.Vector3(0, 0.4, -1)), 14);
+      if (gap <= ERASER.closest) this.target.lookBack = 0.8;
+    } else {
+      this.eraserPush = 1;
+      this.context.audio.play("whoosh", { delay: 0.15, volume: 0.7 });
+    }
+  }
+
+  private loseClip(index: number): void {
+    const obstacle = this.obstacles.get(index);
+    if (!obstacle?.clip || obstacle.clipFate) return;
+    obstacle.clipFate = { kind: "smudge", t: 0, from: obstacle.clip.position.clone() };
+    this.context.audio.play("smudge", { delay: 0.05 });
+  }
+
+  private grabClip(index: number): void {
+    const obstacle = this.obstacles.get(index);
+    if (!obstacle?.clip || obstacle.clipFate) return;
+    obstacle.clipFate = { kind: "grab", t: 0, from: obstacle.clip.position.clone() };
+  }
+
+  /** Grey eraser crumbs. */
+  private crumbs(origin: THREE.Vector3, count: number): void {
+    if (this.context.reducedMotion) return;
+    for (let i = 0; i < count && this.particles.length < CONFETTI_MAX; i++) {
+      this.particles.push({
+        position: origin.clone(),
+        velocity: new THREE.Vector3((Math.random() - 0.5) * 3, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3),
+        spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9),
+        rotation: new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3),
+        life: 0.7 + Math.random() * 0.4,
+        color: i % 2 ? ERASER_PINK : PALETTE.graphite,
+      });
+    }
   }
 
   private addScenery(i: number): void {
@@ -353,7 +498,10 @@ export class MarginRun implements ArcadeGame {
     group.position.z = z;
     group.scale.set(1, 0.01, 1);
     this.scene.add(group);
-    const obstacle: Obstacle = { index, z, group, signs: null, choiceSigns: {}, sinking: null, scribble: null };
+    const clip = inkMesh(kit, this.clipGeometry, GOLD, 0.025);
+    clip.position.set(0, 2.9, z);
+    this.scene.add(clip);
+    const obstacle: Obstacle = { index, z, group, signs: null, choiceSigns: {}, sinking: null, scribble: null, clip, clipFate: null };
     this.obstacles.set(index, obstacle);
     return obstacle;
   }
@@ -396,6 +544,8 @@ export class MarginRun implements ArcadeGame {
   private correct(index: number, streak: number, side?: Side): void {
     const obstacle = this.obstacleAt(index);
     this.target.lookBack = 0;
+    this.grabClip(index);
+    this.context.audio.play("hop", { volume: 0.8 });
     if (this.context.mode === "choice" && side) {
       const x = side === "left" ? -LANE : LANE;
       this.queue({ kind: "run", to: new THREE.Vector3(x, 0, obstacle.z + 1.9), duration: 0.28, onDone: () => this.burst(new THREE.Vector3(x, 2.2, obstacle.z + 1.6), 40) });
@@ -404,14 +554,18 @@ export class MarginRun implements ArcadeGame {
     }
     const big = streak >= 5;
     const glide = streak >= 10 && !this.context.reducedMotion;
+    if (streak >= 10) this.context.audio.play("whoosh", { delay: 0.1 });
     this.queue({
       kind: "leap",
       to: new THREE.Vector3(0, 0, obstacle.z - LAND_GAP - (big ? 1 : 0)),
       duration: glide ? 0.95 : big ? 0.72 : 0.6,
       height: big ? 3.3 : 2.4,
-      spin: big && !this.context.reducedMotion,
+      spin: big && !glide && !this.context.reducedMotion,
       glide,
-      onDone: () => this.splash(new THREE.Vector3(0, 0.02, obstacle.z - LAND_GAP - (big ? 1 : 0))),
+      onDone: () => {
+        this.splash(new THREE.Vector3(0, 0.02, obstacle.z - LAND_GAP - (big ? 1 : 0)));
+        this.context.audio.play("land");
+      },
     });
     this.burst(new THREE.Vector3(0, 1.4, obstacle.z), 26 + Math.min(streak, 10) * 4);
   }
@@ -421,11 +575,11 @@ export class MarginRun implements ArcadeGame {
     this.target.lookBack = 0;
     if (this.context.mode === "choice" && side) {
       const x = side === "left" ? -LANE : LANE;
-      this.queue({ kind: "bump", to: new THREE.Vector3(x * 0.8, 0, obstacle.z + 2.4), duration: 0.35, onDone: () => this.scribbleSign(obstacle, side) });
+      this.queue({ kind: "bump", to: new THREE.Vector3(x * 0.8, 0, obstacle.z + 2.4), duration: 0.35, onDone: () => { this.scribbleSign(obstacle, side); this.context.audio.play("scratch", { duration: 0.25 }); } });
       this.queue({ kind: "walk", to: new THREE.Vector3(0, 0, obstacle.z - LAND_GAP), duration: 0.8 });
       return;
     }
-    this.queue({ kind: "bump", to: new THREE.Vector3(0, 0, obstacle.z + 1.15), duration: 0.3, onDone: () => this.scribble(obstacle) });
+    this.queue({ kind: "bump", to: new THREE.Vector3(0, 0, obstacle.z + 1.15), duration: 0.3, onDone: () => { this.scribble(obstacle); this.context.audio.play("scratch", { duration: 0.25 }); } });
     this.queue({ kind: "walk", to: new THREE.Vector3(0, 0, obstacle.z - LAND_GAP), duration: 0.75 });
   }
 
@@ -486,6 +640,8 @@ export class MarginRun implements ArcadeGame {
     this.target.run = move.kind === "run" ? 1 : move.kind === "walk" ? 0.55 : move.kind === "bump" ? 0.8 : 0;
     this.target.air = move.kind === "leap" || move.kind === "hop" ? 1 : 0;
     this.target.spread = move.glide ? 1 : 0;
+    if (move.glide && s < 0.92) this.quillShow = 1;
+    if (move.glide && s > 0.1 && s < 0.9 && Math.random() < 0.5) this.sparkle(this.nibRoot.position.clone().add(new THREE.Vector3(0, 0.2, 1.2)));
     if (s >= 1) {
       this.moves.shift();
       this.nibRoot.position.y = 0;
@@ -653,9 +809,17 @@ export class MarginRun implements ArcadeGame {
       }
     }
 
-    // Speed lines on a streak of 3, stronger at 5 and 10.
+    this.stepEraser(delta, nibZ);
+    this.stepClips(delta);
+    this.quillShow = Math.max(0, this.quillShow - delta * 3);
+    const quillScale = THREE.MathUtils.lerp(this.quill.scale.x, this.quillShow > 0 ? 1 : 0.01, 1 - Math.exp(-delta * 12));
+    this.quill.scale.setScalar(quillScale);
+    this.quill.visible = quillScale > 0.02;
+
+    // Speed lines on a streak of 3, stronger at 5 and 10; a quick answer flashes them.
+    this.quickFlash = Math.max(0, this.quickFlash - delta * 1.6);
     const material = (this.speedLines.children[0] as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
-    const level = reduced ? 0 : this.streak >= 10 ? 0.75 : this.streak >= 5 ? 0.5 : this.streak >= 3 ? 0.3 : 0;
+    const level = reduced ? 0 : Math.max(this.streak >= 10 ? 0.75 : this.streak >= 5 ? 0.5 : this.streak >= 3 ? 0.3 : 0, this.quickFlash * 0.7);
     const moving = this.pose.run > 0.3 || this.pose.air > 0.3;
     if (material) material.opacity = THREE.MathUtils.lerp(material.opacity, moving ? level : 0, 1 - Math.exp(-delta * 6));
     this.speedLines.position.set(this.nibRoot.position.x, 0, nibZ);
@@ -678,6 +842,84 @@ export class MarginRun implements ArcadeGame {
         this.splashes.splice(i, 1);
       }
     }
+  }
+
+  /** The eraser keeps pace behind Nib, its gap easing in; it rubs side to side and lunges after a miss. */
+  private stepEraser(delta: number, nibZ: number): void {
+    const reduced = this.context.reducedMotion;
+    const target = ERASER_NEAR + (this.gap - 1) * ERASER_STEP;
+    this.eraserOffset = reduced ? target : THREE.MathUtils.lerp(this.eraserOffset, target, 1 - Math.exp(-delta * 3));
+    this.eraserLunge = Math.max(0, this.eraserLunge - delta * 1.8);
+    this.eraserPush = Math.max(0, this.eraserPush - delta * 1.5);
+    const rub = reduced ? 0 : Math.sin(this.time * 9) * 0.12;
+    const lunge = reduced ? 0 : Math.sin(this.eraserLunge * Math.PI) * 0.6;
+    const hop = reduced ? 0 : Math.sin(this.eraserPush * Math.PI) * 0.8;
+    // At its closest it nibbles the margin: a little chomping bob.
+    const nibble = !reduced && this.gap <= ERASER.closest ? Math.abs(Math.sin(this.time * 7)) * 0.15 : 0;
+    this.eraser.position.set(ERASER_X + rub, hop + nibble, nibZ + this.eraserOffset - lunge);
+    this.eraser.rotation.set(-hop * 0.3, rub * 0.8, 0);
+    this.eraserTrail.position.set(ERASER_X, 0.012, this.eraser.position.z + 20.6);
+  }
+
+  /** Clips bob and turn; a grabbed one flies to Nib with a gold burst, a smudged one turns grey and sinks. */
+  private stepClips(delta: number): void {
+    const reduced = this.context.reducedMotion;
+    for (const obstacle of this.obstacles.values()) {
+      const clip = obstacle.clip;
+      if (!clip) continue;
+      const fate = obstacle.clipFate;
+      if (!fate) {
+        clip.rotation.y = this.time * 1.8 + obstacle.index;
+        clip.position.y = 2.9 + (reduced ? 0 : Math.sin(this.time * 2.4 + obstacle.index) * 0.15);
+        continue;
+      }
+      fate.t = reduced ? 1 : Math.min(1, fate.t + delta / (fate.kind === "grab" ? 0.35 : 0.6));
+      if (fate.kind === "grab") {
+        const to = this.nibRoot.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+        clip.position.lerpVectors(fate.from, to, fate.t * fate.t);
+        clip.rotation.y += delta * 14;
+        clip.scale.setScalar(1 - fate.t * 0.7);
+      } else {
+        clip.position.y = fate.from.y - fate.t * 2.2;
+        clip.rotation.z = fate.t * 1.4;
+        clip.scale.setScalar(Math.max(0.01, 1 - fate.t));
+        if (Math.random() < 0.3) this.crumbs(clip.position.clone(), 1);
+      }
+      if (fate.t >= 1) {
+        if (fate.kind === "grab") {
+          this.goldBurst(clip.position.clone());
+          this.context.audio.play("gold");
+        }
+        this.scene.remove(clip);
+        obstacle.clip = null;
+      }
+    }
+  }
+
+  private goldBurst(origin: THREE.Vector3): void {
+    if (this.context.reducedMotion) return;
+    for (let i = 0; i < 22 && this.particles.length < CONFETTI_MAX; i++) {
+      this.particles.push({
+        position: origin.clone(),
+        velocity: new THREE.Vector3((Math.random() - 0.5) * 6, 2 + Math.random() * 4, (Math.random() - 0.5) * 4),
+        spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9),
+        rotation: new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3),
+        life: 0.8 + Math.random() * 0.4,
+        color: i % 3 ? GOLD : PALETTE.white,
+      });
+    }
+  }
+
+  private sparkle(origin: THREE.Vector3): void {
+    if (this.context.reducedMotion || this.particles.length >= CONFETTI_MAX) return;
+    this.particles.push({
+      position: origin,
+      velocity: new THREE.Vector3((Math.random() - 0.5) * 1.5, Math.random() * 1.5, 2 + Math.random() * 2),
+      spin: new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9),
+      rotation: new THREE.Euler(Math.random() * 3, Math.random() * 3, Math.random() * 3),
+      life: 0.5 + Math.random() * 0.3,
+      color: Math.random() < 0.7 ? GOLD : PALETTE.white,
+    });
   }
 
   private stepParticles(delta: number): void {
@@ -715,6 +957,7 @@ export class MarginRun implements ArcadeGame {
   private removeObstacle(obstacle: Obstacle): void {
     this.scene.remove(obstacle.group);
     if (obstacle.signs) this.scene.remove(obstacle.signs);
+    if (obstacle.clip) this.scene.remove(obstacle.clip);
     this.obstacles.delete(obstacle.index);
   }
 
