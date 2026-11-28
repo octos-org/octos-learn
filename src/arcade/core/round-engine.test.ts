@@ -198,6 +198,24 @@ describe("round engine", () => {
     expect(early.engine.snapshot().phase).toBe("results");
   });
 
+  it("records each item's outcome, and says when a streak of 3 or more breaks", () => {
+    const { engine, clock, events, summary } = setup();
+    for (let i = 0; i < 3; i++) { engine.type(String(current(engine))); clock.advance(ROUND_TIMING.correctMs); }
+    expect(events.some(event => event.type === "streak_lost")).toBe(false);
+    // A miss, then the fix: the streak of 3 is lost, the item counts as fixed.
+    const expected = current(engine);
+    engine.type(String((expected + 1) % 10));
+    expect(events.at(-2)).toMatchObject({ type: "answer_wrong" });
+    expect(events.at(-1)).toEqual({ type: "streak_lost", streak: 3 });
+    engine.type(String(expected));
+    // A Show me left unfixed: no streak to lose, so no second event.
+    engine.showMe();
+    clock.advance(ROUND_TIMING.shownMs);
+    expect(events.filter(event => event.type === "streak_lost")).toHaveLength(1);
+    expect(engine.snapshot().outcomes).toEqual(["right", "right", "right", "fixed", "missed"]);
+    expect(summary()).toMatchObject({ reason: "finished", outcomes: ["right", "right", "right", "fixed", "missed"] });
+  });
+
   it("replays the same round from the same seed", () => {
     const log = () => {
       const { engine, clock, events } = setup("choice");

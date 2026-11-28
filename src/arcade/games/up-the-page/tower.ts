@@ -1,6 +1,10 @@
 // Up the Page's tower, as plain numbers: block looks and sizes, how a block
 // swings in under Nib while Nib hops, how the tower sways (more the taller it
-// gets), and where the camera sits. Kept free of rendering so it can be tested.
+// gets), how high it climbs towards the sun line, and where the camera sits.
+// Kept free of rendering so it can be tested, and so the results card can
+// work out the tower's height from the round's outcomes (plan §5.8).
+
+import type { ItemOutcome } from "../../core/round-engine";
 
 /** The wide slab the tower stands on. */
 export const PLINTH = { width: 4.2, height: 0.7 };
@@ -50,25 +54,47 @@ export const BLOCK_STYLES: readonly BlockStyle[] = [
 export interface BlockLook { style: BlockStyle; color: BlockColor; size: Size }
 
 /**
+ * Each item's block shape, in a fixed order, so the tower's height is a pure
+ * function of the outcomes (plan §5.8). Only boxes ever follow each other, as
+ * the other shapes have just two styles each.
+ */
+export const SHAPE_ORDER: readonly Shape[] = [
+  "box", "plank", "tall", "box", "drum", "box", "tall", "plank", "box", "drum",
+  "tall", "box", "plank", "drum", "box", "tall", "plank", "box", "drum", "box",
+];
+export function shapeAt(index: number): Shape {
+  return SHAPE_ORDER[index % SHAPE_ORDER.length];
+}
+
+/**
  * The looks of the blocks for a round: `perItem` blocks to choose from per
- * item (1 with the number pad, 2 in choice mode). A style never comes twice in
- * a row, and no block shares a colour with its neighbour or with any block of
- * the item before, whichever one the child picks.
+ * item (1 with the number pad, 2 in choice mode), in the item's shape. A style
+ * never comes twice in a row, and no block shares a colour with its neighbour
+ * or with any block of the item before, whichever one the child picks.
+ * `start` only varies the styles and colours from round to round.
  */
 export function planLooks(total: number, perItem: number, start = 0): BlockLook[][] {
   const plan: BlockLook[][] = [];
-  let styleAt = start;
+  // Each shape takes its styles in turn, so every style comes up.
+  const turns = new Map<Shape, number>();
   let colorAt = start;
   for (let index = 0; index < total; index++) {
     const before = plan[index - 1] ?? [];
     const taken = new Set<string>([...before.map(look => look.color), ...before.map(look => look.style.deco)]);
+    const shape = shapeAt(index);
+    const styles = BLOCK_STYLES.filter(style => style.shape === shape);
+    // Keep the colours that this item or the next cannot do without (cheese is always yellow, cake always pink).
+    const needed = (all: BlockStyle[]) => all.length <= perItem ? all.flatMap(style => style.color ? [style.color] : []) : [];
+    const reserved = new Set<string>([...needed(styles), ...needed(BLOCK_STYLES.filter(style => style.shape === shapeAt(index + 1)))]);
     const looks: BlockLook[] = [];
     for (let k = 0; k < perItem; k++) {
-      for (let tries = 0; tries < BLOCK_STYLES.length * 2; tries++) {
-        const style = BLOCK_STYLES[styleAt++ % BLOCK_STYLES.length];
+      for (let tries = 0; tries < styles.length; tries++) {
+        const turn = turns.get(shape) ?? start;
+        turns.set(shape, turn + 1);
+        const style = styles[turn % styles.length];
         let color = style.color;
         if (!color) {
-          for (let c = 0; c < BLOCK_COLORS.length && (!color || taken.has(color)); c++) color = BLOCK_COLORS[colorAt++ % BLOCK_COLORS.length];
+          for (let c = 0; c < BLOCK_COLORS.length && (!color || taken.has(color) || reserved.has(color)); c++) color = BLOCK_COLORS[colorAt++ % BLOCK_COLORS.length];
         }
         if (!color || taken.has(color) || taken.has(style.deco)) continue;
         looks.push({ style, color, size: SHAPES[style.shape] });
@@ -79,6 +105,29 @@ export function planLooks(total: number, perItem: number, start = 0): BlockLook[
     plan.push(looks);
   }
   return plan;
+}
+
+/** The sun line (plan §5.8): as high as 18 floors of the usual size. Bigger streak blocks get there sooner. */
+export const SUN_FLOORS = 18;
+const MEAN_HEIGHT = SHAPE_ORDER.reduce((sum, shape) => sum + SHAPES[shape].height, 0) / SHAPE_ORDER.length;
+export const SUN_Y = PLINTH.height + SUN_FLOORS * MEAN_HEIGHT;
+
+/**
+ * The tower after these outcomes: a right or fixed item adds its block (bigger
+ * on a streak of 5 or 10), a missed one adds none. `floors` counts the blocks,
+ * `top` is the height of the top.
+ */
+export function towerAfter(outcomes: readonly (ItemOutcome | undefined)[]): { floors: number; top: number } {
+  let top = PLINTH.height;
+  let floors = 0;
+  let streak = 0;
+  outcomes.forEach((outcome, index) => {
+    streak = outcome === "right" ? streak + 1 : 0;
+    if (outcome !== "right" && outcome !== "fixed") return;
+    floors++;
+    top += SHAPES[shapeAt(index)].height * streakScale(streak).y;
+  });
+  return { floors, top };
 }
 
 /** Bigger blocks on a streak (plan §5.5): a little at 5 in a row, more at 10. */

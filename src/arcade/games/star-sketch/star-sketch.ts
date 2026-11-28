@@ -111,7 +111,7 @@ export class StarSketch implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
   private readonly kit = new ChalkKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer" };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
   private paper!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private starMap!: THREE.Texture;
   private plane!: THREE.PlaneGeometry;

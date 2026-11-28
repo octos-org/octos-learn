@@ -223,7 +223,7 @@ export class PaperGlider implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
   private readonly kit = new WatercolorKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer" };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
   private readonly rider = new THREE.Group();
   private readonly craft = new THREE.Group();
   private nib!: Nib;

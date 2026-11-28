@@ -134,7 +134,7 @@ export class UpThePage implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.5, 400);
   private readonly kit = new CrayonKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer" };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
   private distance = DISTANCE;
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
   private plane!: THREE.PlaneGeometry;

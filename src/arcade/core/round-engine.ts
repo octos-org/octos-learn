@@ -11,6 +11,12 @@ import { requeue } from "./schedule";
 export type RoundMode = "answer" | "choice";
 export type RoundPhase = "intro" | "countdown" | "asking" | "feedback" | "results";
 export type EndReason = "finished" | "left";
+/**
+ * What became of an item: right first time, fixed after a miss or Show me, or
+ * missed (the round moved on without the right answer). Round goals (plan
+ * §5.8) are worked out from these.
+ */
+export type ItemOutcome = "right" | "fixed" | "missed";
 
 export interface RoundSummary {
   roundId: string;
@@ -22,6 +28,8 @@ export interface RoundSummary {
   correct: number;
   inkDrops: number;
   bestStreak: number;
+  /** One per item answered, in order (missing from rounds saved before 2026-11-28). */
+  outcomes?: ItemOutcome[];
   startedAt: number;
   endedAt: number;
 }
@@ -38,6 +46,8 @@ export type RoundEvent =
   | { type: "answer_corrected"; index: number; given: number; side?: Side }
   | { type: "show_me_hint"; index: number }
   | { type: "streak_milestone"; streak: number; bonus: number }
+  /** A miss or Show me ended a streak of 3 or more (plan §5.8): shown, never silent. */
+  | { type: "streak_lost"; streak: number }
   | { type: "paused" }
   | { type: "resumed" }
   | { type: "round_end"; summary: RoundSummary };
@@ -58,6 +68,8 @@ export interface RoundSnapshot {
   correct: number;
   hint: boolean;
   countdown: number;
+  /** Each item's outcome so far, by index (the progress strip, plan §5.2). */
+  outcomes: ItemOutcome[];
   /** Set during feedback: the last answer's outcome. */
   outcome: { result: Exclude<AnswerResult, "unsure">; expected: number; given?: number } | null;
 }
@@ -110,6 +122,12 @@ export interface RoundOptions {
 type Listener = (event: RoundEvent, snapshot: RoundSnapshot) => void;
 type Timer = "phase" | "hint";
 
+function withOutcome(outcomes: ItemOutcome[], index: number, outcome: ItemOutcome): ItemOutcome[] {
+  const next = [...outcomes];
+  next[index] = outcome;
+  return next;
+}
+
 export class RoundEngine {
   private readonly clock: Clock;
   private readonly listeners = new Set<Listener>();
@@ -133,7 +151,7 @@ export class RoundEngine {
     this.sides = correctSides(this.plan.length, options.rng);
     this.state = {
       phase: "intro", paused: false, index: -1, total: this.plan.length, item: null, tokens: [], choices: null, typed: "",
-      streak: 0, bestStreak: 0, inkDrops: 0, answered: 0, correct: 0, hint: false, countdown: 0, outcome: null,
+      streak: 0, bestStreak: 0, inkDrops: 0, answered: 0, correct: 0, hint: false, countdown: 0, outcome: null, outcomes: [],
     };
   }
 
@@ -252,6 +270,7 @@ export class RoundEngine {
   private corrected(given: number, side?: Side): void {
     const index = this.state.index;
     this.cancel("phase");
+    this.update({ outcomes: withOutcome(this.state.outcomes, index, "fixed") });
     this.emit({ type: "answer_corrected", index, given, ...(side ? { side } : {}) });
     this.show(index + 1);
   }
@@ -323,7 +342,10 @@ export class RoundEngine {
       const bonus = streakBonus(streak);
       const gained = INK_PER_CORRECT + bonus;
       const inkDrops = this.state.inkDrops + gained;
-      this.update({ phase: "feedback", streak, bestStreak: Math.max(this.state.bestStreak, streak), inkDrops, answered, correct: this.state.correct + 1, outcome: { result, expected, given }, hint: false });
+      this.update({
+        phase: "feedback", streak, bestStreak: Math.max(this.state.bestStreak, streak), inkDrops, answered, correct: this.state.correct + 1,
+        outcome: { result, expected, given }, hint: false, outcomes: withOutcome(this.state.outcomes, index, "right"),
+      });
       this.emit({ type: "answer_correct", index, given: expected, streak, gained, inkDrops, totalMs, quick: isQuickAnswer(record), ...(side ? { side } : {}) });
       if (bonus) this.emit({ type: "streak_milestone", streak, bonus });
       this.arm("phase", ROUND_TIMING.correctMs, () => this.show(index + 1));
@@ -332,9 +354,14 @@ export class RoundEngine {
 
     // Wrong or shown: the streak resets, ink drops stay, the fact comes back.
     this.plan = [...this.plan.slice(0, index + 1), ...requeue(this.plan.slice(index + 1), item.fact, this.options.rng)];
-    this.update({ phase: "feedback", streak: 0, answered, typed: "", outcome: { result, expected, ...(given !== undefined && result === "wrong" ? { given } : {}) }, hint: false });
+    const lost = this.state.streak;
+    this.update({
+      phase: "feedback", streak: 0, answered, typed: "", outcome: { result, expected, ...(given !== undefined && result === "wrong" ? { given } : {}) }, hint: false,
+      outcomes: withOutcome(this.state.outcomes, index, "missed"),
+    });
     if (result === "wrong") this.emit({ type: "answer_wrong", index, given: given!, expected, ...(side ? { side } : {}) });
     else this.emit({ type: "answer_shown", index, expected });
+    if (lost >= 3) this.emit({ type: "streak_lost", streak: lost });
     this.arm("phase", result === "wrong" ? ROUND_TIMING.wrongMs : ROUND_TIMING.shownMs, () => this.show(index + 1));
   }
 
@@ -345,6 +372,7 @@ export class RoundEngine {
     const summary: RoundSummary = {
       roundId: this.options.roundId, skillId: this.options.skill.id, gameId: this.options.gameId, input: this.options.input, reason,
       answered: this.state.answered, correct: this.state.correct, inkDrops: this.state.inkDrops, bestStreak: this.state.bestStreak,
+      outcomes: [...this.state.outcomes],
       startedAt: this.startedAt || this.clock.now(), endedAt: this.clock.now(),
     };
     this.update({ phase: "results", paused: false, hint: false });

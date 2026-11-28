@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CLEAR_X, pageDoodles } from "./doodles";
 import {
   BLOCK_STYLES, cameraYFor, finaleView, HANG, hopLift, hopPath, hopTime, LANDING_GAP, landingOffset, landingTime, NIB_ASIDE, NIB_BODY,
-  PLINTH, planLooks, SHAPES, streakScale, swayAmount, swayAt, swingPath, swingTime,
+  PLINTH, planLooks, SHAPE_ORDER, shapeAt, SHAPES, streakScale, swayAmount, swayAt, swingPath, swingTime,
 } from "./tower";
 
 const FOV = 36;
@@ -14,6 +14,13 @@ function project(camera: THREE.PerspectiveCamera, x: number, y: number): THREE.V
 }
 
 describe("Up the Page blocks", () => {
+  it("come in a fixed shape order, where only boxes follow each other", () => {
+    SHAPE_ORDER.forEach((shape, index) => {
+      if (shape !== "box") expect(shapeAt(index + 1)).not.toBe(shape);
+    });
+    expect(new Set(SHAPE_ORDER).size).toBe(4);
+  });
+
   it("come in every style and shape, never the same style or colour twice in a row, whichever block is picked", () => {
     for (const perItem of [1, 2]) {
       for (let start = 0; start < BLOCK_STYLES.length; start++) {
@@ -28,6 +35,8 @@ describe("Up the Page blocks", () => {
             decos.add(look.style.deco);
             if (look.style.color) expect(look.color).toBe(look.style.color);
             expect(look.size).toEqual(SHAPES[look.style.shape]);
+            // Both blocks of a choice have the item's shape, so the tower is as high whichever is picked.
+            expect(look.style.shape).toBe(shapeAt(index));
           }
           const before = plan[index - 1];
           if (before) {

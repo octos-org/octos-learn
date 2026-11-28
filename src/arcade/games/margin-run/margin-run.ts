@@ -58,7 +58,7 @@ export class MarginRun implements ArcadeGame {
   private readonly pivot = new THREE.Group();
   private readonly nibRoot = new THREE.Group();
   private ground!: THREE.Mesh;
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer" };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
   private readonly obstacles = new Map<number, Obstacle>();
   private readonly moves: Move[] = [];
   private pose: NibPose = restPose();

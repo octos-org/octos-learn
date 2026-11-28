@@ -8,6 +8,8 @@ export interface GameContext {
   quality: QualityTier;
   reducedMotion: boolean;
   mode: RoundMode;
+  /** The round's layout seed, for anything the results card must agree with (Star Sketch's sky, plan §5.8). */
+  seed: number;
 }
 
 export interface ArcadeGame {
@@ -15,6 +17,8 @@ export interface ArcadeGame {
   mount(host: HTMLElement, context: GameContext): Promise<void>;
   /** Never returns a decision. */
   onEvent(event: RoundEvent): void;
+  /** The results card has come up after the final scene (plan §5.1): make room for it. */
+  showResults?(): void;
   setQuality(tier: QualityTier): void;
   resize(width: number, height: number): void;
   pause(): void;
