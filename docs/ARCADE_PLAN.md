@@ -74,6 +74,14 @@ Owner, 2026-11-26, after playtest 1:
 19. **Each game has its own art medium** (the owner leaned this way; the split below was agreed). *Shared* by every game: Nib, and everything the child answers with (fact strip, number pad or two choices, ink drops, streak, results), so switching games never means relearning how to answer. *Per game*: the art supply the world is drawn with, and Nib is drawn in that medium too (§5.5, §6).
 20. **Games before the TV.** The TV is not ready yet, so games B–D (M7) are built next in the browser, one at a time, starting with Paper Glider. Then the body controls (M2) are built with the Mac's own camera; only the TV checks (camera through the WebView, WebGL2, load) wait for the TV.
 
+Owner, 2026-11-28, on the rewards and penalties proposal (§5.8, questions 7–11) and four further notes:
+
+21. **Rewards and penalties as proposed in §5.8:** round goals and in-game setbacks only, with no ink spill; in Up the Page a miss the child does not fix adds no block; Margin Run gets the eraser chaser ("I think it's good to add"); stamps at 18+, 14+ and finishing; the quick flourish is in.
+22. **Linger on the final scene:** the results card no longer pops up the moment the round ends. The game's final scene plays for a moment first (§5.1).
+23. **A results heading per game:** "跑完啦！" ("Finished the run!") showed for every game; each game now has its own heading and round-goal line (§5.8).
+24. **The top progress bar is redrawn:** it looked stretched in every game, because an SVG drawn at one shape was stretched across the screen. It becomes a paper strip with one notch per item (§5.2).
+25. **Sound and music now, not at M4:** every game gets background music and sound effects (round clear, reward, streak tier-up, miss). The miss sound is soft and short, never a harsh buzzer, which revises §4.8's "no failure sound". All sound is synthesized in code, so there are no audio files to license (this answers §14 question 3 for now) (§5.9).
+
 Standing decisions that apply:
 - Target market is US K–12 (2026-10-30): COPPA/FERPA-aware design; Chromebooks and iPads matter.
 - Main devices are desktop browsers and large touch-screen TVs (2026-10-24). The TV runs the Android app, a WebView shell.
@@ -243,7 +251,7 @@ Each skill card has a **"Learn how"** link that opens a new whiteboard with the 
 - No visible countdown. Speed is shown only as the child's own improvement ("12 facts got quicker this week").
 - No lives, no game over and no losing ink drops.
 - No daily streaks and no penalties for missed days; this matches the achievement rules for persistence.
-- A wrong answer earns a calm "here it is" moment, not a failure sound.
+- A wrong answer earns a calm "here it is" moment. Its sound is a soft, short low note, never a harsh buzzer (owner, 2026-11-28, decision 25).
 
 ## 5. Experience design
 
@@ -259,7 +267,7 @@ The child moves through these steps:
    - on the TV, a camera check first (§7.6);
    - 20 items;
    - the results.
-6. **Results:** ink drops, best streak, facts that became quick, a personal best if any, and one written line from the child's teacher (decision 14). Buttons: play again, change game, change skill.
+6. **Final scene, then results** (decision 22): when the last item is answered, the game's final scene plays on its own for about 3 seconds with the round-clear tune; a tap or key shows the results at once. Then the results: the game's own heading and round-goal line (§5.8), 1–3 stamps, ink drops, best streak, facts that became quick, a personal best if any, and one written line from the child's teacher (decision 14). Buttons: play again, change game, change skill.
 
 ### 5.2 Round screen
 
@@ -270,7 +278,7 @@ Layout is landscape-first. The screen pieces are our own (decision 13):
   - **Handwriting:** a **sticky note** at the bottom centre with a faint guide line (about 40% of the width on desktop, 70% on tablets), plus eraser and "Show me" buttons.
   - **Number pad:** the sticky note becomes a pad of large digit keys.
   - **Body (TV):** the two choices appear *inside the scene* on the left and right (§5.5). A small doodle figure in a corner mirrors where the child is standing.
-- **Progress:** an ink line drawn across the top, growing with each item.
+- **Progress:** a paper strip across the top with one notch per item (decision 24). A right answer fills its notch with ink, a miss the child fixed fills it in a lighter ink, and a miss left unfixed leaves it hollow with a small cross, so the strip also shows what the misses cost. The current item's notch is outlined. The strip keeps its own shape at any screen width (no stretched drawing) and reads on light and dark paper alike.
 - **Streak:** an ink splash that grows and changes colour at 3, 5 and 10.
 - **Score:** ink drops.
 - **Back button.**
@@ -340,7 +348,7 @@ Each game is a separate lazy-loaded module and a separate PR.
 - The fact is announced through an `aria-live` region, and results are readable text.
 - TV text: the fact strip is at least 6% of the screen height.
 
-### 5.8 Rewards and penalties (proposed 2026-11-27; owner to decide)
+### 5.8 Rewards and penalties (agreed 2026-11-28, decision 21)
 
 Owner, 2026-11-27: "I think we should consider adding reward and penalty effects to all these games. The penalties don't need to be too harsh, but there should be some."
 
@@ -351,7 +359,7 @@ Owner, 2026-11-27: "I think we should consider adding reward and penalty effects
 
 **Rules every penalty follows:**
 1. **Small and visible:** the child can point at what the miss cost.
-2. **Never stops play:** it never ends the round and never delays the next item (the immediate-response rule, §7.5). No lives, no game over, no failure sound (§4.8).
+2. **Never stops play:** it never ends the round and never delays the next item (the immediate-response rule, §7.5). No lives, no game over, and only a soft miss sound (§4.8).
 3. **Recoverable:** right answers win it back, mostly through a streak of 3.
 4. **Never touches banked ink drops:** the device total only ever grows.
 5. **Even across games:** every game costs about the same, so none is "the harsh one". Body mode (TV) works the same as the other inputs.
@@ -372,14 +380,52 @@ Owner, 2026-11-27: "I think we should consider adding reward and penalty effects
 - **Seeing a streak break:** when a streak of 3 or more breaks, the ink splash drips and its colour drains away instead of silently resetting, and the game ends its streak effect with a visible puff. The round engine gains a `streak_lost` event for this.
 - **Quick flourish (optional):** an answer that counts as quick (§4.3) gets a small extra flourish in the game. There are no extra points and no visible timer (§4.8).
 
-**Option for the owner: a small ink spill.** Each miss would also spill 2 ink drops from *this round's* count, never below zero, shown as drops flying off the counter into a splat. This is a harder penalty, and it changes §4.8 ("no losing ink drops" would become "no losing banked ink drops"). Recommendation: **not at first.** Build the round goals, stamps and setbacks, then add the spill only if your playtest shows that misses still feel free.
+**Not built: a small ink spill.** Each miss would also have spilled 2 ink drops from *this round's* count. The owner chose in-game setbacks only (decision 21), so ink drops are never lost and §4.8 stands. It can come back if a playtest shows misses still feel free.
 
-**Build order once agreed:**
+**Owner answers (2026-11-28):**
+- Up the Page: a miss the child does not fix adds no block. A miss that is fixed still adds its block.
+- Margin Run: the eraser chaser, as proposed.
+- Stamps: 3 for 18 or more right first time, 2 for 14 or more, 1 for finishing. A round left early gets none.
+- Quick flourish: yes. A quick answer gets a small extra flourish in the game and a quick "zip" sound, with no extra points and no timer.
+
+**How each round goal is counted** (pure functions in `src/arcade/games/round-goals.ts`, from the per-item outcomes the engine records: right first time, fixed after a miss, or missed):
+- **Margin Run:** the eraser starts 3 steps behind Nib, comes 1 step closer with each miss (to at most 1 step behind, where it nibbles the margin), and is pushed 1 step back by each streak of 3 (to at most 5 steps). The line reports how many steps behind it was left at the end.
+- **Paper Glider:** a hoop counts as flown through when it is right or fixed. Hoops 5, 10, 15 and 20 are golden.
+- **Star Sketch:** a constellation is golden when none of its lines was missed, fixed or not.
+- **Up the Page:** a floor is added for each right or fixed item. Block heights follow a fixed shape order by item, so the tower's height is a pure function of the outcomes. Streak blocks are bigger, so they climb faster. The sun line sits at the height of 18 normal floors.
+
+**Build order:**
 1. The shared pieces, each with unit tests: the `streak_lost` event, the results line, stamps and their device record.
 2. Up the Page first, since it is the freshest: the sun line, no floor for a miss, and lasting wobble.
 3. Then Margin Run (eraser and clips), Paper Glider (rain cloud and golden hoops) and Star Sketch (smudges and golden creatures), one commit each, each checked in both modes and with reduced motion.
 
 Every penalty keeps the existing browser checks: a wrong answer, then the right one straight after, must move on within 1 s.
+
+### 5.9 Sound and music (decision 25)
+
+- **Made in code:** everything is synthesized with the Web Audio API. There are no audio files to license, download or cache, and it works offline. Recorded or commissioned audio (§14 question 3) can replace it later behind the same interface.
+- **Music:** each game has its own short original loop in the spirit of its medium:
+  - Margin Run: bouncy marimba and pizzicato.
+  - Paper Glider: an airy pad with glockenspiel.
+  - Star Sketch: a music box over a soft night pad.
+  - Up the Page: xylophone and woodblock over a walking bass.
+
+  The music grows with the streak: a shaker joins at 3, a counter-melody at 5 and a fuller beat at 10. A broken streak drops it back to the base layer. It starts with the first item and fades out under the round-clear tune.
+- **Shared sounds,** played from round events and the same in every game:
+  - countdown ticks;
+  - a right-answer chime that climbs a step with each answer in the streak;
+  - a quick "zip" for a quick answer;
+  - a tier-up flourish at 3, 5 and 10;
+  - a soft slide when a streak breaks;
+  - a soft low miss note;
+  - a gentle chime when a miss is fixed;
+  - the round-clear tune, bigger with more stamps;
+  - a thump for each stamp.
+- **Game sounds,** played by each game from its own scene:
+  - Nib's hops and landings, block thuds, hoop whooshes and chalk scratches;
+  - the round-goal sounds of §5.8: a clip grabbed, a golden hoop, a golden constellation, the sun reached, the eraser rubbing, rain, a smudge and a block lifted away.
+- **Switches:** two on the round screen, music and sound effects, kept on the device. They move into the settings section later (§7.11). Every sound has a visual too (§5.7).
+- **Levels:** the music sits well under the effects. Audio pauses while the page is hidden.
 
 ## 6. Art direction: the notebook look
 
@@ -906,18 +952,18 @@ Answered 2026-11-25 (decisions 5–17 in §1). Answered 2026-11-26: **the TV has
 Still open:
 1. **USB camera model** (optional): its name helps if the M2 camera check fails.
 2. **3D art source:** AI 3D generation with clean-up, or a commissioned 3D artist? Needed for M4 production.
-3. **Sound and music source:** CC0 libraries, or commissioned? Needed by M4.
+3. **Sound and music source:** CC0 libraries, or commissioned? Needed by M4. *For now (decision 25), all sound is synthesized in code, so nothing needs a licence; this stays open only if recorded audio is wanted later.*
 4. **zh names** for the Arcade place (游戏厅 proposed), Nib (小墨) and the games (§5.5). Needed by M4.
 5. **Children's handwriting and playtests** (decision 8, deferred): who recruits families and holds the consent forms, and whether training on their samples is allowed. Needed by M6.
 6. **Proposed defaults to confirm or change in the playtests:** the *T* values, round length, body-mode thresholds, whether body answers count toward "quick", and Arcade days counting toward day-based achievements.
 
-Asked 2026-11-27 (rewards and penalties, §5.8):
+Asked 2026-11-27 (rewards and penalties, §5.8), **answered 2026-11-28** (decision 21):
 
-7. **Penalty strength:** round goals and in-game setbacks only (recommended), or also the small ink spill (−2 per miss from the round's count)?
-8. **Up the Page:** should a miss the child does not fix add no floor, so the tower's height is the number of right answers and the sun line needs 18 of 20? The alternative keeps today's cardboard box.
-9. **Margin Run's eraser:** a fun chase, or too scary for the youngest children? The alternative is a puddle that slows Nib for a moment.
-10. **Stamps:** 3 for 18+ right, 2 for 14+, 1 for finishing?
-11. **Quick flourish:** yes or no?
+7. **Penalty strength:** round goals and in-game setbacks only (recommended), or also the small ink spill (−2 per miss from the round's count)? *Answer: setbacks only.*
+8. **Up the Page:** should a miss the child does not fix add no floor, so the tower's height is the number of right answers and the sun line needs 18 of 20? The alternative keeps today's cardboard box. *Answer: yes, no block.*
+9. **Margin Run's eraser:** a fun chase, or too scary for the youngest children? The alternative is a puddle that slows Nib for a moment. *Answer: add the eraser.*
+10. **Stamps:** 3 for 18+ right, 2 for 14+, 1 for finishing? *Answer: yes.*
+11. **Quick flourish:** yes or no? *Answer: yes.*
 
 ## 15. Review rounds
 
@@ -984,13 +1030,21 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [ ] Children's playtests when decision 8 allows; tuning.
 - [ ] PRD requirements OL-075 onward added; owner switches the flag on by default.
 
-**Rewards and penalties (§5.8), after the owner decides**
-- [ ] Shared: `streak_lost` event, the streak splash draining, the per-game results line, stamps and their device record (unit-tested).
-- [ ] Up the Page: the sun line at 18, no floor for an unfixed miss, lasting wobble until a streak of 3.
-- [ ] Margin Run: the eraser chaser and gold paper clips.
+**Rewards and penalties (§5.8), agreed 2026-11-28 (decision 21)**
+- [ ] Shared: per-item outcomes and a `streak_lost` event in the engine, the streak splash draining, the per-game heading and round-goal line, stamps and the best stamp on each game card (unit-tested).
+- [ ] Shared: the final scene lingers before the results card, skippable with a tap or key (decision 22).
+- [ ] Shared: the progress strip with one notch per item (decision 24).
+- [ ] Shared: the quick flourish ("zip" and a small burst on the ink-drop gain).
+- [ ] Up the Page: the sun line at 18 floors, no block for an unfixed miss (lifted away), lasting wobble until a streak of 3, a fixed shape order.
+- [ ] Margin Run: the eraser chaser and gold paper clips, the golden quill glide at 10.
 - [ ] Paper Glider: the rain cloud and golden hoops.
 - [ ] Star Sketch: smudges, and golden or sleepy creatures.
-- [ ] Optional: the ink spill (if question 7 says so) and the quick flourish (question 11).
+- [ ] Owner playtest of all four games with rewards, penalties and sound.
+
+**Sound and music (§5.9, decision 25)**
+- [ ] Web Audio engine: buses, unlock on the Start tap, pause while hidden, music and effects switches kept on the device.
+- [ ] Synthesized instruments and one original music loop per game, with streak layers; unit tests for the sequencer.
+- [ ] Shared sounds from round events; game sounds in each game.
 
 **M7: more games**
 - [x] Paper Glider (watercolor): watercolor kit (wash material, pencil sketch line, painting pass), Nib in watercolor, glider, hoops, wingtip trails, roll at 5 and loop at 10, both modes; Playwright round (`src/arcade/games/paper-glider/`, `src/arcade/render/watercolor-kit.ts`).
