@@ -1011,7 +1011,8 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 **M4: full look and sound**
 - [ ] Notebook rendering kit: paper, hatching, outlines (hull + high-tier edges), boil, effects, device-pixel tiers, relative watchdog, context-loss handling.
 - [ ] Production art per the approved style board; Nib concept, model and animation clips.
-- [ ] Sound effects and music (loaded after the round starts); subset display font.
+- [x] Sound effects and music: synthesized in code instead of loaded files (decision 25, §5.9).
+- [ ] Subset display font.
 - [ ] Settings section, capability checks, presentation-mode hiding.
 - [ ] Bundle check (web and legacy Android, `build.manifest`); device matrix pass; **owner playtest 2**.
 
@@ -1031,20 +1032,21 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [ ] PRD requirements OL-075 onward added; owner switches the flag on by default.
 
 **Rewards and penalties (§5.8), agreed 2026-11-28 (decision 21)**
-- [ ] Shared: per-item outcomes and a `streak_lost` event in the engine, the streak splash draining, the per-game heading and round-goal line, stamps and the best stamp on each game card (unit-tested).
-- [ ] Shared: the final scene lingers before the results card, skippable with a tap or key (decision 22).
-- [ ] Shared: the progress strip with one notch per item (decision 24).
-- [ ] Shared: the quick flourish ("zip" and a small burst on the ink-drop gain).
-- [ ] Up the Page: the sun line at 18 floors, no block for an unfixed miss (lifted away), lasting wobble until a streak of 3, a fixed shape order.
-- [ ] Margin Run: the eraser chaser and gold paper clips, the golden quill glide at 10.
-- [ ] Paper Glider: the rain cloud and golden hoops.
-- [ ] Star Sketch: smudges, and golden or sleepy creatures.
+- [x] Shared: per-item outcomes and a `streak_lost` event in the engine, the streak splash draining, the per-game heading and round-goal line, stamps and the best stamp on each game card (unit-tested in `round-goals.test.ts` and `round-engine.test.ts`). Stamps are drawn in each game's medium: blue ballpoint, watercolor coral, chalk lilac, crayon red.
+- [x] Shared: the final scene plays for 3 s before the results card; a tap or key skips it, and a "Tap to see how you did" hint shows (decision 22). Up the Page shows the whole tower in the middle during the pause, then steps aside when the card comes up.
+- [x] Shared: the progress strip with one notch per item (decision 24): ink for right, lighter ink for fixed, hollow with a red cross for missed.
+- [x] Shared: the quick flourish (the ink-drop gain zips in with speed lines and a spark, and a "zip" sound), plus a small one in each game.
+- [x] Up the Page: a dashed crayon sun line at 18 floors with a sun beside it (it beams and the line turns gold when reached); no block for an unfixed miss (lifted away); each miss leaves the tower shakier, up to three, until a streak of 3; a fixed shape order; Nib spins in the hop on a quick answer.
+- [x] Margin Run: the eraser chases in the lane right of the number pad (worked out from the camera, which sits behind Nib, so it shows at the bottom right; closer means further up the screen), rubbing out the page behind; gold paper clips over each obstacle (grabbed or smudged); the golden quill glide at 10; a quick answer flashes the speed lines.
+- [x] Paper Glider: golden hoops (5, 10, 15, 20) that twinkle, with a gold burst and wake; a small rain cloud over Nib after a miss (bigger after two in a row, the glider drips and rides lower), shrunk by right answers and blown away by a streak of 3; it is kept small so the hoop ahead stays in view. A quick answer brings a gust.
+- [x] Star Sketch: golden creatures (no miss) that keep twinkling; a chalk smudge over the constellation after a miss, wiped by a streak of 3; a grey sleepy creature breathing out chalk z's after a miss left unfixed; the sky comes from the round seed so the results line agrees. A quick answer draws its line with sparkles.
+- [x] Browser checks: results headings and goal lines, stamps, the pause and tap-to-skip, the strip, the switches (`tests/arcade.spec.ts`, 7 tests).
 - [ ] Owner playtest of all four games with rewards, penalties and sound.
 
 **Sound and music (§5.9, decision 25)**
-- [ ] Web Audio engine: buses, unlock on the Start tap, pause while hidden, music and effects switches kept on the device.
-- [ ] Synthesized instruments and one original music loop per game, with streak layers; unit tests for the sequencer.
-- [ ] Shared sounds from round events; game sounds in each game.
+- [x] Web Audio engine: buses, a small reverb and a compressor, unlock on the Start tap, pause while hidden, closed on leaving; music and effects switches kept on the device (`src/arcade/audio/`).
+- [x] Synthesized instruments (marimba, xylophone, glockenspiel, music box, harp, pizzicato, pads, basses, drums) and one original 16-bar tune per game, with streak layers; unit tests check every note is in key, melodies land on the chord, the bass walks and layers only add (`music.test.ts`).
+- [x] Shared sounds from round events; game sounds in each game. Levels checked by rendering every sound and tune layer offline in the browser: no clipping, and the music sits at about a third of a right-answer chime.
 
 **M7: more games**
 - [x] Paper Glider (watercolor): watercolor kit (wash material, pencil sketch line, painting pass), Nib in watercolor, glider, hoops, wingtip trails, roll at 5 and loop at 10, both modes; Playwright round (`src/arcade/games/paper-glider/`, `src/arcade/render/watercolor-kit.ts`).
