@@ -5,13 +5,18 @@
 // the grass to the stars. Blocks come in many styles (dots, stars, a gift,
 // bricks, a crate, cheese, cake…) and four shapes. In choice mode two blocks
 // hang left and right, each with its number on a crayon label; the chosen one
-// swings in. A miss the child does not fix still goes in, as a plain cardboard
-// box, so the tower keeps climbing.
+// swings in.
+//
+// The round goal (plan §5.8): a crayon sun line at the height of 18 floors.
+// A miss the child does not fix adds no floor (its block is lifted away), so
+// the tower ends lower; bigger streak blocks climb faster.
 //
 // The challenge: the taller the tower, the more it sways, and Nib has to
-// balance. A streak of 3 steadies it (it glows and new blocks land dead on);
-// blocks get bigger at 5 and again at 10, with a crayon rainbow. At the end
-// Nib plants a flag on top and the view steps back to show the whole tower.
+// balance. Each miss leaves the tower shakier until a streak of 3 steadies it
+// (it glows and new blocks land dead on); blocks get bigger at 5 and again at
+// 10, with a crayon rainbow. A quick answer makes Nib spin in the hop. At the
+// end Nib plants a flag on top and the view steps back to show the whole
+// tower, then steps aside for the results card.
 //
 // Every answer gets a response at once (owner, 2026-11-26). The camera only
 // rises with the tower, straight up, and steps back at the end; it never
@@ -23,17 +28,17 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { Side } from "../../core/choices";
 import { expectedAnswer } from "../../core/facts";
 import type { RoundEvent } from "../../core/round-engine";
-import { CRAYON, CrayonKit, flakeTexture, glowTexture, tapeTexture, type CrayonStroke } from "../../render/crayon-kit";
+import { CRAYON, CrayonKit, flakeTexture, glowTexture, type CrayonStroke } from "../../render/crayon-kit";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { smoothedForOutline, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { smoothCurve } from "../../render/stroke-geometry";
 import { SILENT } from "../../audio/types";
 import type { ArcadeGame, GameContext } from "../types";
-import { pageDoodles, type DoodleColor } from "./doodles";
+import { pageDoodles, SUN_REACH, SUN_RISE, SUN_X, sunShapes, type DoodleColor, type DoodleShape } from "./doodles";
 import { blockFaceTexture } from "./faces";
 import {
-  CARD, cameraYFor, DEPTH, finaleView, HANG, hopLift, hopPath, hopTime, landingOffset, landingTime, NIB_ASIDE, PLINTH, planLooks,
-  streakScale, swayAmount, swayAt, swingPath, swingTime, type BlockColor, type BlockLook, type Point, type Size,
+  cameraYFor, DEPTH, finaleView, HANG, hopLift, hopPath, hopTime, landingOffset, landingTime, NIB_ASIDE, PLINTH, planLooks,
+  streakScale, SUN_Y, swayAmount, swayAt, swingPath, swingTime, type BlockColor, type BlockLook, type Point, type Size,
 } from "./tower";
 
 const FOV = 36;
@@ -52,6 +57,8 @@ const FLAKES_MAX = 300;
 const FINALE_TIME = 2.4;
 /** The extra sway after a miss. */
 const SWAY_MISS = 0.5;
+/** Lasting extra sway for each miss not yet settled by a streak of 3 (plan §5.8), up to three. */
+const SHAKY = 0.1;
 const RING: Record<Side, THREE.Color> = { left: CRAYON.yellow, right: CRAYON.pink };
 const COLORS: Record<BlockColor, THREE.Color> = {
   red: CRAYON.red, blue: CRAYON.blue, yellow: CRAYON.yellow, purple: CRAYON.purple, green: CRAYON.green,
@@ -120,7 +127,8 @@ interface Drop {
   scaleTo: THREE.Vector2;
 }
 
-interface Hop { from: Point; to: Point; start: number; duration: number; lift: number }
+interface Hop { from: Point; to: Point; start: number; duration: number; lift: number; spin: boolean }
+interface Sun { group: THREE.Group; rays: THREE.Group; glow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; gold: CrayonStroke; pulse: number; reached: boolean }
 interface LooseString { stroke: CrayonStroke; life: number }
 interface Flake { position: THREE.Vector3; velocity: THREE.Vector3; life: number; max: number; size: number; color: THREE.Color; spin: number; gravity: number }
 interface Flyer { group: THREE.Group; wings: THREE.Object3D[]; velocity: number; life: number }
@@ -140,7 +148,6 @@ export class UpThePage implements ArcadeGame {
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
   private plane!: THREE.PlaneGeometry;
   private glowMap!: THREE.Texture;
-  private tapeMap!: THREE.Texture;
   private nib!: Nib;
   private readonly nibHolder = new THREE.Group();
   private started = false;
@@ -169,6 +176,11 @@ export class UpThePage implements ArcadeGame {
   private pose: NibPose = restPose();
   private cheer = 0;
   private wobble = 0;
+  /** Misses not yet settled by a streak of 3 (plan §5.8). */
+  private shaky = 0;
+  private sun: Sun | null = null;
+  private resultsShown = false;
+  private quick = false;
   private sway = 0;
   private swayOffset = 0;
   private steady = 0;
@@ -216,17 +228,26 @@ export class UpThePage implements ArcadeGame {
         break;
       case "answer_correct":
         this.streak = event.streak;
+        this.quick = event.quick;
+        if (event.streak === 3 && this.shaky > 0) {
+          // The streak settles the tower: the lasting wobble is gone.
+          this.shaky = 0;
+          this.context.audio.play("sparkle", { delay: 0.2 });
+        }
         this.correct(event.index, event.given, event.streak);
         break;
       case "answer_wrong":
         this.streak = 0;
+        this.shaky = Math.min(3, this.shaky + 1);
         this.wrong(event.side);
         break;
       case "answer_shown":
         this.streak = 0;
+        this.shaky = Math.min(3, this.shaky + 1);
         this.shown(event.expected);
         break;
       case "answer_corrected":
+        this.quick = false;
         this.correct(event.index, event.given, 0);
         break;
       case "round_end":
@@ -248,6 +269,13 @@ export class UpThePage implements ArcadeGame {
     this.resize(this.sizes.width, this.sizes.height);
   }
 
+  /** The results card is up: the view steps aside so the whole tower stands beside it. */
+  showResults(): void {
+    this.resultsShown = true;
+    if (!this.finale) return;
+    this.finale = { from: this.camera.position.clone(), to: this.finaleTarget(), t: this.context.reducedMotion ? 1 : 0, start: this.time };
+  }
+
   resize(width: number, height: number): void {
     this.sizes = { width: Math.max(1, width), height: Math.max(1, height) };
     if (!this.renderer) return;
@@ -255,9 +283,9 @@ export class UpThePage implements ArcadeGame {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.sizes.width, this.sizes.height, false);
     this.camera.aspect = this.sizes.width / this.sizes.height;
-    // Narrow screens: step back until both hanging blocks fit across.
+    // Narrow screens: step back until both hanging blocks, and the sun, fit across.
     const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    this.distance = Math.max(DISTANCE, (HANG.x + 2.2) / (tan * this.camera.aspect));
+    this.distance = Math.max(DISTANCE, (HANG.x + 2.2) / (tan * this.camera.aspect), (SUN_X + 1.7) / (tan * this.camera.aspect));
     this.camera.updateProjectionMatrix();
     if (this.finale) this.finale.to.copy(this.finaleTarget());
     this.placeCamera(0, true);
@@ -313,7 +341,6 @@ export class UpThePage implements ArcadeGame {
     this.scene.add(paper);
     this.plane = kit.own(new THREE.PlaneGeometry(1, 1));
     this.glowMap = glowTexture(kit);
-    this.tapeMap = tapeTexture(kit);
 
     // The drawings on the page, from the grass up to the stars: one mesh per
     // colour, each shape a hair in front of the one before, so they layer as drawn.
@@ -333,6 +360,8 @@ export class UpThePage implements ArcadeGame {
     });
     for (const [color, list] of lines) this.scene.add(kit.strokeBatch(list, DOODLE_COLORS[color]));
     for (const entry of patches.values()) this.scene.add(kit.patchBatch(entry.shapes, DOODLE_COLORS[entry.color], entry.fill));
+
+    this.buildSun();
 
     // The glow behind the top of the tower on a streak.
     this.towerGlow = new THREE.Mesh(this.plane, kit.own(new THREE.MeshBasicMaterial({ map: this.glowMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })));
@@ -356,10 +385,69 @@ export class UpThePage implements ArcadeGame {
     this.scene.add(this.flakeMesh);
   }
 
+  /** The round goal (plan §5.8): a dashed crayon line across the page at the height of 18 floors, and a sun beside it. */
+  private buildSun(): void {
+    const kit = this.kit;
+    const dashes: { points: THREE.Vector2[]; width: number; z: number }[] = [];
+    for (let x = -26; x < 26; x += 1.1) dashes.push({ points: [new THREE.Vector2(x, SUN_Y + Math.sin(x * 1.7) * 0.03), new THREE.Vector2(x + 0.6, SUN_Y + Math.sin(x * 1.7 + 1) * 0.03)], width: 0.13, z: DOODLE_Z + 0.4 });
+    this.scene.add(kit.strokeBatch(dashes, CRAYON.orange));
+    // Drawn over in gold once the tower gets there.
+    const gold = kit.stroke([new THREE.Vector2(-26, SUN_Y), new THREE.Vector2(0, SUN_Y + 0.04), new THREE.Vector2(26, SUN_Y)], { width: 0.22, color: CRAYON.yellow });
+    gold.uniforms.uProgress.value = 0;
+    gold.mesh.position.z = DOODLE_Z + 0.45;
+    this.scene.add(gold.mesh);
+
+    const build = (shapes: DoodleShape[], into: THREE.Group) => shapes.forEach((shape, i) => {
+      const points = shape.kind === "line" && shape.smooth ? smoothCurve(shape.points, shape.closed) : shape.points.map(([x, y]) => new THREE.Vector2(x, y));
+      const mesh = shape.kind === "line" ? kit.stroke(points, { width: shape.width, color: DOODLE_COLORS[shape.color] }).mesh : kit.patch(points, DOODLE_COLORS[shape.color], shape.fill);
+      mesh.position.z = i * 0.01;
+      into.add(mesh);
+    });
+    const { face, rays } = sunShapes();
+    const group = new THREE.Group();
+    const rayGroup = new THREE.Group();
+    build(rays, rayGroup);
+    group.add(rayGroup);
+    const faceGroup = new THREE.Group();
+    build(face, faceGroup);
+    faceGroup.position.z = 0.05;
+    group.add(faceGroup);
+    const glow = new THREE.Mesh(this.plane, kit.own(new THREE.MeshBasicMaterial({ map: glowTexture(kit), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.15 })));
+    glow.scale.setScalar(SUN_REACH * 4);
+    glow.position.z = -0.1;
+    group.add(glow);
+    group.position.set(SUN_X, SUN_Y + SUN_RISE, DOODLE_Z + 0.6);
+    this.scene.add(group);
+    this.sun = { group, rays: rayGroup, glow, gold, pulse: 0, reached: false };
+  }
+
+  /** The tower has reached the sun line: the sun beams, the line turns gold. */
+  private reachSun(): void {
+    const sun = this.sun;
+    if (!sun || sun.reached) return;
+    sun.reached = true;
+    sun.pulse = 1;
+    this.cheer = Math.max(this.cheer, 2);
+    this.confetti(new THREE.Vector3(SUN_X, SUN_Y + SUN_RISE, 1.2), 30);
+    this.context.audio.play("goal");
+  }
+
+  private stepSun(delta: number): void {
+    const sun = this.sun;
+    if (!sun) return;
+    const reduced = this.context.reducedMotion;
+    if (!reduced) sun.rays.rotation.z -= delta * (sun.reached ? 0.9 : 0.25);
+    sun.pulse = Math.max(0, sun.pulse - delta * 0.9);
+    const beam = reduced ? (sun.reached ? 1.1 : 1) : 1 + (sun.reached ? 0.1 : 0) + Math.sin(sun.pulse * Math.PI) * 0.35;
+    sun.group.scale.setScalar(beam);
+    sun.glow.material.opacity = sun.reached ? 0.55 + 0.1 * Math.sin(this.time * 3) : 0.15;
+    if (sun.reached) sun.gold.uniforms.uProgress.value = reduced ? 1 : Math.min(1, sun.gold.uniforms.uProgress.value + delta / 1.2);
+  }
+
   private ensureStarted(total: number): void {
     if (this.started) return;
     this.started = true;
-    this.looks = planLooks(total + 2, this.context.mode === "choice" ? 2 : 1, Math.floor(Math.random() * 11));
+    this.looks = planLooks(total + 2, this.context.mode === "choice" ? 2 : 1, Math.abs(Math.floor(this.context.seed)) % 11);
     // The tower stands on a wide slab on the grass.
     const plinth = this.makeBlock("plinth");
     this.stack.push({ block: plinth, x: 0, y: 0, landed: true, squash: 0 });
@@ -374,23 +462,23 @@ export class UpThePage implements ArcadeGame {
     if (!geometry) {
       geometry = drum
         ? new THREE.CylinderGeometry(size.width / 2, size.width / 2, size.height, 32, 1)
-        : new RoundedBoxGeometry(size.width, size.height, DEPTH, 3, kind === "card" ? 0.08 : 0.16);
+        : new RoundedBoxGeometry(size.width, size.height, DEPTH, 3, 0.16);
       this.geometries.set(key, geometry);
     }
     return geometry;
   }
 
-  /** A crayon block (or the plinth, or a cardboard box), with its face drawn on the front. */
-  private makeBlock(kind: BlockLook | "plinth" | "card", text: string | null = null, ring: THREE.Color | null = null): BlockView {
+  /** A crayon block (or the plinth), with its face drawn on the front. */
+  private makeBlock(kind: BlockLook | "plinth", text: string | null = null, ring: THREE.Color | null = null): BlockView {
     const kit = this.kit;
     const look = typeof kind === "string" ? null : kind;
-    const base = kind === "plinth" ? { ...PLINTH } : kind === "card" ? { ...CARD } : { ...kind.size };
+    const base = kind === "plinth" ? { ...PLINTH } : { ...kind.size };
     const drum = look?.style.shape === "drum";
-    const color = kind === "plinth" ? CRAYON.brown : kind === "card" ? CRAYON.card : COLORS[kind.color];
+    const color = kind === "plinth" ? CRAYON.brown : COLORS[kind.color];
     const geometry = this.geometry(typeof kind === "string" ? kind : kind.style.shape, base, drum);
     const group = new THREE.Group();
     const inner = new THREE.Group();
-    const body = new THREE.Mesh(geometry, kit.surface(color, kind === "card" ? 0.95 : undefined));
+    const body = new THREE.Mesh(geometry, kit.surface(color));
     const hull = new THREE.Mesh(smoothedForOutline(geometry), kit.outline(0.045));
     hull.renderOrder = -1;
     const glow = new THREE.Mesh(smoothedForOutline(geometry), kit.glowOutline(0.2));
@@ -406,10 +494,7 @@ export class UpThePage implements ArcadeGame {
     group.add(inner);
     this.scene.add(group);
     const block: BlockView = { group, inner, body, glow, face, look, base, size: { ...base } };
-    if (kind === "card") {
-      face.material.map = this.tapeMap;
-      face.scale.set(faceSize.width, faceSize.width * 0.5, 1);
-    } else if (kind === "plinth") face.visible = false;
+    if (kind === "plinth") face.visible = false;
     else this.drawFace(block, text, ring);
     return block;
   }
@@ -465,8 +550,11 @@ export class UpThePage implements ArcadeGame {
     const into = Math.sign(to.x - from.x) || 1;
     const nibFrom = { x: this.nibHolder.position.x, y: this.nibHolder.position.y };
     const nibTo = { x: to.x + into * 0.3, y: top + size.height };
-    this.hop = { from: nibFrom, to: nibTo, start: this.time, duration: hopTime(landAt - this.time), lift: hopLift(nibTo.y - nibFrom.y) };
+    // A quick answer: Nib spins in the hop (plan §5.8, no extra points).
+    this.hop = { from: nibFrom, to: nibTo, start: this.time, duration: hopTime(landAt - this.time), lift: hopLift(nibTo.y - nibFrom.y), spin: this.quick && !reduced };
+    this.quick = false;
     this.nibAside = into * 0.3;
+    this.context.audio.play("hop", { volume: 0.8 });
     if (reduced) this.stepDrops(true);
   }
 
@@ -498,8 +586,10 @@ export class UpThePage implements ArcadeGame {
     const color = (block.body.material.uniforms.uColor.value as THREE.Color).clone();
     for (const side of [-1, 1]) this.puff(new THREE.Vector3(placed.x + side * block.size.width * 0.45, placed.y, 1.2), 6, [color, CRAYON.white]);
     if (this.streak >= 5 && block.group.scale.y > 1.01) this.confetti(new THREE.Vector3(placed.x, placed.y + block.size.height, 1.2), 18);
+    this.context.audio.play("thud", { volume: Math.min(1, 0.55 + 0.3 * (block.group.scale.y - 1) * 3) });
     // A small bump, unless a streak holds the tower steady.
     this.wobble = Math.max(this.wobble, this.steady > 0.5 ? 0 : 0.14);
+    if (placed.y + block.size.height >= SUN_Y - 1e-9) this.reachSun();
     if (this.finished && !this.drops.length) this.plantFlag();
   }
 
@@ -511,7 +601,7 @@ export class UpThePage implements ArcadeGame {
     this.kit.uniforms.uGlow.value = this.steady;
     this.wobble = Math.max(0, this.wobble - delta * 0.7);
     const top = this.landedTop();
-    const calm = swayAmount(top, this.steady);
+    const calm = swayAmount(top, this.steady) + SHAKY * this.shaky * (1 - this.steady);
     this.sway = calm + SWAY_MISS * this.wobble;
     this.swayOffset = reduced ? 0 : calm * Math.sin(this.time * (1.55 - Math.min(0.5, top * 0.012))) + SWAY_MISS * this.wobble * this.wobble * Math.sin(this.time * 6.5);
     for (const placed of this.stack) {
@@ -575,19 +665,21 @@ export class UpThePage implements ArcadeGame {
     return hanger;
   }
 
-  /** The item moved on without a right answer: a cardboard box swings in instead; any other block leaves. */
+  /**
+   * The item moved on without a right answer: it adds no floor (plan §5.8).
+   * Its block is pulled back up and away, the others leave too.
+   */
   private settleHangers(): void {
+    let missed = false;
     for (const hanger of this.hangers) {
       if (hanger.real && !hanger.tumble) {
-        const card = this.makeBlock("card");
-        card.group.position.copy(hanger.block.group.position);
-        card.group.rotation.z = hanger.block.group.rotation.z;
-        const string = hanger.string;
-        hanger.string = null;
-        this.removeHanger(hanger);
-        this.release(card, string, { x: 1, y: 1 });
-      } else this.sendAway(hanger);
+        missed = true;
+        hanger.hint = 0;
+        this.puff(hanger.block.group.position.clone().setZ(1.2), 8, [CRAYON.white, CRAYON.outline]);
+      }
+      this.sendAway(hanger);
     }
+    if (missed) this.context.audio.play("lift");
     this.hangers = [];
   }
 
@@ -620,11 +712,13 @@ export class UpThePage implements ArcadeGame {
   private wrong(side?: Side): void {
     this.wobble = 1;
     this.cheer = 0;
+    this.context.audio.play("wobble");
     const chosen = side ? this.hangers.find(hanger => hanger.choice && hanger.side === side) : undefined;
     if (chosen && !chosen.real) {
       this.letGo(chosen);
       chosen.tumble = { velocity: new THREE.Vector3(sideSign(chosen.side) * 2.4, 3, 0), spin: sideSign(chosen.side) * -3.2, life: 1.6 };
       this.puff(chosen.block.group.position.clone().setZ(1.2), 12, [CRAYON.outline, CRAYON.card]);
+      this.context.audio.play("pop", { delay: 0.05 });
       this.hangers = this.hangers.filter(hanger => hanger !== chosen);
       this.leaving.push(chosen);
     } else {
@@ -673,15 +767,19 @@ export class UpThePage implements ArcadeGame {
     this.flagGrow = 0;
     this.cheer = 3;
     this.confetti(new THREE.Vector3(0, this.landedTop() + 1, 1.2), 40);
-    this.finale = { from: this.camera.position.clone(), to: this.finaleTarget(), t: 0, start: this.time + 0.5 };
+    this.context.audio.play("pop", { delay: 0.1 });
+    // The view steps back to the whole tower, in the middle while the final scene plays, then aside for the card.
+    this.finale = { from: this.camera.position.clone(), to: this.finaleTarget(), t: 0, start: this.time + 0.3 };
     if (this.context.reducedMotion) this.finale.t = 1;
   }
 
   private finaleTarget(): THREE.Vector3 {
     const width = this.sizes.width;
     const card = Math.min(480, width * 0.88);
-    const margin = (width - card) / 2 / width;
-    const view = finaleView(this.landedTop() + 2.6, this.camera.aspect, FOV, margin);
+    const margin = this.resultsShown ? (width - card) / 2 / width : 0;
+    // Tall enough for the sun as well, when the tower has not reached it.
+    const height = Math.max(this.landedTop() + 2.6, this.sun && !this.sun.reached && !this.resultsShown ? SUN_Y + SUN_RISE + SUN_REACH : 0);
+    const view = finaleView(height, this.camera.aspect, FOV, margin);
     return new THREE.Vector3(view.x, view.y, view.z);
   }
 
@@ -817,7 +915,8 @@ export class UpThePage implements ArcadeGame {
     this.nibLean = THREE.MathUtils.lerp(this.nibLean, lean, 1 - Math.exp(-delta * 10));
     const facing = this.hangers.find(hanger => hanger.real) ?? this.hangers[0];
     const turn = facing && !this.finished ? sideSign(facing.side) * 0.3 : 0;
-    this.nib.root.rotation.set(0, Math.PI - turn, airborne ? 0 : this.nibLean);
+    const spin = this.hop?.spin ? ease(Math.min(1, (this.time - this.hop.start) / this.hop.duration)) * Math.PI * 2 : 0;
+    this.nib.root.rotation.set(0, Math.PI - turn + spin, airborne ? 0 : this.nibLean);
 
     this.cheer = Math.max(0, this.cheer - delta);
     this.nibSquash = Math.max(0, this.nibSquash - delta * 4);
@@ -1000,5 +1099,6 @@ export class UpThePage implements ArcadeGame {
     this.stepFlakes(delta);
     this.stepFlyers(delta);
     this.stepRainbow(delta);
+    this.stepSun(delta);
   }
 }

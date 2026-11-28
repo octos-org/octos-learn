@@ -8,8 +8,6 @@ import type { ItemOutcome } from "../../core/round-engine";
 
 /** The wide slab the tower stands on. */
 export const PLINTH = { width: 4.2, height: 0.7 };
-/** A block the child did not get: a plain cardboard box, so the tower still climbs. */
-export const CARD = { width: 2.5, height: 1.25 };
 export const DEPTH = 1.8;
 /** A later block never lands before the one released before it. */
 export const LANDING_GAP = 0.1;

@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { CLEAR_X, pageDoodles } from "./doodles";
+import { CLEAR_X, pageDoodles, SUN_REACH, SUN_RISE, SUN_X } from "./doodles";
 import {
   BLOCK_STYLES, cameraYFor, finaleView, HANG, hopLift, hopPath, hopTime, LANDING_GAP, landingOffset, landingTime, NIB_ASIDE, NIB_BODY,
-  PLINTH, planLooks, SHAPE_ORDER, shapeAt, SHAPES, streakScale, swayAmount, swayAt, swingPath, swingTime,
+  PLINTH, planLooks, SHAPE_ORDER, shapeAt, SHAPES, streakScale, SUN_Y, swayAmount, swayAt, swingPath, swingTime,
 } from "./tower";
 
 const FOV = 36;
@@ -197,6 +197,12 @@ describe("Up the Page tower", () => {
   });
 });
 
+describe("Up the Page sun", () => {
+  it("sits clear of the tower and the hanging blocks", () => {
+    expect(SUN_X - SUN_REACH).toBeGreaterThanOrEqual(HANG.x + SHAPES.plank.width * 0.6);
+  });
+});
+
 describe("Up the Page doodles", () => {
   it("are well formed, and above the grass they keep clear of the tower and the hanging blocks", () => {
     const shapes = pageDoodles();
@@ -206,6 +212,8 @@ describe("Up the Page doodles", () => {
       for (const [x, y] of shape.points) {
         expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
         if (y > 2.5) expect(Math.abs(x), `${shape.kind} ${shape.color} at ${x}, ${y}`).toBeGreaterThanOrEqual(CLEAR_X);
+        // And they leave the goal sun its own patch of sky.
+        expect(Math.hypot(x - SUN_X, y - (SUN_Y + SUN_RISE)), `${shape.kind} ${shape.color} at ${x}, ${y}`).toBeGreaterThan(SUN_REACH + 0.6);
       }
     }
   });
