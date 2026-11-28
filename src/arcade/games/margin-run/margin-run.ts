@@ -10,6 +10,7 @@ import type { RoundEvent } from "../../core/round-engine";
 import type { Side } from "../../core/choices";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { createPaperGround, inkMesh, NotebookKit, PALETTE, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
+import { SILENT } from "../../audio/types";
 import type { ArcadeGame, GameContext } from "../types";
 
 const SPACING = 16;
@@ -58,7 +59,7 @@ export class MarginRun implements ArcadeGame {
   private readonly pivot = new THREE.Group();
   private readonly nibRoot = new THREE.Group();
   private ground!: THREE.Mesh;
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0, audio: SILENT };
   private readonly obstacles = new Map<number, Obstacle>();
   private readonly moves: Move[] = [];
   private pose: NibPose = restPose();

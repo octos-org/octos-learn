@@ -16,6 +16,7 @@ import { CHALK, ChalkKit, chalkNumberTexture, haloTexture, starTexture, type Str
 import { circlePoints, smoothCurve } from "../../render/stroke-geometry";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
+import { SILENT } from "../../audio/types";
 import type { ArcadeGame, GameContext } from "../types";
 import { CONSTELLATIONS, decoyFor, linesOf, planSky, type Constellation, type PartDef, type Point, type SkyPlan } from "./constellations";
 
@@ -111,7 +112,7 @@ export class StarSketch implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
   private readonly kit = new ChalkKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0, audio: SILENT };
   private paper!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private starMap!: THREE.Texture;
   private plane!: THREE.PlaneGeometry;

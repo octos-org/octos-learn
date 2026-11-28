@@ -1,6 +1,7 @@
 // The game interface (plan §7.8). Games render round events; they never
 // decide correctness, timing or scoring.
 
+import type { GameAudio } from "../audio/types";
 import type { RoundEvent, RoundMode } from "../core/round-engine";
 import type { QualityTier } from "../render/notebook-kit";
 
@@ -10,6 +11,8 @@ export interface GameContext {
   mode: RoundMode;
   /** The round's layout seed, for anything the results card must agree with (Star Sketch's sky, plan §5.8). */
   seed: number;
+  /** The game's own scene sounds (plan §5.9); the round screen plays the shared ones. */
+  audio: GameAudio;
 }
 
 export interface ArcadeGame {

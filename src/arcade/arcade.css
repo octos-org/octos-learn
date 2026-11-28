@@ -210,6 +210,34 @@
 }
 .arcade-hud-top > * { pointer-events: auto; }
 
+/* Music and sound-effect switches (plan §5.9). */
+.arcade-sound-switches { display: flex; gap: 0.35rem; }
+.arcade-sound-switch {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 2px solid var(--arcade-ink);
+  border-radius: 50% 46% 52% 48%;
+  background: #fffdf7;
+  color: var(--arcade-ink);
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--arcade-ink-soft);
+}
+.arcade-sound-switch svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.arcade-sound-switch.is-off { color: rgba(40, 64, 143, 0.4); position: relative; }
+.arcade-sound-switch.is-off .arcade-sound-wave { opacity: 0; }
+.arcade-sound-switch.is-off::after {
+  content: "";
+  position: absolute;
+  width: 70%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: #d4574a;
+  transform: rotate(-40deg);
+}
+
 /* The progress strip: a paper tab with one notch per item (plan §5.2). It keeps its shape at any width. */
 .arcade-progress-strip {
   flex: 1;

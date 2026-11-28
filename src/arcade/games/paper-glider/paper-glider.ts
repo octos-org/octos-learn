@@ -17,6 +17,7 @@ import type { RoundEvent } from "../../core/round-engine";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { inkMesh, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { WATERCOLOR, WatercolorKit, WatercolorPass } from "../../render/watercolor-kit";
+import { SILENT } from "../../audio/types";
 import type { ArcadeGame, GameContext } from "../types";
 
 const SPACING = 28;
@@ -223,7 +224,7 @@ export class PaperGlider implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
   private readonly kit = new WatercolorKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0, audio: SILENT };
   private readonly rider = new THREE.Group();
   private readonly craft = new THREE.Group();
   private nib!: Nib;

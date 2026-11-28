@@ -27,6 +27,7 @@ import { CRAYON, CrayonKit, flakeTexture, glowTexture, tapeTexture, type CrayonS
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { smoothedForOutline, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { smoothCurve } from "../../render/stroke-geometry";
+import { SILENT } from "../../audio/types";
 import type { ArcadeGame, GameContext } from "../types";
 import { pageDoodles, type DoodleColor } from "./doodles";
 import { blockFaceTexture } from "./faces";
@@ -134,7 +135,7 @@ export class UpThePage implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.5, 400);
   private readonly kit = new CrayonKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0 };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0, audio: SILENT };
   private distance = DISTANCE;
   private readonly geometries = new Map<string, THREE.BufferGeometry>();
   private plane!: THREE.PlaneGeometry;
