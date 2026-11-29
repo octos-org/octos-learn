@@ -12,6 +12,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { ArcadeAudio, loadSoundSettings, saveSoundSettings, type SoundSettings } from "../audio/arcade-audio";
 import { BODY_ROUND_TIMING, type BodyEvent } from "../body/body-control";
 import { BodySession } from "../body/body-session";
+import { CameraPoseSource } from "../body/camera-pose-source";
 import { deriveFactStates, localDay, stateOf, type AnswerRecord, type FactState } from "../core/fact-states";
 import { promptText, skillById, type Skill } from "../core/facts";
 import { createRng, randomSeed } from "../core/rng";
@@ -19,6 +20,7 @@ import { RoundEngine, type ItemOutcome, type RoundEvent, type RoundSnapshot, typ
 import { planRound } from "../core/schedule";
 import { roundGoalText, stampsFor, type RoundGoalText } from "../games/round-goals";
 import { gameById, type ArcadeGame, type GameInfo } from "../games/types";
+import { FrameWatchdog, isWeakDevice, lowerTier, poseDelegate, probeDevice, startTier, targetFps } from "../render/quality";
 import { loadProgress, saveAnswer, saveRound, type DeviceProgress } from "../store/device-progress";
 import { BodyLayer } from "../ui/body-ui";
 import { NibDoodle } from "../ui/nib-doodle";
@@ -142,8 +144,12 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   const engineRef = useRef<RoundEngine | null>(null);
   const gameRef = useRef<ArcadeGame | null>(null);
   const audioRef = useRef<ArcadeAudio | null>(null);
+  // What the device can do (plan §7.10): the tier the round starts at, the sound room and where the pose model runs.
+  const [device] = useState(probeDevice);
+  const [quality, setQuality] = useState(() => startTier(device));
+  const qualityRef = useRef(quality);
   // Body mode's camera session (one per round; the round connects its events to the engine).
-  const [body] = useState(() => (input === "body" ? new BodySession() : null));
+  const [body] = useState(() => (input === "body" ? new BodySession(new CameraPoseSource({ delegate: poseDelegate(device) })) : null));
   /** Body mode: the camera is wanted (from Start until the round ends or the child switches to tapping). */
   const bodyWanted = useRef(false);
   const [bodyStarted, setBodyStarted] = useState(false);
@@ -167,7 +173,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     let cancelled = false;
     const seed = randomSeed();
     const rng = createRng(seed);
-    const audio = new ArcadeAudio(game.id);
+    const audio = new ArcadeAudio(game.id, loadSoundSettings(), { lite: isWeakDevice(device) });
     audioRef.current = audio;
     let unsubscribe = () => {};
     const session = body;
@@ -207,7 +213,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         const instance = await game.load!();
         if (cancelled) { instance.dispose(); return; }
         gameRef.current = instance;
-        if (host.current) await instance.mount(host.current, { quality: "medium", reducedMotion, mode, seed, audio });
+        if (host.current) await instance.mount(host.current, { quality: qualityRef.current, reducedMotion, mode, seed, audio });
       } catch {
         // The round continues with the HUD only (plan §7.8).
         if (!cancelled) setGameFailed(true);
@@ -265,7 +271,47 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       gameRef.current = null;
       audioRef.current = null;
     };
-  }, [skill, game, input, mode, reducedMotion, body]);
+  }, [skill, game, input, mode, reducedMotion, body, device]);
+
+  // The watchdog (plan §7.10): while the round runs, a frame rate below 85% of
+  // the device's target for 3 s drops the game one tier.
+  const watching = !!snapshot && !snapshot.paused && (snapshot.phase === "countdown" || snapshot.phase === "asking" || snapshot.phase === "feedback");
+  const watchdog = useRef<FrameWatchdog | null>(null);
+  useEffect(() => {
+    if (!watching) return;
+    watchdog.current ??= new FrameWatchdog(targetFps(device));
+    const dog = watchdog.current;
+    dog.reset();
+    // Developer measurement (localStorage "octos-arcade-perf" = "1"): every 5 s
+    // the console gets the frame rate, the tier and the pose model's rate.
+    // Android's WebView copies the console to logcat, so it can be read on the
+    // TV without attaching DevTools, which stalls the camera there.
+    let perf = false;
+    try { perf = localStorage.getItem("octos-arcade-perf") === "1"; } catch { perf = false; }
+    let windowStart = performance.now();
+    let frames = 0;
+    let frame = requestAnimationFrame(function tick(now) {
+      if (perf) {
+        frames++;
+        if (now - windowStart >= 5000) {
+          const pose = body?.snapshot();
+          console.info(`[arcade-perf] fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose ? ` pose_fps=${pose.fps} pose_ms=${Math.round(pose.processingMs)} pose_status=${pose.status}` : ""}`);
+          windowStart = now;
+          frames = 0;
+        }
+      }
+      if (dog.frame(now)) {
+        const next = lowerTier(qualityRef.current);
+        if (next) {
+          qualityRef.current = next;
+          setQuality(next);
+          gameRef.current?.setQuality(next);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [watching, device, body]);
 
   // Keep the game sized to its host.
   useEffect(() => {
@@ -417,7 +463,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   const streakLevel = (snapshot?.streak ?? 0) >= 10 ? 3 : (snapshot?.streak ?? 0) >= 5 ? 2 : (snapshot?.streak ?? 0) >= 3 ? 1 : 0;
 
   return (
-    <main ref={root} className={`arcade-round arcade-mode-${mode}${bodyStarted ? " is-body" : ""}${reducedMotion ? " is-reduced" : ""}`} data-phase={phase} data-index={snapshot?.index ?? -1} data-paused={snapshot?.paused ? "" : undefined}>
+    <main ref={root} className={`arcade-round arcade-mode-${mode}${bodyStarted ? " is-body" : ""}${reducedMotion ? " is-reduced" : ""}`} data-phase={phase} data-index={snapshot?.index ?? -1} data-paused={snapshot?.paused ? "" : undefined} data-quality={quality}>
       <div ref={host} className="arcade-game-host" aria-hidden="true" />
       {gameFailed && <div className="arcade-game-fallback"><NibDoodle size={150} /></div>}
 

@@ -23,6 +23,8 @@ export interface PoseFrame {
   height: number;
   /** Time the model took for this frame. */
   processingMs?: number;
+  /** Where the model ran (the GPU falls back to the CPU). */
+  delegate?: "GPU" | "CPU";
 }
 
 export const POINT = {

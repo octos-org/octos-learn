@@ -34,6 +34,33 @@ export function createReverb(ctx: BaseAudioContext, seconds = 1.8): ConvolverNod
   return convolver;
 }
 
+/**
+ * A cheap room for weak devices: two short feedback echoes, darkened as they
+ * repeat. A handful of delay and filter nodes instead of a 1.8 s convolution
+ * (on the TV, 4 s of a dense mix took 1.4 s of CPU with the convolution and
+ * 0.35 s without it).
+ */
+export function createEcho(ctx: BaseAudioContext): { input: AudioNode; output: AudioNode } {
+  const input = ctx.createGain();
+  const output = ctx.createGain();
+  output.gain.value = 0.9;
+  for (const [seconds, feedback, pan] of [[0.083, 0.34, -0.35], [0.127, 0.28, 0.35]] as const) {
+    const delay = ctx.createDelay(0.5);
+    delay.delayTime.value = seconds;
+    const tone = ctx.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 2400;
+    const loop = ctx.createGain();
+    loop.gain.value = feedback;
+    const side = ctx.createStereoPanner();
+    side.pan.value = pan;
+    input.connect(delay).connect(tone);
+    tone.connect(loop).connect(delay);
+    tone.connect(side).connect(output);
+  }
+  return { input, output };
+}
+
 /** A gain node that rises to `peak` in `attack` seconds, then dies away over `decay` seconds. */
 function envelope(ctx: BaseAudioContext, out: AudioNode, at: number, peak: number, attack: number, decay: number): GainNode {
   const gain = ctx.createGain();

@@ -4,7 +4,7 @@
 // never shown: the child sees a doodle figure drawn from the landmarks.
 
 import type { PoseFrame } from "./pose";
-import type { PoseWorkerReply } from "./pose.worker";
+import type { PoseDelegate, PoseWorkerReply } from "./pose.worker";
 
 export type PoseSourceState = "starting" | "loading" | "running";
 export type PoseSourceError = "camera_unavailable" | "permission_denied" | "model_failed" | "unsupported";
@@ -20,10 +20,50 @@ export interface PoseSourceOptions {
   numPoses?: number;
   /** Frames sent to the model per second (the model may manage fewer). */
   fps?: number;
+  /** Where the model runs (`poseDelegate` in render/quality.ts); the GPU falls back to the CPU. */
+  delegate?: PoseDelegate;
+  /** A worker of its own, closed with the source, so its cold start is measured (the device check). */
+  fresh?: boolean;
 }
 
 /** Frames per second and people the game uses (proposed; the device check measures 1 and 2 people). */
-export const POSE_DEFAULTS = { numPoses: 1, fps: 15 };
+export const POSE_DEFAULTS = { numPoses: 1, fps: 15, delegate: "CPU" as PoseDelegate, fresh: false };
+
+/** How long a warm worker is kept after a round ends, so the next round starts without the model's load. */
+const KEEP_WORKER_MS = 120_000;
+
+interface WorkerSlot {
+  worker: Worker;
+  key: string;
+  ready: { coldMs: number; delegate: PoseDelegate } | null;
+  listener: ((message: PoseWorkerReply) => void) | null;
+  idle: ReturnType<typeof setTimeout> | null;
+}
+
+/**
+ * The game's pose worker, kept between rounds: on the TV the model takes
+ * seconds to load and warm up, which every round would otherwise pay again.
+ */
+let kept: WorkerSlot | null = null;
+let sessions = 0;
+
+function openWorker(key: string, init: () => object): WorkerSlot {
+  const worker = new Worker(`${runtimeRoot()}/arcade-pose.worker.js`);
+  const slot: WorkerSlot = { worker, key, ready: null, listener: null, idle: null };
+  worker.onmessage = (event: MessageEvent<PoseWorkerReply>) => {
+    if (event.data.type === "ready") slot.ready = { coldMs: event.data.coldMs, delegate: event.data.delegate };
+    slot.listener?.(event.data);
+  };
+  worker.onerror = () => slot.listener?.({ type: "error", code: "model_failed" });
+  worker.postMessage(init());
+  return slot;
+}
+
+function closeWorker(slot: WorkerSlot): void {
+  if (slot.idle) clearTimeout(slot.idle);
+  slot.worker.terminate();
+  if (kept === slot) kept = null;
+}
 
 /** Where the avatar runtime (WASM, models and workers) is served. */
 export function runtimeRoot(): string {
@@ -49,7 +89,8 @@ export class CameraPoseSource {
   private readonly options: Required<PoseSourceOptions>;
   private generation = 0;
   private stream: MediaStream | null = null;
-  private worker: Worker | null = null;
+  private slot: WorkerSlot | null = null;
+  private session = 0;
   private video: HTMLVideoElement | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private initTimer: ReturnType<typeof setTimeout> | null = null;
@@ -97,26 +138,42 @@ export class CameraPoseSource {
       await video.play();
       if (!live()) return;
       callbacks.onState("loading");
-      const worker = new Worker(`${runtimeRoot()}/arcade-pose.worker.js`);
-      this.worker = worker;
-      worker.onerror = () => fail("model_failed");
-      worker.onmessage = (event: MessageEvent<PoseWorkerReply>) => {
+      const { numPoses, delegate, fresh } = this.options;
+      const key = `${numPoses}:${delegate}`;
+      const init = () => ({ type: "init", assetRoot: runtimeRoot(), numPoses, delegate });
+      let slot: WorkerSlot;
+      if (!fresh && kept?.key === key) {
+        slot = kept;
+        if (slot.idle) clearTimeout(slot.idle);
+        slot.idle = null;
+      } else {
+        if (!fresh && kept) closeWorker(kept);
+        slot = openWorker(key, init);
+        if (!fresh) kept = slot;
+      }
+      this.slot = slot;
+      const session = this.session = ++sessions;
+      const ready = () => {
+        if (this.initTimer) clearTimeout(this.initTimer);
+        this.initTimer = null;
+        callbacks.onState("running");
+        this.schedule(generation);
+      };
+      slot.listener = message => {
         if (!live()) return;
-        const message = event.data;
-        if (message.type === "ready") {
-          if (this.initTimer) clearTimeout(this.initTimer);
-          this.initTimer = null;
-          callbacks.onState("running");
-          this.schedule(generation);
-        } else if (message.type === "frame") {
+        if (message.type === "ready") ready();
+        else if (message.type === "frame") {
+          if (message.session !== session) return;
           this.busy = false;
-          callbacks.onFrame({ timeMs: message.timeMs, poses: message.poses, width: message.width, height: message.height, processingMs: message.processingMs });
-        } else {
+          callbacks.onFrame({ timeMs: message.timeMs, poses: message.poses, width: message.width, height: message.height, processingMs: message.processingMs, delegate: slot.ready?.delegate });
+        } else if (message.session === undefined || message.session === session) {
+          if (this.slot) closeWorker(this.slot);
+          this.slot = null;
           fail("model_failed");
         }
       };
-      worker.postMessage({ type: "init", assetRoot: runtimeRoot(), numPoses: this.options.numPoses });
-      this.initTimer = setTimeout(() => fail("model_failed"), 45_000);
+      if (slot.ready) ready();
+      else this.initTimer = setTimeout(() => fail("model_failed"), 45_000);
     } catch (error) {
       fail(error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError") ? "permission_denied" : "camera_unavailable");
     }
@@ -127,8 +184,13 @@ export class CameraPoseSource {
     if (this.timer) clearTimeout(this.timer);
     if (this.initTimer) clearTimeout(this.initTimer);
     this.timer = this.initTimer = null;
-    this.worker?.terminate();
-    this.worker = null;
+    const slot = this.slot;
+    this.slot = null;
+    if (slot) {
+      slot.listener = null;
+      if (slot !== kept) closeWorker(slot);
+      else slot.idle = setTimeout(() => closeWorker(slot), KEEP_WORKER_MS);
+    }
     this.stream?.getTracks().forEach(track => track.stop());
     this.stream = null;
     if (this.video) {
@@ -144,17 +206,17 @@ export class CameraPoseSource {
     this.timer = setTimeout(() => {
       if (generation !== this.generation) return;
       const video = this.video;
-      if (video && this.worker && !this.busy && video.readyState >= 2 && video.currentTime !== this.lastVideoTime) {
+      if (video && this.slot && !this.busy && video.readyState >= 2 && video.currentTime !== this.lastVideoTime) {
         this.lastVideoTime = video.currentTime;
         this.busy = true;
         const timeMs = performance.now();
         void createImageBitmap(video)
           .then(image => {
-            if (generation !== this.generation || !this.worker) {
+            if (generation !== this.generation || !this.slot) {
               image.close();
               return;
             }
-            this.worker.postMessage({ type: "frame", image, timeMs }, [image]);
+            this.slot.worker.postMessage({ type: "frame", image, timeMs, session: this.session }, [image]);
           })
           .catch(() => {
             if (generation === this.generation) this.busy = false;

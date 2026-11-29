@@ -6,7 +6,7 @@
 
 import { barEvents, BARS, layerFor, STEPS, THEMES, type NoteEvent, type Theme, type ThemeId } from "./music";
 import { playSound } from "./sounds";
-import { createNoise, createReverb, playVoice, type Synth } from "./synth";
+import { createEcho, createNoise, createReverb, playVoice, type Synth } from "./synth";
 import type { GameAudio, SoundName, SoundOptions } from "./types";
 
 export interface SoundSettings {
@@ -59,10 +59,17 @@ export class ArcadeAudio implements GameAudio {
   private nextStepAt = 0;
   private barCache: { bar: number; layer: number; events: NoteEvent[] } | null = null;
   private disposed = false;
+  private readonly lite: boolean;
 
-  constructor(themeId: string, settings: SoundSettings = loadSoundSettings()) {
+  /**
+   * `lite` swaps the convolution room for a two-tap echo on weak devices: on
+   * the TV the room alone took about a quarter of a core, and a starved
+   * audio thread crackles (owner, 2026-11-29: "noise/static in the audio").
+   */
+  constructor(themeId: string, settings: SoundSettings = loadSoundSettings(), options: { lite?: boolean } = {}) {
     this.theme = THEMES[themeId as ThemeId] ?? THEMES["margin-run"];
     this.settings = settings;
+    this.lite = options.lite ?? false;
   }
 
   get soundSettings(): SoundSettings {
@@ -155,20 +162,20 @@ export class ArcadeAudio implements GameAudio {
       const master = ctx.createGain();
       master.gain.value = LEVELS.master;
       master.connect(compressor).connect(ctx.destination);
-      const room = createReverb(ctx);
-      room.connect(master);
+      const room = this.lite ? createEcho(ctx) : (reverb => ({ input: reverb, output: reverb }))(createReverb(ctx));
+      room.output.connect(master);
       const musicBus = ctx.createGain();
       musicBus.gain.value = 0;
       musicBus.connect(master);
       const musicSend = ctx.createGain();
       musicSend.gain.value = LEVELS.musicRoom;
-      musicBus.connect(musicSend).connect(room);
+      musicBus.connect(musicSend).connect(room.input);
       const effectsBus = ctx.createGain();
       effectsBus.gain.value = this.settings.effects ? LEVELS.effects : 0;
       effectsBus.connect(master);
       const effectsSend = ctx.createGain();
       effectsSend.gain.value = LEVELS.effectsRoom;
-      effectsBus.connect(effectsSend).connect(room);
+      effectsBus.connect(effectsSend).connect(room.input);
       this.ctx = ctx;
       this.synth = { ctx, noise: createNoise(ctx) };
       this.musicBus = musicBus;
