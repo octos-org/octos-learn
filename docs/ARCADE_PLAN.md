@@ -640,6 +640,32 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
 
 **Performance:** pose detection runs alongside the 3D scene. The TV checks (M2) measure both together (§7.10).
 
+**As built with the Mac's camera (M2, 2026-11-28; every value still proposed, tuned in the owner's playtest):**
+- **Code:**
+  - `src/arcade/body/` holds a pure body control (calibration, continuity, side selection, Show me, lost), the camera source and the session.
+  - A classic pose worker is built by `scripts/prepare-avatar-assets.mjs` into `/avatar-runtime/arcade-pose.worker.js`, reusing the pose model and WASM already there.
+  - The round screen's pieces are in `src/arcade/ui/body-ui.tsx`.
+- **`numPoses` is 1 for now.** On this Mac, looking for 1 person took about 10 ms a frame and looking for 2 about 20 ms. Continuity already keeps a bystander out. The TV measurement decides (`docs/arcade/DEVICE_RESULTS.md`).
+- **Calibration:**
+  - a 1 s hold over at least 8 frames;
+  - shoulders between 0.07 and 0.24 of the frame width;
+  - the torso in the middle third;
+  - facing the camera (the shoulders' depth differs by at most 0.7 of their width).
+  
+  The prompts are "stand in the middle", "come closer", "step back so the camera sees your hips" and "face the screen".
+- **Continuity:**
+  - up to 1 shoulder width a frame, plus 4 a second while unseen, never more than 2;
+  - measured from where the child was and from where their movement was taking them;
+  - shoulder width within 0.6–1.6 of the calibrated width.
+  
+  The first, tighter limit lost a quick mover when the model missed a frame.
+- **Smoothing:** the One-Euro filter (minimum cut-off 1 Hz, beta 1.5, speed cut-off 1 Hz) runs on the offset, in shoulder widths.
+- **Fixing a miss:** passing back through the middle unblocks the other side, so the child fixes a miss by crossing straight over. Body rounds give 2.6 s to fix a miss and 3 s after Show me (tap mode keeps 1.5 s); crossing over took 1.5–1.9 s in the headless check.
+- **Answer clock:** `RoundEngine.restartAnswerClock()` starts the clock (and the wait for "Show me") when the child is back in the middle.
+- **Show me:** the 告诉我 button fills over the last 3 s of the 8 s wait.
+- **Device check:** `/arcade/device-check` is the isolated check page (TV checks steps 1–2 plus the `numPoses` measurement). The game picker links to it when body input is chosen.
+- **The Android TV flag is not built yet.** There are no Android build tools on the development machine, and it cannot be checked without the TV. Until then, the "体感（摄像头）" choice on the game picker (the §7.11 override) turns body input on for any device that lists a camera, the TV app included.
+
 ### 7.7 Recognizer data, training and evaluation (M3)
 
 - **Training data:**
@@ -990,12 +1016,23 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [x] **Owner note, 2026-11-26** (Paper Glider, and Margin Run too): on the number pad a wrong answer still left the game waiting, and the right answer typed straight after did not help (it was added to the wrong digit and the idle wait started again). Fixed in the round engine: wrong numbers are judged the moment they cannot become right, and a fix counts only the newest digits (§7.5). Both games, both input modes, respond at once to every answer.
 - [ ] Not yet in M1, planned later: the "Learn how" link (§4.7, needs the whiteboard and sign-in, so M5), the phone "turn your device" note and the settings section (M4).
 
-**M2: TV body input**
-- [ ] Isolated TV check page: camera listed and opened, fps and resolution, `dumpsys media.camera`; WebGL2.
-- [ ] Classic pose worker reusing `/avatar-runtime/`; `numPoses` 1 vs 2 measured.
-- [ ] Tracking by continuity, calibration with distance prompts, smoothed and calibrated side selection, hysteresis, timing from the middle, body "Show me", tap-and-move rule.
-- [ ] Choice mode on the TV; Android TV flag; camera lifecycle (start, hide, track end, leave).
-- [ ] TV load test (step 3) recorded in `docs/arcade/DEVICE_RESULTS.md`.
+**M2: TV body input** (built first with the Mac's camera, decision 20; as built in §7.6)
+- [x] Isolated check page `/arcade/device-check`: WebGL2 and the GPU, cameras listed, the camera opened (time to the first frame, size, frames per second), the pose model with 1 and 2 people. Run headless on the development Mac with a photo as the camera (`docs/arcade/DEVICE_RESULTS.md`).
+- [ ] The same page on the TV, plus `dumpsys media.camera` (TV checks steps 1–2).
+- [x] Classic pose worker reusing `/avatar-runtime/` (`arcade-pose.worker.js`). `numPoses` 1 vs 2 measured on the Mac (about 10 vs 20 ms a frame); 1 for now.
+- [ ] `numPoses` confirmed on the TV.
+- [x] Tracking by continuity, calibration with distance prompts, smoothed and calibrated side selection, hysteresis, timing from the middle, body "Show me", tap-and-move rule (`body-control.test.ts`, 21 tests; engine test for the clock and the fix windows).
+- [x] Choice mode with body input in the browser:
+  - the "体感（摄像头）" choice;
+  - the calibration card with a doodle figure;
+  - the guide, the leaning cards and the camera-on badge;
+  - camera lifecycle: start on Start; stop at the round's end, on leaving, while hidden and when the track ends; calibrate again on return;
+  - camera problems offer tapping instead.
+- [x] Playwright: a full body round from replayed landmarks (calibration, moves, a fix by crossing over, Show me, losing the child) and the camera-problem fallback.
+- [x] Real model checked headless: a photo slid sideways stood in for the camera, with everything else real. Full rounds in Margin Run, Paper Glider and Up the Page.
+- [ ] **Owner playtest with the Mac camera.**
+- [ ] Android TV flag (needs the TV and an Android build machine).
+- [ ] Choice mode on the TV; TV load test (step 3) recorded in `docs/arcade/DEVICE_RESULTS.md`.
 - [ ] **Owner playtest on the TV.**
 
 **M3: handwriting**
