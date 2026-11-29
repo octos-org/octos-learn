@@ -34,12 +34,14 @@ export function useArcadeProgress(): ArcadeProgress {
   return { loading, error, progress, states, inkDrops: totalInkDrops(progress.rounds), reload };
 }
 
-export type InputChoice = "keypad" | "tap";
+/** How the child answers: number pad, tapping one of two choices, or moving toward one (body, plan §7.6). */
+export type InputChoice = "keypad" | "tap" | "body";
 const INPUT_KEY = "octos-arcade-input";
 
 export function savedInput(): InputChoice {
   try {
-    return localStorage.getItem(INPUT_KEY) === "tap" ? "tap" : "keypad";
+    const saved = localStorage.getItem(INPUT_KEY);
+    return saved === "tap" || saved === "body" ? saved : "keypad";
   } catch {
     return "keypad";
   }

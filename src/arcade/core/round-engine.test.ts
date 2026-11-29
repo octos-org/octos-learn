@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { expectedAnswer, makeFact, skillById, type Item } from "./facts";
 import type { AnswerRecord } from "./fact-states";
 import { createRng } from "./rng";
-import { ROUND_TIMING, RoundEngine, streakBonus, type Clock, type RoundEvent, type RoundMode, type RoundSummary } from "./round-engine";
+import { ROUND_TIMING, RoundEngine, streakBonus, type Clock, type RoundEvent, type RoundMode, type RoundOptions, type RoundSummary } from "./round-engine";
 
 class FakeClock implements Clock {
   time = Date.UTC(2026, 10, 26, 17);
@@ -28,14 +28,14 @@ class FakeClock implements Clock {
 const skill = skillById("add-sub-10")!;
 const PLAN: Item[] = [[3, 4], [5, 2], [6, 1], [2, 2], [4, 4]].map(([a, b]) => ({ fact: makeFact("add", a, b), form: "result" as const }));
 
-function setup(mode: RoundMode = "answer", plan = PLAN) {
+function setup(mode: RoundMode = "answer", plan = PLAN, extra: Partial<RoundOptions> = {}) {
   const clock = new FakeClock();
   const answers: AnswerRecord[] = [];
   const events: RoundEvent[] = [];
   let summary: RoundSummary | null = null;
   const engine = new RoundEngine({
     roundId: "round-1", skill, gameId: "margin-run", plan, mode, input: mode === "answer" ? "keypad" : "tap", rng: createRng(7), clock,
-    onAnswer: answer => answers.push(answer), onEnd: value => { summary = value; },
+    onAnswer: answer => answers.push(answer), onEnd: value => { summary = value; }, ...extra,
   });
   engine.subscribe(event => events.push(event));
   engine.start();
@@ -214,6 +214,28 @@ describe("round engine", () => {
     expect(events.filter(event => event.type === "streak_lost")).toHaveLength(1);
     expect(engine.snapshot().outcomes).toEqual(["right", "right", "right", "fixed", "missed"]);
     expect(summary()).toMatchObject({ reason: "finished", outcomes: ["right", "right", "right", "fixed", "missed"] });
+  });
+
+  it("body input: times the answer from the child's return to the middle, and gives longer to fix a miss", () => {
+    const { engine, clock, answers } = setup("choice", PLAN, { input: "body", timing: { wrongMs: 2600 } });
+    const correctSide = () => (engine.snapshot().choices![0] === current(engine) ? "left" : "right");
+    // The walk back to the middle takes 1.5 s; the answer comes 2 s after that.
+    clock.advance(1500);
+    engine.restartAnswerClock();
+    clock.advance(2000);
+    engine.choose(correctSide());
+    expect(answers[0]).toMatchObject({ result: "correct", totalMs: 2000, input: "body" });
+    // Too late to restart once the item is answered.
+    engine.restartAnswerClock();
+    clock.advance(ROUND_TIMING.correctMs);
+    // A wrong pick: the fix is still accepted 2.4 s later, past the usual 1.5 s.
+    const wrong = correctSide() === "left" ? "right" : "left";
+    const right = correctSide();
+    engine.choose(wrong);
+    clock.advance(2400);
+    expect(engine.snapshot().phase).toBe("feedback");
+    engine.choose(right);
+    expect(engine.snapshot().outcomes).toEqual(["right", "fixed"]);
   });
 
   it("replays the same round from the same seed", () => {

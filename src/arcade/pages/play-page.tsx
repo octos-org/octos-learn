@@ -1,13 +1,17 @@
 // The round screen (plan §5.2): the game fills the screen; the fact sits on a
 // torn paper strip, the answer on a sticky note, progress is a strip of
 // notches, the streak an ink splash and the score ink drops. At the end the
-// game's final scene plays for a moment before the results card (§5.1).
+// game's final scene plays for a moment before the results card (§5.1). In
+// body mode (§7.6) the child answers by moving toward a side, in front of the
+// camera.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { ArcadeAudio, loadSoundSettings, saveSoundSettings, type SoundSettings } from "../audio/arcade-audio";
+import { BODY_ROUND_TIMING, type BodyEvent } from "../body/body-control";
+import { BodySession } from "../body/body-session";
 import { deriveFactStates, localDay, stateOf, type AnswerRecord, type FactState } from "../core/fact-states";
 import { promptText, skillById, type Skill } from "../core/facts";
 import { createRng, randomSeed } from "../core/rng";
@@ -16,6 +20,7 @@ import { planRound } from "../core/schedule";
 import { roundGoalText, stampsFor, type RoundGoalText } from "../games/round-goals";
 import { gameById, type ArcadeGame, type GameInfo } from "../games/types";
 import { loadProgress, saveAnswer, saveRound, type DeviceProgress } from "../store/device-progress";
+import { BodyLayer } from "../ui/body-ui";
 import { NibDoodle } from "../ui/nib-doodle";
 import { STAMP_DELAY_MS, STAMP_GAP_MS, StampRow } from "../ui/stamp";
 import { InkDropIcon } from "./arcade-pages";
@@ -94,14 +99,17 @@ export function ArcadePlayPage() {
   const skill = skillById(skillId ?? "");
   const game = gameById(gameId ?? "");
   if (!skill || !game?.playable) return <Navigate to="/arcade/skills" replace />;
-  const input = query.get("input") === "tap" ? "tap" : "keypad";
-  return <Round key={`${roundKey}`} skill={skill} game={game} input={input} onAgain={() => setRoundKey(value => value + 1)} />;
+  const asked = query.get("input");
+  const input: RoundInput = asked === "tap" || asked === "body" ? asked : "keypad";
+  return <Round key={`${roundKey}-${input}`} skill={skill} game={game} input={input} onAgain={() => setRoundKey(value => value + 1)} />;
 }
+
+type RoundInput = "keypad" | "tap" | "body";
 
 interface RoundProps {
   skill: Skill;
   game: GameInfo;
-  input: "keypad" | "tap";
+  input: RoundInput;
   onAgain: () => void;
 }
 
@@ -129,10 +137,16 @@ function ProgressStrip({ total, index, phase, outcomes }: { total: number; index
 
 function Round({ skill, game, input, onAgain }: RoundProps) {
   const navigate = useNavigate();
+  const root = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RoundEngine | null>(null);
   const gameRef = useRef<ArcadeGame | null>(null);
   const audioRef = useRef<ArcadeAudio | null>(null);
+  // Body mode's camera session (one per round; the round connects its events to the engine).
+  const [body] = useState(() => (input === "body" ? new BodySession() : null));
+  /** Body mode: the camera is wanted (from Start until the round ends or the child switches to tapping). */
+  const bodyWanted = useRef(false);
+  const [bodyStarted, setBodyStarted] = useState(false);
   const [sound, setSound] = useState<SoundSettings>(loadSoundSettings);
   const before = useRef<{ states: Map<string, FactState>; progress: DeviceProgress } | null>(null);
   const answers = useRef<AnswerRecord[]>([]);
@@ -145,7 +159,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   const [results, setResults] = useState<Results | null>(null);
   const [cardShown, setCardShown] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const mode = input === "tap" ? "choice" : "answer";
+  const mode = input === "keypad" ? "answer" : "choice";
   const [reducedMotion] = useState(prefersReducedMotion);
 
   // Plan the round from device progress, then load and mount the game.
@@ -156,6 +170,8 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     const audio = new ArcadeAudio(game.id);
     audioRef.current = audio;
     let unsubscribe = () => {};
+    const session = body;
+    session?.setHandler(onBodyEvent);
     void (async () => {
       const progress = await loadProgress().catch(() => ({ answers: [], rounds: [] }) as DeviceProgress);
       if (cancelled) return;
@@ -165,6 +181,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       const engine = new RoundEngine({
         roundId: `r-${Date.now().toString(36)}-${seed.toString(36)}`,
         skill, gameId: game.id, plan, mode, input, rng,
+        ...(input === "body" ? { timing: BODY_ROUND_TIMING } : {}),
         onAnswer: answer => { answers.current.push(answer); void saveAnswer(answer).catch(() => undefined); },
         onEnd: summary => {
           void saveRound(summary).catch(() => undefined);
@@ -198,8 +215,38 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       if (!cancelled) setReady(true);
     })();
 
+    /** Body mode: the child's moves drive the engine like taps (plan §7.6). */
+    function onBodyEvent(event: BodyEvent) {
+      const engine = engineRef.current;
+      if (!engine) return;
+      const state = engine.snapshot();
+      switch (event.type) {
+        case "calibrated":
+          if (state.phase === "intro") engine.start();
+          else if (state.paused && !document.hidden) engine.resume();
+          return;
+        case "lost":
+          engine.pause();
+          return;
+        case "armed":
+          engine.restartAnswerClock();
+          return;
+        case "select":
+          engine.choose(event.side);
+          return;
+        case "show_me":
+          engine.showMe();
+          return;
+      }
+    }
+
     function handleEvent(event: RoundEvent) {
       playShared(audio, event);
+      if (event.type === "item_shown") session?.newItem();
+      if (event.type === "round_end") {
+        bodyWanted.current = false;
+        session?.stop();
+      }
       if (event.type === "streak_milestone") setBanner({ id: Date.now(), text: bannerFor(event.streak) });
       if (event.type === "answer_correct") setGain({ id: Date.now(), text: `+${event.gained}`, quick: event.quick });
       if (event.type === "streak_lost") setLost({ id: Date.now(), text: String(event.streak) });
@@ -209,6 +256,8 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     return () => {
       cancelled = true;
       unsubscribe();
+      bodyWanted.current = false;
+      session?.stop();
       engineRef.current?.dispose();
       gameRef.current?.dispose();
       audio.dispose();
@@ -216,7 +265,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       gameRef.current = null;
       audioRef.current = null;
     };
-  }, [skill, game, input, mode, reducedMotion]);
+  }, [skill, game, input, mode, reducedMotion, body]);
 
   // Keep the game sized to its host.
   useEffect(() => {
@@ -236,14 +285,45 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       if (document.hidden) {
         engineRef.current?.pause();
         audioRef.current?.pause();
+        // The camera stops while the page is hidden; back on the page, the child stands in the middle again (§7.6).
+        if (bodyWanted.current) body?.stop();
       } else {
-        engineRef.current?.resume();
         audioRef.current?.resume();
+        if (bodyWanted.current && body) body.start();
+        else engineRef.current?.resume();
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
+  }, [body]);
+
+  // Body mode: a camera problem pauses the round until it is fixed or the child taps instead.
+  useEffect(() => {
+    if (!body) return;
+    return body.subscribe(state => {
+      if (state.status === "error") engineRef.current?.pause();
+    });
+  }, [body]);
+
+  const startBody = () => {
+    if (!body) return;
+    bodyWanted.current = true;
+    setBodyStarted(true);
+    body.start();
+  };
+  const tapInstead = () => {
+    bodyWanted.current = false;
+    body?.stop();
+    const engine = engineRef.current;
+    if (!engine || engine.snapshot().phase === "intro") {
+      // Not started yet: a plain tap round.
+      navigate(`?input=tap`, { replace: true });
+      return;
+    }
+    // Mid-round: carry on by tapping the answers.
+    setBodyStarted(false);
+    engine.resume();
+  };
 
   // Physical keys: digits, Backspace and Enter; arrows in choice mode.
   const typed = snapshot?.typed ?? "";
@@ -337,7 +417,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   const streakLevel = (snapshot?.streak ?? 0) >= 10 ? 3 : (snapshot?.streak ?? 0) >= 5 ? 2 : (snapshot?.streak ?? 0) >= 3 ? 1 : 0;
 
   return (
-    <main className={`arcade-round arcade-mode-${mode}${reducedMotion ? " is-reduced" : ""}`} data-phase={phase} data-index={snapshot?.index ?? -1}>
+    <main ref={root} className={`arcade-round arcade-mode-${mode}${bodyStarted ? " is-body" : ""}${reducedMotion ? " is-reduced" : ""}`} data-phase={phase} data-index={snapshot?.index ?? -1} data-paused={snapshot?.paused ? "" : undefined}>
       <div ref={host} className="arcade-game-host" aria-hidden="true" />
       {gameFailed && <div className="arcade-game-fallback"><NibDoodle size={150} /></div>}
 
@@ -388,13 +468,27 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
 
       {phase === "countdown" && <div className="arcade-countdown" aria-hidden="true">{snapshot?.countdown}</div>}
 
-      {phase === "intro" && (
+      {phase === "intro" && !bodyStarted && (
         <div className="arcade-intro">
           <NibDoodle size={140} />
-          <p>{mode === "answer" ? tr("算出答案，用键盘输入。答对了小墨就跳过去！") : tr("选出正确的数字。答对了小墨就跑过去！")}</p>
-          <button type="button" className="arcade-play-button" disabled={!ready} onClick={() => { audioRef.current?.unlock(); engineRef.current?.start(); }}>{ready ? tr("开始") : tr("准备中…")}</button>
+          <p>{input === "body" ? tr("往正确答案那边走一大步，再回到中间。答对了小墨就跑过去！") : mode === "answer" ? tr("算出答案，用键盘输入。答对了小墨就跳过去！") : tr("选出正确的数字。答对了小墨就跑过去！")}</p>
+          {input === "body" && <p className="arcade-body-note">{tr("会用到摄像头。画面只在这台设备上用来看你的动作，不录像，也不上传。")}</p>}
+          <button
+            type="button"
+            className="arcade-play-button"
+            disabled={!ready}
+            onClick={() => {
+              audioRef.current?.unlock();
+              if (input === "body") startBody();
+              else engineRef.current?.start();
+            }}
+          >
+            {ready ? tr("开始") : tr("准备中…")}
+          </button>
         </div>
       )}
+
+      {body && bodyStarted && <BodyLayer session={body} phase={phase} rootRef={root} onRetry={() => body.start()} onTapInstead={tapInstead} />}
 
       {(phase === "asking" || phase === "feedback") && mode === "answer" && (
         <section className="arcade-sticky arcade-keypad" aria-label={tr("数字键盘")}>

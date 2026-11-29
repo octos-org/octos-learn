@@ -227,4 +227,128 @@ test.describe("Arcade", () => {
     await expect(page).toHaveURL(/\/arcade\/skills\/add-sub-5\/games$/);
     await expect(page.locator("canvas.arcade-game-canvas")).toHaveCount(0);
   });
+
+  test("plays a body round from replayed landmarks: calibration, moves, a fix by crossing over, Show me and losing the child", async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(serverPath, route => route.abort());
+    // The device lists a camera, so the game picker offers body input.
+    await page.addInitScript(() => {
+      navigator.mediaDevices.enumerateDevices = async () => [{ kind: "videoinput", deviceId: "", groupId: "", label: "", toJSON: () => ({}) } as MediaDeviceInfo];
+    });
+    await page.goto("/arcade/skills/add-sub-10/games");
+    await page.getByRole("button", { name: "体感（摄像头）" }).click();
+    await page.locator(".arcade-game-card").filter({ hasText: "页边快跑" }).click();
+    await expect(page).toHaveURL(/input=body/);
+    await expect(page.locator(".arcade-intro")).toContainText("不录像，也不上传");
+
+    // Landmarks are replayed in place of the camera and the pose model (the model is checked on a real device).
+    await page.evaluate(async () => {
+      const sourceUrl = "/src/arcade/body/camera-pose-source.ts";
+      const poseUrl = "/src/arcade/body/synthetic-pose.ts";
+      const { CameraPoseSource } = await import(/* @vite-ignore */ sourceUrl);
+      const { standingPose } = await import(/* @vite-ignore */ poseUrl);
+      type Callbacks = { onState(state: string): void; onFrame(frame: unknown): void };
+      const w = window as unknown as { feed?: Callbacks | null; stops: number; stand: (x: number | null, frames: number) => Promise<void> };
+      w.stops = 0;
+      CameraPoseSource.prototype.start = async function (callbacks: Callbacks) {
+        w.feed = callbacks;
+        callbacks.onState("starting");
+        callbacks.onState("loading");
+        callbacks.onState("running");
+      };
+      CameraPoseSource.prototype.stop = function () {
+        w.stops++;
+        w.feed = null;
+      };
+      let time = 0;
+      let at = 0.5;
+      // The child walks at about 0.75 frame widths a second; null means no one in view.
+      w.stand = async (x, frames) => {
+        for (let i = 0; i < frames; i++) {
+          time += 66;
+          if (x !== null) at += Math.max(-0.05, Math.min(0.05, x - at));
+          w.feed?.onFrame({ timeMs: time, poses: x === null ? [] : [standingPose({ x: at, width: 0.15 })], width: 640, height: 480 });
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      };
+    });
+    const stand = (x: number | null, frames: number) => page.evaluate(([x, frames]) => (window as unknown as { stand: (x: number | null, frames: number) => Promise<void> }).stand(x, frames), [x, frames] as const);
+    const round = page.locator("main.arcade-round");
+    const check = page.locator(".arcade-body-check");
+
+    await page.getByRole("button", { name: "开始" }).click();
+    await expect(page.locator(".arcade-camera-on")).toBeVisible();
+    await stand(null, 2);
+    await expect(check).toHaveAttribute("data-prompt", "find");
+    await stand(0.5, 20);
+    await expect(check).toHaveCount(0);
+
+    const sideOf = async () => {
+      const value = solve(await promptTokens(page));
+      const choices = (await page.locator(".arcade-choice").allInnerTexts()).map(Number);
+      return choices[0] === value ? -1 : 1;
+    };
+    const step = 1.4 * 0.15;
+    for (let index = 0; index < 20; index++) {
+      await expect(round).toHaveAttribute("data-index", String(index));
+      await expect(round).toHaveAttribute("data-phase", "asking");
+      // Back in the middle before the item can be answered.
+      await stand(0.5, 8);
+      await expect(page.locator(".arcade-body-guide")).not.toHaveClass(/is-away/);
+      const side = await sideOf();
+      if (index === 2) {
+        // The wrong side, then straight across to the right one.
+        await stand(0.5 - side * step, 12);
+        await expect(page.locator(".arcade-choice.is-wrong")).toHaveCount(1);
+        await stand(0.5 + side * step, 20);
+      } else if (index === 4) {
+        // Standing in the middle for about 8 s shows the answer; then the child goes to it.
+        await stand(0.5, 125);
+        await expect(page.locator(".arcade-fact-note")).toContainText("看一眼");
+        await stand(0.5 + side * step, 12);
+      } else if (index === 6) {
+        // Out of view for over a second: the round pauses until the child stands in the middle again.
+        await stand(null, 18);
+        await expect(round).toHaveAttribute("data-paused", "");
+        await expect(check.getByRole("heading")).toHaveText("回到中间来");
+        await stand(0.5, 20);
+        await expect(check).toHaveCount(0);
+        await expect(round).not.toHaveAttribute("data-paused", "");
+        await stand(0.5 + side * step, 12);
+      } else {
+        await stand(0.5 + side * step, 12);
+      }
+      if (index < 19) await expect(round).not.toHaveAttribute("data-index", String(index));
+      else await expect(round).toHaveAttribute("data-phase", "results");
+      await stand(0.5, 6);
+    }
+    // The camera stops when the round ends.
+    await expect(page.locator(".arcade-camera-on")).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { stops: number }).stops)).toBeGreaterThan(0);
+    const results = page.getByRole("region", { name: "本局结果" });
+    await expect(results).toContainText("答对 18 / 20 题");
+    await expect(page.locator(".arcade-progress-strip li.is-fixed")).toHaveCount(2);
+    await expect(page.locator(".arcade-progress-strip li.is-right")).toHaveCount(18);
+    expect(errors).toEqual([]);
+  });
+
+  test("body input: a camera problem offers tapping instead", async ({ page }) => {
+    await page.route(serverPath, route => route.abort());
+    await page.goto("/arcade/play/add-sub-10/margin-run?input=body");
+    await page.evaluate(async () => {
+      const sourceUrl = "/src/arcade/body/camera-pose-source.ts";
+      const { CameraPoseSource } = await import(/* @vite-ignore */ sourceUrl);
+      CameraPoseSource.prototype.start = async function (callbacks: { onError(error: string): void }) {
+        callbacks.onError("permission_denied");
+      };
+    });
+    await page.getByRole("button", { name: "开始" }).click();
+    const check = page.locator(".arcade-body-check");
+    await expect(check).toContainText("没有拿到摄像头的许可");
+    await check.getByRole("button", { name: "改成点选" }).click();
+    await expect(page).toHaveURL(/input=tap/);
+    await expect(page.locator(".arcade-intro")).toContainText("选出正确的数字");
+  });
 });
