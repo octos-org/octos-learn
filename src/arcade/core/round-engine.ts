@@ -87,7 +87,16 @@ export const systemClock: Clock = {
 };
 
 /** Timings (proposed; tuned in the owner's playtest). */
-export const ROUND_TIMING = {
+export interface RoundTiming {
+  countdownStepMs: number;
+  correctMs: number;
+  /** How long a miss or Show me waits before moving on: the time the child has to fix it. */
+  wrongMs: number;
+  shownMs: number;
+  hintMs: number;
+}
+
+export const ROUND_TIMING: RoundTiming = {
   countdownStepMs: 800,
   correctMs: 750,
   wrongMs: 1500,
@@ -114,6 +123,8 @@ export interface RoundOptions {
   input: AnswerInput;
   rng: Rng;
   clock?: Clock;
+  /** Overrides, e.g. longer fix windows for body input, where fixing a miss means crossing over. */
+  timing?: Partial<RoundTiming>;
   /** Called with each answer as it is decided, for the device store. */
   onAnswer?: (answer: AnswerRecord) => void;
   onEnd?: (summary: RoundSummary) => void;
@@ -130,6 +141,7 @@ function withOutcome(outcomes: ItemOutcome[], index: number, outcome: ItemOutcom
 
 export class RoundEngine {
   private readonly clock: Clock;
+  private readonly timing: RoundTiming;
   private readonly listeners = new Set<Listener>();
   private readonly timers = new Map<Timer, { handle: unknown; due: number; run: () => void }>();
   private readonly paused = new Map<Timer, { left: number; run: () => void }>();
@@ -147,6 +159,7 @@ export class RoundEngine {
   constructor(options: RoundOptions) {
     this.options = options;
     this.clock = options.clock ?? systemClock;
+    this.timing = { ...ROUND_TIMING, ...options.timing };
     this.plan = [...options.plan];
     this.sides = correctSides(this.plan.length, options.rng);
     this.state = {
@@ -226,6 +239,18 @@ export class RoundEngine {
     this.judge("shown");
   }
 
+  /**
+   * Body input: the child walked back to the middle after the item was shown.
+   * The answer clock (and the wait for "Show me") starts now, so the walk back
+   * never counts against the answer time (plan §7.6, round 2 #4d).
+   */
+  restartAnswerClock(): void {
+    if (!this.canAnswer() || this.inputSeen) return;
+    this.shownAt = this.clock.now();
+    this.pausedInItem = 0;
+    this.arm("hint", this.timing.hintMs, () => this.offerHint());
+  }
+
   pause(): void {
     if (this.state.paused || this.state.phase === "results" || this.state.phase === "intro") return;
     this.pausedAt = this.clock.now();
@@ -282,7 +307,7 @@ export class RoundEngine {
   private noteInput(): void {
     this.cancel("hint");
     if (this.state.hint) this.update({ hint: false });
-    this.arm("hint", ROUND_TIMING.hintMs, () => this.offerHint());
+    this.arm("hint", this.timing.hintMs, () => this.offerHint());
     if (this.inputSeen) return;
     this.inputSeen = true;
     this.emit({ type: "input_started", index: this.state.index });
@@ -300,7 +325,7 @@ export class RoundEngine {
     }
     this.update({ phase: "countdown", countdown: remaining });
     this.emit({ type: "countdown", remaining });
-    this.arm("phase", ROUND_TIMING.countdownStepMs, () => this.countdown(remaining - 1));
+    this.arm("phase", this.timing.countdownStepMs, () => this.countdown(remaining - 1));
   }
 
   private show(index: number): void {
@@ -316,7 +341,7 @@ export class RoundEngine {
     const tokens = promptTokens(item);
     this.update({ phase: "asking", index, item, tokens, choices, typed: "", hint: false, outcome: null, countdown: 0 });
     this.emit({ type: "item_shown", index, item, tokens, ...(choices ? { choices } : {}) });
-    this.arm("hint", ROUND_TIMING.hintMs, () => this.offerHint());
+    this.arm("hint", this.timing.hintMs, () => this.offerHint());
   }
 
   private judge(result: Exclude<AnswerResult, "unsure">, given?: number, side?: Side): void {
@@ -348,7 +373,7 @@ export class RoundEngine {
       });
       this.emit({ type: "answer_correct", index, given: expected, streak, gained, inkDrops, totalMs, quick: isQuickAnswer(record), ...(side ? { side } : {}) });
       if (bonus) this.emit({ type: "streak_milestone", streak, bonus });
-      this.arm("phase", ROUND_TIMING.correctMs, () => this.show(index + 1));
+      this.arm("phase", this.timing.correctMs, () => this.show(index + 1));
       return;
     }
 
@@ -362,7 +387,7 @@ export class RoundEngine {
     if (result === "wrong") this.emit({ type: "answer_wrong", index, given: given!, expected, ...(side ? { side } : {}) });
     else this.emit({ type: "answer_shown", index, expected });
     if (lost >= 3) this.emit({ type: "streak_lost", streak: lost });
-    this.arm("phase", result === "wrong" ? ROUND_TIMING.wrongMs : ROUND_TIMING.shownMs, () => this.show(index + 1));
+    this.arm("phase", result === "wrong" ? this.timing.wrongMs : this.timing.shownMs, () => this.show(index + 1));
   }
 
   private finish(reason: EndReason): void {
