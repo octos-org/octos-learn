@@ -3,6 +3,12 @@
 // mode two hoops hang left and right, each with a number tag. A streak adds a
 // contrail, then a barrel roll, then a full loop.
 //
+// The round goal (plan §5.8): hoops flown through, and every fifth hoop is
+// golden (a gold burst and a golden wake). A miss brings a rain cloud over the
+// glider: it drips and rides lower, and a second miss in a row makes the cloud
+// bigger. Right answers shrink it; a streak of 3 blows it away. A quick answer
+// brings a gust.
+//
 // The glider flies along one smooth flight line through the hoop centres, and
 // the camera rides that same line a few lengths behind it, so the camera flies
 // through the middle of every hoop the glider does. The horizon stays level and
@@ -17,6 +23,8 @@ import type { RoundEvent } from "../../core/round-engine";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { inkMesh, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { WATERCOLOR, WatercolorKit, WatercolorPass } from "../../render/watercolor-kit";
+import { SILENT } from "../../audio/types";
+import { isGoldenHoop } from "../round-goals";
 import type { ArcadeGame, GameContext } from "../types";
 
 const SPACING = 28;
@@ -52,6 +60,12 @@ const TRAIL_LENGTH = 3.2;
 const WINGTIPS = [new THREE.Vector3(-1.25, 0.16, 0.95), new THREE.Vector3(1.25, 0.16, 0.95)];
 const TRAIL_STEP = 0.3;
 const FORWARD = new THREE.Vector3(0, 0, -1);
+const GOLD = new THREE.Color("#e6b422");
+const RAIN_GREY = new THREE.Color("#9aa6bf");
+const RAIN_DROP = new THREE.Color("#7f93b8");
+/** How far the rain cloud sits above the glider, and how much lower a soaked glider rides. */
+const CLOUD_ABOVE = 0.85;
+const SAG = 0.4;
 
 /** Where gate `index` hangs: the course weaves gently left and right, up and down (deterministic). */
 export function gateCentre(index: number): THREE.Vector3 {
@@ -181,6 +195,7 @@ interface Hoop {
   fading: number | null;
   /** A paint film closes the hoop after a miss, and pops when the child fixes it. */
   film: THREE.Mesh | null;
+  golden: boolean;
   closing: number | null;
   popping: number | null;
   shake: number;
@@ -223,7 +238,7 @@ export class PaperGlider implements ArcadeGame {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 400);
   private readonly kit = new WatercolorKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer" };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0, audio: SILENT };
   private readonly rider = new THREE.Group();
   private readonly craft = new THREE.Group();
   private nib!: Nib;
@@ -262,6 +277,16 @@ export class PaperGlider implements ArcadeGame {
   private surge = 0;
   private wobble = 0;
   private streak = 0;
+  /** The rain cloud: 0 none, 1 after a miss, up to 2 after misses in a row (plan §5.8). */
+  private rain = 0;
+  private rainShown = 0;
+  /** Blown away by a streak: the cloud sails off to the side. */
+  private blown = 0;
+  private cloud!: THREE.Group;
+  private dripClock = 0;
+  private goldWake = 0;
+  private readonly riderVelocity = new THREE.Vector3();
+  private readonly lastRider = new THREE.Vector3();
   private cheering = false;
   private time = 0;
   private frame = 0;
@@ -304,14 +329,18 @@ export class PaperGlider implements ArcadeGame {
         break;
       case "answer_correct":
         this.streak = event.streak;
+        if (event.quick && !this.context.reducedMotion) this.surge = 1;
+        this.easeRain(event.streak);
         this.flyThrough(event.index, event.streak, event.side);
         break;
       case "answer_wrong":
         this.streak = 0;
         this.close(event.index, event.side);
+        this.rainIn();
         break;
       case "answer_shown":
         this.streak = 0;
+        this.rainIn();
         break;
       case "answer_corrected":
         this.fixed(event.index, event.side);
@@ -469,6 +498,81 @@ export class PaperGlider implements ArcadeGame {
 
     for (let i = 0; i < 26; i++) this.addCloud(i);
     for (let i = 0; i < 14; i++) this.addHill(i);
+
+    // The rain cloud that follows the glider after a miss: grey watercolor puffs.
+    const ball = kit.own(new THREE.SphereGeometry(1, 14, 10));
+    this.cloud = new THREE.Group();
+    [[-0.9, 0, 0.75], [0, 0.18, 0.95], [0.9, 0, 0.7], [0.4, -0.15, 0.6], [-0.4, -0.12, 0.62]].forEach(([x, y, r]) => {
+      const puff = inkMesh(kit, ball, RAIN_GREY, 0.03);
+      puff.scale.set(r * 1.25, r * 0.75, r);
+      puff.position.set(x, y, 0);
+      this.cloud.add(puff);
+    });
+    this.cloud.scale.setScalar(0.01);
+    this.cloud.visible = false;
+    this.scene.add(this.cloud);
+  }
+
+  /** A miss: the rain cloud rolls in, bigger after a second miss in a row. */
+  private rainIn(): void {
+    const before = this.rain;
+    this.rain = Math.min(2, this.rain + 1);
+    if (this.rain > before) this.context.audio.play("rain", { duration: 1.4, delay: 0.15 });
+  }
+
+  /** A right answer shrinks the cloud; a streak of 3 blows it away and the sun comes out. */
+  private easeRain(streak: number): void {
+    if (this.rain <= 0) return;
+    if (streak >= 3) {
+      this.rain = 0;
+      this.blown = 1;
+      this.surge = this.context.reducedMotion ? 0 : 1;
+      this.splash(this.cloud.position.clone(), WATERCOLOR.sun, 30, "burst");
+      this.context.audio.play("whoosh", { delay: 0.1 });
+      this.context.audio.play("sparkle", { delay: 0.3 });
+      return;
+    }
+    this.rain = Math.max(0.35, this.rain - 0.35);
+  }
+
+  /** The cloud keeps pace above the glider; rain falls on it, and it drips. */
+  private stepRain(delta: number): void {
+    const reduced = this.context.reducedMotion;
+    this.rainShown = reduced ? this.rain : THREE.MathUtils.lerp(this.rainShown, this.rain, 1 - Math.exp(-delta * (this.rain > 0 ? 3 : 2.2)));
+    if (this.rain > 0) this.blown = 0;
+    else this.blown = Math.min(3, this.blown + delta * 2.5);
+    const size = this.rainShown;
+    this.cloud.visible = (size > 0.03 && !reduced) || this.rain > 0;
+    if (!this.cloud.visible) return;
+    const away = this.rain > 0 ? 0 : this.blown * this.blown * 1.6;
+    this.cloud.position.copy(this.base).add(new THREE.Vector3(Math.sin(this.time * 0.9) * 0.15 + away, CLOUD_ABOVE - RIDE + 0.1 * Math.sin(this.time * 1.3) + away * 0.4, 0.2));
+    // Small and low, just over Nib: the hoop ahead stays in view.
+    this.cloud.scale.setScalar((0.3 + 0.15 * size) * Math.min(1, size * 2.5));
+    this.cloud.rotation.y = this.heading;
+    if (reduced || delta <= 0) return;
+    // Rain: drops that keep up with the glider while they fall.
+    const count = Math.random() < size * 40 * delta ? 1 + Math.floor(size) : 0;
+    for (let i = 0; i < count && this.drops.length < DROPS_MAX; i++) {
+      this.drops.push({
+        position: this.cloud.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.4 * Math.min(1.5, size), -0.25, (Math.random() - 0.5) * 0.8)),
+        velocity: this.riderVelocity.clone().add(new THREE.Vector3(0, -4, 0)),
+        life: 0.32,
+        color: RAIN_DROP,
+        size: 0.05 + Math.random() * 0.04,
+      });
+    }
+    // The glider's paint runs: a drip now and then.
+    this.dripClock -= delta;
+    if (this.dripClock <= 0 && this.drops.length < DROPS_MAX) {
+      this.dripClock = 0.5 / size;
+      this.drops.push({
+        position: this.rider.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 1.6, -0.25, 0.4)),
+        velocity: this.riderVelocity.clone().add(new THREE.Vector3(0, -2, 0)),
+        life: 0.7,
+        color: Math.random() < 0.5 ? WATERCOLOR.blue : WATERCOLOR.lilac,
+        size: 0.07,
+      });
+    }
   }
 
   private placeStreak(line: THREE.Mesh, ahead: number): void {
@@ -526,14 +630,16 @@ export class PaperGlider implements ArcadeGame {
   private makeHoop(index: number, at: THREE.Vector3, side: Side | null): Hoop {
     const kit = this.kit;
     const torus = kit.own(new THREE.TorusGeometry(RADIUS, TUBE, 12, 56));
-    const color = HOOP_COLORS[(index * 2 + (side === "right" ? 1 : 0)) % HOOP_COLORS.length];
-    const ring = inkMesh(kit, torus, color, 0.02);
+    // Every fifth hoop is golden (plan §5.8); in choice mode both hoops of that gate are.
+    const golden = isGoldenHoop(index);
+    const color = golden ? GOLD : HOOP_COLORS[(index * 2 + (side === "right" ? 1 : 0)) % HOOP_COLORS.length];
+    const ring = inkMesh(kit, torus, color, golden ? 0.03 : 0.02);
     const group = new THREE.Group();
     group.add(ring);
     group.position.copy(at);
     group.scale.setScalar(0.01);
     this.scene.add(group);
-    return { group, ring, home: at.clone(), color, side, passed: null, fading: null, film: null, closing: null, popping: null, shake: 0 };
+    return { group, ring, home: at.clone(), color, side, passed: null, fading: null, film: null, closing: null, popping: null, shake: 0, golden };
   }
 
   private addChoices(gate: Gate, choices: [number, number]): void {
@@ -609,6 +715,7 @@ export class PaperGlider implements ArcadeGame {
     const gate = this.gateAt(index);
     const hoop = this.hoopFor(gate, side);
     this.wobble = 1;
+    this.context.audio.play("smudge");
     if (!hoop) return;
     if (!hoop.film) {
       const film = new THREE.Mesh(
@@ -632,6 +739,7 @@ export class PaperGlider implements ArcadeGame {
     if (hoop?.film && hoop.popping === null && hoop.closing !== null) {
       hoop.popping = 0;
       this.splash(hoop.home, hoop.color, 22, "film");
+      this.context.audio.play("pop");
     }
     this.flyThrough(index, 0, side);
   }
@@ -645,6 +753,8 @@ export class PaperGlider implements ArcadeGame {
     this.hold = this.path.length;
     if (!this.context.reducedMotion) this.trick = { kind: "loop", start: this.time, duration: 1.4 };
     this.splash(this.rider.position.clone().add(new THREE.Vector3(0, 1, -2)), WATERCOLOR.yellow, 70, "burst");
+    this.rain = 0;
+    this.context.audio.play("whoosh", { delay: 0.2 });
   }
 
   // ---------- flight ----------
@@ -667,7 +777,8 @@ export class PaperGlider implements ArcadeGame {
     // Riding the air while the child thinks: a small, slow weave (the camera does not follow it).
     const local = new THREE.Vector3(
       Math.sin(t * 0.7) * 0.55 * this.weave + Math.sin(t * 15) * 0.1 * this.wobble,
-      -RIDE + Math.sin(t * 1.1 + 0.6) * 0.22 * this.weave,
+      // A soaked glider rides lower under its rain cloud.
+      -RIDE + Math.sin(t * 1.1 + 0.6) * 0.22 * this.weave - SAG * Math.min(1.5, this.rainShown),
       0,
     );
     let roll = 0;
@@ -686,6 +797,8 @@ export class PaperGlider implements ArcadeGame {
       }
     }
     this.rider.position.copy(this.base).add(local);
+    if (delta > 0) this.riderVelocity.subVectors(this.rider.position, this.lastRider).divideScalar(delta);
+    this.lastRider.copy(this.rider.position);
 
     // Face along the line; bank into its turns.
     const ahead = this.path.at(this.flight.s + 0.8, new THREE.Vector3());
@@ -726,6 +839,13 @@ export class PaperGlider implements ArcadeGame {
         if (pass.hoop) {
           pass.hoop.passed = 0;
           this.splash(pass.hoop.home, pass.hoop.color, 26 + Math.min(pass.streak, 10) * 3, "rim");
+          this.context.audio.play("whoosh", { volume: 0.7 });
+          if (pass.hoop.golden) {
+            // A golden hoop: a burst of gold, and the wake turns gold for a while.
+            this.splash(pass.hoop.home, GOLD, 40, "rim");
+            this.goldWake = 3.5;
+            this.context.audio.play("gold", { delay: 0.05 });
+          }
         }
         if (pass.trick !== "none") this.trick = { kind: pass.trick, start: this.time, duration: pass.trick === "loop" ? 1.2 : 0.8 };
       }
@@ -796,8 +916,10 @@ export class PaperGlider implements ArcadeGame {
 
   private stepTrail(delta: number): void {
     const reduced = this.context.reducedMotion;
-    const level = reduced ? 0 : this.streak >= 10 ? 3 : this.streak >= 5 ? 2 : this.streak >= 3 ? 1 : 0;
-    const color = level >= 3 ? WATERCOLOR.lilac : level >= 2 ? WATERCOLOR.coral : WATERCOLOR.yellow;
+    this.goldWake = Math.max(0, this.goldWake - delta);
+    const golden = !reduced && this.goldWake > 0;
+    const level = reduced ? 0 : Math.max(this.streak >= 10 ? 3 : this.streak >= 5 ? 2 : this.streak >= 3 ? 1 : 0, golden ? 2 : 0);
+    const color = golden ? GOLD : level >= 3 ? WATERCOLOR.lilac : level >= 2 ? WATERCOLOR.coral : WATERCOLOR.yellow;
     this.trailMaterial.color.lerp(color, Math.min(1, delta * 4));
     this.trailMaterial.opacity += ((level ? 0.8 : 0) - this.trailMaterial.opacity) * Math.min(1, delta * 3);
     // Two thin airshow trails from the wingtips, sampled by distance so they
@@ -857,6 +979,17 @@ export class PaperGlider implements ArcadeGame {
         }
         hoop.group.scale.setScalar(reduced ? 1 : Math.min(1, hoop.group.scale.x + delta * 2.2));
         hoop.ring.rotation.z = reduced ? 0 : Math.sin(this.time * 0.8 + gate.index) * 0.12;
+        // A golden hoop twinkles while it waits.
+        if (hoop.golden && !reduced && Math.random() < delta * 6 && this.drops.length < DROPS_MAX) {
+          const angle = Math.random() * Math.PI * 2;
+          this.drops.push({
+            position: hoop.home.clone().add(new THREE.Vector3(Math.cos(angle) * RADIUS, Math.sin(angle) * RADIUS, 0.3)),
+            velocity: new THREE.Vector3(Math.cos(angle) * 0.6, Math.sin(angle) * 0.6 + 1, 0),
+            life: 0.6,
+            color: Math.random() < 0.5 ? GOLD : WATERCOLOR.glider,
+            size: 0.07 + Math.random() * 0.05,
+          });
+        }
       }
     }
   }
@@ -944,6 +1077,7 @@ export class PaperGlider implements ArcadeGame {
     }
 
     this.stepHoops(delta);
+    this.stepRain(delta);
     this.stepDrops(delta);
     this.stepTrail(delta);
   }

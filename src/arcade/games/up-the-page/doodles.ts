@@ -92,18 +92,27 @@ function balloon(x: number, y: number): DoodleShape[] {
   ];
 }
 
-function sun(x: number, y: number): DoodleShape[] {
-  const shapes: DoodleShape[] = [{ kind: "patch", points: circle(x, y, 1.6, 20), color: "yellow", fill: 0.95 }];
+/** Where the goal sun sits beside the sun line (plan §5.8), clear of the tower and the hanging blocks. */
+export const SUN_X = 8.2;
+/** The sun's middle, above the sun line. */
+export const SUN_RISE = 1.4;
+export const SUN_REACH = 2.5;
+
+/** The goal sun, around (0, 0): its face, and its rays apart so they can turn. */
+export function sunShapes(): { face: DoodleShape[]; rays: DoodleShape[] } {
+  const face: DoodleShape[] = [
+    { kind: "patch", points: circle(0, 0, 1.5, 20), color: "yellow", fill: 0.95 },
+    { kind: "line", points: circle(0, 0, 1.52, 24), color: "orange", width: 0.12, closed: true },
+    { kind: "patch", points: circle(-0.55, 0.35, 0.16, 8), color: "outline" },
+    { kind: "patch", points: circle(0.55, 0.35, 0.16, 8), color: "outline" },
+    { kind: "line", points: [[-0.7, -0.35], [0, -0.8], [0.7, -0.35]], color: "outline", width: 0.12, smooth: true },
+  ];
+  const rays: DoodleShape[] = [];
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    shapes.push({ kind: "line", points: [[x + Math.cos(a) * 2.0, y + Math.sin(a) * 2.0], [x + Math.cos(a) * 2.8, y + Math.sin(a) * 2.8]], color: "orange", width: 0.16 });
+    rays.push({ kind: "line", points: [[Math.cos(a) * 1.85, Math.sin(a) * 1.85], [Math.cos(a) * SUN_REACH, Math.sin(a) * SUN_REACH]], color: "orange", width: 0.16 });
   }
-  shapes.push(
-    { kind: "patch", points: circle(x - 0.55, y + 0.35, 0.16, 8), color: "outline" },
-    { kind: "patch", points: circle(x + 0.55, y + 0.35, 0.16, 8), color: "outline" },
-    { kind: "line", points: [[x - 0.7, y - 0.35], [x, y - 0.8], [x + 0.7, y - 0.35]], color: "outline", width: 0.12, smooth: true },
-  );
-  return shapes;
+  return { face, rays };
 }
 
 function star(x: number, y: number, r: number, color: DoodleColor = "yellow"): DoodleShape {
@@ -127,8 +136,9 @@ export function pageDoodles(): DoodleShape[] {
   shapes.push(...house(-9), ...tree(8.4, 2.4), ...tree(-15, 3.4));
   shapes.push(...flower(-5.6, "pink"), ...flower(5.8, "purple"), ...flower(12.2, "red"), ...flower(-12.4, "blue"));
   shapes.push(bird(-7.5, 9.2), bird(-6.4, 9.9, 0.7), bird(8.2, 11.6), ...kite(9.6, 14.6), bird(-10, 15.2, 0.8));
-  shapes.push(...balloon(-8.6, 19.5), ...cloud(9.4, 21, 1.1), ...cloud(-11.2, 25.4, 1.2), bird(7.6, 25.5, 0.9));
-  shapes.push(...cloud(8.6, 29.4, 1.3), ...cloud(-7.6, 33.5, 0.9), ...sun(9.6, 37));
+  // The goal sun is drawn by the game at the sun line (about 27.9 up), so this part of the page leaves room for it.
+  shapes.push(...balloon(-8.6, 19.5), ...cloud(9.4, 21, 1.1), ...cloud(-11.2, 25.4, 1.2), bird(6.8, 23.6, 0.9));
+  shapes.push(...cloud(11.4, 35.6, 1.2), ...cloud(-7.6, 33.5, 0.9));
   for (const [x, y, r] of [[-8, 39, 0.5], [-11.5, 42, 0.35], [7, 43, 0.4], [11.8, 46, 0.55], [-6.4, 46.5, 0.4], [-12, 50, 0.5], [8.8, 51, 0.35]] as const) shapes.push(star(x, y, r));
   return shapes;
 }

@@ -1,28 +1,86 @@
 // The round screen (plan §5.2): the game fills the screen; the fact sits on a
-// torn paper strip, the answer on a sticky note, progress is an ink line, the
-// streak an ink splash and the score ink drops.
+// torn paper strip, the answer on a sticky note, progress is a strip of
+// notches, the streak an ink splash and the score ink drops. At the end the
+// game's final scene plays for a moment before the results card (§5.1).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
+import { ArcadeAudio, loadSoundSettings, saveSoundSettings, type SoundSettings } from "../audio/arcade-audio";
 import { deriveFactStates, localDay, stateOf, type AnswerRecord, type FactState } from "../core/fact-states";
 import { promptText, skillById, type Skill } from "../core/facts";
 import { createRng, randomSeed } from "../core/rng";
-import { RoundEngine, type RoundEvent, type RoundSnapshot, type RoundSummary } from "../core/round-engine";
+import { RoundEngine, type ItemOutcome, type RoundEvent, type RoundSnapshot, type RoundSummary } from "../core/round-engine";
 import { planRound } from "../core/schedule";
+import { roundGoalText, stampsFor, type RoundGoalText } from "../games/round-goals";
 import { gameById, type ArcadeGame, type GameInfo } from "../games/types";
 import { loadProgress, saveAnswer, saveRound, type DeviceProgress } from "../store/device-progress";
 import { NibDoodle } from "../ui/nib-doodle";
+import { STAMP_DELAY_MS, STAMP_GAP_MS, StampRow } from "../ui/stamp";
 import { InkDropIcon } from "./arcade-pages";
 
 type Banner = { id: number; text: string };
+type Gain = Banner & { quick: boolean };
+
+/** How long the final scene plays before the results card (owner, 2026-11-28). A tap or key skips it. */
+export const LINGER_MS = 3000;
 
 function bannerFor(streak: number): string {
   if (streak >= 10) return tr("势不可挡！");
   if (streak >= 5) return tr("五连对！");
   return tr("三连对！");
 }
+
+/** The shared sounds (plan §5.9): the same in every game, from round events. */
+function playShared(audio: ArcadeAudio, event: RoundEvent): void {
+  switch (event.type) {
+    case "countdown":
+      audio.play("tick");
+      return;
+    case "item_shown":
+      if (event.index === 0) {
+        audio.play("go");
+        audio.startMusic();
+      }
+      return;
+    case "answer_correct":
+      audio.play("correct", { level: event.streak });
+      if (event.quick) audio.play("quick", { delay: 0.03 });
+      audio.setStreak(event.streak);
+      return;
+    case "streak_milestone":
+      audio.play("tier", { level: event.streak >= 10 ? 3 : event.streak >= 5 ? 2 : 1, delay: 0.14 });
+      return;
+    case "streak_lost":
+      audio.play("streakLost", { delay: 0.3 });
+      return;
+    case "answer_wrong":
+      audio.play("miss");
+      audio.setStreak(0);
+      return;
+    case "answer_shown":
+      audio.play("shown");
+      audio.setStreak(0);
+      return;
+    case "answer_corrected":
+      audio.play("fixed");
+      return;
+    case "round_end":
+      if (event.summary.reason === "finished") {
+        audio.stopMusic(1.2);
+        audio.play("clear", { level: stampsFor(event.summary), delay: 0.25 });
+      } else {
+        audio.stopMusic(0.3);
+      }
+      return;
+    default:
+      return;
+  }
+}
+
+/** The streak's ink splash. */
+const SPLASH = "M30 6c6 7 15 2 18 9s-4 10 3 15-1 13-8 13-7 9-14 8-8-8-15-9-8-9-4-14-6-12 1-16 10 1 13-6z";
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -51,6 +109,22 @@ interface Results {
   summary: RoundSummary;
   newlyQuick: number;
   personalBest: boolean;
+  goal: RoundGoalText;
+  stamps: number;
+}
+
+/** The progress strip (plan §5.2): one notch per item, inked when right, lighter when fixed, hollow with a cross when missed. */
+function ProgressStrip({ total, index, phase, outcomes }: { total: number; index: number; phase: string; outcomes: readonly (ItemOutcome | undefined)[] }) {
+  const done = outcomes.filter(Boolean).length;
+  return (
+    <ol className="arcade-progress-strip" aria-label={tr("第 {{index}} / {{total}} 题", { index: Math.min(total, Math.max(1, index + 1)), total })} data-done={done}>
+      {Array.from({ length: total }, (_, i) => {
+        const outcome = outcomes[i];
+        const current = i === index && (phase === "asking" || phase === "feedback") && !outcome;
+        return <li key={i} className={outcome ? `is-${outcome}` : current ? "is-current" : ""} />;
+      })}
+    </ol>
+  );
 }
 
 function Round({ skill, game, input, onAgain }: RoundProps) {
@@ -58,14 +132,18 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   const host = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RoundEngine | null>(null);
   const gameRef = useRef<ArcadeGame | null>(null);
+  const audioRef = useRef<ArcadeAudio | null>(null);
+  const [sound, setSound] = useState<SoundSettings>(loadSoundSettings);
   const before = useRef<{ states: Map<string, FactState>; progress: DeviceProgress } | null>(null);
   const answers = useRef<AnswerRecord[]>([]);
   const [snapshot, setSnapshot] = useState<RoundSnapshot | null>(null);
   const [ready, setReady] = useState(false);
   const [gameFailed, setGameFailed] = useState(false);
   const [banner, setBanner] = useState<Banner | null>(null);
-  const [gain, setGain] = useState<Banner | null>(null);
+  const [gain, setGain] = useState<Gain | null>(null);
+  const [lost, setLost] = useState<Banner | null>(null);
   const [results, setResults] = useState<Results | null>(null);
+  const [cardShown, setCardShown] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const mode = input === "tap" ? "choice" : "answer";
   const [reducedMotion] = useState(prefersReducedMotion);
@@ -75,6 +153,8 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     let cancelled = false;
     const seed = randomSeed();
     const rng = createRng(seed);
+    const audio = new ArcadeAudio(game.id);
+    audioRef.current = audio;
     let unsubscribe = () => {};
     void (async () => {
       const progress = await loadProgress().catch(() => ({ answers: [], rounds: [] }) as DeviceProgress);
@@ -92,7 +172,10 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
           const newlyQuick = skill.facts.filter(fact => stateOf(states, fact.id).status !== "quick" && stateOf(after, fact.id).status === "quick").length;
           const best = Math.max(0, ...progress.rounds.filter(round => round.skillId === skill.id && round.reason === "finished").map(round => round.inkDrops));
           const finishedBefore = progress.rounds.some(round => round.skillId === skill.id && round.reason === "finished");
-          setResults({ summary, newlyQuick, personalBest: summary.reason === "finished" && finishedBefore && summary.inkDrops > best });
+          setResults({
+            summary, newlyQuick, personalBest: summary.reason === "finished" && finishedBefore && summary.inkDrops > best,
+            goal: roundGoalText(game.id, summary, seed), stamps: stampsFor(summary),
+          });
         },
       });
       engineRef.current = engine;
@@ -107,7 +190,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         const instance = await game.load!();
         if (cancelled) { instance.dispose(); return; }
         gameRef.current = instance;
-        if (host.current) await instance.mount(host.current, { quality: "medium", reducedMotion, mode });
+        if (host.current) await instance.mount(host.current, { quality: "medium", reducedMotion, mode, seed, audio });
       } catch {
         // The round continues with the HUD only (plan §7.8).
         if (!cancelled) setGameFailed(true);
@@ -116,8 +199,10 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     })();
 
     function handleEvent(event: RoundEvent) {
+      playShared(audio, event);
       if (event.type === "streak_milestone") setBanner({ id: Date.now(), text: bannerFor(event.streak) });
-      if (event.type === "answer_correct") setGain({ id: Date.now(), text: `+${event.gained}` });
+      if (event.type === "answer_correct") setGain({ id: Date.now(), text: `+${event.gained}`, quick: event.quick });
+      if (event.type === "streak_lost") setLost({ id: Date.now(), text: String(event.streak) });
       if (event.type === "item_shown") setAnnouncement(promptText(event.item, tr("空格")));
     }
 
@@ -126,8 +211,10 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       unsubscribe();
       engineRef.current?.dispose();
       gameRef.current?.dispose();
+      audio.dispose();
       engineRef.current = null;
       gameRef.current = null;
+      audioRef.current = null;
     };
   }, [skill, game, input, mode, reducedMotion]);
 
@@ -146,7 +233,13 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   // Pause while the page is hidden; paused time does not count (plan §4.5).
   useEffect(() => {
     const onVisibility = () => {
-      if (document.hidden) engineRef.current?.pause(); else engineRef.current?.resume();
+      if (document.hidden) {
+        engineRef.current?.pause();
+        audioRef.current?.pause();
+      } else {
+        engineRef.current?.resume();
+        audioRef.current?.resume();
+      }
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
@@ -158,6 +251,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     const engine = engineRef.current;
     if (!engine) return;
     const current = engine.snapshot().typed;
+    audioRef.current?.play("key");
     if (/^\d$/.test(key)) engine.type(current + key);
     else if (key === "Backspace") engine.type(current.slice(0, -1));
     else if (key === "Enter") engine.confirm();
@@ -191,6 +285,47 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     const timer = setTimeout(() => setGain(null), 900);
     return () => clearTimeout(timer);
   }, [gain]);
+  useEffect(() => {
+    if (!lost) return;
+    const timer = setTimeout(() => setLost(null), 1100);
+    return () => clearTimeout(timer);
+  }, [lost]);
+
+  // The final scene plays for a moment before the results card; a tap or a key shows it at once.
+  const lingering = snapshot?.phase === "results" && results !== null && results.summary.reason === "finished" && !cardShown;
+  useEffect(() => {
+    if (!lingering) return;
+    const show = () => setCardShown(true);
+    const timer = setTimeout(show, LINGER_MS);
+    const skip = (event: Event) => {
+      if (event instanceof KeyboardEvent && (event.metaKey || event.ctrlKey || event.altKey)) return;
+      show();
+    };
+    // Not the tap or key that answered the last item: listen from the next frame.
+    const frame = requestAnimationFrame(() => {
+      window.addEventListener("pointerdown", skip);
+      window.addEventListener("keydown", skip);
+    });
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointerdown", skip);
+      window.removeEventListener("keydown", skip);
+    };
+  }, [lingering]);
+  const showCard = snapshot?.phase === "results" && results !== null && (cardShown || results.summary.reason !== "finished");
+  useEffect(() => {
+    if (!showCard) return;
+    gameRef.current?.showResults?.();
+    // A thump for each stamp as it lands on the card.
+    for (let i = 0; i < (results?.stamps ?? 0); i++) audioRef.current?.play("stamp", { delay: (STAMP_DELAY_MS + i * STAMP_GAP_MS + 120) / 1000 });
+  }, [showCard, results]);
+
+  const switchSound = (change: Partial<SoundSettings>) => {
+    const next = { ...sound, ...change };
+    setSound(next);
+    if (audioRef.current) audioRef.current.setSettings(next); else saveSoundSettings(next);
+  };
 
   const leave = () => {
     engineRef.current?.leave();
@@ -199,7 +334,6 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
 
   const phase = snapshot?.phase ?? "intro";
   const outcome = snapshot?.outcome ?? null;
-  const progress = snapshot && snapshot.total ? Math.max(0, (snapshot.phase === "results" ? snapshot.total : snapshot.index + (snapshot.phase === "feedback" ? 1 : 0)) / snapshot.total) : 0;
   const streakLevel = (snapshot?.streak ?? 0) >= 10 ? 3 : (snapshot?.streak ?? 0) >= 5 ? 2 : (snapshot?.streak ?? 0) >= 3 ? 1 : 0;
 
   return (
@@ -209,18 +343,31 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
 
       <header className="arcade-hud-top">
         <button type="button" className="arcade-tab-button" onClick={leave}>{tr("← 返回")}</button>
-        <svg className="arcade-ink-line" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M1 3 Q 25 1.6 50 3 T 99 3" pathLength={100} className="arcade-ink-line-track" />
-          <path d="M1 3 Q 25 1.6 50 3 T 99 3" pathLength={100} className="arcade-ink-line-ink" style={{ strokeDasharray: `${progress * 100} 100` }} />
-        </svg>
+        <div className="arcade-sound-switches">
+          <button type="button" className={`arcade-sound-switch${sound.music ? "" : " is-off"}`} aria-pressed={sound.music} aria-label={tr("音乐")} title={tr("音乐")} onClick={() => switchSound({ music: !sound.music })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V5.5l10-2v12" /><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor" /><circle cx="16.5" cy="15.5" r="2.6" fill="currentColor" /></svg>
+          </button>
+          <button type="button" className={`arcade-sound-switch${sound.effects ? "" : " is-off"}`} aria-pressed={sound.effects} aria-label={tr("音效")} title={tr("音效")} onClick={() => switchSound({ effects: !sound.effects })}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" /><path className="arcade-sound-wave" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" /></svg>
+          </button>
+        </div>
+        <ProgressStrip total={snapshot?.total || 20} index={snapshot?.index ?? -1} phase={phase} outcomes={snapshot?.outcomes ?? []} />
         <div className="arcade-score" aria-label={tr("墨水滴数")}>
-          <span className={`arcade-streak arcade-streak-${streakLevel}`} aria-label={tr("连对 {{count}} 题", { count: snapshot?.streak ?? 0 })}>
-            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 6c6 7 15 2 18 9s-4 10 3 15-1 13-8 13-7 9-14 8-8-8-15-9-8-9-4-14-6-12 1-16 10 1 13-6z" /></svg>
-            <b>{snapshot?.streak ?? 0}</b>
-          </span>
+          {lost && !streakLevel ? (
+            // A broken streak drains away instead of vanishing (plan §5.8).
+            <span key={lost.id} className="arcade-streak arcade-streak-lost" aria-hidden="true">
+              <svg viewBox="0 0 60 60"><path d={SPLASH} /><path className="arcade-streak-drip" d="M22 46c0 6-2 9-2 12M38 47c0 4 1 6 1 9" /></svg>
+              <b>{lost.text}</b>
+            </span>
+          ) : (
+            <span className={`arcade-streak arcade-streak-${streakLevel}`} aria-label={tr("连对 {{count}} 题", { count: snapshot?.streak ?? 0 })}>
+              <svg viewBox="0 0 60 60" aria-hidden="true"><path d={SPLASH} /></svg>
+              <b>{snapshot?.streak ?? 0}</b>
+            </span>
+          )}
           <InkDropIcon size={28} />
           <b className="arcade-score-value">{snapshot?.inkDrops ?? 0}</b>
-          {gain && <span key={gain.id} className="arcade-gain">{gain.text}</span>}
+          {gain && <span key={gain.id} className={`arcade-gain${gain.quick ? " is-quick" : ""}`}>{gain.text}{gain.quick && <i className="arcade-zip" aria-hidden="true" />}</span>}
         </div>
       </header>
 
@@ -245,7 +392,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         <div className="arcade-intro">
           <NibDoodle size={140} />
           <p>{mode === "answer" ? tr("算出答案，用键盘输入。答对了小墨就跳过去！") : tr("选出正确的数字。答对了小墨就跑过去！")}</p>
-          <button type="button" className="arcade-play-button" disabled={!ready} onClick={() => engineRef.current?.start()}>{ready ? tr("开始") : tr("准备中…")}</button>
+          <button type="button" className="arcade-play-button" disabled={!ready} onClick={() => { audioRef.current?.unlock(); engineRef.current?.start(); }}>{ready ? tr("开始") : tr("准备中…")}</button>
         </div>
       )}
 
@@ -278,10 +425,22 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         </section>
       )}
 
-      {phase === "results" && results && (
-        <section className="arcade-results" aria-label={tr("本局结果")}>
-          <NibDoodle size={130} mood="cheer" />
-          <h2>{results.summary.reason === "finished" ? tr("跑完啦！") : tr("下次接着跑！")}</h2>
+      {lingering && <p className="arcade-linger-hint" aria-hidden="true">{tr("轻点一下看成绩")}</p>}
+
+      {showCard && results && (
+        <section className={`arcade-results${results.goal.reached ? " is-reached" : ""}`} aria-label={tr("本局结果")}>
+          <div className="arcade-results-head">
+            <NibDoodle size={84} mood="cheer" />
+            <div>
+              <h2>{results.goal.heading}</h2>
+              {results.goal.line && <p className="arcade-results-goal">{results.goal.line}</p>}
+            </div>
+          </div>
+          {results.summary.reason === "finished" && (
+            <div className="arcade-results-stamps" aria-label={tr("{{count}} 个印章", { count: results.stamps })}>
+              <StampRow game={game.id} count={results.stamps} size={58} animate={!reducedMotion} />
+            </div>
+          )}
           <ul className="arcade-results-list">
             <li><InkDropIcon /> {tr("墨水 {{count}} 滴", { count: results.summary.inkDrops })}{results.personalBest && <span className="arcade-tape">{tr("新纪录")}</span>}</li>
             <li>{tr("答对 {{correct}} / {{answered}} 题", { correct: results.summary.correct, answered: results.summary.answered })}</li>

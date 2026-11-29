@@ -7,9 +7,11 @@ import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { SKILLS, skillById } from "../core/facts";
 import { quickShare, suggestedSkill } from "../core/schedule";
+import { bestStamps } from "../games/round-goals";
 import { GAMES } from "../games/types";
 import { clearProgress } from "../store/device-progress";
 import { NibDoodle } from "../ui/nib-doodle";
+import { StampRow } from "../ui/stamp";
 import { saveInput, savedInput, useArcadeProgress, type InputChoice } from "../ui/use-arcade-progress";
 
 function InkDropIcon({ size = 22 }: { size?: number }) {
@@ -96,6 +98,7 @@ export function ArcadeGamesPage() {
   const navigate = useNavigate();
   const skill = skillById(skillId ?? "");
   const [input, setInput] = useState<InputChoice>(savedInput);
+  const { progress } = useArcadeProgress();
   if (!skill) return <Navigate to="/arcade/skills" replace />;
   const choose = (choice: InputChoice) => { setInput(choice); saveInput(choice); };
   return (
@@ -116,6 +119,10 @@ export function ArcadeGamesPage() {
           >
             <span className="arcade-card-title">{tr(game.name)}</span>
             <span className="arcade-card-sub">{tr(game.blurb)}</span>
+            {game.playable && (() => {
+              const best = bestStamps(progress.rounds, skill.id, game.id);
+              return best > 0 ? <span className="arcade-card-stamps" aria-label={tr("最好成绩：{{count}} 个印章", { count: best })}><StampRow game={game.id} count={best} size={30} /></span> : null;
+            })()}
             {!game.playable && <span className="arcade-tape is-grey">{tr("即将推出")}</span>}
           </button>
         ))}

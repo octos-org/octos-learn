@@ -5,6 +5,12 @@
 // each with a chalk number, sit left and right. A streak makes the lines glow,
 // then sparkle, then sends shooting stars across the sky.
 //
+// The round goal (plan §5.8): a constellation drawn with no miss comes alive
+// in gold and stays golden in the sky behind. A miss puts a chalk smudge over
+// the constellation (a streak of 3 wipes it away; the next one starts fresh);
+// a miss left unfixed wakes its creature up grey and sleepy, breathing out
+// chalk "z"s, and it stays that way. A quick answer draws its line with sparkles.
+//
 // Every answer gets a response at once (owner, 2026-11-26). The camera never
 // moves (plan §5.7). The game only renders round events (plan §5.3, §7.8).
 
@@ -16,6 +22,8 @@ import { CHALK, ChalkKit, chalkNumberTexture, haloTexture, starTexture, type Str
 import { circlePoints, smoothCurve } from "../../render/stroke-geometry";
 import { Nib, restPose, type NibPose } from "../../render/nib";
 import { tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
+import { SILENT } from "../../audio/types";
+import { skyStart } from "../round-goals";
 import type { ArcadeGame, GameContext } from "../types";
 import { CONSTELLATIONS, decoyFor, linesOf, planSky, type Constellation, type PartDef, type Point, type SkyPlan } from "./constellations";
 
@@ -46,6 +54,8 @@ const CREATURE_COLORS: Record<Constellation["color"], THREE.Color> = {
   blue: CHALK.blue, coral: CHALK.coral, yellow: CHALK.yellow, mint: CHALK.mint, pink: CHALK.pink, lilac: CHALK.lilac,
 };
 const TAG_RINGS: Record<Side, THREE.Color> = { left: CHALK.yellow, right: CHALK.pink };
+const GOLD = new THREE.Color("#ffd54a");
+const SLEEPY = new THREE.Color("#8e93a8");
 
 type LineStyle = "solid" | "fixed" | "dotted" | "bonus";
 type StarState = "hidden" | "dim" | "candidate" | "lit";
@@ -87,7 +97,15 @@ interface Sky {
   leaveAt: number | null;
   recede: number | null;
   slot: number;
+  /** A line of it was missed (fixed or not): no gold. A line was left unfixed: its creature is sleepy. */
+  missed: boolean;
+  unfixed: boolean;
+  look: "gold" | "plain" | "sleepy";
+  smudge: { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; base: THREE.Vector3; amount: number; wiping: boolean } | null;
+  nextZ: number;
 }
+
+interface Snore { stroke: Stroke; parent: THREE.Group; age: number; drift: number }
 
 interface Candidate { star: StarView; tag: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>; side: Side; real: boolean; fading: number | null }
 
@@ -105,13 +123,45 @@ interface Comet { mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>
 
 const ease = (s: number) => s * s * (3 - 2 * s);
 
+/** Chalk rubbed across black paper with the side of a hand: soft streaks and specks. */
+function smudgeTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 160;
+  const context = canvas.getContext("2d")!;
+  context.filter = "blur(5px)";
+  context.lineCap = "round";
+  for (let i = 0; i < 46; i++) {
+    const t = i / 46;
+    const y = 40 + t * 80 + (Math.random() - 0.5) * 18;
+    const x0 = 40 + Math.random() * 40 + Math.abs(t - 0.5) * 60;
+    const x1 = 216 - Math.random() * 40 - Math.abs(t - 0.5) * 60;
+    context.strokeStyle = `rgba(235,236,245,${0.06 + Math.random() * 0.12})`;
+    context.lineWidth = 8 + Math.random() * 16;
+    context.beginPath();
+    context.moveTo(x0, y + 10);
+    context.quadraticCurveTo(128, y - 8 + Math.random() * 16, x1, y - 10);
+    context.stroke();
+  }
+  context.filter = "none";
+  for (let i = 0; i < 160; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random());
+    context.fillStyle = `rgba(245,245,250,${0.1 + Math.random() * 0.25})`;
+    context.fillRect(128 + Math.cos(angle) * r * 90, 80 + Math.sin(angle) * r * 45, 1.5, 1.5);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 export class StarSketch implements ArcadeGame {
   readonly id = "star-sketch";
   private renderer: THREE.WebGLRenderer | null = null;
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
   private readonly kit = new ChalkKit();
-  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer" };
+  private context: GameContext = { quality: "medium", reducedMotion: false, mode: "answer", seed: 0, audio: SILENT };
   private paper!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private starMap!: THREE.Texture;
   private plane!: THREE.PlaneGeometry;
@@ -134,6 +184,9 @@ export class StarSketch implements ArcadeGame {
   private readonly sparks: Spark[] = [];
   private sparkMesh!: THREE.InstancedMesh;
   private readonly comets: Comet[] = [];
+  private readonly snores: Snore[] = [];
+  private smudgeMap: THREE.Texture | null = null;
+  private quick = false;
   private cometMap!: THREE.Texture;
   private cometShape!: THREE.PlaneGeometry;
   private nextComet = 0;
@@ -185,14 +238,18 @@ export class StarSketch implements ArcadeGame {
         break;
       case "answer_correct":
         this.streak = event.streak;
+        this.quick = event.quick && !this.context.reducedMotion;
+        if (event.streak === 3) this.wipeSmudge();
         this.correct(event.index, event.streak);
         break;
       case "answer_wrong":
         this.streak = 0;
+        this.markMiss(event.index);
         this.wrong(event.index, event.side);
         break;
       case "answer_shown":
         this.streak = 0;
+        this.markMiss(event.index);
         this.shown();
         break;
       case "answer_corrected":
@@ -324,7 +381,8 @@ export class StarSketch implements ArcadeGame {
   }
 
   private startRound(total: number): void {
-    this.plan = planSky(total, Math.floor(Math.random() * CONSTELLATIONS.length));
+    // From the round's seed, so the results card counts the same constellations (plan §5.8).
+    this.plan = planSky(total, skyStart(this.context.seed));
     this.enterSky(0, true);
     this.queuedSky = 0;
     this.placeRiderAt(this.starWorld(this.skies[0], this.skies[0].def.path[0]));
@@ -356,7 +414,10 @@ export class StarSketch implements ArcadeGame {
       star.state = k === def.path[0] ? "lit" : choice ? "hidden" : "dim";
       return star;
     });
-    return { def, group, stars, extras: [], lines: [], queued: 0, drawn: 0, creature: null, parts: [], creatureStrokes: [], reveal: 0, age: 0, aliveAt: -Infinity, leaveAt: null, recede: null, slot: -1 };
+    return {
+      def, group, stars, extras: [], lines: [], queued: 0, drawn: 0, creature: null, parts: [], creatureStrokes: [], reveal: 0, age: 0, aliveAt: -Infinity, leaveAt: null, recede: null, slot: -1,
+      missed: false, unfixed: false, look: "plain", smudge: null, nextZ: 0,
+    };
   }
 
   private makeStar(parent: THREE.Group, point: Point): StarView {
@@ -451,6 +512,55 @@ export class StarSketch implements ArcadeGame {
     return tag;
   }
 
+  /** A miss: no gold for this constellation, and a chalk smudge drifts over it. */
+  private markMiss(index: number): void {
+    const segment = this.planFor().segments[index];
+    if (!segment) return;
+    const sky = this.skyAt(segment.constellation);
+    sky.missed = true;
+    this.context.audio.play("smudge");
+    const kit = this.kit;
+    if (!sky.smudge) {
+      this.smudgeMap ??= kit.own(smudgeTexture());
+      const mesh = new THREE.Mesh(this.plane, kit.own(new THREE.MeshBasicMaterial({ map: this.smudgeMap, color: CHALK.dim, transparent: true, depthWrite: false, opacity: 0 })));
+      mesh.renderOrder = 7;
+      sky.group.add(mesh);
+      sky.smudge = { mesh, base: new THREE.Vector3(), amount: 0, wiping: false };
+    }
+    const [x, y] = sky.def.stars[segment.to];
+    sky.smudge.base.set(x * 0.6, y * 0.6, 0.4);
+    sky.smudge.wiping = false;
+    sky.smudge.amount = Math.min(1.6, sky.smudge.amount + 1);
+  }
+
+  /** A streak of 3 wipes the smudge away (the gold stays lost). */
+  private wipeSmudge(): void {
+    let wiped = false;
+    for (const sky of this.skies) {
+      if (sky?.smudge && !sky.smudge.wiping) {
+        sky.smudge.wiping = true;
+        wiped = true;
+      }
+    }
+    if (wiped) this.context.audio.play("whoosh", { volume: 0.6, delay: 0.15 });
+  }
+
+  private stepSmudge(sky: Sky, delta: number): void {
+    const smudge = sky.smudge;
+    if (!smudge) return;
+    const reduced = this.context.reducedMotion;
+    if (smudge.wiping) smudge.amount = reduced ? 0 : Math.max(0, smudge.amount - delta * 2.2);
+    const drift = reduced ? 0 : 1;
+    smudge.mesh.position.set(smudge.base.x + Math.sin(this.time * 0.4) * 0.8 * drift + (smudge.wiping ? (1 - smudge.amount) * 4 : 0), smudge.base.y + Math.sin(this.time * 0.3 + 1) * 0.4 * drift, 0.4);
+    smudge.mesh.scale.set(8 + smudge.amount * 1.5, 5 + smudge.amount, 1);
+    smudge.mesh.rotation.z = 0.25 + Math.sin(this.time * 0.2) * 0.1 * drift;
+    smudge.mesh.material.opacity = Math.min(0.95, smudge.amount * 0.7);
+    if (smudge.amount <= 0 && smudge.wiping) {
+      sky.group.remove(smudge.mesh);
+      sky.smudge = null;
+    }
+  }
+
   private clearCandidates(): void {
     for (const candidate of this.candidates) this.fadeCandidate(candidate, !candidate.real);
   }
@@ -471,7 +581,8 @@ export class StarSketch implements ArcadeGame {
     const sky = this.skyAt(segment.constellation);
     if (sky.group.visible) this.burst(this.starWorld(sky, segment.to), streak >= 5 ? 26 : 14, GLOW_COLORS[index % GLOW_COLORS.length]);
     for (const candidate of [...this.candidates]) this.fadeCandidate(candidate, !candidate.real);
-    this.queueDraw(index, fixed ? "fixed" : "solid", streak);
+    this.queueDraw(index, fixed ? "fixed" : "solid", streak, this.quick && !fixed);
+    this.quick = false;
   }
 
   /** A miss: the pen sputters at once. Nib lunges for the star, a puff of chalk dust, and back. */
@@ -487,6 +598,7 @@ export class StarSketch implements ArcadeGame {
       toward = chosen.star.group.getWorldPosition(new THREE.Vector3());
       this.fadeCandidate(chosen, true);
       this.dust(toward, 18);
+      this.context.audio.play("pop", { delay: 0.05 });
     } else {
       sky.stars[segment.to].shake = 1;
     }
@@ -544,15 +656,17 @@ export class StarSketch implements ArcadeGame {
     this.actions.push(action);
   }
 
-  private queueDraw(index: number, style: LineStyle, streak = 0): void {
+  private queueDraw(index: number, style: LineStyle, streak = 0, quick = false): void {
     if (this.drawn.has(index)) return;
     const segment = this.planFor().segments[index];
     if (!segment) return;
     this.drawn.set(index, style);
-    this.queueLine(segment.constellation, segment.line, style, streak, index);
+    // A line left undrawn by the child: its creature will wake up sleepy.
+    if (style === "dotted") this.skyAt(segment.constellation).unfixed = true;
+    this.queueLine(segment.constellation, segment.line, style, streak, index, quick);
   }
 
-  private queueLine(skyIndex: number, line: number, style: LineStyle, streak: number, item = line): void {
+  private queueLine(skyIndex: number, line: number, style: LineStyle, streak: number, item = line, quick = false): void {
     this.ensureSky(skyIndex);
     const sky = this.skyAt(skyIndex);
     sky.queued = Math.max(sky.queued, line + 1);
@@ -578,6 +692,7 @@ export class StarSketch implements ArcadeGame {
           sky.group.add(stroke.mesh);
           sky.lines.push(stroke);
         }
+        this.context.audio.play("scratch", { duration: style === "bonus" ? 0.22 : 0.34, volume: style === "dotted" ? 0.5 : 1 });
         const start = this.starWorld(sky, from);
         const end = this.starWorld(sky, to);
         this.side = end.x >= start.x ? 1 : -1;
@@ -586,7 +701,7 @@ export class StarSketch implements ArcadeGame {
           const e = this.context.reducedMotion ? 1 : ease(s);
           for (const stroke of strokes) stroke.uniforms.uProgress.value = e;
           this.here.lerpVectors(start, end, e);
-          if (!this.context.reducedMotion && (style === "bonus" || streak >= 5) && Math.random() < 0.7) this.sparkle(this.here, GLOW_COLORS[(item + Math.floor(s * 5)) % GLOW_COLORS.length]);
+          if (!this.context.reducedMotion && (style === "bonus" || streak >= 5 || quick) && Math.random() < 0.7) this.sparkle(this.here, GLOW_COLORS[(item + Math.floor(s * 5)) % GLOW_COLORS.length]);
         };
       },
       step: () => {},
@@ -641,7 +756,9 @@ export class StarSketch implements ArcadeGame {
     if (sky.creature) return;
     const kit = this.kit;
     const creature = new THREE.Group();
-    const color = CREATURE_COLORS[sky.def.color];
+    // Gold with no miss; grey and sleepy after a miss left unfixed; its own colour otherwise (plan §5.8).
+    sky.look = !sky.missed ? "gold" : sky.unfixed ? "sleepy" : "plain";
+    const color = sky.look === "gold" ? GOLD : sky.look === "sleepy" ? SLEEPY : CREATURE_COLORS[sky.def.color];
     for (const def of sky.def.parts) {
       const group = new THREE.Group();
       const [px, py] = def.pivot ?? [0, 0];
@@ -649,7 +766,7 @@ export class StarSketch implements ArcadeGame {
       for (const stroke of def.strokes) {
         const raw = stroke.circle ? circlePoints(stroke.points[0][0], stroke.points[0][1], stroke.circle) : stroke.sharp || stroke.points.length < 3 ? stroke.points.map(([x, y]) => new THREE.Vector2(x, y)) : smoothCurve(stroke.points, stroke.closed);
         const points = raw.map(point => point.clone().sub(new THREE.Vector2(px, py)));
-        const drawn = kit.stroke(points, stroke.white ? { width: 0.13, color: CHALK.white, kind: "gel" } : { width: CREATURE_WIDTH, color, kind: "chalk" });
+        const drawn = kit.stroke(points, stroke.white ? { width: 0.13, color: sky.look === "sleepy" ? CHALK.dim : CHALK.white, kind: "gel" } : { width: CREATURE_WIDTH, color, kind: "chalk" });
         drawn.uniforms.uProgress.value = this.context.reducedMotion ? 1 : 0;
         drawn.mesh.renderOrder = 2;
         group.add(drawn.mesh);
@@ -658,13 +775,55 @@ export class StarSketch implements ArcadeGame {
       creature.add(group);
       sky.parts.push({ group, def, base: group.position.clone() });
     }
+    if (sky.look === "gold") {
+      // A golden glow along the creature's lines.
+      for (const def of sky.def.parts) {
+        for (const stroke of def.strokes) {
+          if (stroke.white || stroke.circle) continue;
+          const points = stroke.sharp || stroke.points.length < 3 ? stroke.points.map(([x, y]) => new THREE.Vector2(x, y)) : smoothCurve(stroke.points, stroke.closed);
+          const glow = kit.stroke(points, { width: 0.9, color: GOLD, kind: "glow", opacity: 0.45 });
+          glow.uniforms.uProgress.value = this.context.reducedMotion ? 1 : 0;
+          glow.mesh.renderOrder = 1;
+          creature.add(glow.mesh);
+          sky.creatureStrokes.push(glow);
+        }
+      }
+    }
     sky.group.add(creature);
     sky.creature = creature;
     sky.reveal = this.context.reducedMotion ? 1 : 0;
     sky.age = 0;
     sky.aliveAt = this.time;
-    this.cheer = Math.max(this.cheer, 1.4);
-    sky.stars.forEach((_, k) => this.burst(this.starWorld(sky, k), 4, color));
+    this.cheer = Math.max(this.cheer, sky.look === "sleepy" ? 0.4 : 1.4);
+    sky.stars.forEach((_, k) => this.burst(this.starWorld(sky, k), sky.look === "gold" ? 9 : 4, color));
+    this.context.audio.play(sky.look === "gold" ? "goal" : sky.look === "sleepy" ? "streakLost" : "sparkle", { delay: 0.1, volume: sky.look === "sleepy" ? 0.6 : 1 });
+  }
+
+  /** A sleepy creature breathes out chalk "z"s that float up and fade. */
+  private snore(sky: Sky): void {
+    if (this.context.reducedMotion || !sky.creature) return;
+    const top = sky.def.stars.reduce((best, star) => (star[1] > best[1] ? star : best), sky.def.stars[0]);
+    const size = 0.55;
+    const z = this.kit.stroke([new THREE.Vector2(0, size), new THREE.Vector2(size, size), new THREE.Vector2(0, 0), new THREE.Vector2(size, 0)], { width: 0.12, color: CHALK.dim, kind: "chalk" });
+    z.mesh.position.set(top[0] + 0.6, top[1] + 0.4, 0.3);
+    z.mesh.renderOrder = 3;
+    sky.group.add(z.mesh);
+    this.snores.push({ stroke: z, parent: sky.group, age: 0, drift: Math.random() * 0.6 });
+  }
+
+  private stepSnores(delta: number): void {
+    for (let i = this.snores.length - 1; i >= 0; i--) {
+      const snore = this.snores[i];
+      snore.age += delta;
+      snore.stroke.mesh.position.y += delta * 0.9;
+      snore.stroke.mesh.position.x += delta * (0.4 + snore.drift);
+      snore.stroke.mesh.scale.setScalar(0.6 + snore.age * 0.5);
+      snore.stroke.uniforms.uOpacity.value = Math.max(0, 1 - snore.age / 1.8);
+      if (snore.age >= 1.8) {
+        snore.parent.remove(snore.stroke.mesh);
+        this.snores.splice(i, 1);
+      }
+    }
   }
 
   private animateCreature(sky: Sky, delta: number): void {
@@ -673,9 +832,22 @@ export class StarSketch implements ArcadeGame {
     sky.reveal = Math.min(1, sky.reveal + delta / REVEAL_TIME);
     for (const stroke of sky.creatureStrokes) stroke.uniforms.uProgress.value = ease(sky.reveal);
     if (reduced) return;
-    sky.age += delta;
+    // A sleepy creature moves slowly and only a little; a golden one twinkles.
+    const sleepy = sky.look === "sleepy";
+    sky.age += delta * (sleepy ? 0.35 : 1);
     const t = sky.age;
-    const life = Math.min(1, t / 0.6);
+    const life = Math.min(1, t / (sleepy ? 0.2 : 0.6)) * (sleepy ? 0.5 : 1);
+    if (sleepy) {
+      sky.nextZ -= delta;
+      if (sky.nextZ <= 0 && sky.reveal >= 1) {
+        sky.nextZ = 1.4;
+        this.snore(sky);
+      }
+    } else if (sky.look === "gold" && sky.reveal >= 1 && Math.random() < delta * 2.5) {
+      const [x, y] = sky.def.stars[Math.floor(Math.random() * sky.def.stars.length)];
+      sky.group.updateMatrixWorld();
+      this.sparkle(sky.group.localToWorld(new THREE.Vector3(x, y, 0.3)), Math.random() < 0.6 ? GOLD : CHALK.white);
+    }
     const body = sky.creature;
     body.position.set(0, 0, 0);
     body.rotation.z = 0;
@@ -745,6 +917,7 @@ export class StarSketch implements ArcadeGame {
       sky.group.scale.setScalar(THREE.MathUtils.lerp(layout.scale, SLOT_SCALE, e));
     }
     this.animateCreature(sky, delta);
+    this.stepSmudge(sky, delta);
     const choice = this.context.mode === "choice";
     for (const star of sky.stars) this.stepStar(star, delta, reduced, choice);
     for (const star of sky.extras) this.stepStar(star, delta, reduced, choice);
@@ -969,6 +1142,7 @@ export class StarSketch implements ArcadeGame {
     this.stepCandidates(delta);
     this.stepNib(delta);
     this.stepSparks(delta);
+    this.stepSnores(delta);
     this.stepComets(delta);
   }
 }

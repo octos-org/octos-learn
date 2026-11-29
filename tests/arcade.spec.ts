@@ -47,9 +47,21 @@ test.describe("Arcade", () => {
     await expect(page.locator("canvas.arcade-game-canvas")).toBeVisible();
 
     await playRound(page, async value => { await page.keyboard.type(String(value)); });
+    // The final scene plays for a moment before the results card (owner, 2026-11-28).
     const results = page.getByRole("region", { name: "本局结果" });
+    await expect(results).toHaveCount(0);
+    await expect(page.locator(".arcade-linger-hint")).toBeVisible();
     await expect(results).toContainText("答对 20 / 20 题");
     await expect(results).toContainText("最长连对 20 题");
+    // The game's own heading and round goal, and three stamps.
+    await expect(results.getByRole("heading")).toHaveText("跑完啦！");
+    await expect(results).toContainText("抓到 20 个金回形针，把橡皮甩开了 5 步！");
+    await expect(results.getByLabel("3 个印章")).toBeVisible();
+    await expect(page.locator(".arcade-progress-strip li.is-right")).toHaveCount(20);
+
+    // The game card keeps the best stamps.
+    await page.goto("/arcade/skills/add-sub-10/games");
+    await expect(page.locator(".arcade-game-card").filter({ hasText: "页边快跑" }).getByLabel("最好成绩：3 个印章")).toBeVisible();
 
     await page.goto("/arcade");
     await expect(page.locator(".arcade-home-total")).toContainText(/已收集 \d+ 滴墨水/);
@@ -86,6 +98,8 @@ test.describe("Arcade", () => {
     });
     const results = page.getByRole("region", { name: "本局结果" });
     await expect(results).toContainText("答对 19 / 20 题");
+    // The fixed miss shows in the progress strip, lighter.
+    await expect(page.locator(".arcade-progress-strip li.is-fixed")).toHaveCount(1);
   });
 
   test("plays a full Paper Glider round in watercolor and releases the canvas on leaving", async ({ page }) => {
@@ -111,7 +125,10 @@ test.describe("Arcade", () => {
       }
       await page.keyboard.type(String(value));
     });
-    await expect(page.getByRole("region", { name: "本局结果" })).toContainText("答对 19 / 20 题");
+    const results = page.getByRole("region", { name: "本局结果" });
+    await expect(results).toContainText("答对 19 / 20 题");
+    await expect(results.getByRole("heading")).toHaveText("安全降落！");
+    await expect(results).toContainText(/穿过 20 个圆环，其中金环 4 个/);
     await page.getByRole("link", { name: "换个游戏" }).click();
     await expect(page.locator("canvas.arcade-game-canvas")).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -140,13 +157,16 @@ test.describe("Arcade", () => {
       }
       await choices.nth(right).click();
     });
-    await expect(page.getByRole("region", { name: "本局结果" })).toContainText("答对 19 / 20 题");
+    const results = page.getByRole("region", { name: "本局结果" });
+    await expect(results).toContainText("答对 19 / 20 题");
+    await expect(results.getByRole("heading")).toHaveText("星空画好啦！");
+    await expect(results).toContainText(/个星座里，\d+ 个闪着金光/);
     await page.getByRole("link", { name: "换个游戏" }).click();
     await expect(page.locator("canvas.arcade-game-canvas")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
-  test("plays a full Up the Page round in crayon, where a miss left unfixed still moves on", async ({ page }) => {
+  test("plays a full Up the Page round in crayon, where a miss left unfixed adds no block", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.route(serverPath, route => route.abort());
@@ -156,7 +176,7 @@ test.describe("Arcade", () => {
     let missed = false;
     await playRound(page, async value => {
       if (!missed) {
-        // A wrong number and no fix: the block goes in as a cardboard box and the round goes on.
+        // A wrong number and no fix: the block is lifted away, no floor is added, and the round goes on.
         missed = true;
         await page.keyboard.type(String((Number(String(value)[0]) + 1) % 10));
         await expect(page.locator("main.arcade-round")).toHaveAttribute("data-phase", "feedback");
@@ -165,10 +185,32 @@ test.describe("Arcade", () => {
       }
       await page.keyboard.type(String(value));
     });
-    await expect(page.getByRole("region", { name: "本局结果" })).toContainText("答对 19 / 20 题");
+    // A tap skips the final scene; the tower is 19 floors high.
+    await page.mouse.click(480, 300);
+    const results = page.getByRole("region", { name: "本局结果" });
+    await expect(results).toContainText("答对 19 / 20 题");
+    await expect(results).toContainText("塔高 19 层");
+    await expect(results.getByLabel("3 个印章")).toBeVisible();
+    await expect(page.locator(".arcade-progress-strip li.is-missed")).toHaveCount(1);
     await page.getByRole("link", { name: "换个游戏" }).click();
     await expect(page.locator("canvas.arcade-game-canvas")).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+
+  test("the music and sound-effect switches are kept on the device", async ({ page }) => {
+    await page.route(serverPath, route => route.abort());
+    await page.goto("/arcade/play/add-sub-5/up-the-page?input=keypad");
+    const music = page.getByRole("button", { name: "音乐" });
+    const effects = page.getByRole("button", { name: "音效" });
+    await expect(music).toHaveAttribute("aria-pressed", "true");
+    await music.click();
+    await expect(music).toHaveAttribute("aria-pressed", "false");
+    await page.reload();
+    await expect(page.getByRole("button", { name: "音乐" })).toHaveAttribute("aria-pressed", "false");
+    await expect(effects).toHaveAttribute("aria-pressed", "true");
+    // Sound starts with the Start tap, and the round plays on with the music off.
+    await page.getByRole("button", { name: "开始" }).click();
+    await expect(page.locator("main.arcade-round")).toHaveAttribute("data-phase", "asking");
   });
 
   test("Show me reveals the answer and leaving early ends the round", async ({ page }) => {

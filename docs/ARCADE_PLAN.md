@@ -1011,7 +1011,8 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 **M4: full look and sound**
 - [ ] Notebook rendering kit: paper, hatching, outlines (hull + high-tier edges), boil, effects, device-pixel tiers, relative watchdog, context-loss handling.
 - [ ] Production art per the approved style board; Nib concept, model and animation clips.
-- [ ] Sound effects and music (loaded after the round starts); subset display font.
+- [x] Sound effects and music: synthesized in code instead of loaded files (decision 25, §5.9).
+- [ ] Subset display font.
 - [ ] Settings section, capability checks, presentation-mode hiding.
 - [ ] Bundle check (web and legacy Android, `build.manifest`); device matrix pass; **owner playtest 2**.
 
@@ -1031,31 +1032,33 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [ ] PRD requirements OL-075 onward added; owner switches the flag on by default.
 
 **Rewards and penalties (§5.8), agreed 2026-11-28 (decision 21)**
-- [ ] Shared: per-item outcomes and a `streak_lost` event in the engine, the streak splash draining, the per-game heading and round-goal line, stamps and the best stamp on each game card (unit-tested).
-- [ ] Shared: the final scene lingers before the results card, skippable with a tap or key (decision 22).
-- [ ] Shared: the progress strip with one notch per item (decision 24).
-- [ ] Shared: the quick flourish ("zip" and a small burst on the ink-drop gain).
-- [ ] Up the Page: the sun line at 18 floors, no block for an unfixed miss (lifted away), lasting wobble until a streak of 3, a fixed shape order.
-- [ ] Margin Run: the eraser chaser and gold paper clips, the golden quill glide at 10.
-- [ ] Paper Glider: the rain cloud and golden hoops.
-- [ ] Star Sketch: smudges, and golden or sleepy creatures.
-- [ ] Owner playtest of all four games with rewards, penalties and sound.
+- [x] Shared: per-item outcomes and a `streak_lost` event in the engine, the streak splash draining, the per-game heading and round-goal line, stamps and the best stamp on each game card (unit-tested in `round-goals.test.ts` and `round-engine.test.ts`). Stamps are drawn in each game's medium: blue ballpoint, watercolor coral, chalk lilac, crayon red.
+- [x] Shared: the final scene plays for 3 s before the results card; a tap or key skips it, and a "Tap to see how you did" hint shows (decision 22). Up the Page shows the whole tower in the middle during the pause, then steps aside when the card comes up.
+- [x] Shared: the progress strip with one notch per item (decision 24): ink for right, lighter ink for fixed, hollow with a red cross for missed.
+- [x] Shared: the quick flourish (the ink-drop gain zips in with speed lines and a spark, and a "zip" sound), plus a small one in each game.
+- [x] Up the Page: a dashed crayon sun line at 18 floors with a sun beside it (it beams and the line turns gold when reached); no block for an unfixed miss (lifted away); each miss leaves the tower shakier, up to three, until a streak of 3; a fixed shape order; Nib spins in the hop on a quick answer.
+- [x] Margin Run: the eraser chases in the lane right of the number pad (worked out from the camera, which sits behind Nib, so it shows at the bottom right; closer means further up the screen), rubbing out the page behind; gold paper clips over each obstacle (grabbed or smudged); the golden quill glide at 10; a quick answer flashes the speed lines.
+- [x] Paper Glider: golden hoops (5, 10, 15, 20) that twinkle, with a gold burst and wake; a small rain cloud over Nib after a miss (bigger after two in a row, the glider drips and rides lower), shrunk by right answers and blown away by a streak of 3; it is kept small so the hoop ahead stays in view. A quick answer brings a gust.
+- [x] Star Sketch: golden creatures (no miss) that keep twinkling; a chalk smudge over the constellation after a miss, wiped by a streak of 3; a grey sleepy creature breathing out chalk z's after a miss left unfixed; the sky comes from the round seed so the results line agrees. A quick answer draws its line with sparkles.
+- [x] Browser checks: results headings and goal lines, stamps, the pause and tap-to-skip, the strip, the switches (`tests/arcade.spec.ts`, 7 tests).
+- [x] Owner playtest of all four games with rewards, penalties and sound (2026-11-28): "Everything felt good in this playtest—no issues on my end."
 
 **Sound and music (§5.9, decision 25)**
-- [ ] Web Audio engine: buses, unlock on the Start tap, pause while hidden, music and effects switches kept on the device.
-- [ ] Synthesized instruments and one original music loop per game, with streak layers; unit tests for the sequencer.
-- [ ] Shared sounds from round events; game sounds in each game.
+- [x] Web Audio engine: buses, a small reverb and a compressor, unlock on the Start tap, pause while hidden, closed on leaving; music and effects switches kept on the device (`src/arcade/audio/`).
+- [x] Synthesized instruments (marimba, xylophone, glockenspiel, music box, harp, pizzicato, pads, basses, drums) and one original 16-bar tune per game, with streak layers; unit tests check every note is in key, melodies land on the chord, the bass walks and layers only add (`music.test.ts`).
+- [x] Shared sounds from round events; game sounds in each game. Levels checked by rendering every sound and tune layer offline in the browser: no clipping, and the music sits at about a third of a right-answer chime.
 
 **M7: more games**
 - [x] Paper Glider (watercolor): watercolor kit (wash material, pencil sketch line, painting pass), Nib in watercolor, glider, hoops, wingtip trails, roll at 5 and loop at 10, both modes; Playwright round (`src/arcade/games/paper-glider/`, `src/arcade/render/watercolor-kit.ts`).
 - [x] Paper Glider flight feel, round 1 (owner, 2026-11-26: "lacks changes in perspective, so it doesn't really feel like flying"): a weaving course, swoops with bank and pitch, and a chase camera that lagged, tilted the horizon and widened with speed. Replaced by round 2.
 - [x] Paper Glider flight feel, round 2 (owner, 2026-11-26: the camera made them "a little dizzy"; flying through the hoops should feel immersive, and the camera seemed to pass over each hoop rather than through its centre): the glider flies one smooth flight line through the hoop centres, and the camera rides that same line 6 units behind it, so the camera goes through the exact middle of every hoop, square on; the glider rides 1.2 below the line so the opening stays clear. The horizon stays level and the view never zooms (§5.7 camera comfort). Speed: a soft take-off, cruising at up to 16, and an even glide in to the next hover point; a quick answer carries straight on without stopping. Through a hoop: paint flung from the rim streams past the camera, a wash of the hoop's colour brushes the edges of the view, and the wind gusts. A miss closes the hoop with a paint film; fixing it pops the film and the glider flies through after all; otherwise the hoop drops away and the glider glides past. Unit tests for the line and the speed (`paper-glider.test.ts`).
-- [ ] Paper Glider owner playtest; its frame rate on the TV once the TV is ready (the painting pass is a full-screen effect).
+- [x] Paper Glider owner playtest (2026-11-26, after the flight-feel rounds; again 2026-11-28 with rewards and sound: no issues).
+- [ ] Paper Glider frame rate on the TV once the TV is ready (the painting pass is a full-screen effect).
 - [x] Star Sketch (gel pen and chalk on black paper): chalk kit (chalk fill, gel-pen outline, night paper, line strokes), Nib in chalk holding a gel pen, six original constellation creatures (whale, cat, bird, fish, rabbit, snail), both modes; Playwright round (`src/arcade/games/star-sketch/`, `src/arcade/render/chalk-kit.ts`). Each answer draws one line; a finished constellation comes alive in the middle for about 1.5 s, then drifts off to live in the sky behind while Nib already flies on to the next. Choice mode: the real next star and a decoy star, left and right, each with a chalk number; stars still to come stay hidden so the pattern never gives the answer away. A miss: the pen sputters at once (Nib lunges, chalk dust; a wrong decoy puffs out and the right star glows); fixing it draws the line at once; otherwise a dotted chalk line is drawn and play goes on. Streaks: glowing lines at 3, sparkles at 5, shooting stars at 10; the round's last constellation is finished in a flourish. The camera never moves (§5.7).
 - [x] Star Sketch owner playtest (2026-11-27): "This game is great. I don't see any issues."
 - [x] Up the Page (wax crayon on kraft paper): crayon kit (crayon fill, broken crayon outline, glow outline, crayon lines, kraft paper, batched doodles), Nib in crayon clinging to the tower, crayon doodles up the page from the grass to the stars, both modes; Playwright round with a miss left unfixed (`src/arcade/games/up-the-page/`, `src/arcade/render/crayon-kit.ts`). A block hangs on a string above the tower with a white crayon label ("?" until it is answered, then the answer); a right answer lets it drop at once onto the tower, and Nib climbs up after it. Choice mode: two blocks swing left and right, each with its number circled in its button's colour; the chosen one is tossed onto the tower. A miss: at once the block shakes and the tower wobbles (a wrong block's string snaps and it tumbles away, and the right one glows); fixing it drops the block at once; otherwise it goes in as a taped cardboard box, so the tower still climbs. Streaks: the tower glows and stops swaying at 3, bigger blocks at 5 and again at 10, with a crayon rainbow at 10. At the end Nib climbs on top and plants a flag, and the view steps back to show the whole tower beside the results card. The camera only rises straight up with the tower and steps back at the end (§5.7). Unit tests for the stacking, framing and doodles (`tower.test.ts`).
 - [x] Up the Page, round 2 (owner, 2026-11-27: "doesn't feel quite fun enough"; Nib clinging to the side looked unnatural; blocks too samey; add a challenge such as more sway the taller the tower gets): Nib now stands on top of the tower. Blocks hang beside the top (on alternate sides with the number pad); a right answer swings the block in, Nib hops, and the block lands under Nib's feet (a unit test checks Nib always clears the block, for every style, size and side). Eleven block styles in four shapes (box, plank, tall, drum): dots, stars, stripes, a gift ribbon, windows, bricks, a crate, cheese, cake, zigzags and hearts; no style or colour twice in a row. The challenge: the tower sways more the taller it gets, Nib leans and spreads its tentacles to balance, and blocks land a little off true while it sways; a streak of 3 holds it steady (glow) and blocks land dead on. A miss makes the tower wobble hard and Nib teeter. Crayon birds flap past now and then.
-- [ ] Up the Page owner playtest (round 2).
+- [x] Up the Page owner playtest (round 2, 2026-11-28, together with the rewards and sound): no issues.
 
 ## 17. Review findings and outcomes
 
