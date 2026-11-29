@@ -19,15 +19,17 @@ describe("device classes", () => {
     expect(isWeakDevice({ renderer: null, cores: 4, devicePixelRatio: 1 })).toBe(false);
   });
 
-  it("starts weak devices low, at 30 fps, with the pose model on the GPU", () => {
-    expect([startTier(TV), targetFps(TV), poseDelegate(TV)]).toEqual(["low", 30, "GPU"]);
+  it("starts the TV at its own tier and other weak devices low, at 30 fps, with the pose model on the GPU", () => {
+    expect([startTier(TV), targetFps(TV), poseDelegate(TV)]).toEqual(["tv", 30, "GPU"]);
+    expect(startTier({ renderer: "Mali-G52", cores: 8, devicePixelRatio: 1.25 })).toBe("low");
     expect([startTier(MAC), targetFps(MAC), poseDelegate(MAC)]).toEqual(["medium", 60, "CPU"]);
   });
 
   it("steps down one tier at a time and stops at the bottom", () => {
     expect(lowerTier("high")).toBe("medium");
     expect(lowerTier("medium")).toBe("low");
-    expect(lowerTier("low")).toBeNull();
+    expect(lowerTier("low")).toBe("tv");
+    expect(lowerTier("tv")).toBeNull();
   });
 });
 

@@ -16,15 +16,20 @@ export interface DeviceProbe {
 /** GPUs of TVs, phones and low-end Chromebooks, and software renderers. */
 const WEAK_GPU = /mali|powervr|videocore|adreno \(tm\) [2-5]\d\d|adreno [2-5]\d\d|swiftshader|llvmpipe|software/i;
 
+/** A big panel at a high pixel ratio driven by a small processor: the TV, even when the GPU is unnamed. */
+export function isTvClass(probe: DeviceProbe): boolean {
+  return probe.cores > 0 && probe.cores <= 4 && probe.devicePixelRatio >= 3;
+}
+
 /** A device the notebook look cannot run at full size (measured on the TV, 2026-11-29). */
 export function isWeakDevice(probe: DeviceProbe): boolean {
   if (probe.renderer && WEAK_GPU.test(probe.renderer)) return true;
-  // A 4K panel driven by a small processor: the TV class even when the GPU is unnamed.
-  return probe.cores > 0 && probe.cores <= 4 && probe.devicePixelRatio >= 3;
+  return isTvClass(probe);
 }
 
 /** The tier a round starts at; the watchdog may lower it. */
 export function startTier(probe: DeviceProbe): QualityTier {
+  if (isTvClass(probe)) return "tv";
   return isWeakDevice(probe) ? "low" : "medium";
 }
 
@@ -42,7 +47,7 @@ export function poseDelegate(probe: DeviceProbe): "GPU" | "CPU" {
   return isWeakDevice(probe) ? "GPU" : "CPU";
 }
 
-const TIERS: readonly QualityTier[] = ["high", "medium", "low"];
+const TIERS: readonly QualityTier[] = ["high", "medium", "low", "tv"];
 
 /** The next tier down, or null at the bottom. */
 export function lowerTier(tier: QualityTier): QualityTier | null {

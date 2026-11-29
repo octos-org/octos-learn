@@ -23,10 +23,14 @@ export const PALETTE = {
   graphite: new THREE.Color("#5a5e6b"),
 };
 
-export type QualityTier = "high" | "medium" | "low";
+export type QualityTier = "high" | "medium" | "low" | "tv";
 
-/** Render size caps in device pixels (plan §7.10). */
-export const TIER_CAPS: Record<QualityTier, [number, number]> = { high: [2560, 1440], medium: [1920, 1080], low: [1280, 720] };
+/**
+ * Render size caps in device pixels (plan §7.10). `tv` is the TV's own tier
+ * (2026-11-29): its 4K panel at DPR 4 also composites the page at 4K, and at
+ * 1280×720 Margin Run drew about 20 frames a second against 29 at 960×540.
+ */
+export const TIER_CAPS: Record<QualityTier, [number, number]> = { high: [2560, 1440], medium: [1920, 1080], low: [1280, 720], tv: [960, 540] };
 
 export function tierPixelRatio(tier: QualityTier, cssWidth: number, cssHeight: number, devicePixelRatio: number): number {
   const [capWidth, capHeight] = TIER_CAPS[tier];
