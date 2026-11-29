@@ -167,7 +167,7 @@ import {
 } from "./recoverable-storage";
 import { evaluateAdmissionFastGate } from "./admission-fast-gate";
 import { resolveSubjectSignal, subjectPluginSupport, subjectSignalFields } from "./subject-signal";
-import { componentScoresSupport, componentSignalFields, componentSignalTrace, type ComponentSignal } from "./component-signal";
+import { componentScoresSupport, componentSignalFields, componentSignalTrace, resolveComponentSignal, type GateComponentOutcome } from "./component-signal";
 import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext } from "./current-lesson-context";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
@@ -1244,7 +1244,7 @@ export function LearningWorkspace({
   // component signal from the gate until its lesson request is sent
   // (owner, 2026-11-28: Jev picks the components).
   const componentScoresActions = useRef(new Set<string>());
-  const componentSignals = useRef(new Map<string, ComponentSignal>());
+  const componentSignals = useRef(new Map<string, GateComponentOutcome>());
   const languageAwareActions = useRef(new Set<string>());
   const classroomBusyRef = useRef(historyClassroomBusy);
   const backgroundStaleRef = useRef(false);
@@ -1347,13 +1347,10 @@ export function LearningWorkspace({
       : undefined;
     subjectAnswers.current.delete(turnId);
     // Exactly one of component_scores and component_scores_unavailable, when
-    // the action declares them. A request no gate ran for (the one-tap
-    // "explain" on a selection) has no component answer from Jev.
+    // the action declares them (resolveComponentSignal).
     const gateComponentSignal = componentSignals.current.get(turnId);
     componentSignals.current.delete(turnId);
-    const componentSignal: ComponentSignal | undefined = componentScoresActions.current.has(actionId)
-      ? gateComponentSignal ?? { component_scores_unavailable: "jev_no_component_answer" }
-      : undefined;
+    const componentSignal = resolveComponentSignal(componentScoresActions.current.has(actionId), gateComponentSignal);
     const invocationStartedAt = Date.now();
     learnTrace.recordOnce(`${turnId}:skill-invocation-started`, {
       turnId,
@@ -1366,7 +1363,7 @@ export function LearningWorkspace({
         input_modality: inputModality,
         request_source: requestSource === "camera" ? "current_image" : requestSource,
         ...(subjectSignal ? { plugin_source: subjectSignal.plugin_source, plugins: subjectSignal.plugins } : {}),
-        ...(componentSignal ? { ...componentSignalTrace(componentSignal), component_gate: gateComponentSignal ? "asked" : "not_asked" } : {}),
+        ...(componentSignal ? { ...componentSignalTrace(componentSignal), component_gate: gateComponentSignal ? "asked" : "no_gate" } : {}),
       },
     });
     try {
@@ -1592,7 +1589,7 @@ export function LearningWorkspace({
               askComponents: componentScoresActions.current.size > 0,
             });
             subjectAnswers.current.set(context.turnId, admission.subjectAnswer);
-            if (admission.componentSignal) componentSignals.current.set(context.turnId, admission.componentSignal);
+            componentSignals.current.set(context.turnId, admission.componentSignal ?? "not_asked");
 
             if (admission.disposition === "ignore") {
               learnTrace.recordOnce(`${context.turnId}:admission-fast-gate`, {
@@ -3079,7 +3076,7 @@ export function LearningWorkspace({
       const references = composerBoardReferences;
       const hasSelection = references.length > 0 || Boolean(activeVoiceInkSelectionCaptureRef.current);
       let subjectAnswer: ChoiceAnswer | undefined;
-      let componentSignal: ComponentSignal | undefined;
+      let componentSignal: GateComponentOutcome;
       if (!applicationContext?.trim()) {
         const admission = await evaluateAdmissionFastGate({
           text,
@@ -3092,7 +3089,7 @@ export function LearningWorkspace({
           askComponents: componentScoresActions.current.size > 0,
         });
         subjectAnswer = admission.subjectAnswer;
-        componentSignal = admission.componentSignal;
+        componentSignal = admission.componentSignal ?? "not_asked";
         if (admission.disposition === "ignore") {
           return;
         }

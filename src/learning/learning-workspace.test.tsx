@@ -1363,6 +1363,9 @@ describe("LearningWorkspace", () => {
       results: [],
       jobs: [],
     });
+    // The installed Coach declares the component fields; this device has no Jev (owner, 2026-11-28).
+    sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
+      input_schema: { properties: { ...action.input_schema.properties, component_scores: {}, component_scores_unavailable: {} } } })));
 
     await renderLearning(
       <LearningWorkspace
@@ -1371,6 +1374,8 @@ describe("LearningWorkspace", () => {
         onBack={vi.fn()}
       />,
     );
+    await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+    await act(async () => {});
 
     fireEvent.change(screen.getByLabelText(tr("输入学习问题")), {
       target: { value: "讲一节课" },
@@ -1385,8 +1390,10 @@ describe("LearningWorkspace", () => {
         learner_request: "讲一节课",
         request_source: "ink_selection",
         input_modality: "text",
+        component_scores_unavailable: "jev_not_configured",
       }),
     ));
+    expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]).not.toHaveProperty("component_scores");
     expect(captureSelectionSnapshot).toHaveBeenCalledTimes(1);
     expect(sendMessageMock).not.toHaveBeenCalled();
     await waitFor(() => expect(localStorage.getItem(

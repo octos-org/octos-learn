@@ -4,6 +4,7 @@ import {
   componentSignalFields,
   componentSignalFromAnswer,
   componentSignalTrace,
+  resolveComponentSignal,
   topComponents,
 } from "./component-signal";
 
@@ -49,5 +50,17 @@ describe("component signal (owner, 2026-11-28: Jev picks the components)", () =>
   it("ranks the top components for the debug window", () => {
     expect(topComponents({ none: 0.02, make_ten: 0.81, base_ten_trade: 0.04, number_line_steps: 0.09 }))
       .toEqual([{ id: "make_ten", score: 0.81 }, { id: "number_line_steps", score: 0.09 }, { id: "base_ten_trade", score: 0.04 }]);
+  });
+
+  it("resolves the field a lesson request sends from its gate's outcome", () => {
+    const scores = { component_scores: { make_ten: 0.9, none: 0.1 } };
+    expect(resolveComponentSignal(true, scores)).toEqual(scores);
+    expect(resolveComponentSignal(true, { component_scores_unavailable: "jev_failed" })).toEqual({ component_scores_unavailable: "jev_failed" });
+    // No gate ran (the one-tap "explain" on a selection): Jev gave no component answer.
+    expect(resolveComponentSignal(true, undefined)).toEqual({ component_scores_unavailable: "jev_no_component_answer" });
+    // The gate ran before the Coach's support was known: neither field, rather than a reason that is not true.
+    expect(resolveComponentSignal(true, "not_asked")).toBeUndefined();
+    // The action does not declare the fields.
+    expect(resolveComponentSignal(false, scores)).toBeUndefined();
   });
 });

@@ -75,3 +75,22 @@ export function componentSignalTrace(signal: ComponentSignal): Record<string, un
     ? { component_field: "component_scores", component_scores: signal.component_scores }
     : { component_field: "component_scores_unavailable", component_scores_unavailable: signal.component_scores_unavailable };
 }
+
+/**
+ * A turn's component signal from its gate: the signal when the gate asked
+ * Jev, `"not_asked"` when the gate ran before the installed Coach's support
+ * was known, or undefined when no gate ran for the turn.
+ */
+export type GateComponentOutcome = ComponentSignal | "not_asked" | undefined;
+
+/**
+ * The signal a lesson request sends, when its action declares the fields:
+ * the gate's signal; none for a turn whose gate ran without asking (the
+ * Coach's support arrived in between, so the request stays as before rather
+ * than claim a reason that is not true); and for a request no gate ran for
+ * (the one-tap "explain" on a selection), no component answer.
+ */
+export function resolveComponentSignal(declared: boolean, gate: GateComponentOutcome): ComponentSignal | undefined {
+  if (!declared || gate === "not_asked") return undefined;
+  return gate ?? { component_scores_unavailable: "jev_no_component_answer" };
+}
