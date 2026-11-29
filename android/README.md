@@ -62,7 +62,7 @@ errors and network requests.
 
 ## Side-by-side TV test build
 
-`tvtest` builds a separate test app, **Octos Learn 测试** (`cc.pitun.learn.test`). It installs beside the released app and never replaces it, so the released app's data on the device stays untouched. Use it to try the current `main` on the TV before a release.
+`tvtest` builds a separate test app, **Octos Learn 测试** (`cc.pitun.learn.tvtest`; not `.test`, which is the instrumentation test package). It installs beside the released app and never replaces it, so the released app's data on the device stays untouched. Use it to try the current `main` on the TV before a release.
 
 What it is:
 - **The full Octos Learn**, opening on the usual home page (the course launcher), with the same features as the released app.
@@ -113,13 +113,13 @@ PY
 ```bash
 adb connect <tv-ip>:5555
 adb -s <tv-ip>:5555 install -r android/app/build/outputs/apk/tvtest/app-tvtest.apk
-adb -s <tv-ip>:5555 shell am start -n cc.pitun.learn.test/cc.pitun.learn.MainActivity
+adb -s <tv-ip>:5555 shell am start -n cc.pitun.learn.tvtest/cc.pitun.learn.MainActivity
 ```
 
 To remove it:
 
 ```bash
-adb -s <tv-ip>:5555 uninstall cc.pitun.learn.test
+adb -s <tv-ip>:5555 uninstall cc.pitun.learn.tvtest
 ```
 
 ## Embedded CoursePacks (Local-First)

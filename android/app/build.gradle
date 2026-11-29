@@ -35,10 +35,11 @@ android {
         // A side-by-side test app for the TV (android/README.md): its own
         // package and name, so it installs beside the released app, never
         // replaces it, and leaves that app's data alone. Debuggable and signed
-        // with the local debug key, like debug builds.
+        // with the local debug key, like debug builds. Not ".test": that is
+        // the instrumentation test package (androidTest) of the released app.
         tvtest {
             initWith debug
-            applicationIdSuffix ".test"
+            applicationIdSuffix ".tvtest"
             versionNameSuffix "-test"
             matchingFallbacks = ["debug"]
         }
