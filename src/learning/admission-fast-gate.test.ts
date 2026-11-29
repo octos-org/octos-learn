@@ -476,4 +476,16 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     const bothFail = vi.fn().mockRejectedValueOnce(new Error("image input unavailable")).mockRejectedValueOnce(new Error("down"));
     expect((await gate(bothFail, { hasCameraFrame: true, image })).componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
   });
+
+  it("reports the retry's own failure: an image call that timed out, then a text retry that fails, is a failure", async () => {
+    const image = { type: "image" as const, format: "png" as const, data_base64: "iVBORw0KGgo=" };
+    const fetchFn = vi.fn()
+      .mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+      }))
+      .mockResolvedValueOnce({ ok: false, status: 502, statusText: "Bad Gateway", text: async () => "" });
+    const result = await gate(fetchFn, { hasCameraFrame: true, image }, 20);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(result.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+  });
 });

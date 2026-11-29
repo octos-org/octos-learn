@@ -95,6 +95,8 @@ export function getServiceStatus(capability: Capability): CapabilityStatus {
 export function setLessonConfigured(value: boolean): void { ensureIdentity(); lessonConfigured = value; emit(); }
 export function getLessonConfigured(): boolean | undefined { ensureIdentity(); return lessonConfigured; }
 export function clientServicesLoaded(): boolean { ensureIdentity(); return loaded; }
+/** The preparation in flight, if any. A per-request caller may wait on it; it never starts one. */
+export function pendingClientServices(): Promise<void> | undefined { ensureIdentity(); return pending; }
 /** Login / settings lifecycle only. Never call from a per-utterance provider adapter. */
 export function prepareClientServices(force = false): Promise<void> {
   ensureIdentity();

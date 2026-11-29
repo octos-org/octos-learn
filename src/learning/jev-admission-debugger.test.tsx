@@ -124,6 +124,7 @@ describe("JevAdmissionDebugger", () => {
       expect(evalSpy).toHaveBeenCalledWith({
         text: "呃...那个",
         modality: "voice",
+        askComponents: true,
       });
     });
 

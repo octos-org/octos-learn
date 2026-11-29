@@ -83,9 +83,11 @@ function JevAdmissionDebuggerPanel() {
     if (testing) return;
     setTesting(true);
     try {
+      // Ask the component question too, so the window shows that answer.
       await evaluateAdmissionFastGate({
         text: sampleText,
         modality: "voice",
+        askComponents: true,
       });
     } finally {
       setTesting(false);

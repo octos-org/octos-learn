@@ -181,6 +181,8 @@ The product owner decided on 2026-11-28 that Jev picks the components for each l
   - `component_scores_unavailable`, when there is no usable answer. The reason is one of `jev_not_configured`, `jev_failed`, `jev_timeout` or `jev_no_component_answer`.
 
   The fields are sent only when the installed Coach's lesson actions declare them (learning-coach #213). Coach picks the components: if `none` ranks first, there is no component; otherwise the top 3.
+
+  One exception: a turn whose gate did not ask Jev sends neither field, and Coach then offers every component, as before. This happens when the Coach's support became known only after the gate ran, or when this device's services had not loaded within the gate's time budget. The gate does not claim a reason that is not true.
 - **§5.3's trigger has fired, at component level.** Requests are now scoped by component, not only by subject: Coach offers only the picked recipes.
 - **No answer means board writing.** When there is no answer, the lesson is plain board writing with no component (owner, 2026-11-28). This replaces §5.4's broad reroute for missing answers: there is no broad request and no second model round trip. A broad request remains only for hosts that send neither field.
 

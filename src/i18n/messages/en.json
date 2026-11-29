@@ -628,6 +628,7 @@
   "Submit": "Submit",
   "Next": "Next",
   "未配置 Jev 凭据，已降级直通排课流程": "No Jev credentials; continuing directly to lesson generation",
+  "Jev 凭据尚未加载，已降级直通排课流程": "Jev credentials have not loaded yet; continuing directly to lesson generation",
   "Jev 未配置": "Jev is not configured",
   "已在此设备成功调用 Jev。": "Successfully called Jev on this device.",
   "意图边界模糊（排课概率 {{v0}}%），降级直通排课流程": "Ambiguous intent (lesson probability {{v0}}%); continuing directly to lesson generation",

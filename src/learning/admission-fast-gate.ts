@@ -5,7 +5,7 @@ import {
   type NoulAnswer,
   DEFAULT_TYPESAFE_TIMEOUT_MS,
 } from "@/api/typesafe-client";
-import { getService, hasServiceCredential, setServiceStatus } from "@/byok/services";
+import { clientServicesLoaded, getService, hasServiceCredential, pendingClientServices, setServiceStatus } from "@/byok/services";
 import { directJson, serviceFailure, validateService } from "@/byok/providers";
 import type { SystemOneImageAsset, SystemOneRequest, SystemOneResponse } from "@/api/typesafe-client";
 import { subjectQuestion } from "./subject-signal";
@@ -173,17 +173,49 @@ export async function evaluateAdmissionFastGate(
     });
   }
 
+  const envTimeout = Number(import.meta.env?.VITE_TYPESAFE_ADMISSION_TIMEOUT_MS);
+  const budgetMs =
+    options.timeoutMs ??
+    (Number.isFinite(envTimeout) && envTimeout > 0 ? envTimeout : DEFAULT_TYPESAFE_TIMEOUT_MS);
+  const confidenceThreshold = options.confidenceThreshold ?? DEFAULT_ADMISSION_CONFIDENCE_THRESHOLD;
+
   // 2. Product calls need a usable saved reference, never a downloaded key.
+  // Until the account's services are loaded, "no credential" is not known:
+  // wait for a preparation already in flight, within the gate's time budget
+  // (the gate never starts one).
   const apiKey = options.apiKey?.trim() ?? "";
-  const configured = options.apiKey === undefined ? hasServiceCredential(getService("admission")) : !!apiKey;
+  const productConfigured = () => hasServiceCredential(getService("admission"));
+  let configured = options.apiKey === undefined ? productConfigured() : !!apiKey;
+  let credentialsKnown = options.apiKey !== undefined || clientServicesLoaded();
+  let timeoutMs = budgetMs;
+  if (!configured && !credentialsKnown) {
+    const inFlight = pendingClientServices();
+    if (inFlight) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        inFlight.catch(() => undefined),
+        new Promise<void>((resolve) => { timer = setTimeout(resolve, budgetMs); }),
+      ]);
+      clearTimeout(timer);
+      configured = productConfigured();
+      credentialsKnown = clientServicesLoaded();
+      // The Jev call gets what is left of the budget.
+      timeoutMs = Math.max(1, budgetMs - (Date.now() - startedAt));
+    }
+  }
   if (!configured) {
     const elapsedMs = Date.now() - startedAt;
     return finish(input, {
       disposition: "generate_lesson",
       confidence: 0,
       isSelfContained: true,
-      reason: tr("未配置 Jev 凭据，已降级直通排课流程"),
-      ...(input.askComponents ? { componentSignal: { component_scores_unavailable: "jev_not_configured" as const } } : {}),
+      reason: credentialsKnown
+        ? tr("未配置 Jev 凭据，已降级直通排课流程")
+        : tr("Jev 凭据尚未加载，已降级直通排课流程"),
+      // Not configured only when the loaded services say so. With them not
+      // loaded, Jev was not asked: no component field, as for a gate that
+      // did not ask (the lesson request then sends neither).
+      ...(input.askComponents && credentialsKnown ? { componentSignal: { component_scores_unavailable: "jev_not_configured" as const } } : {}),
       source: "passthrough",
       elapsedMs,
       latencyMs: elapsedMs,
@@ -191,15 +223,11 @@ export async function evaluateAdmissionFastGate(
   }
 
   // 3. Assemble System One questions
-  const envTimeout = Number(import.meta.env?.VITE_TYPESAFE_ADMISSION_TIMEOUT_MS);
-  const timeoutMs =
-    options.timeoutMs ??
-    (Number.isFinite(envTimeout) && envTimeout > 0 ? envTimeout : DEFAULT_TYPESAFE_TIMEOUT_MS);
-  const confidenceThreshold = options.confidenceThreshold ?? DEFAULT_ADMISSION_CONFIDENCE_THRESHOLD;
 
   // Why the last Jev call failed, for the component signal: the product path
   // aborts on this gate's own timer, so the error alone cannot tell a timeout.
-  let lastFailure: ComponentScoresUnavailable = "jev_failed";
+  // Undefined: the services were unloaded under the call, so Jev was not asked.
+  let lastFailure: ComponentScoresUnavailable | undefined = "jev_failed";
   try {
     const evaluate = async (key: string, payload: SystemOneRequest, settings: Parameters<typeof evaluateSystemOne>[2]): Promise<SystemOneResponse> => {
       lastFailure = "jev_failed";
@@ -214,7 +242,7 @@ export async function evaluateAdmissionFastGate(
       }
       const config = getService("admission");
       if (!config) {
-        lastFailure = "jev_not_configured";
+        lastFailure = clientServicesLoaded() ? "jev_not_configured" : undefined;
         throw new Error(tr("Jev 未配置"));
       }
       const controller = new AbortController();
@@ -383,7 +411,7 @@ export async function evaluateAdmissionFastGate(
       confidence: 0,
       isSelfContained: true,
       reason: error instanceof Error ? error.message : "System One error",
-      ...(input.askComponents ? { componentSignal: { component_scores_unavailable: lastFailure } } : {}),
+      ...(input.askComponents && lastFailure ? { componentSignal: { component_scores_unavailable: lastFailure } } : {}),
       source: "passthrough",
       elapsedMs,
       latencyMs: elapsedMs,

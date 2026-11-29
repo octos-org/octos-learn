@@ -1363,7 +1363,11 @@ describe("LearningWorkspace", () => {
       results: [],
       jobs: [],
     });
-    // The installed Coach declares the component fields; this device has no Jev (owner, 2026-11-28).
+    // The installed Coach declares the component fields, and Jev answers (owner, 2026-11-28).
+    const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue({
+      disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 240, latencyMs: 240,
+      componentSignal: { component_scores: { fraction_model: 0.7, none: 0.3 } },
+    });
     sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
       input_schema: { properties: { ...action.input_schema.properties, component_scores: {}, component_scores_unavailable: {} } } })));
 
@@ -1390,10 +1394,12 @@ describe("LearningWorkspace", () => {
         learner_request: "讲一节课",
         request_source: "ink_selection",
         input_modality: "text",
-        component_scores_unavailable: "jev_not_configured",
+        component_scores: { fraction_model: 0.7, none: 0.3 },
       }),
     ));
-    expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]).not.toHaveProperty("component_scores");
+    expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]).not.toHaveProperty("component_scores_unavailable");
+    expect(gateSpy.mock.calls.at(-1)?.[0].hasSelection).toBe(true);
+    gateSpy.mockRestore();
     expect(captureSelectionSnapshot).toHaveBeenCalledTimes(1);
     expect(sendMessageMock).not.toHaveBeenCalled();
     await waitFor(() => expect(localStorage.getItem(
@@ -1730,6 +1736,37 @@ describe("LearningWorkspace", () => {
       expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith("learn-component-camera", "learning.lesson.generate-from-camera",
         expect.objectContaining({ component_scores: scores }));
       expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]).not.toHaveProperty("component_scores_unavailable");
+      gateSpy.mockRestore();
+    });
+
+    it("sends neither field for a typed turn whose gate did not ask (the Coach's support arrived after the gate)", async () => {
+      historyRecordingMock.enabled = true;
+      // A gate result without a component signal: Jev was not asked for this turn.
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted());
+      sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      const params = await sendText("learn-component-not-asked", "8 + 5 怎么凑十？");
+      expect(params).not.toHaveProperty("component_scores");
+      expect(params).not.toHaveProperty("component_scores_unavailable");
+      gateSpy.mockRestore();
+    });
+
+    it("sends neither field for a spoken turn whose gate did not ask", async () => {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted());
+      sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate-from-camera", ok: true, queued: 0, jobs: [], results: [] });
+      await renderLearning(<LearningWorkspace sessionId="learn-component-voice-not-asked" voiceEnabled onBack={vi.fn()} />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      await act(async () => {});
+      await conversationMock.options?.onAdmittedSpeech?.({
+        sessionId: "learn-component-voice-not-asked", turnId: "camera-not-asked-turn", transcript: "请讲解镜头里的题目", admissionId: "camera-admission",
+        mediaPaths: ["uploads/utterance.wav", "uploads/frame.jpg"], currentFramePath: "uploads/frame.jpg", additionalMediaPaths: [],
+      });
+      const params = sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2] as Record<string, unknown>;
+      expect(params.request_source).toBe("current_image");
+      expect(params).not.toHaveProperty("component_scores");
+      expect(params).not.toHaveProperty("component_scores_unavailable");
       gateSpy.mockRestore();
     });
 

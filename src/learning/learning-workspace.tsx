@@ -1588,8 +1588,6 @@ export function LearningWorkspace({
               language: requestLanguage,
               askComponents: componentScoresActions.current.size > 0,
             });
-            subjectAnswers.current.set(context.turnId, admission.subjectAnswer);
-            componentSignals.current.set(context.turnId, admission.componentSignal ?? "not_asked");
 
             if (admission.disposition === "ignore") {
               learnTrace.recordOnce(`${context.turnId}:admission-fast-gate`, {
@@ -1643,6 +1641,10 @@ export function LearningWorkspace({
                 ...(admission.componentSignal ? componentSignalTrace(admission.componentSignal) : {}),
               },
             });
+            // Kept for this turn's lesson request; the paths below that send
+            // none forget them.
+            subjectAnswers.current.set(context.turnId, admission.subjectAnswer);
+            componentSignals.current.set(context.turnId, admission.componentSignal ?? "not_asked");
 
             recordHistoryQuestion(context.turnId, context.transcript, "voice");
             if (pendingSelection && selectionPath) {
@@ -1677,6 +1679,8 @@ export function LearningWorkspace({
                 );
                 return true;
               }
+              subjectAnswers.current.delete(context.turnId);
+              componentSignals.current.delete(context.turnId);
               const sendSelectionQuestion = sendVoiceSelectionQuestionRef.current;
               if (!sendSelectionQuestion) {
                 throw new Error(tr("选区语音功能尚未就绪"));
@@ -1696,6 +1700,8 @@ export function LearningWorkspace({
               return true;
             }
             if ((context.additionalMediaPaths?.length ?? 0) > 0) {
+              subjectAnswers.current.delete(context.turnId);
+              componentSignals.current.delete(context.turnId);
               recordHistoryRoute(context.turnId, "turn", context.additionalMediaPaths);
               return false;
             }
@@ -3250,6 +3256,8 @@ export function LearningWorkspace({
           );
           return;
         }
+        subjectAnswers.current.delete(turnId);
+        componentSignals.current.delete(turnId);
         recordHistoryRoute(turnId, "turn", mediaPaths);
         sendMessage({
           sessionId,
