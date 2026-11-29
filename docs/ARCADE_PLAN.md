@@ -640,7 +640,7 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
 
 **Performance:** pose detection runs alongside the 3D scene. The TV checks (M2) measure both together (§7.10).
 
-**As built with the Mac's camera (M2, 2026-11-28; every value still proposed, tuned in the owner's playtest):**
+**As built with the Mac's camera (M2, 2026-11-28).** The owner's playtest with the Mac camera (2026-11-29) kept every value: "they feel really good, no issues at all". The TV playtest may still tune them.
 - **Code:**
   - `src/arcade/body/` holds a pure body control (calibration, continuity, side selection, Show me, lost), the camera source and the session.
   - A classic pose worker is built by `scripts/prepare-avatar-assets.mjs` into `/avatar-runtime/arcade-pose.worker.js`, reusing the pose model and WASM already there.
@@ -981,7 +981,7 @@ Still open:
 3. **Sound and music source:** CC0 libraries, or commissioned? Needed by M4. *For now (decision 25), all sound is synthesized in code, so nothing needs a licence; this stays open only if recorded audio is wanted later.*
 4. **zh names** for the Arcade place (游戏厅 proposed), Nib (小墨) and the games (§5.5). Needed by M4.
 5. **Children's handwriting and playtests** (decision 8, deferred): who recruits families and holds the consent forms, and whether training on their samples is allowed. Needed by M6.
-6. **Proposed defaults to confirm or change in the playtests:** the *T* values, round length, body-mode thresholds, whether body answers count toward "quick", and Arcade days counting toward day-based achievements.
+6. **Proposed defaults to confirm or change in the playtests:** the *T* values, round length, body-mode thresholds, whether body answers count toward "quick", and Arcade days counting toward day-based achievements. *The body-mode thresholds were kept after the playtest with the Mac camera (2026-11-29); the TV playtest checks them again.*
 
 Asked 2026-11-27 (rewards and penalties, §5.8), **answered 2026-11-28** (decision 21):
 
@@ -1030,7 +1030,7 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
   - camera problems offer tapping instead.
 - [x] Playwright: a full body round from replayed landmarks (calibration, moves, a fix by crossing over, Show me, losing the child) and the camera-problem fallback.
 - [x] Real model checked headless: a photo slid sideways stood in for the camera, with everything else real. Full rounds in Margin Run, Paper Glider and Up the Page.
-- [ ] **Owner playtest with the Mac camera.**
+- [x] **Owner playtest with the Mac camera** (2026-11-29): "they feel really good, no issues at all". Every value of §7.6 kept.
 - [ ] Android TV flag (needs the TV and an Android build machine).
 - [ ] Choice mode on the TV; TV load test (step 3) recorded in `docs/arcade/DEVICE_RESULTS.md`.
 - [ ] **Owner playtest on the TV.**
