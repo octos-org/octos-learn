@@ -17,7 +17,7 @@ Every correct answer immediately drives the game: a leap, a boost, a new line in
 
 The owner's framing (2026-11-25): **the Arcade is entertainment first, not formal learning.** The learning design is kept deliberately simple.
 
-The lessons on the whiteboard teach *why* 7 + 8 = 15. The Arcade makes recalling it fun and fast.
+The lessons on the whiteboard teach *why* 7 + 8 = 15. The Arcade makes recalling it fun and fast. Since decision 26 (2026-11-29), the next step is to weave the questions into the play itself: the game world draws the fact, and the answer's value drives the action (§5.10, proposed).
 
 Version 1 ships:
 - the Arcade page and one finished game (Margin Run);
@@ -81,6 +81,10 @@ Owner, 2026-11-28, on the rewards and penalties proposal (§5.8, questions 7–1
 23. **A results heading per game:** "跑完啦！" ("Finished the run!") showed for every game; each game now has its own heading and round-goal line (§5.8).
 24. **The top progress bar is redrawn:** it looked stretched in every game, because an SVG drawn at one shape was stretched across the screen. It becomes a paper strip with one notch per item (§5.2).
 25. **Sound and music now, not at M4:** every game gets background music and sound effects (round clear, reward, streak tier-up, miss). The miss sound is soft and short, never a harsh buzzer, which revises §4.8's "no failure sound". All sound is synthesized in code, so there are no audio files to license (this answers §14 question 3 for now) (§5.9).
+
+Owner, 2026-11-29, after the playtest of body input with the Mac camera ("they feel really good—no issues at all!"):
+
+26. **Merge, hold handwriting, then weave the questions into play.** The Arcade stack (#255 to #268) is merged into `main`. Handwriting (M3) is on hold, with nothing built. The next focus is integrating the games with teaching: "Right now, we only have simple questions, and the connection between the questions and the games is strictly limited to right-or-wrong outcomes. Going forward, I'd like to weave the questions much more deeply into the gameplay." The proposal is §5.10, with questions 12–17 in §14.
 
 Standing decisions that apply:
 - Target market is US K–12 (2026-10-30): COPPA/FERPA-aware design; Chromebooks and iPads matter.
@@ -426,6 +430,108 @@ Every penalty keeps the existing browser checks: a wrong answer, then the right 
   - the round-goal sounds of §5.8: a clip grabbed, a golden hoop, a golden constellation, the sun reached, the eraser rubbing, rain, a smudge and a block lifted away.
 - **Switches:** two on the round screen, music and sound effects, kept on the device. They move into the settings section later (§7.11). Every sound has a visual too (§5.7).
 - **Levels:** the music sits well under the effects. Audio pauses while the page is hidden.
+
+### 5.10 Questions woven into play (proposed, 2026-11-29)
+
+Owner, 2026-11-29: "Right now, we only have simple questions, and the connection between the questions and the games is strictly limited to right-or-wrong outcomes. Going forward, I'd like to weave the questions much more deeply into the gameplay."
+
+**Today:**
+- **The game only hears "right" or "wrong".** 8 + 5 and 3 × 4 look the same to Nib, and the number itself never appears in the world.
+- **Every miss looks the same.** Answering 12 to 8 + 5 (one short) and answering 3 (the other operation) play the same stumble.
+- **No help in the scene.** A child who does not know a fact yet can only guess or press "Show me"; nothing in the world helps them work it out.
+
+Design research calls this *extrinsic* integration: the maths is a gate in front of the fun.
+- Habgood and Ainsworth (2011, *Journal of the Learning Sciences*) compared the same maths game built both ways. Children learned more, and chose to play for longer, when the maths was the game's core mechanic.
+- Siegler and Ramani (2008, *Developmental Science*): a board game where a token moves along a row of numbered squares improved young children's sense of number. A plain number line can be a game board.
+
+**The idea: the number is the move.** Each game takes one picture of the maths that fits its world. The answer becomes a quantity the world uses: how far Nib leaps, how tall the block is, how high the glider climbs. It stops being a key that only unlocks a reward.
+
+**Three layers,** each building on the last:
+1. **The fact is drawn in the world.** While the item is shown, the scene draws the fact:
+   - Margin Run's margin becomes a ruler;
+   - Up the Page's blocks are built of unit cubes;
+   - Paper Glider's sky gets an altitude scale;
+   - Star Sketch's stars sit in ten-frame and array patterns.
+
+   A child who does not know 8 + 5 yet can work it out from the picture. A child who knows it just answers.
+2. **The answer plays out by its value.**
+   - A right answer moves Nib to exactly that place, height or count.
+   - A wrong answer plays out *as its own value*. Answer 12 to 8 + 5 and Nib lands on the 12 tick, one short of the clip, in the puddle. The gap shows how far off the answer was, and that is the teaching.
+   - The fix rule stays: picking or typing the right answer straight after hops Nib on to the right place (§4.5).
+3. **A miss shows the strategy.** After a miss that is not fixed, and after "Show me", the game shows *how*, in its own medium, during the existing feedback moment:
+   - **making ten:** 8 + 5, two of the five hop over to fill the ten, then three more;
+   - **doubles and near doubles:** 6 + 7 = 6 + 6 + 1;
+   - **counting up for subtraction:** from 5 up to 13 is 8;
+   - **skip counting** for times tables;
+   - **turnaround arrays:** 3 × 7 is 7 × 3 turned on its side;
+   - **the fact family** for division: 12 ÷ 3 = 4 because 3 × 4 = 12.
+
+   These are the pictures the whiteboard lessons already use (the `make_ten` card's two ten-frames, the number line), so a child meets one picture in both places.
+
+**The picture fades as the fact gets quick** (concreteness fading):
+- full for `new`, `learning` and `slipping` facts;
+- faint for a `quick` fact that is due for review;
+- not drawn for other `quick` facts.
+
+The goal stays answering from memory, so the picture is support that falls away.
+
+**What does not change:** acceptance stays immediate (decision 9), and nothing waits for an animation (§7.5): the picture is drawn while the child thinks. There is still no visible timer, no lives and no lost ink drops (§4.8). The fix windows stay 1.5 s (2.6 s in body mode).
+
+**Per game:**
+
+| Game | The picture | Adding and subtracting | Times tables and dividing | A wrong answer | Choice mode (two answers) |
+| --- | --- | --- | --- | --- | --- |
+| **Margin Run** | The margin becomes a **ruler path** with numbered ticks. Obstacles sit between ticks, and the paper clip sits on the answer's tick. | 8 + 5: Nib stands on 8 and leaps 5 (to 10, then 3 more, when making ten). 13 − 5 is how far it is from 5 to 13: Nib stands on 5, the clip sits on 13, and the answer is the leap. Missing addends are the same leap. | 3 × 4: three hops of 4 on a ruler marked in 4s. 12 ÷ 3: how many hops of 3 reach 12. | Nib lands on the given tick: short of the clip (in the puddle) or past it. The ticks show by how much. | The two forks end on two ticks, and Nib leaps to the one the child picks. |
+| **Up the Page** | Blocks are built of **unit cubes**: crayon ten-rods and ones, like base-ten blocks. A block's height is its number, and a ledge marks the height to reach. | 8 + 5: a block of 8 and a block of 5. Two cubes slide over to finish a ten-rod, leaving 3 (13 is one ten and 3). Subtracting and missing addends: the tower stands at 8 and the ledge at 13. Which block fills the gap? | 3 × 4: a block of 3 rows of 4 bricks. The turnaround fact is the same block turned on its side. 12 ÷ 3: 12 bricks shared into 3 equal floors. | The block that swings in has the given number of cubes. Too short leaves a gap under the ledge; too tall pokes above it. | The two hanging blocks are drawn to scale, so the child can see which one fits. |
+| **Paper Glider** | A faint pencil **altitude scale** is painted on the clouds, and the hoop hangs at the answer's height. | 8 + 5: an updraft lifts the glider from 8 by 5. Subtracting is a downdraft. | Skip counting: the hoops in a row are numbered 4, 8, 12 …, and the next one is blank (3 × 4 is the third hoop counting in 4s). 12 ÷ 3: how many hoops of 3 reach 12. | The glider flies to the given height and grazes the hoop's rim, above it or below it. | Two hoops at two heights. |
+| **Star Sketch** | Each stretch of the constellation is drawn with **stars grouped in fives and tens** (a ten-frame in the sky), or in rows and columns for times tables. | 8 + 5: a group of 8 stars and a group of 5. Two stars drift over to complete the ten. | 3 × 4: 3 rows of 4 stars. The creature's line traces the rows. Dividing splits the array into equal groups. | The chalk lights the given number of stars. Missing ones blink as empty rings, and extra ones puff away. | Two candidate stars, as today, with the groups drawn above them. |
+
+Star Sketch is the hardest fit: its constellation creatures have fixed shapes, and grouped stars may fight them. It needs a sketch before it is built.
+
+**Questions that come from the game** (after the first playtest):
+- **How often:** about one item in five.
+- **What it looks like:** the game sets the question from its own situation, as a picture with no words, so children who cannot read yet can follow:
+  - "The bridge needs 10 planks; Nib has 7": 7 + □ = 10.
+  - "3 crates of 4 clips": 3 × 4.
+  - "The ledge is 13 high and the tower is 8": 8 + □ = 13.
+- **What does not change:** the fact strip still shows the equation, and the item is the same fact with the same id, so the learning model (§4.3, §4.4) is unchanged.
+
+**Short chains of related items** (after the first playtest): the scheduler may put 2–3 related facts in a row, so a strategy carries over:
+- 9 + 4, then 9 + 5: making ten again;
+- 6 + 6, then 6 + 7: a double, then a near double;
+- 3 × 4, then 4 × 3, then 12 ÷ 3: the fact family.
+
+Chains are ordinary items. The rule of §4.5 that no fact appears twice in a row still holds.
+
+**New kinds of question the pictures allow** (each one is a form, data on the fact, §4.1):
+- **How many more / how far:** subtraction as a difference, and missing addends. These forms exist today and now get a picture.
+- **Make ten and number bonds** (10 = 6 + □): already among `add-sub-10`'s facts, now drawn with ten-frames.
+- **Which is more?** (3 × 4 or 2 × 7?): this suits the two-choice TV input. Its answer is a side, not a number, so the engine and the records need a new kind of item. Later, unless the owner wants it now.
+- **Place it on the line** (where does 37 go between 0 and 100?): later, because it needs a pointing input.
+
+**Link to the lessons** (with M5, because the lessons need sign-in):
+- A lesson on making ten ends with "practise it in the Arcade", which opens the skill with making-ten chains.
+- The Arcade's "Learn how" (§4.7) opens the lesson that uses the same picture.
+
+**How it is built:**
+- **Item pictures:** a pure module, `src/arcade/core/item-models.ts`, says for each item:
+  - the picture to draw (a ruler leap and its stops, ten-frames and the counters that move, cube blocks, arrays, groups);
+  - the strategy to show after a miss;
+  - what any given answer means (where a wrong value lands).
+
+  Unit tests check every fact in every skill against plain arithmetic, as the facts are checked today.
+- **Round events:** `item_shown` carries the picture and how much of it to draw, from the fact's state. `answer_wrong` already carries the given value.
+- **Games still never decide correctness or scoring** (§5.3). They draw what the engine hands them.
+- **Choice mode:** the wrong choices already prefer telling mistakes: the other operation, one off, reversed digits (`choices.ts`). Each now plays out as its own value.
+- **In each game:** the pictures are drawn in that game's medium. Nib, the screen pieces and the rewards and penalties of §5.8 stay.
+
+**Build order** (proposed):
+1. **The item pictures** module, with its tests.
+2. **Margin Run** as the prototype: layers 1–3 for adding, subtracting and times tables, in both modes. The number line is the best-supported picture and the simplest to draw. Then an owner playtest.
+3. **Up the Page, Paper Glider, then Star Sketch**, one PR each. Star Sketch starts with a sketch.
+4. **After the first playtest:** questions from the game, and chains.
+
+**Owner questions:** §14, questions 12–17.
 
 ## 6. Art direction: the notebook look
 
@@ -877,7 +983,7 @@ All strings go through `tr()`, with Chinese and English messages, and `pnpm chec
 
 ## 10. Milestones
 
-Sizes are relative (S/M/L), not dates. **Order follows decision 18: make it playable and prove it works, then add the rest.** **Order of work (decision 20):** M1, then M7 (games B–D in the browser, Paper Glider first), then M2 with the Mac's camera (the TV checks when the TV is ready), then M3 onward. The style board (M0) runs alongside M1–M3; its approval gates production art in M4.
+Sizes are relative (S/M/L), not dates. **Order follows decision 18: make it playable and prove it works, then add the rest.** **Order of work (decision 20):** M1, then M7 (games B–D in the browser, Paper Glider first), then M2 with the Mac's camera (the TV checks when the TV is ready), then M3 onward. **Revised by decision 26 (2026-11-29):** M3 (handwriting) is on hold; next come the questions woven into play (§5.10). The style board (M0) runs alongside M1–M3; its approval gates production art in M4.
 
 | | Milestone | Size | Contents | Exit criteria |
 | --- | --- | --- | --- | --- |
@@ -991,6 +1097,15 @@ Asked 2026-11-27 (rewards and penalties, §5.8), **answered 2026-11-28** (decisi
 10. **Stamps:** 3 for 18+ right, 2 for 14+, 1 for finishing? *Answer: yes.*
 11. **Quick flourish:** yes or no? *Answer: yes.*
 
+Asked 2026-11-29 (questions woven into play, §5.10):
+
+12. **How deep, first:** the three layers as the core (the fact drawn in the world, the answer playing out by its value, the strategy after a miss), with questions from the game and chains after the first playtest (recommended)? Or everything at once?
+13. **Fading:** the picture in full while a fact is being learned, faint when a quick fact is reviewed, and gone otherwise (recommended)? Or always drawn?
+14. **Prototype:** Margin Run first, with the ruler path (recommended)? Or another game?
+15. **The strategy after a miss:** inside today's feedback time, 1.5 s (2.6 s in body mode) (recommended)? Or up to 1 s longer for a miss that is not fixed, with a tap to skip?
+16. **"Which is more?"** for the two-choice TV input: now, or later?
+17. **Link to the lessons** ("practise it in the Arcade" after a lesson, and "Learn how" opening the lesson with the same picture): with M5 as planned, or a plain link now?
+
 ## 15. Review rounds
 
 Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (2026-11-26) checked the changes: body input, the answer decision, sync safety, the device checks, and whether accepted round 1 fixes reached the text. Outcomes are in §17.
@@ -1000,7 +1115,7 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 **M0: plan and style**
 - [x] Agent review rounds 1 and 2; owner decisions on their findings (2026-11-25, 2026-11-26).
 - [x] TV camera confirmed: USB (owner, 2026-11-26).
-- [ ] Plan PR merged.
+- [x] Plan PR merged (#250, 2026-11-26).
 - [ ] Style board artifact (paper, ink, hatching, palette, Nib's sheet beside the Octos avatar, Margin Run in both modes, the screen pieces); owner approval.
 
 **M1: playable core (web, standalone)**
@@ -1035,7 +1150,8 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [ ] Choice mode on the TV; TV load test (step 3) recorded in `docs/arcade/DEVICE_RESULTS.md`.
 - [ ] **Owner playtest on the TV.**
 
-**M3: handwriting**
+**M3: handwriting** (**on hold**, decision 26, 2026-11-29; nothing built)
+- Licences checked before the hold (2026-11-29), on the datasets' official UCI pages: Pen-Based Recognition of Handwritten Digits (44 writers, about 11,000 digits as full pen paths) and UJI Pen Characters, versions 1 and 2 (60 writers, 1,200 digits), are CC BY 4.0. MNIST's official page states no licence, and EMNIST's terms (from NIST Special Database 19) could not be confirmed, so neither is used unless that changes.
 - [ ] `/arcade/ink-lab` collection page (debug flag), stroke export with timing.
 - [ ] Team evaluation set, including deliberately wrong samples (look-alikes, reversals, operation mix-ups, prefixes) and paused multi-stroke digits.
 - [ ] Public dataset licences confirmed and recorded.
@@ -1084,6 +1200,13 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [x] Web Audio engine: buses, a small reverb and a compressor, unlock on the Start tap, pause while hidden, closed on leaving; music and effects switches kept on the device (`src/arcade/audio/`).
 - [x] Synthesized instruments (marimba, xylophone, glockenspiel, music box, harp, pizzicato, pads, basses, drums) and one original 16-bar tune per game, with streak layers; unit tests check every note is in key, melodies land on the chord, the bass walks and layers only add (`music.test.ts`).
 - [x] Shared sounds from round events; game sounds in each game. Levels checked by rendering every sound and tune layer offline in the browser: no clipping, and the music sits at about a third of a right-answer chime.
+
+**Questions woven into play (§5.10), proposed 2026-11-29 (decision 26)**
+- [ ] Owner answers to questions 12–17.
+- [ ] Item pictures (`src/arcade/core/item-models.ts`): the picture for every item, the strategy after a miss, and where any given answer lands; tested against plain arithmetic for every fact in every skill.
+- [ ] Margin Run prototype: the ruler path, answers played out by their value, the strategy after a miss, fading with the fact's state; both modes; browser checks; **owner playtest**.
+- [ ] Up the Page (unit cubes), Paper Glider (altitude scale, skip-counted hoops), Star Sketch (grouped stars, after a sketch), one PR each.
+- [ ] After the first playtest: questions that come from the game, and chains of related items.
 
 **M7: more games**
 - [x] Paper Glider (watercolor): watercolor kit (wash material, pencil sketch line, painting pass), Nib in watercolor, glider, hoops, wingtip trails, roll at 5 and loop at 10, both modes; Playwright round (`src/arcade/games/paper-glider/`, `src/arcade/render/watercolor-kit.ts`).
