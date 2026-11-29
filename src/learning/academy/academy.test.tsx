@@ -8,7 +8,8 @@ import type { LearningMap } from "../history/history-api";
 const api = vi.hoisted(() => ({ owner: "p1", learningMap: vi.fn(), achievements: vi.fn(), analysisStatus: vi.fn(), setTitle: vi.fn(), suggestions: vi.fn(), runs: vi.fn(), topic: vi.fn(), weeklyReport: vi.fn(), monthlyReport: vi.fn() }));
 vi.mock("../history/history-api", async (original) => ({ ...(await original<object>()), openHistoryApi: vi.fn(async () => api) }));
 vi.mock("@/api/client", async (original) => ({ ...(await original<object>()), getToken: () => "token" }));
-vi.mock("@/auth/auth-context", () => ({ useAuth: () => ({ token: "token", logout: vi.fn(async () => undefined) }) }));
+const auth = vi.hoisted(() => ({ token: "token" as string | null }));
+vi.mock("@/auth/auth-context", () => ({ useAuth: () => ({ token: auth.token, logout: vi.fn(async () => undefined) }) }));
 vi.mock("../learning-session-sync", () => ({ discoverServerLearningSessions: vi.fn(async () => []) }));
 
 import { AcademyHeader } from "./academy-header";
@@ -49,6 +50,24 @@ it("links the academy's places from every page, marking the current one", () => 
   const places = screen.getByRole("navigation", { name: tr("学院") });
   expect([...places.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["大厅", "/"], ["星图", "/atlas"], ["成就", "/achievements"], ["记录", "/records"]]);
   expect(screen.getByRole("link", { name: tr("星图") }).getAttribute("aria-current")).toBe("page");
+});
+
+it("adds the Arcade place when the build turns it on, with or without an account", () => {
+  const links = () => [...screen.getByRole("navigation", { name: tr("学院") }).querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
+  const { unmount } = render(<MemoryRouter initialEntries={["/"]}><AcademyHeader arcadeEntry /></MemoryRouter>);
+  expect(links()).toEqual([["大厅", "/"], ["星图", "/atlas"], ["成就", "/achievements"], ["记录", "/records"], ["游戏厅", "/arcade"]]);
+  unmount();
+  // Offline and signed out, the Arcade is the only place that works, so it is the only one shown.
+  auth.token = null;
+  try {
+    render(<MemoryRouter initialEntries={["/"]}><AcademyHeader arcadeEntry /></MemoryRouter>);
+    expect(links()).toEqual([["游戏厅", "/arcade"]]);
+    cleanup();
+    render(<MemoryRouter initialEntries={["/"]}><AcademyHeader /></MemoryRouter>);
+    expect(screen.queryByRole("navigation", { name: tr("学院") })).toBeNull();
+  } finally {
+    auth.token = "token";
+  }
 });
 
 it("greets with the chosen teacher's own line, offers the last board and sums up the atlas", async () => {

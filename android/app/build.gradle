@@ -32,6 +32,16 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
+        // A side-by-side test app for the TV (android/README.md): its own
+        // package and name, so it installs beside the released app, never
+        // replaces it, and leaves that app's data alone. Debuggable and signed
+        // with the local debug key, like debug builds.
+        tvtest {
+            initWith debug
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+            matchingFallbacks = ["debug"]
+        }
     }
 
     compileOptions {

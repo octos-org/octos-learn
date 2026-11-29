@@ -1,6 +1,6 @@
 import { useLocale } from "@/i18n/use-locale";
 import { localizedCatalog, tr } from "@/i18n";
-import { Award, Landmark, LogOut, ScrollText, Settings, Sparkles } from "lucide-react";
+import { Award, Gamepad2, Landmark, LogOut, ScrollText, Settings, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 
@@ -19,7 +19,15 @@ export const ACADEMY_PLACES = localizedCatalog([
   { to: "/records", label: "记录", end: false, icon: ScrollText },
 ] as const);
 
-export function AcademyHeader() {
+/**
+ * The Arcade's place in the navigation (docs/ARCADE_PLAN.md §5.1), behind a
+ * build flag until the owner turns it on by default (§10, M6). It shows
+ * without an account too, because the Arcade needs no login or server. The
+ * side-by-side TV test build turns it on (android/README.md).
+ */
+export const ARCADE_ENTRY_ENABLED = import.meta.env.VITE_ARCADE_ENTRY === "true";
+
+export function AcademyHeader({ arcadeEntry = ARCADE_ENTRY_ENABLED }: { arcadeEntry?: boolean } = {}) {
   useLocale();
   const { token, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -29,11 +37,12 @@ export function AcademyHeader() {
         <img src="/images/octos-logo-color.svg" alt="" />
         <span>Octos Learn</span>
       </Link>
-      {token && (
+      {(token || arcadeEntry) && (
         <nav className="academy-places" aria-label={tr("学院")}>
-          {ACADEMY_PLACES.map((place) => (
+          {token && ACADEMY_PLACES.map((place) => (
             <NavLink key={place.to} to={place.to} end={place.end}><place.icon size={17} aria-hidden="true" />{place.label}</NavLink>
           ))}
+          {arcadeEntry && <NavLink to="/arcade"><Gamepad2 size={17} aria-hidden="true" />{tr("游戏厅")}</NavLink>}
         </nav>
       )}
       <nav className="academy-account" aria-label={tr("账户")}>
