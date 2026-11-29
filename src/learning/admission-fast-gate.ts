@@ -78,6 +78,34 @@ export interface AdmissionFastGateOptions {
 
 export const DEFAULT_ADMISSION_CONFIDENCE_THRESHOLD = 0.6;
 
+/** The largest image the gate attaches: its base64 stays well inside the
+ * BYOK relay's 8 MB request limit. */
+export const MAX_GATE_IMAGE_BYTES = 4 * 1024 * 1024;
+
+/**
+ * A PNG or JPEG file as a Jev image asset (Jev 1.13+), for a request whose
+ * text alone does not say what it is about (the one-tap "explain" on a
+ * selection). Undefined for another type, a file over
+ * `MAX_GATE_IMAGE_BYTES`, or a file that cannot be read; the gate then asks
+ * with text only.
+ */
+export async function gateImageFromFile(file: Blob): Promise<SystemOneImageAsset | undefined> {
+  const format = file.type === "image/png" ? "png" : file.type === "image/jpeg" ? "jpeg" : undefined;
+  if (!format || file.size === 0 || file.size > MAX_GATE_IMAGE_BYTES) return undefined;
+  try {
+    const url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    const data = url.slice(url.indexOf(",") + 1);
+    return data ? { type: "image", format, data_base64: data } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface AdmissionEventRecord {
   id: string;
   timestampEpochMs: number;

@@ -180,7 +180,9 @@ The product owner decided on 2026-11-28 that Jev picks the components for each l
   - `component_scores`: the answer's probabilities, as answered.
   - `component_scores_unavailable`, when there is no usable answer. The reason is one of `jev_not_configured`, `jev_failed`, `jev_timeout` or `jev_no_component_answer`.
 
-  The fields are sent only when the installed Coach's lesson actions declare them (learning-coach #213). Coach picks the components: if `none` ranks first, there is no component; otherwise the top 3.
+  The fields are sent only when the installed Coach's lesson actions declare them (learning-coach #213). Coach picks the components from the probabilities; Learn sends them as answered.
+- **Board writing only when Jev is sure (owner, 2026-11-29).** Coach offers no component only when `none` ranks first with a probability of at least 0.8. Otherwise it offers the top 3 components. This rule is in Coach (a separate PR from #213); Learn's part does not change.
+- **The one-tap "explain" asks Jev too (owner, 2026-11-29).** It sends the same single gate request as a selection lesson, with the selected image attached as the Jev image asset and the gate's text-only retry. The request text is the tool's fixed prompt, so the image is what tells Jev what to teach. Its outcome maps to the fields as on every other path.
 
   One exception: a turn whose gate did not ask Jev sends neither field, and Coach then offers every component, as before. This happens when the Coach's support became known only after the gate ran, or when this device's services had not loaded within the gate's time budget. The gate does not claim a reason that is not true.
 - **§5.3's trigger has fired, at component level.** Requests are now scoped by component, not only by subject: Coach offers only the picked recipes.

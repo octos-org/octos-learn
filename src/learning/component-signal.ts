@@ -87,8 +87,9 @@ export type GateComponentOutcome = ComponentSignal | "not_asked" | undefined;
  * The signal a lesson request sends, when its action declares the fields:
  * the gate's signal; none for a turn whose gate ran without asking (the
  * Coach's support arrived in between, so the request stays as before rather
- * than claim a reason that is not true); and for a request no gate ran for
- * (the one-tap "explain" on a selection), no component answer.
+ * than claim a reason that is not true); and for a request no gate ran for,
+ * no component answer. Every lesson path runs the gate today, the one-tap
+ * "explain" included (owner, 2026-11-29).
  */
 export function resolveComponentSignal(declared: boolean, gate: GateComponentOutcome): ComponentSignal | undefined {
   if (!declared || gate === "not_asked") return undefined;

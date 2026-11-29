@@ -56,7 +56,7 @@ describe("component signal (owner, 2026-11-28: Jev picks the components)", () =>
     const scores = { component_scores: { make_ten: 0.9, none: 0.1 } };
     expect(resolveComponentSignal(true, scores)).toEqual(scores);
     expect(resolveComponentSignal(true, { component_scores_unavailable: "jev_failed" })).toEqual({ component_scores_unavailable: "jev_failed" });
-    // No gate ran (the one-tap "explain" on a selection): Jev gave no component answer.
+    // No gate ran for the request (none does today): Jev gave no component answer.
     expect(resolveComponentSignal(true, undefined)).toEqual({ component_scores_unavailable: "jev_no_component_answer" });
     // The gate ran before the Coach's support was known: neither field, rather than a reason that is not true.
     expect(resolveComponentSignal(true, "not_asked")).toBeUndefined();

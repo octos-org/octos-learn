@@ -165,7 +165,7 @@ import {
   removeRecoverableValue,
   writeRecoverableJson,
 } from "./recoverable-storage";
-import { evaluateAdmissionFastGate } from "./admission-fast-gate";
+import { evaluateAdmissionFastGate, gateImageFromFile } from "./admission-fast-gate";
 import { resolveSubjectSignal, subjectPluginSupport, subjectSignalFields } from "./subject-signal";
 import { componentScoresSupport, componentSignalFields, componentSignalTrace, resolveComponentSignal, type GateComponentOutcome } from "./component-signal";
 import type { ChoiceAnswer } from "@/api/typesafe-client";
@@ -2766,6 +2766,23 @@ export function LearningWorkspace({
         },
       });
       onLearnerInput?.(question);
+      // The one-tap "explain" asks Jev like the selection lesson path: the
+      // same single gate request, with the selected image attached (its text
+      // is the tool's fixed prompt) and the gate's text-only retry. Only its
+      // subject and component answers are used; the tool is an explicit
+      // request for a lesson (owner, 2026-11-29). It runs alongside the upload.
+      const explainGate = toolId === "explain"
+        ? gateImageFromFile(contextImage).then((image) => evaluateAdmissionFastGate({
+          text: question,
+          modality: "text",
+          hasSelection: true,
+          currentLesson: gateLessonContext("selection"),
+          subjectPlugins: gateSubjectPlugins("selection"),
+          language: requestLanguage,
+          askComponents: componentScoresActions.current.size > 0,
+          ...(image ? { image } : {}),
+        }))
+        : undefined;
       try {
         await rememberSelectionSource(snapshot);
         if (!selectionScope.active) return;
@@ -2793,6 +2810,12 @@ export function LearningWorkspace({
               bounds: { ...snapshot.bounds },
             },
           });
+          if (explainGate) {
+            const admission = await explainGate;
+            if (!selectionScope.active) return;
+            subjectAnswers.current.set(turnId, admission.subjectAnswer);
+            componentSignals.current.set(turnId, admission.componentSignal ?? "not_asked");
+          }
           await startDirectLessonGeneration(
             turnId,
             effectiveQuestion,
@@ -2897,6 +2920,8 @@ export function LearningWorkspace({
       historyRecorder,
       recordHistoryRoute,
       boardWritingReady,
+      gateLessonContext,
+      gateSubjectPlugins,
       startDirectLessonGeneration,
       setWhiteboardQuestionStatus,
       updateWhiteboardQuestion,

@@ -1770,6 +1770,114 @@ describe("LearningWorkspace", () => {
       gateSpy.mockRestore();
     });
 
+    // An active ink selection, as in "uses an active ink selection when a text-only learner asks for a lesson".
+    const selectInk = () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        blob: async () => new Blob(["selection"], { type: "image/png" }),
+      }));
+      vi.stubGlobal("URL", {
+        ...URL,
+        createObjectURL: vi.fn(() => "blob:selection-question"),
+        revokeObjectURL: vi.fn(),
+      });
+      const state = {
+        mode: "select" as const,
+        component_count: 1,
+        selected_count: 1,
+        pen_color: "#176b62",
+        selection_color: "#176b62",
+        selection_input: "pen" as const,
+        selection_mode: "rectangle" as const,
+        selection_revision: 1,
+        document_version: 2,
+        saved: true,
+      };
+      const snapshot: InkSelectionSnapshot = {
+        format: INK_SELECTION_FORMAT,
+        format_version: INK_SELECTION_FORMAT_VERSION,
+        source_id: "source-selection-text-lesson",
+        document_id: "learning-session:learn-selection-text:student-ink",
+        document_version: 2,
+        created_at: "2026-09-10T00:00:00.000Z",
+        bounds: { x: 100, y: 140, width: 260, height: 120 },
+        region: {
+          kind: "rectangle",
+          closed: true,
+          points: [
+            { x: 100, y: 140 },
+            { x: 360, y: 140 },
+            { x: 360, y: 260 },
+            { x: 100, y: 260 },
+          ],
+        },
+        component_ids: ["stroke:formula"],
+        checksum: { algorithm: "sha-256", value: "e".repeat(64) },
+        svg: '<svg data-oll-ink-selection="1"><path d="M0 0L10 10"/></svg>',
+      };
+      const captureSelectionSnapshot = vi.fn(async () => snapshot);
+      inkRuntimeMock.mountInkRuntime.mockImplementation(() => ({
+        ready: Promise.resolve(),
+        state,
+        subscribe: vi.fn((listener: (next: typeof state) => void) => {
+          listener(state);
+          return () => undefined;
+        }),
+        setMode: vi.fn(),
+        setPenColor: vi.fn(),
+        setSelectionColor: vi.fn(),
+        setSelectionMode: vi.fn(),
+        selectAll: vi.fn(),
+        captureSelectionSnapshot,
+        undo: vi.fn(),
+        redo: vi.fn(),
+        mergeSavedDocument: vi.fn(async () => null),
+        destroy: vi.fn(async () => undefined),
+      }));
+      return captureSelectionSnapshot;
+    };
+    const explainSelection = async (sessionId: string) => {
+      selectInk();
+      vi.mocked(uploadFiles).mockResolvedValue(["uploads/selected-formula.png"]);
+      sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
+      sessionFilesMock.invokeSkillAction.mockResolvedValue({ action_id: "learning.lesson.generate-from-selection", ok: true, results: [], jobs: [] });
+      await renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()} />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      await act(async () => {});
+      fireEvent.click(await screen.findByRole("button", { name: tr("解释这部分") }));
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction.mock.calls
+        .some(([, action]) => action === "learning.lesson.generate-from-selection")).toBe(true));
+      return sessionFilesMock.invokeSkillAction.mock.calls
+        .find(([, action]) => action === "learning.lesson.generate-from-selection")?.[2] as Record<string, unknown>;
+    };
+
+    it("asks Jev with the selected image for a one-tap explain, and sends its scores (owner, 2026-11-29)", async () => {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted({ component_scores: scores }));
+      const params = await explainSelection("learn-explain-scores");
+      const gateInput = gateSpy.mock.calls.at(-1)?.[0];
+      expect(gateInput).toMatchObject({ hasSelection: true, askComponents: true, modality: "text" });
+      expect(gateInput?.text).toBe(tr("请结合这部分内容给我上一节课。请先判断它是公式、题目、解题过程还是其他学习内容，再围绕其含义、关键知识和解题或应用方法进行讲解，目标是让我理解并会用。"));
+      expect(gateInput?.image).toMatchObject({ type: "image", format: "png" });
+      expect(gateInput?.image?.data_base64.length).toBeGreaterThan(0);
+      expect(params.component_scores).toEqual(scores);
+      expect(params).not.toHaveProperty("component_scores_unavailable");
+      gateSpy.mockRestore();
+    });
+
+    it("sends the gate's reason for a one-tap explain when Jev timed out or is not configured", async () => {
+      for (const reason of ["jev_timeout", "jev_not_configured"] as const) {
+        sessionFilesMock.invokeSkillAction.mockClear();
+        const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue({
+          ...admitted({ component_scores_unavailable: reason }), source: "passthrough", confidence: 0 });
+        const params = await explainSelection(`learn-explain-${reason}`);
+        expect(params.component_scores_unavailable).toBe(reason);
+        expect(params).not.toHaveProperty("component_scores");
+        gateSpy.mockRestore();
+        cleanup();
+      }
+    });
+
     it("neither asks Jev nor sends a component field to a Learning Coach that does not declare them", async () => {
       historyRecordingMock.enabled = true;
       const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");

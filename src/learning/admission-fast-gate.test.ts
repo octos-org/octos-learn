@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   evaluateAdmissionFastGate,
+  gateImageFromFile,
+  MAX_GATE_IMAGE_BYTES,
 } from "./admission-fast-gate";
 import { componentQuestion } from "./component-signal";
 
@@ -487,5 +489,19 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     const result = await gate(fetchFn, { hasCameraFrame: true, image }, 20);
     expect(fetchFn).toHaveBeenCalledTimes(2);
     expect(result.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+  });
+});
+
+describe("gate image from a file (owner, 2026-11-29: the one-tap explain asks Jev with the selection)", () => {
+  it("reads a PNG or JPEG as a Jev image asset", async () => {
+    const png = await gateImageFromFile(new File([new Uint8Array([137, 80, 78, 71])], "selection.png", { type: "image/png" }));
+    expect(png).toEqual({ type: "image", format: "png", data_base64: "iVBORw==" });
+    expect((await gateImageFromFile(new Blob([new Uint8Array([255, 216])], { type: "image/jpeg" })))?.format).toBe("jpeg");
+  });
+
+  it("asks with text only for another type, an empty file, or one too large for the relay", async () => {
+    expect(await gateImageFromFile(new Blob(["<svg/>"], { type: "image/svg+xml" }))).toBeUndefined();
+    expect(await gateImageFromFile(new Blob([], { type: "image/png" }))).toBeUndefined();
+    expect(await gateImageFromFile(new Blob([new Uint8Array(MAX_GATE_IMAGE_BYTES + 1)], { type: "image/png" }))).toBeUndefined();
   });
 });
