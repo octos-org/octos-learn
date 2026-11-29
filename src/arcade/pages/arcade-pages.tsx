@@ -1,10 +1,11 @@
 // The Arcade's menu pages (plan §5.1): home, skill picker and game picker.
 // Standalone phase (decision 18): no account, no server, progress on the device.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
+import { hasCamera } from "../body/camera-pose-source";
 import { SKILLS, skillById } from "../core/facts";
 import { quickShare, suggestedSkill } from "../core/schedule";
 import { bestStamps } from "../games/round-goals";
@@ -98,15 +99,26 @@ export function ArcadeGamesPage() {
   const navigate = useNavigate();
   const skill = skillById(skillId ?? "");
   const [input, setInput] = useState<InputChoice>(savedInput);
+  // Body input is offered when the device lists a camera (plan §7.6, §7.11).
+  const [camera, setCamera] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void hasCamera().then(found => { if (active) setCamera(found); });
+    return () => { active = false; };
+  }, []);
   const { progress } = useArcadeProgress();
   if (!skill) return <Navigate to="/arcade/skills" replace />;
   const choose = (choice: InputChoice) => { setInput(choice); saveInput(choice); };
+  // A saved body choice on a device without a camera plays by tapping.
+  const playInput: InputChoice = input === "body" && !camera ? "tap" : input;
   return (
     <PageShell back="/arcade/skills" title={tr(skill.name)}>
       <section className="arcade-input-choice" aria-label={tr("怎么作答")}>
         <span className="arcade-muted">{tr("怎么作答：")}</span>
         <button type="button" className={`arcade-chip${input === "keypad" ? " is-on" : ""}`} aria-pressed={input === "keypad"} onClick={() => choose("keypad")}>{tr("数字键盘")}</button>
-        <button type="button" className={`arcade-chip${input === "tap" ? " is-on" : ""}`} aria-pressed={input === "tap"} onClick={() => choose("tap")}>{tr("二选一")}</button>
+        <button type="button" className={`arcade-chip${playInput === "tap" ? " is-on" : ""}`} aria-pressed={playInput === "tap"} onClick={() => choose("tap")}>{tr("二选一")}</button>
+        {camera && <button type="button" className={`arcade-chip${playInput === "body" ? " is-on" : ""}`} aria-pressed={playInput === "body"} onClick={() => choose("body")}>{tr("体感（摄像头）")}</button>}
+        {playInput === "body" && <Link className="arcade-check-link" to="/arcade/device-check">{tr("体感玩不起来？检查一下设备")}</Link>}
       </section>
       <section className="arcade-card-grid">
         {GAMES.map(game => (
@@ -115,7 +127,7 @@ export function ArcadeGamesPage() {
             type="button"
             className={`arcade-card arcade-game-card${game.playable ? "" : " is-locked"}`}
             disabled={!game.playable}
-            onClick={() => navigate(`/arcade/play/${skill.id}/${game.id}?input=${input}`)}
+            onClick={() => navigate(`/arcade/play/${skill.id}/${game.id}?input=${playInput}`)}
           >
             <span className="arcade-card-title">{tr(game.name)}</span>
             <span className="arcade-card-sub">{tr(game.blurb)}</span>
