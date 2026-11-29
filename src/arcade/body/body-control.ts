@@ -32,18 +32,26 @@ export const BODY = {
   /** Out of view this long: pause and calibrate again. */
   lostMs: 1000,
   /**
-   * Continuity: how far (shoulder widths) the child may move between frames,
-   * plus a little more per second unseen, never more than `maxReach`, so a
-   * bystander standing apart is never taken for the child.
+   * Continuity: how far (shoulder widths) the child may move between frames
+   * (a quick sidestep at 10 frames a second is about 0.7), plus more per
+   * second unseen, never more than `maxReach`, so someone standing well apart
+   * is never taken for the child. Distances are measured from where the child
+   * was and from where their movement was taking them.
    */
-  maxJump: 0.8,
-  jumpPerSecond: 2,
-  maxReach: 1.5,
+  maxJump: 1,
+  jumpPerSecond: 4,
+  maxReach: 2,
   /** Continuity: shoulder width within this ratio of the calibrated width. */
   widthRatio: [0.6, 1.6] as const,
   /** How quickly the shoulder width follows while the child faces the camera in the middle. */
   widthEase: 0.05,
 };
+
+/**
+ * Body rounds give longer to fix a miss: the child crosses from one side to
+ * the other instead of tapping (plan §4.5, "the child can fix it"; proposed).
+ */
+export const BODY_ROUND_TIMING = { wrongMs: 2600, shownMs: 3000 };
 
 export type BodyPrompt =
   /** No one in view. */
@@ -93,6 +101,8 @@ interface Tracked {
   x: number;
   y: number;
   seenAt: number;
+  /** Sideways speed, frame widths per second (smoothed). */
+  speed: number;
 }
 
 function median(values: number[]): number {
@@ -207,7 +217,7 @@ export class BodyControl {
     const samples = this.hold.samples;
     this.centre = samples.reduce((sum, sample) => sum + sample.x, 0) / samples.length;
     this.width = median(samples.map(sample => sample.width));
-    this.player = { x: torso.x, y: torso.y, seenAt: frame.timeMs };
+    this.player = { x: torso.x, y: torso.y, seenAt: frame.timeMs, speed: 0 };
     this.phase = "playing";
     this.hold = null;
     this.filter.reset();
@@ -223,13 +233,15 @@ export class BodyControl {
     const player = this.player!;
     const unseenFor = frame.timeMs - player.seenAt;
     const reach = Math.min(BODY.maxReach, BODY.maxJump + BODY.jumpPerSecond * (unseenFor / 1000));
+    const ahead = player.x + player.speed * Math.min(unseenFor, 300) / 1000;
     let best: { pose: Pose; torso: Torso; distance: number } | null = null;
     for (const pose of frame.poses) {
       const torso = torsoOf(pose);
       if (!torso) continue;
       const ratio = torso.width / this.width;
       if (ratio < BODY.widthRatio[0] || ratio > BODY.widthRatio[1]) continue;
-      const distance = Math.hypot(torso.x - player.x, (torso.y - player.y) * 0.5) / this.width;
+      const dy = (torso.y - player.y) * 0.5;
+      const distance = Math.min(Math.hypot(torso.x - player.x, dy), Math.hypot(torso.x - ahead, dy)) / this.width;
       if (distance <= reach && (!best || distance < best.distance)) best = { pose, torso, distance };
     }
 
@@ -246,7 +258,8 @@ export class BodyControl {
     }
 
     const { torso } = best;
-    this.player = { x: torso.x, y: torso.y, seenAt: frame.timeMs };
+    const speed = (torso.x - player.x) / Math.max(0.001, unseenFor / 1000);
+    this.player = { x: torso.x, y: torso.y, seenAt: frame.timeMs, speed: (player.speed + speed) / 2 };
     this.figure = mirrored(best.pose);
     this.inView = true;
     this.offset = this.filter.filter((torso.x - this.centre) / this.width, frame.timeMs);

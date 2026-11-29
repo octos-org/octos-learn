@@ -237,3 +237,18 @@ describe("show me, losing the child and bystanders", () => {
     expect(types(feed(at(0.8), 10))).toEqual([]);
   });
 });
+
+describe("quick movers", () => {
+  it("keeps a child who sidesteps fast, even when the model misses a frame", () => {
+    const { feed, at, calibrate } = rig();
+    calibrate();
+    // About 1 shoulder width per 100 ms frame, with one frame missed on the way.
+    const events = [
+      ...feed(at(0.9), 1, 100),
+      ...feed([], 1, 100),
+      ...feed(at(2.0), 1, 100),
+      ...feed(at(2.0), 4, 100),
+    ];
+    expect(types(events)).toEqual(["select:right"]);
+  });
+});
