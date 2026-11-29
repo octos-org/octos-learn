@@ -36,3 +36,25 @@ it("skips optional Jev when its account key has not been entered on this TV", as
   expect(await evaluateAdmissionFastGate({ text: "学习数学", modality: "text" })).toMatchObject({ source: "passthrough", disposition: "generate_lesson" });
   expect(window.OctosNativeByok?.request).not.toHaveBeenCalled(); expect(api.request).toHaveBeenCalledOnce();
 });
+it("tells a timeout from a failure on the product path, for the component signal (owner, 2026-11-28)", async () => {
+  api.request.mockResolvedValueOnce(metadata); await prepareClientServices();
+  // The relay never answers; the gate's own timer aborts it.
+  api.request.mockImplementationOnce((_url: string, init: { signal?: AbortSignal }) => new Promise((_resolve, reject) => {
+    init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+  }));
+  const timedOut = await evaluateAdmissionFastGate({ text: "8 + 5 怎么凑十", modality: "text", askComponents: true }, { timeoutMs: 20 });
+  expect(timedOut).toMatchObject({ source: "passthrough", componentSignal: { component_scores_unavailable: "jev_timeout" } });
+  api.request.mockResolvedValueOnce({ status: 502, body: "", code: null });
+  const failed = await evaluateAdmissionFastGate({ text: "8 + 5 怎么凑十", modality: "text", askComponents: true }, { timeoutMs: 2000 });
+  expect(failed).toMatchObject({ source: "passthrough", componentSignal: { component_scores_unavailable: "jev_failed" } });
+  const scores = { make_ten: 0.9, none: 0.1 };
+  api.request.mockResolvedValueOnce({ status: 200, body: JSON.stringify({ ...answer, answers: { ...answer.answers, component: { choice: "make_ten", probabilities: scores, confidence: 0.8 } } }), code: null });
+  const answered = await evaluateAdmissionFastGate({ text: "8 + 5 怎么凑十", modality: "text", askComponents: true });
+  expect(JSON.parse(api.request.mock.calls.at(-1)![1].body).payload.questions).toHaveProperty("component");
+  expect(answered.componentSignal).toEqual({ component_scores: scores });
+});
+it("says Jev is not configured on the product path when the account has no Jev", async () => {
+  api.request.mockResolvedValueOnce({ profile_id: "alice", services: {} }); await prepareClientServices();
+  const result = await evaluateAdmissionFastGate({ text: "8 + 5 怎么凑十", modality: "text", askComponents: true });
+  expect(result).toMatchObject({ source: "passthrough", componentSignal: { component_scores_unavailable: "jev_not_configured" } });
+});

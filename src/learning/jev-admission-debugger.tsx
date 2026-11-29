@@ -17,6 +17,7 @@ import {
   getSystemOneStatus,
   type AdmissionEventRecord,
 } from "./admission-fast-gate";
+import { topComponents } from "./component-signal";
 import { useDebugSettings } from "@/hooks/use-debug-settings";
 
 export function JevAdmissionDebugger({
@@ -326,6 +327,24 @@ function JevAdmissionDebuggerPanel() {
                         ({event.result.source})
                       </span>
                     </div>
+
+                    {/* Jev's component answer and the field the lesson request sends Coach */}
+                    {event.result.componentSignal && (
+                      <div className="mt-1 text-[10px] font-mono text-slate-400" data-testid="jev-component-signal">
+                        {tr("组件:") + " "}
+                        {"component_scores" in event.result.componentSignal
+                          ? topComponents(event.result.componentSignal.component_scores)
+                              .map(({ id, score }) => `${id} ${Math.round(score * 100)}%`)
+                              .join(" · ")
+                          : "--"}
+                        <span className="text-slate-500">
+                          {" → "}
+                          {"component_scores" in event.result.componentSignal
+                            ? "component_scores"
+                            : `component_scores_unavailable: ${event.result.componentSignal.component_scores_unavailable}`}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Reason / Prompt if clarify */}
                     {event.result.reason && (

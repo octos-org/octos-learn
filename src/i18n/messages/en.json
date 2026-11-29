@@ -804,6 +804,7 @@
   "时延:": "Latency:",
   "置信度:": "Confidence:",
   "学科:": "Subject:",
+  "组件:": "Components:",
   "本地保存失败，最新学习进度或笔迹尚未保存。请重试，暂勿关闭页面。": "Could not save locally. Your latest progress or handwriting is not yet saved. Retry and keep this page open.",
   "此设备的本地数据库不可用": "The local database is unavailable on this device",
   "请关闭其他 Octos 页面后重试本地数据库初始化": "Close other Octos pages and retry local database initialization",

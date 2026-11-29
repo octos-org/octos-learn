@@ -167,6 +167,7 @@ import {
 } from "./recoverable-storage";
 import { evaluateAdmissionFastGate } from "./admission-fast-gate";
 import { resolveSubjectSignal, subjectPluginSupport, subjectSignalFields } from "./subject-signal";
+import { componentScoresSupport, componentSignalFields, componentSignalTrace, type ComponentSignal } from "./component-signal";
 import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext } from "./current-lesson-context";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
@@ -1239,6 +1240,11 @@ export function LearningWorkspace({
   // turn's Jev subject answer until its lesson request is sent.
   const subjectPluginFields = useRef(new Map<string, string[]>());
   const subjectAnswers = useRef(new Map<string, ChoiceAnswer | undefined>());
+  // Lesson actions that declare the component fields, and each turn's
+  // component signal from the gate until its lesson request is sent
+  // (owner, 2026-11-28: Jev picks the components).
+  const componentScoresActions = useRef(new Set<string>());
+  const componentSignals = useRef(new Map<string, ComponentSignal>());
   const languageAwareActions = useRef(new Set<string>());
   const classroomBusyRef = useRef(historyClassroomBusy);
   const backgroundStaleRef = useRef(false);
@@ -1255,6 +1261,7 @@ export function LearningWorkspace({
         .then((lists) => { if (!cancelled && read === latest) {
           lessonContextFields.current = lessonContextSupport(lists.flat());
           subjectPluginFields.current = subjectPluginSupport(lists.flat());
+          componentScoresActions.current = componentScoresSupport(lists.flat());
           languageAwareActions.current = new Set(lists.flat().filter(action => "language" in ((action.input_schema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {})).map(action => action.id));
         } })
         .catch(() => { /* keep the last known support; unknown means fields are not sent */ });
@@ -1339,6 +1346,14 @@ export function LearningWorkspace({
       ? resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, boardLessonPlugins(), subjectPlugins)
       : undefined;
     subjectAnswers.current.delete(turnId);
+    // Exactly one of component_scores and component_scores_unavailable, when
+    // the action declares them. A request no gate ran for (the one-tap
+    // "explain" on a selection) has no component answer from Jev.
+    const gateComponentSignal = componentSignals.current.get(turnId);
+    componentSignals.current.delete(turnId);
+    const componentSignal: ComponentSignal | undefined = componentScoresActions.current.has(actionId)
+      ? gateComponentSignal ?? { component_scores_unavailable: "jev_no_component_answer" }
+      : undefined;
     const invocationStartedAt = Date.now();
     learnTrace.recordOnce(`${turnId}:skill-invocation-started`, {
       turnId,
@@ -1351,6 +1366,7 @@ export function LearningWorkspace({
         input_modality: inputModality,
         request_source: requestSource === "camera" ? "current_image" : requestSource,
         ...(subjectSignal ? { plugin_source: subjectSignal.plugin_source, plugins: subjectSignal.plugins } : {}),
+        ...(componentSignal ? { ...componentSignalTrace(componentSignal), component_gate: gateComponentSignal ? "asked" : "not_asked" } : {}),
       },
     });
     try {
@@ -1367,6 +1383,7 @@ export function LearningWorkspace({
           ...(learnerBackgroundText ? { learner_background: learnerBackgroundText } : {}),
           ...(currentLessonText ? { current_lesson: currentLessonText } : {}),
           ...(subjectSignal ? subjectSignalFields(subjectSignal) : {}),
+          ...(componentSignal ? componentSignalFields(componentSignal) : {}),
           input_modality: inputModality,
           ...(clientTiming ? {
             client_timing: {
@@ -1572,8 +1589,10 @@ export function LearningWorkspace({
               currentLesson: gateLessonContext(hasSelection ? "selection" : context.currentFramePath ? "camera" : "text"),
               subjectPlugins: gateSubjectPlugins(hasSelection ? "selection" : context.currentFramePath ? "camera" : "text"),
               language: requestLanguage,
+              askComponents: componentScoresActions.current.size > 0,
             });
             subjectAnswers.current.set(context.turnId, admission.subjectAnswer);
+            if (admission.componentSignal) componentSignals.current.set(context.turnId, admission.componentSignal);
 
             if (admission.disposition === "ignore") {
               learnTrace.recordOnce(`${context.turnId}:admission-fast-gate`, {
@@ -1624,6 +1643,7 @@ export function LearningWorkspace({
                 confidence: admission.confidence,
                 latency_ms: admission.latencyMs,
                 gate_source: admission.source,
+                ...(admission.componentSignal ? componentSignalTrace(admission.componentSignal) : {}),
               },
             });
 
@@ -3059,6 +3079,7 @@ export function LearningWorkspace({
       const references = composerBoardReferences;
       const hasSelection = references.length > 0 || Boolean(activeVoiceInkSelectionCaptureRef.current);
       let subjectAnswer: ChoiceAnswer | undefined;
+      let componentSignal: ComponentSignal | undefined;
       if (!applicationContext?.trim()) {
         const admission = await evaluateAdmissionFastGate({
           text,
@@ -3068,8 +3089,10 @@ export function LearningWorkspace({
           currentLesson: gateLessonContext(hasSelection ? "selection" : conv.cameraActive ? "camera" : "text"),
           subjectPlugins: gateSubjectPlugins(hasSelection ? "selection" : conv.cameraActive ? "camera" : "text"),
           language: requestLanguage,
+          askComponents: componentScoresActions.current.size > 0,
         });
         subjectAnswer = admission.subjectAnswer;
+        componentSignal = admission.componentSignal;
         if (admission.disposition === "ignore") {
           return;
         }
@@ -3081,6 +3104,7 @@ export function LearningWorkspace({
       setTextTurnPending(true);
       const turnId = crypto.randomUUID();
       subjectAnswers.current.set(turnId, subjectAnswer);
+      if (componentSignal) componentSignals.current.set(turnId, componentSignal);
       learnTrace.recordOnce(`${turnId}:request-submitted`, {
         turnId,
         source: "octos-web",

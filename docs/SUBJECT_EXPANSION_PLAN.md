@@ -134,7 +134,7 @@ Learn already waits for Jev before sending a text or voice lesson request (§3).
 
 ### 5.3 Scoped and broad requests
 
-**Order of work (decision S6, revised 2026-11-09).** Coach first receives the selected plugins in *shadow mode*: it logs them and still sends the broad request. Scoped requests and the reroute of §5.4 are built only when one of two triggers fires: the payload experiment in P2 shows that request size costs first-playable time, or the broad request comes within its headroom of the ceiling (§9). The design below is what gets built then.
+**Order of work (decision S6, revised 2026-11-09).** Coach first receives the selected plugins in *shadow mode*: it logs them and still sends the broad request. Scoped requests and the reroute of §5.4 are built only when one of two triggers fires: the payload experiment in P2 shows that request size costs first-playable time, or the broad request comes within its headroom of the ceiling (§9). The design below is what gets built then. (2026-11-28: the scoped-request trigger has fired at component level; see §5.6.)
 
 Jev is optional and uses the customer's own key, so a customer without Jev always gets the broad request. The broad request therefore has to stay good and fast in its own right, and the share of lesson requests that arrive with a Jev answer is recorded (§9).
 
@@ -149,6 +149,8 @@ Jev is optional and uses the customer's own key, so a customer without Jev alway
 - **Prompt caching:** order the blocks the same way every time: shared first, then plugins in a fixed order. Each plugin combination then keeps a stable prefix for Vertex caching. Track `cached_content_tokens`, which `main.ts` already logs.
 
 ### 5.4 Recovering from a wrong subject
+
+(2026-11-28: when Jev gives no component answer, the lesson is now board writing instead of a broad reroute; see §5.6.)
 
 A scoped request whose subject is wrong could produce a lesson built with the wrong tools. Two rules prevent that:
 
@@ -168,6 +170,19 @@ The same plugin set drives:
 - repair requests
 - section facts
 - post-generation validation
+
+### 5.6 Jev also picks the components (2026-11-28)
+
+The product owner decided on 2026-11-28 that Jev picks the components for each lesson question. The probe record is `handoff-math-expressiveness/runs/cross/jev-components/PROBE-2026-11-28.md`.
+
+- **The question.** Learn's admission gate sends one Jev request. That request also carries `component`: a single `choice` over the 26 component lines plus `none`. The question comes from OLL `plugin-subjects` (`componentQuestion`), so Learn and Coach's evaluation ask the same one. The lines stay English for Chinese lessons, as probed. In the probe, every needed component was offered in 256 of 256 answers, at p50 240 ms.
+- **The hand-off.** Learn sends Coach exactly one of two fields on every lesson request:
+  - `component_scores`: the answer's probabilities, as answered.
+  - `component_scores_unavailable`, when there is no usable answer. The reason is one of `jev_not_configured`, `jev_failed`, `jev_timeout` or `jev_no_component_answer`.
+
+  The fields are sent only when the installed Coach's lesson actions declare them (learning-coach #213). Coach picks the components: if `none` ranks first, there is no component; otherwise the top 3.
+- **§5.3's trigger has fired, at component level.** Requests are now scoped by component, not only by subject: Coach offers only the picked recipes.
+- **No answer means board writing.** When there is no answer, the lesson is plain board writing with no component (owner, 2026-11-28). This replaces §5.4's broad reroute for missing answers: there is no broad request and no second model round trip. A broad request remains only for hosts that send neither field.
 
 ## 6. Studio with plugins
 

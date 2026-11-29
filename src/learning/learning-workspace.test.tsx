@@ -30,6 +30,7 @@ import { BridgeTimeoutError } from "@/runtime/ui-protocol-bridge";
 import { SelectionRequestState } from "./selection-request-state";
 import { loadWhiteboardQuestions, saveWhiteboardQuestions } from "./whiteboard-questions";
 import * as admissionFastGate from "./admission-fast-gate";
+import { LearnTraceRecorder } from "./learn-trace";
 import { parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
 import mathTwoPointsSource from "./oll/fixtures/math-two-points.canonical.jsonl?raw";
 
@@ -1657,6 +1658,86 @@ describe("LearningWorkspace", () => {
     expect(params).not.toHaveProperty("plugins");
     expect(params).not.toHaveProperty("plugin_source");
     gateSpy.mockRestore();
+  });
+
+  describe("component scores (owner, 2026-11-28: Jev picks the components)", () => {
+    const componentActions = lessonActionsWithContext.map((action) => ({ ...action,
+      input_schema: { properties: { ...action.input_schema.properties, component_scores: {}, component_scores_unavailable: {} } } }));
+    const scores = { make_ten: 0.81, number_line_steps: 0.09, none: 0.02 };
+    const admitted = (componentSignal?: admissionFastGate.AdmissionFastGateResult["componentSignal"]) => ({
+      disposition: "generate_lesson" as const, confidence: 0.95, isSelfContained: true, source: "jev_direct" as const, elapsedMs: 300, latencyMs: 300,
+      ...(componentSignal ? { componentSignal } : {}),
+    });
+    const sendText = async (sessionId: string, text: string) => {
+      await renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()} />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      await act(async () => {});
+      fireEvent.change(screen.getByLabelText(tr("输入学习问题")), { target: { value: text } });
+      fireEvent.click(screen.getByRole("button", { name: tr("发送问题") }));
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalled());
+      return sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2] as Record<string, unknown>;
+    };
+
+    it("asks Jev and sends its scores with a typed lesson request, and the trace says which field was sent", async () => {
+      historyRecordingMock.enabled = true;
+      const traced = vi.spyOn(LearnTraceRecorder.prototype, "recordOnce");
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted({ component_scores: scores }));
+      sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      const params = await sendText("learn-component-scores", "8 + 5 怎么凑十？");
+      expect(gateSpy.mock.calls.at(-1)?.[0].askComponents).toBe(true);
+      expect(params.component_scores).toEqual(scores);
+      expect(params).not.toHaveProperty("component_scores_unavailable");
+      const started = traced.mock.calls.find(([key]) => key.endsWith(":skill-invocation-started"))?.[1];
+      expect(started?.data).toMatchObject({ component_field: "component_scores", component_scores: scores, component_gate: "asked" });
+      gateSpy.mockRestore();
+      traced.mockRestore();
+    });
+
+    it("sends why there are no scores when Jev timed out", async () => {
+      historyRecordingMock.enabled = true;
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue({
+        ...admitted({ component_scores_unavailable: "jev_timeout" }), source: "passthrough", confidence: 0 });
+      sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      const params = await sendText("learn-component-timeout", "8 + 5 怎么凑十？");
+      expect(params.component_scores_unavailable).toBe("jev_timeout");
+      expect(params).not.toHaveProperty("component_scores");
+      gateSpy.mockRestore();
+    });
+
+    it("sends the scores with a spoken camera lesson request", async () => {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted({ component_scores: scores }));
+      sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate-from-camera", ok: true, queued: 0, jobs: [], results: [] });
+      await renderLearning(<LearningWorkspace sessionId="learn-component-camera" voiceEnabled onBack={vi.fn()} />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      await act(async () => {});
+      await conversationMock.options?.onAdmittedSpeech?.({
+        sessionId: "learn-component-camera", turnId: "camera-component-turn", transcript: "请讲解镜头里的题目", admissionId: "camera-admission",
+        mediaPaths: ["uploads/utterance.wav", "uploads/frame.jpg"], currentFramePath: "uploads/frame.jpg", additionalMediaPaths: [],
+      });
+      expect(gateSpy.mock.calls.at(-1)?.[0].askComponents).toBe(true);
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith("learn-component-camera", "learning.lesson.generate-from-camera",
+        expect.objectContaining({ component_scores: scores }));
+      expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]).not.toHaveProperty("component_scores_unavailable");
+      gateSpy.mockRestore();
+    });
+
+    it("neither asks Jev nor sends a component field to a Learning Coach that does not declare them", async () => {
+      historyRecordingMock.enabled = true;
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext);
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      const params = await sendText("learn-component-old-coach", "8 + 5 怎么凑十？");
+      expect(gateSpy.mock.calls.at(-1)?.[0].askComponents).toBe(false);
+      expect(params).not.toHaveProperty("component_scores");
+      expect(params).not.toHaveProperty("component_scores_unavailable");
+      gateSpy.mockRestore();
+    });
   });
 
   it("does not show the admission gate the board when the installed Learning Coach cannot receive it", async () => {

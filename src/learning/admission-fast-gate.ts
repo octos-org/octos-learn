@@ -9,6 +9,13 @@ import { getService, hasServiceCredential, setServiceStatus } from "@/byok/servi
 import { directJson, serviceFailure, validateService } from "@/byok/providers";
 import type { SystemOneImageAsset, SystemOneRequest, SystemOneResponse } from "@/api/typesafe-client";
 import { subjectQuestion } from "./subject-signal";
+import {
+  COMPONENT_QUESTION_NAME,
+  componentQuestion,
+  componentSignalFromAnswer,
+  type ComponentScoresUnavailable,
+  type ComponentSignal,
+} from "./component-signal";
 
 export interface AdmissionFastGateInput {
   text: string;
@@ -24,6 +31,10 @@ export interface AdmissionFastGateInput {
   subjectPlugins?: readonly string[];
   /** Lesson language, for the subject lines. */
   language?: string;
+  /** Ask Jev which interactive components fit (owner, 2026-11-28), in the
+   * same request. Set when the installed Learning Coach's lesson actions
+   * declare `component_scores`; the result then carries `componentSignal`. */
+  askComponents?: boolean;
   /** The camera frame or ink selection the request refers to. If the image
    * call fails, the gate retries with text only. */
   image?: SystemOneImageAsset;
@@ -43,6 +54,11 @@ export interface AdmissionFastGateResult {
   subject?: AdmissionSubjectDomain | string;
   /** Jev's full subject answer, for plugin selection. */
   subjectAnswer?: ChoiceAnswer;
+  /** Jev's component answer, when it was asked and answered. */
+  componentAnswer?: ChoiceAnswer;
+  /** What the lesson request sends Coach about components (only when
+   * `askComponents`): Jev's scores, or why there are none. */
+  componentSignal?: ComponentSignal;
   /** Whether Jev saw the attached image (false after a text-only retry). */
   imageSeen?: boolean;
   isSelfContained: boolean;
@@ -167,6 +183,7 @@ export async function evaluateAdmissionFastGate(
       confidence: 0,
       isSelfContained: true,
       reason: tr("未配置 Jev 凭据，已降级直通排课流程"),
+      ...(input.askComponents ? { componentSignal: { component_scores_unavailable: "jev_not_configured" as const } } : {}),
       source: "passthrough",
       elapsedMs,
       latencyMs: elapsedMs,
@@ -180,14 +197,28 @@ export async function evaluateAdmissionFastGate(
     (Number.isFinite(envTimeout) && envTimeout > 0 ? envTimeout : DEFAULT_TYPESAFE_TIMEOUT_MS);
   const confidenceThreshold = options.confidenceThreshold ?? DEFAULT_ADMISSION_CONFIDENCE_THRESHOLD;
 
+  // Why the last Jev call failed, for the component signal: the product path
+  // aborts on this gate's own timer, so the error alone cannot tell a timeout.
+  let lastFailure: ComponentScoresUnavailable = "jev_failed";
   try {
     const evaluate = async (key: string, payload: SystemOneRequest, settings: Parameters<typeof evaluateSystemOne>[2]): Promise<SystemOneResponse> => {
+      lastFailure = "jev_failed";
       // Explicit injection is retained for isolated tests; product calls use the account snapshot.
-      if (options.apiKey !== undefined) return evaluateSystemOne(key, payload, settings);
+      if (options.apiKey !== undefined) {
+        try {
+          return await evaluateSystemOne(key, payload, settings);
+        } catch (error) {
+          if ((error as { code?: unknown } | undefined)?.code === "TIMEOUT") lastFailure = "jev_timeout";
+          throw error;
+        }
+      }
       const config = getService("admission");
-      if (!config) throw new Error(tr("Jev 未配置"));
+      if (!config) {
+        lastFailure = "jev_not_configured";
+        throw new Error(tr("Jev 未配置"));
+      }
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      const timeout = setTimeout(() => { lastFailure = "jev_timeout"; controller.abort(); }, timeoutMs);
       try {
         const response = await directJson("admission", config, { ...payload, model: config.params.model || "jev-latest" }, controller.signal);
         const result = JSON.parse(response.body) as SystemOneResponse;
@@ -236,6 +267,9 @@ export async function evaluateAdmissionFastGate(
             type: "noul",
             instructions: `该输入是否无需额外依赖上下文即可独立理解并直接展开一堂课？${input.currentLesson ? "（state.current_lesson 不算额外上下文）" : ""}`,
           },
+          // One choice over the component lines plus none (OLL plugin-subjects,
+          // the Jev probe of 2026-11-28); in this request, not a second one.
+          ...(input.askComponents ? { [COMPONENT_QUESTION_NAME]: componentQuestion(input.language ?? "zh-CN") } : {}),
         },
     });
     const settings = { timeoutMs, fetchFn: options.fetchFn };
@@ -253,6 +287,14 @@ export async function evaluateAdmissionFastGate(
     const dispAnswer = response.answers.disposition as ChoiceAnswer | undefined;
     const subjectAnswer = response.answers.subject as ChoiceAnswer | undefined;
     const selfContainedAnswer = response.answers.is_self_contained as NoulAnswer | undefined;
+    const componentAnswer = input.askComponents
+      ? response.answers[COMPONENT_QUESTION_NAME] as ChoiceAnswer | undefined
+      : undefined;
+    // Every branch below admits or answers with Jev's answer in hand, so the
+    // lesson request it may lead to sends that answer's scores.
+    const components = input.askComponents
+      ? { ...(componentAnswer ? { componentAnswer } : {}), componentSignal: componentSignalFromAnswer(componentAnswer) }
+      : {};
 
     const rawChoice = dispAnswer?.choice;
     const confidence = dispAnswer?.confidence ?? 0;
@@ -273,6 +315,7 @@ export async function evaluateAdmissionFastGate(
         confidence,
         subject: subjectAnswer?.choice,
         subjectAnswer,
+        ...components,
         ...(input.image ? { imageSeen } : {}),
         isSelfContained,
         reason: tr("意图边界模糊（排课概率 {{v0}}%），降级直通排课流程", { v0: Math.round(lessonProbability * 100) }),
@@ -297,6 +340,7 @@ export async function evaluateAdmissionFastGate(
         confidence,
         subject: subjectAnswer?.choice,
         subjectAnswer,
+        ...components,
         ...(input.image ? { imageSeen } : {}),
         isSelfContained,
         reason: tr("文字预判无法读取视觉上下文，交由选区或图片处理流程判断"),
@@ -321,6 +365,7 @@ export async function evaluateAdmissionFastGate(
       confidence,
       subject: subjectAnswer?.choice,
       subjectAnswer,
+      ...components,
       ...(input.image ? { imageSeen } : {}),
       isSelfContained,
       clarificationPrompt,
@@ -338,6 +383,7 @@ export async function evaluateAdmissionFastGate(
       confidence: 0,
       isSelfContained: true,
       reason: error instanceof Error ? error.message : "System One error",
+      ...(input.askComponents ? { componentSignal: { component_scores_unavailable: lastFailure } } : {}),
       source: "passthrough",
       elapsedMs,
       latencyMs: elapsedMs,
