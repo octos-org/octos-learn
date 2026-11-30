@@ -1,5 +1,7 @@
 # Math expressiveness plan (K–12)
 
+> **Direction changed on 2026-11-30.** The owner set a new direction: instruments first, across all subjects. Read [INSTRUMENT_PLAN.md](INSTRUMENT_PLAN.md) first; its section 10 says which parts of this document still stand.
+
 **Status** — Accepted 2026-11-12 (Q1–Q4 as recommended); Q5, on managing the request's growth, is open. Updated 2026-11-15: the two extensions' progress and switch-on, the 3D solids extension placed after them (owner), a review of what the plan had dropped (§10), and the order from here (§7 step 3). Code references were checked at learning-coach `3242238`, octos-lesson-language (OLL) `2444000` and octos-learn `5346bef` (each repository's `main` on that date).
 
 **What changed.** On 2026-11-12 the product owner paused expansion into other subjects: the new math components were progressing slowly, and math comes first. Mathematics is the whole of the next phase, from kindergarten to grade 12. This plan replaces the math items of the [subject plugin plan](SUBJECT_EXPANSION_PLAN.md) (§8, P4 item 5: B9 → B10 → B11) and pauses its science items (P3, and P4 items 1–4). Decision S5 (math and science in parallel) is suspended until the owner resumes broader expansion. That plan's principles, payload gates (§9) and plugin contract (§4) still apply.
