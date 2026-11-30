@@ -1,6 +1,6 @@
 # Figure instrument: scope note (for the owner's review)
 
-Phase 1, step 1.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-11-30. Based on OLL main `6c04cce`, Coach main `3b644d7` and the [paper test](figure-paper-test-1/result.md). Nothing is built until you approve this note.
+Phase 1, step 1.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-11-30. Based on OLL main `6c04cce`, Coach main `3b644d7` and the [paper test](figure-paper-test-1/result.md). **Approved by the owner on 2026-11-30:** all five decisions below, as recommended.
 
 ## Decisions for you
 
