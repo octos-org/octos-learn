@@ -37,7 +37,6 @@ This note changes the plan's proposal for the first version (step 1.1 and sectio
 | Show a part from a lesson number's value on | Arrowheads on rays and lines |
 | Angle mark from three points, with its size computed live; a square at 90° | A label that follows any formula |
 | A segment's length computed live | A tick step the lesson sets |
-
 | A segment the player extends into a ray or a line (approved 2026-11-30, during the build) | |
 
 These need one decision record (OLL 0030). Everything else is the recipe: it turns degrees into radians, works out derived points as formulas, and fits the axis ranges so grid lines fall on whole units.
