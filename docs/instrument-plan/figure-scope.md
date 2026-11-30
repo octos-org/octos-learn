@@ -1,0 +1,88 @@
+# Figure instrument: scope note (for the owner's review)
+
+Phase 1, step 1.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-11-30. Based on OLL main `6c04cce`, Coach main `3b644d7` and the [paper test](figure-paper-test-1/result.md). **Approved by the owner on 2026-11-30:** all five decisions below, as recommended.
+
+## Decisions for you
+
+This note changes the plan's proposal for the first version (step 1.1 and section 11, decision 6). Free drag moves to later. A live segment length is added, which is a narrow form of the plan's addition 6.
+
+1. **Free point drag: not in the first version (recommended).** The learner moves the figure with sliders, and can turn a point around a centre, which the player already does. Neither is new. None of the 8 example questions below needs more. Free drag (pulling a point anywhere on the grid) is a new gesture. I propose it as the first addition after you have seen lessons. *If you say yes now:* a point whose x and y are each a lesson number can be pulled anywhere, snapping to the slider step. Nothing else changes.
+2. **Every number written on the figure is computed by the player.** That means lengths and angle sizes. The model never types a measure. It only asks for one to be shown, so a shown measure is always the figure's true one. A mark is drawn as a square exactly when the angle is 90°.
+3. **A figure is built once and never revised.** Coach's request already gives the model no way to revise a component that has a slider, so this cannot be written wrong. The figure changes in two ways: lesson numbers move points, and parts appear when a lesson number reaches a value, for step-by-step constructions. A different figure is a new figure.
+4. **This rests on open decision 4** (plan section 11). What the model types (points, measures, which parts to join) decides the picture. Narration never does. Please confirm that reading for this instrument.
+5. **The 8 example questions below become the exit test** and do not change after the run.
+
+## What the model writes
+- **A frame:** a numbered coordinate plane (axis names and ranges), a plain grid with no numbers, or a plain page. This is a named input, never inferred.
+- **Points**, named as in the question (A, B, School). There are three ways to give one:
+  - by coordinates, each a number or a formula in the lesson numbers (n1 to n4, as the function plot does);
+  - at a distance and an angle from another point;
+  - as the image of another point under a slide, a turn, a reflection or a scale.
+
+  Angles are in degrees, counter-clockwise from the right.
+- **What joins the points:** segments, rays, lines, polygons, circles (by a radius or through a point), and arcs (compass marks).
+- **What to mark:** an angle by its three points, a segment's length, or a label such as "?". Each mark is shown as a mark, with its size, or with the label. An angle mark is always the smaller of the two angles, at most 180°, so the order of the points cannot change it.
+- **When a part appears:** from a value of one lesson number on.
+- **Rays and lines** are segments that the recipe runs past the edge of the picture. The player already cuts every segment at the frame.
+
+## What the learner moves
+- A slider for each lesson number.
+- Turning a point around a centre, when that point is given at a distance and angle that is a lesson number. The player already does this.
+- The program decides which control moves what. The model never names a control (rule 8.1.7).
+
+## Additions to OLL's `geometry` kind
+| In the first version | Later |
+|---|---|
+| No grid, no tick numbers, no axis lines (frame) | Free point drag (decision 1) |
+| Show a part from a lesson number's value on | Arrowheads on rays and lines |
+| Angle mark from three points, with its size computed live; a square at 90° | A label that follows any formula |
+| A segment's length computed live | A tick step the lesson sets |
+
+These need one decision record (OLL 0030). Everything else is the recipe: it turns degrees into radians, works out derived points as formulas, and fits the axis ranges so grid lines fall on whole units.
+
+## Two traps closed
+- **Degrees.** Today an arc is written in radians with no check, so a model writing 62 for 62° gets a wrong arc. The recipe takes degrees only and converts them. The kind's arcs do not change, so published lessons keep playing.
+- **Revision drops slider bindings.** This is closed by decision 3: a figure is never revised.
+
+## Limits
+- **Size of a figure:** up to 12 points, 8 circles and arcs, and 16 other parts (segments, polygons, marks).
+  - A moving point uses 2 of the kind's 64 slider bindings. A circle or arc uses up to 3. The worst case is therefore 48.
+  - "Appears from" is a field of the part, not a binding, and the computed sizes use no binding. So no figure the model can write goes over the cap.
+- **Request size.** Measured on Coach main with both trials on:
+  - The two largest components today, the 3D solids and the trading mat, come to 10,278 B together.
+  - As the third component beside them, the figure may add at most about 3.7 KB before a request reaches 14,000 B.
+  - The function plot adds 1.5 KB in that place.
+  - If the figure is over, the image points go first, and the model writes their formulas itself.
+  - A later section that draws the figure has more room: the largest such request today is 5.8 KB.
+
+## Not in the first version
+- Curves, and axes with unlike scales: these belong to the function plot.
+- The protractor: it belongs to measuring tools.
+- Points the learner adds by tapping.
+- Meeting points that move. Two rays or two circles that cross while a slider moves need a "meeting point" helper. A still figure is fine, because the model types the meeting point.
+
+## Components already on
+The figure does not replace any component that is on. Circle and arc, the coordinate circle, the unit circle, circle polygons, the rearrangements and the unit-square array keep their own Jev lines. The figure's line names it for figures from points and measures that none of them draws. Whether any of them later folds into the figure is for after your review.
+
+## Example questions
+They are written fresh from the standards. Overlap with the question set (Coach `case-overlap.mjs`) is at most 0.15 with open questions and 0.14 with held-out ones, against bars of 0.20 and 0.15.
+
+| # | Picture kind | Question | Drawn | Moves |
+|---|---|---|---|---|
+| 1 | coordinate plane (5.G.A.2) | On a town map grid the school is at (2, 5) and the pool is at (7, 1). Walking only along the grid lines, how many blocks right and how many blocks down is it from the school to the pool? | Numbered grid, two places, the walk in two legs with their lengths | Legs appear one at a time |
+| 2 | coordinate plane (6.NS.C.6b, C.8) | 点 (−3, 2) 和点 (3, 2) 关于哪条坐标轴对称？这两个点相距多远？ | Numbered grid, a point and its mirror image, the distance | Sliders move the point; its image follows |
+| 3 | polygon (8.G.B.7) | 一架 5 米长的梯子斜靠在墙上，梯子底端离墙脚 3 米。梯子顶端离地面有多高？ | Plain page, wall, ground and ladder; right-angle mark; the height marked "?" | Nothing |
+| 4 | angles (4.MD.C.7) | Two angles sit side by side and together make a straight line. One of them is 65 degrees. What is the other one, and why? | A straight line and a ray, both angles with their sizes | The ray turns; both sizes update |
+| 5 | angles (8.G.A.5) | 两条平行线被第三条直线所截，为什么同位角相等？内错角呢？ | Two parallel lines and a crossing line, angle marks at both crossings | The crossing line turns |
+| 6 | moves (8.G.A.3) | Turn the triangle with corners (1, 1), (4, 1) and (1, 3) a quarter turn counterclockwise about the origin. Where does each corner land, and what rule do the coordinates follow? | Numbered grid, the triangle and its turned image | A slider turns the image from 0° to 90° |
+| 7 | constructions (HSG.CO.D.12) | 怎样只用圆规和直尺作出一条线段的垂直平分线？为什么这样作出来的线是对的？ | Plain page, a segment, two compass arcs, the bisector, equal lengths shown | Steps appear one at a time |
+| 8 | circle (HSG.C.A.2) | A central angle and an inscribed angle stand on the same arc of a circle. Why is the inscribed angle always half of the central angle, wherever its vertex sits on the circle? | A circle, a central angle and an inscribed angle, both sizes | The vertex turns round the circle |
+
+**Coverage of the paper test's 15 needs with this first version:**
+- **12 drawn:** 2, 3, 5, 6, 10, 11, 12 and 13; 15 as the teacher shows it; 4, 8 and 9 as still figures.
+- **3 out by design:** 1 (protractor), and 7 and 14 (function plot).
+- **Need 15 for the child's own hands** needs free drag (decision 1).
+- **Needs 4 and 9 with moving parts** need the meeting-point helper.
+
+## After your approval
+Step 1.2 builds this in OLL: the four kind additions with a browser check each, decision record 0030, the recipe builder, and a test page with all 8 figures. Then you look at the test page (step 1.3), before any Coach work.
