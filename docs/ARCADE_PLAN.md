@@ -69,6 +69,19 @@ Owner, 2026-11-26, on review round 2:
     - Records, sync, achievements, the star map ring and the server support check move to a later milestone (M5, §10). Nothing is cut (decision 15 stands); only the order changes.
     - The round 2 findings about sync and server records (§17, round 2 #1, #3, #8) are kept with that milestone.
 
+Owner, 2026-11-26, after playtest 1:
+
+19. **Each game has its own art medium** (the owner leaned this way; the split below was agreed). *Shared* by every game: Nib, and everything the child answers with (fact strip, number pad or two choices, ink drops, streak, results), so switching games never means relearning how to answer. *Per game*: the art supply the world is drawn with, and Nib is drawn in that medium too (§5.5, §6).
+20. **Games before the TV.** The TV is not ready yet, so games B–D (M7) are built next in the browser, one at a time, starting with Paper Glider. Then the body controls (M2) are built with the Mac's own camera; only the TV checks (camera through the WebView, WebGL2, load) wait for the TV.
+
+Owner, 2026-11-28, on the rewards and penalties proposal (§5.8, questions 7–11) and four further notes:
+
+21. **Rewards and penalties as proposed in §5.8:** round goals and in-game setbacks only, with no ink spill; in Up the Page a miss the child does not fix adds no block; Margin Run gets the eraser chaser ("I think it's good to add"); stamps at 18+, 14+ and finishing; the quick flourish is in.
+22. **Linger on the final scene:** the results card no longer pops up the moment the round ends. The game's final scene plays for a moment first (§5.1).
+23. **A results heading per game:** "跑完啦！" ("Finished the run!") showed for every game; each game now has its own heading and round-goal line (§5.8).
+24. **The top progress bar is redrawn:** it looked stretched in every game, because an SVG drawn at one shape was stretched across the screen. It becomes a paper strip with one notch per item (§5.2).
+25. **Sound and music now, not at M4:** every game gets background music and sound effects (round clear, reward, streak tier-up, miss). The miss sound is soft and short, never a harsh buzzer, which revises §4.8's "no failure sound". All sound is synthesized in code, so there are no audio files to license (this answers §14 question 3 for now) (§5.9).
+
 Standing decisions that apply:
 - Target market is US K–12 (2026-10-30): COPPA/FERPA-aware design; Chromebooks and iPads matter.
 - Main devices are desktop browsers and large touch-screen TVs (2026-10-24). The TV runs the Android app, a WebView shell.
@@ -212,7 +225,8 @@ On a **wrong** answer:
 - the card shows the correct fact for about 1.5 s; with handwriting, it also says what was read ("I read 17");
 - the streak resets, but ink drops already earned stay;
 - the game plays a gentle stumble, with no damage or lives;
-- the fact comes back 2–4 items later.
+- the fact comes back 2–4 items later;
+- **the child can fix it** (owner playtest 1, 2026-11-26): during that moment the wrong pick is crossed out and the correct choice glows. Picking or typing the correct answer moves on at once (on the number pad, straight after the wrong digit, §7.5). It is not a new attempt, so the miss still counts. Without a fix, the round moves on by itself as before. The same holds after "Show me".
 
 **Show me:** a "Show me" button is always on the answer area, and it is offered gently after about 8 s without input. It reveals the answer and counts as wrong, but without the stumble. The child then sees the fact once more.
 
@@ -237,7 +251,7 @@ Each skill card has a **"Learn how"** link that opens a new whiteboard with the 
 - No visible countdown. Speed is shown only as the child's own improvement ("12 facts got quicker this week").
 - No lives, no game over and no losing ink drops.
 - No daily streaks and no penalties for missed days; this matches the achievement rules for persistence.
-- A wrong answer earns a calm "here it is" moment, not a failure sound.
+- A wrong answer earns a calm "here it is" moment. Its sound is a soft, short low note, never a harsh buzzer (owner, 2026-11-28, decision 25).
 
 ## 5. Experience design
 
@@ -253,7 +267,7 @@ The child moves through these steps:
    - on the TV, a camera check first (§7.6);
    - 20 items;
    - the results.
-6. **Results:** ink drops, best streak, facts that became quick, a personal best if any, and one written line from the child's teacher (decision 14). Buttons: play again, change game, change skill.
+6. **Final scene, then results** (decision 22): when the last item is answered, the game's final scene plays on its own for about 3 seconds with the round-clear tune; a tap or key shows the results at once. Then the results: the game's own heading and round-goal line (§5.8), 1–3 stamps, ink drops, best streak, facts that became quick, a personal best if any, and one written line from the child's teacher (decision 14). Buttons: play again, change game, change skill.
 
 ### 5.2 Round screen
 
@@ -264,7 +278,7 @@ Layout is landscape-first. The screen pieces are our own (decision 13):
   - **Handwriting:** a **sticky note** at the bottom centre with a faint guide line (about 40% of the width on desktop, 70% on tablets), plus eraser and "Show me" buttons.
   - **Number pad:** the sticky note becomes a pad of large digit keys.
   - **Body (TV):** the two choices appear *inside the scene* on the left and right (§5.5). A small doodle figure in a corner mirrors where the child is standing.
-- **Progress:** an ink line drawn across the top, growing with each item.
+- **Progress:** a paper strip across the top with one notch per item (decision 24). A right answer fills its notch with ink, a miss the child fixed fills it in a lighter ink, and a miss left unfixed leaves it hollow with a small cross, so the strip also shows what the misses cost. The current item's notch is outlined. The strip keeps its own shape at any screen width (no stretched drawing) and reads on light and dark paper alike.
 - **Streak:** an ink splash that grows and changes colour at 3, 5 and 10.
 - **Score:** ink drops.
 - **Back button.**
@@ -293,18 +307,18 @@ Phones are not a target device in version 1; a phone held upright gets a "turn y
 
 ### 5.5 The games
 
-All games share one notebook world and the same answer-driven rule. Each game has two presentations:
+All games share the same answer-driven rule, Nib and the screen pieces; each is drawn in its own art medium (decision 19). Each game has two presentations:
 - **Answer mode** (handwriting or number pad): the answer comes from the sticky note.
 - **Choice mode** (TV): the two choices are part of the scene.
 
 Names were chosen 2026-11-25 (decision 6); the build order is A, B, C, D.
 
-| | Game | zh (*proposed*) | Correct answer does | In choice mode | Streak does |
-| --- | --- | --- | --- | --- | --- |
-| **A (v1)** | **Margin Run** | 页边快跑 | Nib runs along a notebook page whose doodles rise into a landscape; each answer is a leap over the next doodle obstacle | The path forks around an obstacle; each fork carries a number; Nib takes the fork the child moves toward | Speed lines, a longer leap, then a glide |
-| B | **Paper Glider** | 纸飞机 | Nib rides a folded-paper glider through the next drawn hoop | Two hoops, left and right | Loops and a contrail |
-| C | **Star Sketch** | 星星连线 | Draws one line of a constellation; finishing one brings its doodle creature to life | Two candidate stars to connect | Lines glow and sparkle |
-| D | **Up the Page** | 一页登顶 | Adds a block to a tower climbing the page | Two blocks swinging left and right; the chosen one drops | Bigger blocks and a sway-proof glow |
+| | Game | zh (*proposed*) | Medium (decision 19) | Correct answer does | In choice mode | Streak does |
+| --- | --- | --- | --- | --- | --- | --- |
+| **A (v1)** | **Margin Run** | 页边快跑 | Ballpoint pen and coloured pencil on lined notebook paper | Nib runs along a notebook page whose doodles rise into a landscape; each answer is a leap over the next doodle obstacle | The path forks around an obstacle; each fork carries a number; Nib takes the fork the child moves toward | Speed lines, a longer leap, then a glide |
+| B | **Paper Glider** | 纸飞机 | Watercolor washes on cold-press paper, over a faint pencil sketch | Nib rides a folded-paper glider through the next drawn hoop | Two hoops, left and right | Loops and a contrail |
+| C | **Star Sketch** | 星星连线 | White gel pen and chalk on black paper | Draws one line of a constellation; finishing one brings its doodle creature to life | Two candidate stars to connect | Lines glow and sparkle |
+| D | **Up the Page** | 一页登顶 | Wax crayon on brown craft paper | A block swings in onto the tower and Nib hops onto it; the tower climbs the page, swaying more the taller it gets | Two blocks hanging left and right; the chosen one swings in | A steadying glow, then bigger blocks |
 
 **Naming checks (2026-11-25):** web searches found no existing game with these names.
 - "Paper Plane" was replaced by "Paper Glider" because it is too generic.
@@ -328,14 +342,99 @@ Each game is a separate lazy-loaded module and a separate PR.
 - The number pad is always available from a button on the sticky note, on every device, for children with motor difficulties.
 - In body mode, tapping a choice on the touch screen also works, for children who cannot step or lean.
 - With `prefers-reduced-motion`, or the in-app setting: no particles, camera shake or speed lines, and actions resolve as short cuts.
+- **Camera comfort, in every game** (owner playtest, 2026-11-26: a tilting, swinging chase camera made them dizzy): the horizon stays level, the field of view stays fixed, and the camera never lags and swings round behind its subject. The feeling of speed comes from the world moving past (clouds, wind, paint) and from the character, not from moving the view.
 - Sound and music each have a switch. Every reward is visual as well, so sound is never required.
 - Feedback uses shape and motion as well as colour.
 - The fact is announced through an `aria-live` region, and results are readable text.
 - TV text: the fact strip is at least 6% of the screen height.
 
+### 5.8 Rewards and penalties (agreed 2026-11-28, decision 21)
+
+Owner, 2026-11-27: "I think we should consider adding reward and penalty effects to all these games. The penalties don't need to be too harsh, but there should be some."
+
+**Today:**
+- **Rewards:** +5 ink drops per right answer, plus streak bonuses at 3, 5 and 10 (§5.4), a banner, and the ink splash growing. Each game also escalates its own visuals at 3, 5 and 10.
+- **Penalties:** a miss earns nothing and resets the streak and its bonus. The game shows a soft stumble or wobble, and a miss the child does not fix still moves the game on (a dotted line, a hoop that drops away, a cardboard box).
+- **The gap:** nothing the child can *see* is lost, so a miss feels free.
+
+**Rules every penalty follows:**
+1. **Small and visible:** the child can point at what the miss cost.
+2. **Never stops play:** it never ends the round and never delays the next item (the immediate-response rule, §7.5). No lives, no game over, and only a soft miss sound (§4.8).
+3. **Recoverable:** right answers win it back, mostly through a streak of 3.
+4. **Never touches banked ink drops:** the device total only ever grows.
+5. **Even across games:** every game costs about the same, so none is "the harsh one". Body mode (TV) works the same as the other inputs.
+6. **Calm with reduced motion:** the result shows as a still change, with no shaking.
+
+**The proposal:** every game gets a **round goal** that right answers move towards and misses do not. That goal is the penalty: a miss costs progress the child can see in the world, never points. Today's soft reactions stay; each game adds one lasting setback and one thing worth collecting.
+
+| Game | Round goal (shown on the results card) | What to collect (reward) | What a miss costs (penalty) | How it is won back |
+| --- | --- | --- | --- | --- |
+| **Margin Run** | Stay ahead of the eraser: "Left the eraser N pages behind" | A gold paper clip sits on each obstacle; a right answer grabs it with a splash. At 10 in a row Nib rides a golden quill for a glide. | A doodle **eraser** chases behind Nib and creeps one step closer with each miss, rubbing out the page behind. A clip not won is smudged out. | Each streak of 3 pushes the eraser back. It never catches Nib; at its closest it only nibbles the margin. |
+| **Paper Glider** | Hoops flown through: "Flew through 17 hoops, 3 golden" | Every fifth hoop is **golden**: a burst of paint, and the wake turns gold for a while. | A **rain cloud** drifts over the glider: the colours run, the glider drips and flies a little lower. A second miss in a row makes the cloud bigger. The hoop's paint is lost. | A right answer shrinks the cloud; a streak of 3 blows it away and the sun comes out. |
+| **Star Sketch** | Golden constellations: "2 of 3 constellations in gold" | A constellation drawn with **no miss** comes alive in gold, with sparkles, and stays golden in the sky behind. | A chalk **smudge** drifts over that constellation. If the miss is not fixed, its creature wakes up grey and sleepy (it yawns), not golden, and stays that way in the final sky. | The next constellation starts fresh; a streak of 3 wipes the smudge away. |
+| **Up the Page** | Reach the top of the page: a crayon sun line at the height of **18 right answers**; "Tower 17 floors high, just below the sun" | Reaching the sun line: Nib plants the flag in the sun with a fanfare. Streak blocks (bigger at 5 and 10) climb faster. | A miss the child does not fix **adds no floor** (the block is lifted away, replacing today's cardboard box), so the tower ends lower. Each miss also adds lasting **wobble** on top of the height sway. | A streak of 3 settles the wobble (the glow). Bigger streak blocks make up height. |
+
+**Shared pieces (built once, used by every game):**
+- **Results line:** each game writes its own round-goal line on the results card. This also replaces "跑完啦！", which today shows for every game. The line is worked out from the round's records by a pure function per game (for example, Up the Page's height comes from the right answers), so games still never decide scoring (§5.3).
+- **Stamps:** the results card stamps 1 to 3 ink stamps in the game's medium: 3 for 18 or more right, 2 for 14 or more, 1 for finishing (thresholds proposed). The best stamp per skill and game is kept on the device and shown on the game card. The word avoids "stars" (§5.4).
+- **Seeing a streak break:** when a streak of 3 or more breaks, the ink splash drips and its colour drains away instead of silently resetting, and the game ends its streak effect with a visible puff. The round engine gains a `streak_lost` event for this.
+- **Quick flourish (optional):** an answer that counts as quick (§4.3) gets a small extra flourish in the game. There are no extra points and no visible timer (§4.8).
+
+**Not built: a small ink spill.** Each miss would also have spilled 2 ink drops from *this round's* count. The owner chose in-game setbacks only (decision 21), so ink drops are never lost and §4.8 stands. It can come back if a playtest shows misses still feel free.
+
+**Owner answers (2026-11-28):**
+- Up the Page: a miss the child does not fix adds no block. A miss that is fixed still adds its block.
+- Margin Run: the eraser chaser, as proposed.
+- Stamps: 3 for 18 or more right first time, 2 for 14 or more, 1 for finishing. A round left early gets none.
+- Quick flourish: yes. A quick answer gets a small extra flourish in the game and a quick "zip" sound, with no extra points and no timer.
+
+**How each round goal is counted** (pure functions in `src/arcade/games/round-goals.ts`, from the per-item outcomes the engine records: right first time, fixed after a miss, or missed):
+- **Margin Run:** the eraser starts 3 steps behind Nib, comes 1 step closer with each miss (to at most 1 step behind, where it nibbles the margin), and is pushed 1 step back by each streak of 3 (to at most 5 steps). The line reports how many steps behind it was left at the end.
+- **Paper Glider:** a hoop counts as flown through when it is right or fixed. Hoops 5, 10, 15 and 20 are golden.
+- **Star Sketch:** a constellation is golden when none of its lines was missed, fixed or not.
+- **Up the Page:** a floor is added for each right or fixed item. Block heights follow a fixed shape order by item, so the tower's height is a pure function of the outcomes. Streak blocks are bigger, so they climb faster. The sun line sits at the height of 18 normal floors.
+
+**Build order:**
+1. The shared pieces, each with unit tests: the `streak_lost` event, the results line, stamps and their device record.
+2. Up the Page first, since it is the freshest: the sun line, no floor for a miss, and lasting wobble.
+3. Then Margin Run (eraser and clips), Paper Glider (rain cloud and golden hoops) and Star Sketch (smudges and golden creatures), one commit each, each checked in both modes and with reduced motion.
+
+Every penalty keeps the existing browser checks: a wrong answer, then the right one straight after, must move on within 1 s.
+
+### 5.9 Sound and music (decision 25)
+
+- **Made in code:** everything is synthesized with the Web Audio API. There are no audio files to license, download or cache, and it works offline. Recorded or commissioned audio (§14 question 3) can replace it later behind the same interface.
+- **Music:** each game has its own short original loop in the spirit of its medium:
+  - Margin Run: bouncy marimba and pizzicato.
+  - Paper Glider: an airy pad with glockenspiel.
+  - Star Sketch: a music box over a soft night pad.
+  - Up the Page: xylophone and woodblock over a walking bass.
+
+  The music grows with the streak: a shaker joins at 3, a counter-melody at 5 and a fuller beat at 10. A broken streak drops it back to the base layer. It starts with the first item and fades out under the round-clear tune.
+- **Shared sounds,** played from round events and the same in every game:
+  - countdown ticks;
+  - a right-answer chime that climbs a step with each answer in the streak;
+  - a quick "zip" for a quick answer;
+  - a tier-up flourish at 3, 5 and 10;
+  - a soft slide when a streak breaks;
+  - a soft low miss note;
+  - a gentle chime when a miss is fixed;
+  - the round-clear tune, bigger with more stamps;
+  - a thump for each stamp.
+- **Game sounds,** played by each game from its own scene:
+  - Nib's hops and landings, block thuds, hoop whooshes and chalk scratches;
+  - the round-goal sounds of §5.8: a clip grabbed, a golden hoop, a golden constellation, the sun reached, the eraser rubbing, rain, a smudge and a block lifted away.
+- **Switches:** two on the round screen, music and sound effects, kept on the device. They move into the settings section later (§7.11). Every sound has a visual too (§5.7).
+- **Levels:** the music sits well under the effects. Audio pauses while the page is hidden.
+
 ## 6. Art direction: the notebook look
 
-**Look:**
+**One medium per game** (decision 19). Everything below describes Margin Run's ballpoint-and-pencil notebook, which is also the look of the menus and the screen pieces. The other games swap the medium and keep Nib and the screen pieces:
+- **Paper Glider, watercolor:** objects are rendered in flat washes, then a full-screen pass paints them: wobbly edges, colour bleeding, pigment pooling at the edges, granulation from the paper grain and blotchy wash density, over a faint pencil sketch line. Its cost on the TV is measured once the TV is ready (§7.10).
+- **Star Sketch, gel pen and chalk on black paper:** black paper with fibres, pastel chalk dust smudged across it and tiny gel-pen dots that twinkle. Shapes (Nib, the pen) are filled with chalk that catches the paper's tooth: dense where the light falls, broken in the shade, re-seeded about 8 times a second for a hand-drawn feel. Outlines and constellation lines are smooth white gel pen; creatures and missed (dotted) lines are grainy pastel chalk; numbers are written in chalk and circled. No full-screen pass, so it should be cheap on the TV.
+- **Up the Page, wax crayon on craft paper:** brown kraft paper with short fibres and dark flecks. Shapes (blocks, Nib, the doodles on the page) are coloured in with side-by-side diagonal crayon strokes, each pressed a little differently, that skip over the paper's tooth so the brown shows through; pressed harder in the shade. The wax is laid in each shape's own space, so it never swims while the camera climbs. Outlines are a bold dark crayon line that breaks up a little; labels and clouds are white crayon. The doodles on the page are batched into one mesh per colour. No full-screen pass, so it should be cheap on the TV.
+
+**Margin Run's look:**
 - cream lined paper with blue rules and a margin line;
 - ballpoint-blue ink outlines with a slight wobble;
 - colored-pencil fills with diagonal hatching for shade;
@@ -344,6 +443,8 @@ Each game is a separate lazy-loaded module and a separate PR.
 - a small, consistent palette (blue ink, warm yellow, coral, mint, lilac; *proposed*).
 
 **Approach:** the charm comes from one rendering treatment over very simple geometry, not from detailed models.
+
+**Owner, playtest 1 (2026-11-26):** the owner likes the rough, hand-drawn doodle look of the M1 stand-ins, including Nib built from simple shapes. M4 builds on that look rather than replacing it, and may explore **crayon** or **watercolor** variants of the same treatment.
 
 **Rendering kit** (three.js r183, already a dependency):
 - **Paper:** a screen-space background shader with procedural rules, plus a grain texture.
@@ -482,7 +583,8 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
 **Number pad:**
 - large on-screen digit keys with backspace; physical keyboard digits work too;
 - correct is accepted immediately when the typed value equals the expected answer (decision 9);
-- otherwise the answer is judged on ✓ (or Enter), or after 1.5 s idle once at least as many digits have been typed as the expected answer has.
+- **every answer gets a response at once** (owner, 2026-11-26: a wrong number left the game waiting, and the right number typed straight after did not help): a wrong value is judged the moment no further digit could make it right ("13" or "2" when the answer is 12); a value that could still become right ("1") waits for the next digit, with no time limit; ✓ (or Enter) judges whatever has been typed. There is no idle wait. A slip of the finger therefore counts as a miss;
+- while a miss is on screen, only the newest digits count towards the fix, so the right answer typed straight after a slip moves on at once.
 
 ### 7.6 Body input on the TV (decision 12)
 
@@ -538,6 +640,32 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
 
 **Performance:** pose detection runs alongside the 3D scene. The TV checks (M2) measure both together (§7.10).
 
+**As built with the Mac's camera (M2, 2026-11-28).** The owner's playtest with the Mac camera (2026-11-29) kept every value: "they feel really good, no issues at all". The TV playtest may still tune them.
+- **Code:**
+  - `src/arcade/body/` holds a pure body control (calibration, continuity, side selection, Show me, lost), the camera source and the session.
+  - A classic pose worker is built by `scripts/prepare-avatar-assets.mjs` into `/avatar-runtime/arcade-pose.worker.js`, reusing the pose model and WASM already there.
+  - The round screen's pieces are in `src/arcade/ui/body-ui.tsx`.
+- **`numPoses` is 1 for now.** On this Mac, looking for 1 person took about 10 ms a frame and looking for 2 about 20 ms. Continuity already keeps a bystander out. The TV measurement decides (`docs/arcade/DEVICE_RESULTS.md`).
+- **Calibration:**
+  - a 1 s hold over at least 8 frames;
+  - shoulders between 0.07 and 0.24 of the frame width;
+  - the torso in the middle third;
+  - facing the camera (the shoulders' depth differs by at most 0.7 of their width).
+  
+  The prompts are "stand in the middle", "come closer", "step back so the camera sees your hips" and "face the screen".
+- **Continuity:**
+  - up to 1 shoulder width a frame, plus 4 a second while unseen, never more than 2;
+  - measured from where the child was and from where their movement was taking them;
+  - shoulder width within 0.6–1.6 of the calibrated width.
+  
+  The first, tighter limit lost a quick mover when the model missed a frame.
+- **Smoothing:** the One-Euro filter (minimum cut-off 1 Hz, beta 1.5, speed cut-off 1 Hz) runs on the offset, in shoulder widths.
+- **Fixing a miss:** passing back through the middle unblocks the other side, so the child fixes a miss by crossing straight over. Body rounds give 2.6 s to fix a miss and 3 s after Show me (tap mode keeps 1.5 s); crossing over took 1.5–1.9 s in the headless check.
+- **Answer clock:** `RoundEngine.restartAnswerClock()` starts the clock (and the wait for "Show me") when the child is back in the middle.
+- **Show me:** the 告诉我 button fills over the last 3 s of the 8 s wait.
+- **Device check:** `/arcade/device-check` is the isolated check page (TV checks steps 1–2 plus the `numPoses` measurement). The game picker links to it when body input is chosen.
+- **The Android TV flag is not built yet.** There are no Android build tools on the development machine, and it cannot be checked without the TV. Until then, the "体感（摄像头）" choice on the game picker (the §7.11 override) turns body input on for any device that lists a camera, the TV app included.
+
 ### 7.7 Recognizer data, training and evaluation (M3)
 
 - **Training data:**
@@ -575,7 +703,7 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
 ```ts
 interface ArcadeGame {
   id: string;
-  mount(host: HTMLElement, ctx: { kit: NotebookKit; quality: QualityTier; reducedMotion: boolean; audio: ArcadeAudio; mode: "answer" | "choice" }): Promise<void>;
+  mount(host: HTMLElement, ctx: { quality: QualityTier; reducedMotion: boolean; audio: ArcadeAudio; mode: "answer" | "choice" }): Promise<void>; // each game brings its own style kit (decision 19)
   onEvent(event: RoundEvent): void;   // never returns a decision
   setQuality(tier: QualityTier): void;
   resize(width: number, height: number): void;
@@ -704,7 +832,7 @@ All strings go through `tr()`, with Chinese and English messages, and `pnpm chec
 - **What it keeps:** each answer in the shape of the future `arcade_answer` event (§7.9: fact, form, input, result, given, time), each round's summary, and the ink-drop total. No ink, images or landmarks.
 - **Fact states** are derived from these answers with the same pure derivation (§4.4), using the device's local day, which also settles round 2 #2 for this phase.
 - **Reset:** the Arcade settings have "Clear Arcade progress on this device".
-- **No network:** the standalone Arcade makes no request at all, so it works with the server down.
+- **No network:** the Arcade's own code makes no request, so it works with the server down. The app shell's sign-in status check (`/api/auth/status`) still runs on every page and fails quietly; the end-to-end test blocks every server path and checks that nothing else is called.
 - **Later:** M5 uploads these answers to the account (§7.9) and switches the scheduler to the server's progress.
 
 ## 8. Privacy and safety (US K–12)
@@ -749,7 +877,7 @@ All strings go through `tr()`, with Chinese and English messages, and `pnpm chec
 
 ## 10. Milestones
 
-Sizes are relative (S/M/L), not dates. **Order follows decision 18: make it playable and prove it works, then add the rest.** The style board (M0) runs alongside M1–M3; its approval gates production art in M4.
+Sizes are relative (S/M/L), not dates. **Order follows decision 18: make it playable and prove it works, then add the rest.** **Order of work (decision 20):** M1, then M7 (games B–D in the browser, Paper Glider first), then M2 with the Mac's camera (the TV checks when the TV is ready), then M3 onward. The style board (M0) runs alongside M1–M3; its approval gates production art in M4.
 
 | | Milestone | Size | Contents | Exit criteria |
 | --- | --- | --- | --- | --- |
@@ -850,10 +978,18 @@ Answered 2026-11-25 (decisions 5–17 in §1). Answered 2026-11-26: **the TV has
 Still open:
 1. **USB camera model** (optional): its name helps if the M2 camera check fails.
 2. **3D art source:** AI 3D generation with clean-up, or a commissioned 3D artist? Needed for M4 production.
-3. **Sound and music source:** CC0 libraries, or commissioned? Needed by M4.
+3. **Sound and music source:** CC0 libraries, or commissioned? Needed by M4. *For now (decision 25), all sound is synthesized in code, so nothing needs a licence; this stays open only if recorded audio is wanted later.*
 4. **zh names** for the Arcade place (游戏厅 proposed), Nib (小墨) and the games (§5.5). Needed by M4.
 5. **Children's handwriting and playtests** (decision 8, deferred): who recruits families and holds the consent forms, and whether training on their samples is allowed. Needed by M6.
-6. **Proposed defaults to confirm or change in the playtests:** the *T* values, round length, body-mode thresholds, whether body answers count toward "quick", and Arcade days counting toward day-based achievements.
+6. **Proposed defaults to confirm or change in the playtests:** the *T* values, round length, body-mode thresholds, whether body answers count toward "quick", and Arcade days counting toward day-based achievements. *The body-mode thresholds were kept after the playtest with the Mac camera (2026-11-29); the TV playtest checks them again.*
+
+Asked 2026-11-27 (rewards and penalties, §5.8), **answered 2026-11-28** (decision 21):
+
+7. **Penalty strength:** round goals and in-game setbacks only (recommended), or also the small ink spill (−2 per miss from the round's count)? *Answer: setbacks only.*
+8. **Up the Page:** should a miss the child does not fix add no floor, so the tower's height is the number of right answers and the sun line needs 18 of 20? The alternative keeps today's cardboard box. *Answer: yes, no block.*
+9. **Margin Run's eraser:** a fun chase, or too scary for the youngest children? The alternative is a puddle that slows Nib for a moment. *Answer: add the eraser.*
+10. **Stamps:** 3 for 18+ right, 2 for 14+, 1 for finishing? *Answer: yes.*
+11. **Quick flourish:** yes or no? *Answer: yes.*
 
 ## 15. Review rounds
 
@@ -868,22 +1004,35 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [ ] Style board artifact (paper, ink, hatching, palette, Nib's sheet beside the Octos avatar, Margin Run in both modes, the screen pieces); owner approval.
 
 **M1: playable core (web, standalone)**
-- [ ] Skill catalog, fact generators, forms and ids; incremental fact derivation with the local day; exhaustive tests.
-- [ ] Device progress store (`octos-arcade` IndexedDB) and "Clear Arcade progress".
-- [ ] Scheduler with targets, reviews, new facts and random fill; invariant tests.
-- [ ] Round engine with seeded RNG, injectable clock, pause and "Show me"; headless event-log tests.
-- [ ] Number pad (immediate correct; ✓/Enter or idle for wrong) and tap choices with distractors.
-- [ ] Margin Run first playable: three.js scene, paper and ink look, both modes, reacting only to `RoundEvent`s; `dispose` releases GPU resources.
-- [ ] `/arcade` hall, skill picker and results; routes outside `AuthGuard`; zh/en strings.
-- [ ] Playwright: full rounds via number pad and tap choices, with the server down.
-- [ ] **Owner playtest 1** (web).
+- [x] Skill catalog, fact generators, forms and ids; incremental fact derivation with the local day; exhaustive tests (`src/arcade/core/`).
+- [x] Device progress store (`octos-arcade` IndexedDB) and "Clear Arcade progress".
+- [x] Scheduler with targets, reviews, new facts and random fill; invariant tests.
+- [x] Round engine with seeded RNG, injectable clock, pause and "Show me"; headless event-log tests.
+- [x] Number pad (immediate correct; wrong judged as soon as it cannot become right, or on ✓/Enter) and tap choices with distractors.
+- [x] Margin Run first playable: three.js scene, paper and ink look, both modes, reacting only to `RoundEvent`s; `dispose` releases GPU resources. Nib is a stand-in built from simple shapes until M4.
+- [x] `/arcade` home, skill picker, game picker and results; routes outside `AuthGuard`; zh/en strings.
+- [x] Playwright: full rounds via number pad and tap choices, with the server down (`tests/arcade.spec.ts`).
+- [x] **Owner playtest 1** (web, 2026-11-26): "overall, it's already fantastic". One issue, fixed: after a wrong pick the game ignored the correct pick until it moved on by itself (§4.5, "the child can fix it").
+- [x] **Owner note, 2026-11-26** (Paper Glider, and Margin Run too): on the number pad a wrong answer still left the game waiting, and the right answer typed straight after did not help (it was added to the wrong digit and the idle wait started again). Fixed in the round engine: wrong numbers are judged the moment they cannot become right, and a fix counts only the newest digits (§7.5). Both games, both input modes, respond at once to every answer.
+- [ ] Not yet in M1, planned later: the "Learn how" link (§4.7, needs the whiteboard and sign-in, so M5), the phone "turn your device" note and the settings section (M4).
 
-**M2: TV body input**
-- [ ] Isolated TV check page: camera listed and opened, fps and resolution, `dumpsys media.camera`; WebGL2.
-- [ ] Classic pose worker reusing `/avatar-runtime/`; `numPoses` 1 vs 2 measured.
-- [ ] Tracking by continuity, calibration with distance prompts, smoothed and calibrated side selection, hysteresis, timing from the middle, body "Show me", tap-and-move rule.
-- [ ] Choice mode on the TV; Android TV flag; camera lifecycle (start, hide, track end, leave).
-- [ ] TV load test (step 3) recorded in `docs/arcade/DEVICE_RESULTS.md`.
+**M2: TV body input** (built first with the Mac's camera, decision 20; as built in §7.6)
+- [x] Isolated check page `/arcade/device-check`: WebGL2 and the GPU, cameras listed, the camera opened (time to the first frame, size, frames per second), the pose model with 1 and 2 people. Run headless on the development Mac with a photo as the camera (`docs/arcade/DEVICE_RESULTS.md`).
+- [ ] The same page on the TV, plus `dumpsys media.camera` (TV checks steps 1–2).
+- [x] Classic pose worker reusing `/avatar-runtime/` (`arcade-pose.worker.js`). `numPoses` 1 vs 2 measured on the Mac (about 10 vs 20 ms a frame); 1 for now.
+- [ ] `numPoses` confirmed on the TV.
+- [x] Tracking by continuity, calibration with distance prompts, smoothed and calibrated side selection, hysteresis, timing from the middle, body "Show me", tap-and-move rule (`body-control.test.ts`, 21 tests; engine test for the clock and the fix windows).
+- [x] Choice mode with body input in the browser:
+  - the "体感（摄像头）" choice;
+  - the calibration card with a doodle figure;
+  - the guide, the leaning cards and the camera-on badge;
+  - camera lifecycle: start on Start; stop at the round's end, on leaving, while hidden and when the track ends; calibrate again on return;
+  - camera problems offer tapping instead.
+- [x] Playwright: a full body round from replayed landmarks (calibration, moves, a fix by crossing over, Show me, losing the child) and the camera-problem fallback.
+- [x] Real model checked headless: a photo slid sideways stood in for the camera, with everything else real. Full rounds in Margin Run, Paper Glider and Up the Page.
+- [x] **Owner playtest with the Mac camera** (2026-11-29): "they feel really good, no issues at all". Every value of §7.6 kept.
+- [ ] Android TV flag (needs the TV and an Android build machine).
+- [ ] Choice mode on the TV; TV load test (step 3) recorded in `docs/arcade/DEVICE_RESULTS.md`.
 - [ ] **Owner playtest on the TV.**
 
 **M3: handwriting**
@@ -899,7 +1048,8 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 **M4: full look and sound**
 - [ ] Notebook rendering kit: paper, hatching, outlines (hull + high-tier edges), boil, effects, device-pixel tiers, relative watchdog, context-loss handling.
 - [ ] Production art per the approved style board; Nib concept, model and animation clips.
-- [ ] Sound effects and music (loaded after the round starts); subset display font.
+- [x] Sound effects and music: synthesized in code instead of loaded files (decision 25, §5.9).
+- [ ] Subset display font.
 - [ ] Settings section, capability checks, presentation-mode hiding.
 - [ ] Bundle check (web and legacy Android, `build.manifest`); device matrix pass; **owner playtest 2**.
 
@@ -918,8 +1068,34 @@ Two rounds, the cap. Round 1 (2026-11-25) reviewed the first draft; round 2 (202
 - [ ] Children's playtests when decision 8 allows; tuning.
 - [ ] PRD requirements OL-075 onward added; owner switches the flag on by default.
 
+**Rewards and penalties (§5.8), agreed 2026-11-28 (decision 21)**
+- [x] Shared: per-item outcomes and a `streak_lost` event in the engine, the streak splash draining, the per-game heading and round-goal line, stamps and the best stamp on each game card (unit-tested in `round-goals.test.ts` and `round-engine.test.ts`). Stamps are drawn in each game's medium: blue ballpoint, watercolor coral, chalk lilac, crayon red.
+- [x] Shared: the final scene plays for 3 s before the results card; a tap or key skips it, and a "Tap to see how you did" hint shows (decision 22). Up the Page shows the whole tower in the middle during the pause, then steps aside when the card comes up.
+- [x] Shared: the progress strip with one notch per item (decision 24): ink for right, lighter ink for fixed, hollow with a red cross for missed.
+- [x] Shared: the quick flourish (the ink-drop gain zips in with speed lines and a spark, and a "zip" sound), plus a small one in each game.
+- [x] Up the Page: a dashed crayon sun line at 18 floors with a sun beside it (it beams and the line turns gold when reached); no block for an unfixed miss (lifted away); each miss leaves the tower shakier, up to three, until a streak of 3; a fixed shape order; Nib spins in the hop on a quick answer.
+- [x] Margin Run: the eraser chases in the lane right of the number pad (worked out from the camera, which sits behind Nib, so it shows at the bottom right; closer means further up the screen), rubbing out the page behind; gold paper clips over each obstacle (grabbed or smudged); the golden quill glide at 10; a quick answer flashes the speed lines.
+- [x] Paper Glider: golden hoops (5, 10, 15, 20) that twinkle, with a gold burst and wake; a small rain cloud over Nib after a miss (bigger after two in a row, the glider drips and rides lower), shrunk by right answers and blown away by a streak of 3; it is kept small so the hoop ahead stays in view. A quick answer brings a gust.
+- [x] Star Sketch: golden creatures (no miss) that keep twinkling; a chalk smudge over the constellation after a miss, wiped by a streak of 3; a grey sleepy creature breathing out chalk z's after a miss left unfixed; the sky comes from the round seed so the results line agrees. A quick answer draws its line with sparkles.
+- [x] Browser checks: results headings and goal lines, stamps, the pause and tap-to-skip, the strip, the switches (`tests/arcade.spec.ts`, 7 tests).
+- [x] Owner playtest of all four games with rewards, penalties and sound (2026-11-28): "Everything felt good in this playtest—no issues on my end."
+
+**Sound and music (§5.9, decision 25)**
+- [x] Web Audio engine: buses, a small reverb and a compressor, unlock on the Start tap, pause while hidden, closed on leaving; music and effects switches kept on the device (`src/arcade/audio/`).
+- [x] Synthesized instruments (marimba, xylophone, glockenspiel, music box, harp, pizzicato, pads, basses, drums) and one original 16-bar tune per game, with streak layers; unit tests check every note is in key, melodies land on the chord, the bass walks and layers only add (`music.test.ts`).
+- [x] Shared sounds from round events; game sounds in each game. Levels checked by rendering every sound and tune layer offline in the browser: no clipping, and the music sits at about a third of a right-answer chime.
+
 **M7: more games**
-- [ ] Paper Glider. [ ] Star Sketch. [ ] Up the Page.
+- [x] Paper Glider (watercolor): watercolor kit (wash material, pencil sketch line, painting pass), Nib in watercolor, glider, hoops, wingtip trails, roll at 5 and loop at 10, both modes; Playwright round (`src/arcade/games/paper-glider/`, `src/arcade/render/watercolor-kit.ts`).
+- [x] Paper Glider flight feel, round 1 (owner, 2026-11-26: "lacks changes in perspective, so it doesn't really feel like flying"): a weaving course, swoops with bank and pitch, and a chase camera that lagged, tilted the horizon and widened with speed. Replaced by round 2.
+- [x] Paper Glider flight feel, round 2 (owner, 2026-11-26: the camera made them "a little dizzy"; flying through the hoops should feel immersive, and the camera seemed to pass over each hoop rather than through its centre): the glider flies one smooth flight line through the hoop centres, and the camera rides that same line 6 units behind it, so the camera goes through the exact middle of every hoop, square on; the glider rides 1.2 below the line so the opening stays clear. The horizon stays level and the view never zooms (§5.7 camera comfort). Speed: a soft take-off, cruising at up to 16, and an even glide in to the next hover point; a quick answer carries straight on without stopping. Through a hoop: paint flung from the rim streams past the camera, a wash of the hoop's colour brushes the edges of the view, and the wind gusts. A miss closes the hoop with a paint film; fixing it pops the film and the glider flies through after all; otherwise the hoop drops away and the glider glides past. Unit tests for the line and the speed (`paper-glider.test.ts`).
+- [x] Paper Glider owner playtest (2026-11-26, after the flight-feel rounds; again 2026-11-28 with rewards and sound: no issues).
+- [ ] Paper Glider frame rate on the TV once the TV is ready (the painting pass is a full-screen effect).
+- [x] Star Sketch (gel pen and chalk on black paper): chalk kit (chalk fill, gel-pen outline, night paper, line strokes), Nib in chalk holding a gel pen, six original constellation creatures (whale, cat, bird, fish, rabbit, snail), both modes; Playwright round (`src/arcade/games/star-sketch/`, `src/arcade/render/chalk-kit.ts`). Each answer draws one line; a finished constellation comes alive in the middle for about 1.5 s, then drifts off to live in the sky behind while Nib already flies on to the next. Choice mode: the real next star and a decoy star, left and right, each with a chalk number; stars still to come stay hidden so the pattern never gives the answer away. A miss: the pen sputters at once (Nib lunges, chalk dust; a wrong decoy puffs out and the right star glows); fixing it draws the line at once; otherwise a dotted chalk line is drawn and play goes on. Streaks: glowing lines at 3, sparkles at 5, shooting stars at 10; the round's last constellation is finished in a flourish. The camera never moves (§5.7).
+- [x] Star Sketch owner playtest (2026-11-27): "This game is great. I don't see any issues."
+- [x] Up the Page (wax crayon on kraft paper): crayon kit (crayon fill, broken crayon outline, glow outline, crayon lines, kraft paper, batched doodles), Nib in crayon clinging to the tower, crayon doodles up the page from the grass to the stars, both modes; Playwright round with a miss left unfixed (`src/arcade/games/up-the-page/`, `src/arcade/render/crayon-kit.ts`). A block hangs on a string above the tower with a white crayon label ("?" until it is answered, then the answer); a right answer lets it drop at once onto the tower, and Nib climbs up after it. Choice mode: two blocks swing left and right, each with its number circled in its button's colour; the chosen one is tossed onto the tower. A miss: at once the block shakes and the tower wobbles (a wrong block's string snaps and it tumbles away, and the right one glows); fixing it drops the block at once; otherwise it goes in as a taped cardboard box, so the tower still climbs. Streaks: the tower glows and stops swaying at 3, bigger blocks at 5 and again at 10, with a crayon rainbow at 10. At the end Nib climbs on top and plants a flag, and the view steps back to show the whole tower beside the results card. The camera only rises straight up with the tower and steps back at the end (§5.7). Unit tests for the stacking, framing and doodles (`tower.test.ts`).
+- [x] Up the Page, round 2 (owner, 2026-11-27: "doesn't feel quite fun enough"; Nib clinging to the side looked unnatural; blocks too samey; add a challenge such as more sway the taller the tower gets): Nib now stands on top of the tower. Blocks hang beside the top (on alternate sides with the number pad); a right answer swings the block in, Nib hops, and the block lands under Nib's feet (a unit test checks Nib always clears the block, for every style, size and side). Eleven block styles in four shapes (box, plank, tall, drum): dots, stars, stripes, a gift ribbon, windows, bricks, a crate, cheese, cake, zigzags and hearts; no style or colour twice in a row. The challenge: the tower sways more the taller it gets, Nib leans and spreads its tentacles to balance, and blocks land a little off true while it sways; a streak of 3 holds it steady (glow) and blocks land dead on. A miss makes the tower wobble hard and Nib teeter. Crayon birds flap past now and then.
+- [x] Up the Page owner playtest (round 2, 2026-11-28, together with the rewards and sound): no issues.
 
 ## 17. Review findings and outcomes
 
