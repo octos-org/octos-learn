@@ -258,7 +258,7 @@ These steps apply to every new component.
 1. **OLL builder.** A recipe builder in the subject's plugin (`packages/plugin-<subject>/src/`), registered in that plugin's builder list. A new drawing kind also needs its schema, renderer, execution feature and a decision record in `decisions/`.
 2. **Coach recipe, as a trial.** The recipe's card, guidance, schema fragment and compiler go in `src/plugins/` (math: `math.ts`, `math-compilers.ts`). Register it as a trial in `src/plugins/index.ts`, so it is offered only when named in `LEARNING_COACH_TRIAL_RECIPES`.
 3. **Jev line.** One line in the plugin's `*_COMPONENT_LINES` in OLL. Without it no lesson gets the component.
-4. **Size.** Any 3 components together, with every trial on, must stay under Coach's provider schema budget of 14,000 B. The provider's own limit was measured on 2026-11-28 between 14,249 B (accepted) and 14,333 B (rejected). Coach's check is `npm run contract:lesson-plan-vertex`.
+4. **Size.** Any 3 components together, with every trial on, must stay under Coach's provider schema budget of 14,000 B. The provider's own limit was measured on 2026-11-28 between 14,249 B (accepted) and 14,333 B (rejected). Coach's check is `test/provider-schema-budget.test.mjs`, which `npm test` runs. It is free and needs no key. `npm run contract:lesson-plan-vertex` is a different check: it sends the schemas to the provider, so it needs the owner's key.
 5. **Byte identity.** `npm test` in Coach fails if any default request or produced lesson changes. With the trial off, nothing may change.
 6. **Pins.** Coach and Learn pin OLL by commit.
    - Coach: `oll-contract.json` (the build checks it) and the built `lesson-plan.js` and `main`, which are committed.
@@ -356,7 +356,13 @@ Each rule is the owner's, with its date. Where a rule replaces something in [MAT
 3. **The need-card process** described on 2026-11-29 (process draft, section 5): approve it as the second lane, or change it.
 4. **Typed content and pictures.** In an instrument, what the model types is what gets drawn. Proposed reading of rule 8.1.5: typed, validated content may decide the picture; narration and free wording never do.
 5. **Facts outside math.** A program cannot check most of biology or Earth science. Proposed: check what can be checked (an equation balances, units agree), tell the model not to state figures it was not given, and make the owner's review of lessons the gate before a subject goes on.
-6. **The figure instrument's first version:** additions 1 to 4 of step 1.1, including free point drag, which is a new gesture.
+6. **The figure instrument's first version.** **Decided by the owner on 2026-11-30**, in [instrument-plan/figure-scope.md](instrument-plan/figure-scope.md) (#275):
+   - additions 1, 3 and 4, plus a live segment length;
+   - free point drag later;
+   - every shown measure is computed by the player;
+   - a figure is never revised.
+
+   Decision 4's reading is confirmed for this instrument.
 7. **Where the process document lives once approved.** Proposed: `docs/COMPONENT_PROCESS.md`.
 
 ## 12. Files that come with this plan
