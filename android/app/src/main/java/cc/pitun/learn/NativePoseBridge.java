@@ -1,0 +1,575 @@
+package cc.pitun.learn;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.ImageFormat;
+import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CameraCaptureSession;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraDevice;
+import android.hardware.camera2.CameraManager;
+import android.hardware.camera2.CaptureRequest;
+import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.Image;
+import android.media.ImageReader;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.SystemClock;
+import android.util.Log;
+import android.util.Range;
+import android.util.Size;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+
+import androidx.annotation.NonNull;
+
+import com.google.mediapipe.framework.image.BitmapImageBuilder;
+import com.google.mediapipe.framework.image.MPImage;
+import com.google.mediapipe.tasks.components.containers.NormalizedLandmark;
+import com.google.mediapipe.tasks.core.BaseOptions;
+import com.google.mediapipe.tasks.core.Delegate;
+import com.google.mediapipe.tasks.vision.core.ImageProcessingOptions;
+import com.google.mediapipe.tasks.vision.core.RunningMode;
+import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker;
+import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult;
+
+import org.json.JSONObject;
+
+import java.nio.ByteBuffer;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Body controls' camera and pose model, outside the WebView (plan §7.6).
+ *
+ * On the TV the web path ran MediaPipe's pose model on the WebView's GPU next
+ * to the game: each slowed the other (game 29 → 11 fps, pose 155 → 330 ms a
+ * frame). Here the camera is read through Camera2 and the same model runs on
+ * the CPU in half precision (pose_landmarker_lite_fp16.task: 44 ms a frame on
+ * the TV's Cortex-A55), leaving the GPU to the game. The page gets the
+ * landmarks only; no frame leaves this class, and nothing is stored.
+ *
+ * Events reach the page as window 'octos-native-pose' CustomEvents:
+ * {type:"state", session, state:"starting"|"loading"|"running", coldMs?},
+ * {type:"frame", session, ageMs, width, height, processingMs, poses:[[x,y,z,visibility,…]]},
+ * {type:"error", session, code:"permission_denied"|"camera_unavailable"|"model_failed"}.
+ */
+final class NativePoseBridge {
+    private static final String TAG = "OctosNativePose";
+    private static final String MODEL_ASSET = "native/pose_landmarker_lite_fp16.task";
+    private static final String EVENT = "octos-native-pose";
+    private static final int WANT_WIDTH = 640;
+    private static final int WANT_HEIGHT = 480;
+    /** A warm model is kept this long after a round, so the next round starts at once (as the web worker is). */
+    private static final long KEEP_MODEL_MS = 120_000;
+
+    private final MainActivity activity;
+    private final WebView webView;
+    private final CameraManager cameraManager;
+    private final HandlerThread thread = new HandlerThread("octos-pose");
+    private final Handler handler;
+    /** Only the newest frame waits for the UI thread; an older one is dropped. */
+    private final AtomicReference<PendingEvent> pendingFrame = new AtomicReference<>();
+
+    // Everything below is used on the pose thread only.
+    private int session;
+    private int numPoses = 1;
+    private long minFrameGapMs = 66;
+    private boolean fresh;
+    private boolean permissionWanted;
+    private PoseLandmarker landmarker;
+    private int landmarkerPoses;
+    private long lastTimestampMs;
+    private final Runnable closeModel = this::closeModel;
+    private CameraDevice camera;
+    private CameraCaptureSession capture;
+    private ImageReader reader;
+    private int rotation;
+    private long lastProcessedMs;
+    private boolean running;
+    private int[] pixels;
+    private Bitmap bitmap;
+    private byte[] yBytes;
+    private byte[] uBytes;
+    private byte[] vBytes;
+
+    NativePoseBridge(MainActivity activity, WebView webView) {
+        this.activity = activity;
+        this.webView = webView;
+        this.cameraManager = (CameraManager) activity.getSystemService(Context.CAMERA_SERVICE);
+        thread.start();
+        handler = new Handler(thread.getLooper());
+    }
+
+    /** {"available": true while a camera is listed, "cameras": n}. */
+    @JavascriptInterface
+    public String describe() {
+        int cameras = 0;
+        try {
+            cameras = cameraManager.getCameraIdList().length;
+        } catch (CameraAccessException | RuntimeException ignored) {
+            // No camera service: body controls are not offered.
+        }
+        return "{\"available\":" + (cameras > 0) + ",\"cameras\":" + cameras
+                + ",\"model\":\"pose_landmarker_lite_fp16\"}";
+    }
+
+    /** {"session": n, "numPoses": 1, "fps": 15, "fresh": false}. */
+    @JavascriptInterface
+    public void start(String optionsJson) {
+        JSONObject options;
+        try {
+            options = new JSONObject(optionsJson);
+        } catch (Exception error) {
+            return;
+        }
+        int next = options.optInt("session", 0);
+        int poses = Math.max(1, Math.min(4, options.optInt("numPoses", 1)));
+        int fps = Math.max(1, Math.min(30, options.optInt("fps", 15)));
+        boolean wantsFresh = options.optBoolean("fresh", false);
+        handler.post(() -> {
+            closeCamera();
+            session = next;
+            numPoses = poses;
+            minFrameGapMs = 1000 / fps;
+            fresh = wantsFresh;
+            handler.removeCallbacks(closeModel);
+            if (fresh) closeModel();
+            emitState("starting", -1);
+            if (activity.checkSelfPermission(Manifest.permission.CAMERA)
+                    == PackageManager.PERMISSION_GRANTED) {
+                openCamera(next);
+            } else {
+                permissionWanted = true;
+                activity.runOnUiThread(activity::requestCameraPermission);
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void stop(int stopped) {
+        handler.post(() -> {
+            if (stopped != session) return;
+            endSession();
+        });
+    }
+
+    /** MainActivity forwards the camera permission dialog's answer. */
+    void onCameraPermissionResult(boolean granted) {
+        handler.post(() -> {
+            if (!permissionWanted || session == 0) return;
+            permissionWanted = false;
+            if (granted) openCamera(session);
+            else fail("permission_denied");
+        });
+    }
+
+    /** The app left the screen: the camera closes, and the page is told it stopped. */
+    void onHostPause() {
+        handler.post(() -> {
+            if (session != 0) fail("camera_unavailable");
+        });
+    }
+
+    void release() {
+        handler.post(() -> {
+            endSession();
+            closeModel();
+            thread.quitSafely();
+        });
+    }
+
+    private void endSession() {
+        closeCamera();
+        session = 0;
+        permissionWanted = false;
+        handler.removeCallbacks(closeModel);
+        if (fresh) closeModel();
+        else handler.postDelayed(closeModel, KEEP_MODEL_MS);
+    }
+
+    private void fail(String code) {
+        int failed = session;
+        endSession();
+        emit(failed, "{\"type\":\"error\",\"session\":" + failed + ",\"code\":\"" + code + "\"}");
+    }
+
+    // ---- Camera -------------------------------------------------------------
+
+    private void openCamera(int forSession) {
+        if (forSession != session) return;
+        String id;
+        Size size;
+        Range<Integer> fpsRange;
+        try {
+            id = chooseCamera();
+            if (id == null) {
+                fail("camera_unavailable");
+                return;
+            }
+            CameraCharacteristics info = cameraManager.getCameraCharacteristics(id);
+            Integer orientation = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
+            rotation = orientation == null ? 0 : orientation;
+            StreamConfigurationMap map = info.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            size = chooseSize(map == null ? null : map.getOutputSizes(ImageFormat.YUV_420_888));
+            fpsRange = chooseFpsRange(info.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES));
+        } catch (CameraAccessException | RuntimeException error) {
+            Log.w(TAG, "camera query failed", error);
+            fail("camera_unavailable");
+            return;
+        }
+        reader = ImageReader.newInstance(size.getWidth(), size.getHeight(), ImageFormat.YUV_420_888, 3);
+        reader.setOnImageAvailableListener(this::onImage, handler);
+        try {
+            cameraManager.openCamera(id, new CameraDevice.StateCallback() {
+                @Override
+                public void onOpened(@NonNull CameraDevice device) {
+                    if (forSession != session) {
+                        device.close();
+                        return;
+                    }
+                    camera = device;
+                    startCapture(forSession, fpsRange);
+                }
+
+                @Override
+                public void onDisconnected(@NonNull CameraDevice device) {
+                    device.close();
+                    if (device == camera && forSession == session) {
+                        camera = null;
+                        fail("camera_unavailable");
+                    }
+                }
+
+                @Override
+                public void onError(@NonNull CameraDevice device, int error) {
+                    Log.w(TAG, "camera error " + error);
+                    device.close();
+                    if (forSession == session) {
+                        if (device == camera) camera = null;
+                        fail("camera_unavailable");
+                    }
+                }
+            }, handler);
+        } catch (CameraAccessException | SecurityException | IllegalArgumentException error) {
+            Log.w(TAG, "camera open failed", error);
+            fail(error instanceof SecurityException ? "permission_denied" : "camera_unavailable");
+        }
+    }
+
+    @SuppressWarnings("deprecation") // createCaptureSession(List, …): minSdk 26 has no SessionConfiguration.
+    private void startCapture(int forSession, Range<Integer> fpsRange) {
+        try {
+            camera.createCaptureSession(Collections.singletonList(reader.getSurface()),
+                    new CameraCaptureSession.StateCallback() {
+                        @Override
+                        public void onConfigured(@NonNull CameraCaptureSession configured) {
+                            if (forSession != session || camera == null) {
+                                configured.close();
+                                return;
+                            }
+                            capture = configured;
+                            try {
+                                CaptureRequest.Builder request =
+                                        camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+                                request.addTarget(reader.getSurface());
+                                if (fpsRange != null) {
+                                    request.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, fpsRange);
+                                }
+                                configured.setRepeatingRequest(request.build(), null, handler);
+                            } catch (CameraAccessException | RuntimeException error) {
+                                Log.w(TAG, "capture failed", error);
+                                fail("camera_unavailable");
+                                return;
+                            }
+                            loadModel(forSession);
+                        }
+
+                        @Override
+                        public void onConfigureFailed(@NonNull CameraCaptureSession failed) {
+                            if (forSession == session) fail("camera_unavailable");
+                        }
+                    }, handler);
+        } catch (CameraAccessException | RuntimeException error) {
+            Log.w(TAG, "session failed", error);
+            fail("camera_unavailable");
+        }
+    }
+
+    private void closeCamera() {
+        running = false;
+        if (capture != null) {
+            try {
+                capture.close();
+            } catch (RuntimeException ignored) {
+                // Already closed with its device.
+            }
+        }
+        capture = null;
+        if (camera != null) camera.close();
+        camera = null;
+        if (reader != null) reader.close();
+        reader = null;
+    }
+
+    /** A front-facing camera, else an external (USB) one, else any. */
+    private String chooseCamera() throws CameraAccessException {
+        String best = null;
+        int bestRank = Integer.MAX_VALUE;
+        for (String id : cameraManager.getCameraIdList()) {
+            Integer facing = cameraManager.getCameraCharacteristics(id)
+                    .get(CameraCharacteristics.LENS_FACING);
+            int rank = facing == null ? 3
+                    : facing == CameraCharacteristics.LENS_FACING_FRONT ? 0
+                    : facing == CameraCharacteristics.LENS_FACING_EXTERNAL ? 1 : 2;
+            if (rank < bestRank) {
+                best = id;
+                bestRank = rank;
+            }
+        }
+        return best;
+    }
+
+    /** The size nearest 640×480, as the web path asks getUserMedia for. */
+    private static Size chooseSize(Size[] sizes) {
+        Size best = new Size(WANT_WIDTH, WANT_HEIGHT);
+        if (sizes == null || sizes.length == 0) return best;
+        long want = (long) WANT_WIDTH * WANT_HEIGHT;
+        long bestScore = Long.MAX_VALUE;
+        for (Size size : sizes) {
+            if (size.getWidth() < size.getHeight()) continue;
+            long score = Math.abs((long) size.getWidth() * size.getHeight() - want);
+            if (score < bestScore) {
+                best = size;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    /** Up to 30 fps, the highest steady range the camera offers. */
+    private static Range<Integer> chooseFpsRange(Range<Integer>[] ranges) {
+        if (ranges == null) return null;
+        Range<Integer> best = null;
+        for (Range<Integer> range : ranges) {
+            if (range.getUpper() > 30) continue;
+            if (best == null || range.getUpper() > best.getUpper()
+                    || (range.getUpper().equals(best.getUpper()) && range.getLower() > best.getLower())) {
+                best = range;
+            }
+        }
+        return best;
+    }
+
+    // ---- Model --------------------------------------------------------------
+
+    private void loadModel(int forSession) {
+        if (landmarker != null && landmarkerPoses == numPoses) {
+            running = true;
+            emitState("running", 0);
+            return;
+        }
+        closeModel();
+        emitState("loading", -1);
+        long started = SystemClock.elapsedRealtime();
+        try {
+            BaseOptions base = BaseOptions.builder()
+                    .setModelAssetPath(MODEL_ASSET)
+                    .setDelegate(Delegate.CPU)
+                    .build();
+            PoseLandmarker.PoseLandmarkerOptions options = PoseLandmarker.PoseLandmarkerOptions.builder()
+                    .setBaseOptions(base)
+                    .setRunningMode(RunningMode.VIDEO)
+                    .setNumPoses(numPoses)
+                    .setOutputSegmentationMasks(false)
+                    .build();
+            landmarker = PoseLandmarker.createFromOptions(activity, options);
+            landmarkerPoses = numPoses;
+            // The first frame sets the model up; it happens now, while the
+            // child is told to get ready, not on the first real frame.
+            Bitmap blank = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+            lastTimestampMs = 1;
+            landmarker.detectForVideo(new BitmapImageBuilder(blank).build(), lastTimestampMs);
+            blank.recycle();
+        } catch (RuntimeException error) {
+            Log.w(TAG, "model failed", error);
+            closeModel();
+            if (forSession == session) fail("model_failed");
+            return;
+        }
+        if (forSession != session) return;
+        running = true;
+        emitState("running", SystemClock.elapsedRealtime() - started);
+    }
+
+    private void closeModel() {
+        if (landmarker != null) {
+            try {
+                landmarker.close();
+            } catch (RuntimeException ignored) {
+                // Closing a failed task can throw; it is dropped either way.
+            }
+        }
+        landmarker = null;
+    }
+
+    // ---- Frames -------------------------------------------------------------
+
+    /**
+     * Runs on the pose thread, so while the model works on one frame the next
+     * ones wait in the reader; acquireLatestImage then skips to the newest.
+     */
+    private void onImage(ImageReader source) {
+        Image image;
+        try {
+            image = source.acquireLatestImage();
+        } catch (IllegalStateException error) {
+            return;
+        }
+        if (image == null) return;
+        long arrivedNs = SystemClock.elapsedRealtimeNanos();
+        try {
+            long now = SystemClock.elapsedRealtime();
+            if (!running || landmarker == null || source != reader || now - lastProcessedMs < minFrameGapMs) {
+                return;
+            }
+            lastProcessedMs = now;
+            long started = SystemClock.elapsedRealtimeNanos();
+            MPImage frame = toImage(image);
+            int width = image.getWidth();
+            int height = image.getHeight();
+            image.close();
+            image = null;
+            lastTimestampMs = Math.max(now, lastTimestampMs + 1);
+            ImageProcessingOptions processing = ImageProcessingOptions.builder()
+                    .setRotationDegrees(rotation)
+                    .build();
+            PoseLandmarkerResult result = landmarker.detectForVideo(frame, processing, lastTimestampMs);
+            double processingMs = (SystemClock.elapsedRealtimeNanos() - started) / 1e6;
+            boolean sideways = rotation == 90 || rotation == 270;
+            emitFrame(result, sideways ? height : width, sideways ? width : height, processingMs, arrivedNs);
+        } catch (RuntimeException error) {
+            Log.w(TAG, "frame failed", error);
+        } finally {
+            if (image != null) image.close();
+        }
+    }
+
+    /** YUV_420_888 to ARGB (BT.601, full range), into one reused bitmap. */
+    private MPImage toImage(Image image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        Image.Plane[] planes = image.getPlanes();
+        yBytes = copy(planes[0].getBuffer(), yBytes);
+        uBytes = copy(planes[1].getBuffer(), uBytes);
+        vBytes = copy(planes[2].getBuffer(), vBytes);
+        int yRow = planes[0].getRowStride();
+        int yStep = planes[0].getPixelStride();
+        int uvRow = planes[1].getRowStride();
+        int uvStep = planes[1].getPixelStride();
+        if (pixels == null || pixels.length != width * height) pixels = new int[width * height];
+        if (bitmap == null || bitmap.getWidth() != width || bitmap.getHeight() != height) {
+            bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        }
+        byte[] ys = yBytes;
+        byte[] us = uBytes;
+        byte[] vs = vBytes;
+        int[] out = pixels;
+        for (int row = 0; row < height; row++) {
+            int yBase = row * yRow;
+            int uvBase = (row >> 1) * uvRow;
+            int o = row * width;
+            for (int col = 0; col < width; col++) {
+                int y = ys[yBase + col * yStep] & 0xff;
+                int uv = uvBase + (col >> 1) * uvStep;
+                int u = (us[uv] & 0xff) - 128;
+                int v = (vs[uv] & 0xff) - 128;
+                int r = y + ((91881 * v) >> 16);
+                int g = y - ((22554 * u + 46802 * v) >> 16);
+                int b = y + ((116130 * u) >> 16);
+                r = r < 0 ? 0 : (r > 255 ? 255 : r);
+                g = g < 0 ? 0 : (g > 255 ? 255 : g);
+                b = b < 0 ? 0 : (b > 255 ? 255 : b);
+                out[o + col] = 0xff000000 | (r << 16) | (g << 8) | b;
+            }
+        }
+        bitmap.setPixels(out, 0, width, 0, 0, width, height);
+        return new BitmapImageBuilder(bitmap).build();
+    }
+
+    private static byte[] copy(ByteBuffer buffer, byte[] into) {
+        buffer.rewind();
+        int length = buffer.remaining();
+        if (into == null || into.length < length) into = new byte[length];
+        buffer.get(into, 0, length);
+        return into;
+    }
+
+    // ---- Events -------------------------------------------------------------
+
+    private static final class PendingEvent {
+        final String body;
+        final long arrivedNs;
+
+        PendingEvent(String body, long arrivedNs) {
+            this.body = body;
+            this.arrivedNs = arrivedNs;
+        }
+    }
+
+    private void emitFrame(PoseLandmarkerResult result, int width, int height, double processingMs, long arrivedNs) {
+        StringBuilder body = new StringBuilder(2600);
+        body.append("{\"type\":\"frame\",\"session\":").append(session)
+                .append(",\"width\":").append(width)
+                .append(",\"height\":").append(height)
+                .append(",\"processingMs\":").append(Math.round(processingMs * 10) / 10.0)
+                .append(",\"poses\":[");
+        List<List<NormalizedLandmark>> poses = result.landmarks();
+        for (int p = 0; p < poses.size(); p++) {
+            if (p > 0) body.append(',');
+            body.append('[');
+            List<NormalizedLandmark> points = poses.get(p);
+            for (int i = 0; i < points.size(); i++) {
+                NormalizedLandmark point = points.get(i);
+                if (i > 0) body.append(',');
+                body.append(round4(point.x())).append(',')
+                        .append(round4(point.y())).append(',')
+                        .append(round4(point.z())).append(',')
+                        .append(round4(point.visibility().orElse(0f)));
+            }
+            body.append(']');
+        }
+        body.append("],\"ageMs\":");
+        // The age is added on the UI thread, just before the page gets it.
+        if (pendingFrame.getAndSet(new PendingEvent(body.toString(), arrivedNs)) == null) {
+            webView.post(() -> {
+                PendingEvent next = pendingFrame.getAndSet(null);
+                if (next == null) return;
+                long ageMs = (SystemClock.elapsedRealtimeNanos() - next.arrivedNs) / 1_000_000;
+                dispatch(next.body + ageMs + "}");
+            });
+        }
+    }
+
+    private static double round4(float value) {
+        return Math.round(value * 10000.0) / 10000.0;
+    }
+
+    private void emitState(String state, long coldMs) {
+        emit(session, "{\"type\":\"state\",\"session\":" + session + ",\"state\":\"" + state + "\""
+                + (coldMs >= 0 ? ",\"coldMs\":" + coldMs : "") + "}");
+    }
+
+    private void emit(int forSession, String json) {
+        if (forSession == 0) return;
+        webView.post(() -> dispatch(json));
+    }
+
+    private void dispatch(String json) {
+        webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('" + EVENT + "',{detail:" + json + "}))", null);
+    }
+}

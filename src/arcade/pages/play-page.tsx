@@ -9,10 +9,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { ArcadeAudio, loadSoundSettings, saveSoundSettings, type SoundSettings } from "../audio/arcade-audio";
+import { loadSoundSettings, saveSoundSettings, type RoundAudio, type SoundSettings } from "../audio/arcade-audio";
+import { createRoundAudio } from "../audio/native-audio";
 import { BODY_ROUND_TIMING, type BodyEvent } from "../body/body-control";
 import { BodySession } from "../body/body-session";
-import { CameraPoseSource } from "../body/camera-pose-source";
+import { createPoseSource } from "../body/native-pose-source";
 import { deriveFactStates, localDay, stateOf, type AnswerRecord, type FactState } from "../core/fact-states";
 import { promptText, skillById, type Skill } from "../core/facts";
 import { createRng, randomSeed } from "../core/rng";
@@ -40,7 +41,7 @@ function bannerFor(streak: number): string {
 }
 
 /** The shared sounds (plan §5.9): the same in every game, from round events. */
-function playShared(audio: ArcadeAudio, event: RoundEvent): void {
+function playShared(audio: RoundAudio, event: RoundEvent): void {
   switch (event.type) {
     case "countdown":
       audio.play("tick");
@@ -143,13 +144,13 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
   const host = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RoundEngine | null>(null);
   const gameRef = useRef<ArcadeGame | null>(null);
-  const audioRef = useRef<ArcadeAudio | null>(null);
+  const audioRef = useRef<RoundAudio | null>(null);
   // What the device can do (plan §7.10): the tier the round starts at, the sound room and where the pose model runs.
   const [device] = useState(probeDevice);
   const [quality, setQuality] = useState(() => startTier(device));
   const qualityRef = useRef(quality);
   // Body mode's camera session (one per round; the round connects its events to the engine).
-  const [body] = useState(() => (input === "body" ? new BodySession(new CameraPoseSource({ delegate: poseDelegate(device) })) : null));
+  const [body] = useState(() => (input === "body" ? new BodySession(createPoseSource({ delegate: poseDelegate(device) })) : null));
   /** Body mode: the camera is wanted (from Start until the round ends or the child switches to tapping). */
   const bodyWanted = useRef(false);
   const [bodyStarted, setBodyStarted] = useState(false);
@@ -173,7 +174,8 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
     let cancelled = false;
     const seed = randomSeed();
     const rng = createRng(seed);
-    const audio = new ArcadeAudio(game.id, loadSoundSettings(), { lite: isWeakDevice(device) });
+    // In the Android app the sound plays natively (native-audio.ts); elsewhere through Web Audio.
+    const audio = createRoundAudio(game.id, loadSoundSettings(), { lite: isWeakDevice(device) });
     audioRef.current = audio;
     let unsubscribe = () => {};
     const session = body;
@@ -295,7 +297,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         frames++;
         if (now - windowStart >= 5000) {
           const pose = body?.snapshot();
-          console.info(`[arcade-perf] fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose ? ` pose_fps=${pose.fps} pose_ms=${Math.round(pose.processingMs)} pose_status=${pose.status}` : ""}`);
+          console.info(`[arcade-perf] fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose ? ` pose_fps=${pose.fps} pose_ms=${Math.round(pose.processingMs)} pose_status=${pose.status} pose_runtime=${pose.runtime ?? "-"}` : ""}`);
           windowStart = now;
           frames = 0;
         }

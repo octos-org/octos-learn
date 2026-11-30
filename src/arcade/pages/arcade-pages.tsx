@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { hasCamera } from "../body/camera-pose-source";
+import { bodyCameraAvailable } from "../body/native-pose-source";
 import { SKILLS, skillById } from "../core/facts";
 import { quickShare, suggestedSkill } from "../core/schedule";
 import { bestStamps } from "../games/round-goals";
@@ -103,7 +103,7 @@ export function ArcadeGamesPage() {
   const [camera, setCamera] = useState(false);
   useEffect(() => {
     let active = true;
-    void hasCamera().then(found => { if (active) setCamera(found); });
+    void bodyCameraAvailable().then(found => { if (active) setCamera(found); });
     return () => { active = false; };
   }, []);
   const { progress } = useArcadeProgress();

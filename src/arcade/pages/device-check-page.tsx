@@ -9,7 +9,8 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { CameraPoseSource, POSE_DEFAULTS } from "../body/camera-pose-source";
+import { POSE_DEFAULTS } from "../body/camera-pose-source";
+import { createPoseSource } from "../body/native-pose-source";
 import { poseDelegate, probeDevice, startTier } from "../render/quality";
 
 type Step = "device" | "webgl" | "cameras" | "camera" | "pose1" | "pose2";
@@ -111,13 +112,14 @@ async function checkCamera(): Promise<Record<string, unknown>> {
 function checkPose(numPoses: number): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     const delegate = poseDelegate(probeDevice());
-    const source = new CameraPoseSource({ numPoses, delegate, fresh: true });
+    const source = createPoseSource({ numPoses, delegate, fresh: true });
     const times: number[] = [];
     const arrivals: number[] = [];
     let people = 0;
     let loadingAt = 0;
     let coldMs = 0;
     let ran: string | undefined;
+    let runtime: string | undefined;
     const summary = () => {
       const warm = times.slice(Math.min(5, Math.floor(times.length / 3)));
       const from = arrivals.length - warm.length;
@@ -126,6 +128,7 @@ function checkPose(numPoses: number): Promise<Record<string, unknown>> {
         numPoses,
         delegateAsked: delegate,
         delegate: ran ?? null,
+        runtime: runtime ?? null,
         coldStartMs: coldMs,
         frames: times.length,
         p50Ms: percentile(warm, 50),
@@ -152,6 +155,7 @@ function checkPose(numPoses: number): Promise<Record<string, unknown>> {
         arrivals.push(performance.now());
         people = Math.max(people, frame.poses.length);
         ran = frame.delegate ?? ran;
+        runtime = frame.runtime ?? runtime;
         if (times.length < POSE_FRAMES) return;
         clearTimeout(timer);
         source.stop();

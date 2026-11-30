@@ -15,6 +15,12 @@ export interface PoseSourceCallbacks {
   onError(error: PoseSourceError): void;
 }
 
+/** Where pose frames come from: the web worker here, or the Android app (native-pose-source.ts). */
+export interface PoseSource {
+  start(callbacks: PoseSourceCallbacks): Promise<void>;
+  stop(): void;
+}
+
 export interface PoseSourceOptions {
   /** People the model looks for (plan §7.6: measured with 1 and 2 at M2). */
   numPoses?: number;
@@ -22,7 +28,7 @@ export interface PoseSourceOptions {
   fps?: number;
   /** Where the model runs (`poseDelegate` in render/quality.ts); the GPU falls back to the CPU. */
   delegate?: PoseDelegate;
-  /** A worker of its own, closed with the source, so its cold start is measured (the device check). */
+  /** A model of its own, closed with the source, so its cold start is measured (the device check). */
   fresh?: boolean;
 }
 
@@ -85,7 +91,7 @@ export async function hasCamera(): Promise<boolean> {
   }
 }
 
-export class CameraPoseSource {
+export class CameraPoseSource implements PoseSource {
   private readonly options: Required<PoseSourceOptions>;
   private generation = 0;
   private stream: MediaStream | null = null;
@@ -165,7 +171,7 @@ export class CameraPoseSource {
         else if (message.type === "frame") {
           if (message.session !== session) return;
           this.busy = false;
-          callbacks.onFrame({ timeMs: message.timeMs, poses: message.poses, width: message.width, height: message.height, processingMs: message.processingMs, delegate: slot.ready?.delegate });
+          callbacks.onFrame({ timeMs: message.timeMs, poses: message.poses, width: message.width, height: message.height, processingMs: message.processingMs, delegate: slot.ready?.delegate, runtime: "web" });
         } else if (message.session === undefined || message.session === session) {
           if (this.slot) closeWorker(this.slot);
           this.slot = null;

@@ -1,0 +1,14 @@
+{
+  "file": "pose_landmarker_lite_fp16.task",
+  "madeBy": "android/tools/pose-model/make-fp16-model.sh",
+  "from": {
+    "file": "public/models/avatar-body/pose_landmarker_lite.task",
+    "source": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+    "sha256": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
+  },
+  "change": "Both models' metadata reduced_precision_support set to fp16accfp16, so XNNPACK runs them in FP16 on CPUs with native FP16 arithmetic. Weights and graph unchanged.",
+  "bytes": 5779410,
+  "sha256": "a35919cab60a8ae405daeefa82949555313fe228492101169bae957db7115494",
+  "license": "Apache-2.0",
+  "runtime": "com.google.mediapipe:tasks-vision:0.10.32"
+}

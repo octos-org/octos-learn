@@ -25,6 +25,8 @@ export interface PoseFrame {
   processingMs?: number;
   /** Where the model ran (the GPU falls back to the CPU). */
   delegate?: "GPU" | "CPU";
+  /** In the page's worker, or natively in the Android app. */
+  runtime?: "web" | "native";
 }
 
 export const POINT = {

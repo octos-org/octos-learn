@@ -3,7 +3,8 @@
 // to. The page connects the control's events to the round engine.
 
 import { BodyControl, type BodyEvent, type BodyView } from "./body-control";
-import { CameraPoseSource, type PoseSourceError } from "./camera-pose-source";
+import type { PoseSource, PoseSourceError } from "./camera-pose-source";
+import { createPoseSource } from "./native-pose-source";
 
 export type BodyStatus = "off" | "starting" | "loading" | "calibrating" | "playing" | "error";
 
@@ -14,22 +15,24 @@ export interface BodySessionState {
   /** Frames the model returned in the last second, and its time per frame. */
   fps: number;
   processingMs: number;
+  /** Where the model runs: the page's worker or the Android app. */
+  runtime: "web" | "native" | null;
 }
 
 type Listener = (state: BodySessionState) => void;
 
 export class BodySession {
   private readonly control = new BodyControl();
-  private readonly source: CameraPoseSource;
+  private readonly source: PoseSource;
   private onEvent: (event: BodyEvent) => void = () => undefined;
   private readonly listeners = new Set<Listener>();
   private state: BodySessionState;
   private started = false;
   private frameTimes: number[] = [];
 
-  constructor(source = new CameraPoseSource()) {
+  constructor(source: PoseSource = createPoseSource()) {
     this.source = source;
-    this.state = { status: "off", error: null, view: this.control.view(), fps: 0, processingMs: 0 };
+    this.state = { status: "off", error: null, view: this.control.view(), fps: 0, processingMs: 0, runtime: null };
   }
 
   /** Where the control's events go (the round connects them to its engine). */
@@ -64,7 +67,7 @@ export class BodySession {
         this.frameTimes.push(frame.timeMs);
         while (this.frameTimes.length && this.frameTimes[0] < frame.timeMs - 1000) this.frameTimes.shift();
         const view = this.control.view();
-        this.set({ status: view.phase, view, fps: this.frameTimes.length, processingMs: frame.processingMs ?? 0 });
+        this.set({ status: view.phase, view, fps: this.frameTimes.length, processingMs: frame.processingMs ?? 0, runtime: frame.runtime ?? null });
         for (const event of events) this.onEvent(event);
       },
     });

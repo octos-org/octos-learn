@@ -55,11 +55,21 @@ android {
     }
 
     androidResources {
-        noCompress += ["wasm", "onnx"]
+        // MediaPipe maps .task models straight from the APK, so they stay stored.
+        noCompress += ["wasm", "onnx", "task"]
+    }
+
+    sourceSets {
+        // The web build empties src/main/assets on every run; the native
+        // pose model lives beside it (android/tools/pose-model).
+        main.assets.srcDirs += "src/main/native-assets"
     }
 }
 
 dependencies {
     implementation "androidx.webkit:webkit:1.12.1"
     implementation "io.agora.rtc:full-rtc-basic:4.5.2"
+    // Body controls' pose model, run natively (NativePoseBridge): the same
+    // MediaPipe release as the web build's @mediapipe/tasks-vision.
+    implementation "com.google.mediapipe:tasks-vision:0.10.32"
 }
