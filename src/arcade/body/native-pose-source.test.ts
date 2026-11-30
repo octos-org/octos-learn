@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PoseFrame } from "./pose";
 import { CameraPoseSource } from "./camera-pose-source";
-import { createPoseSource, decodePose, NATIVE_POSE_EVENT, NativePoseSource, type NativePoseApi, type NativePoseEvent } from "./native-pose-source";
+import { createPoseSource, decodePose, NATIVE_POSE_EVENT, NATIVE_START_TIMEOUT_MS, NativePoseSource, type NativePoseApi, type NativePoseEvent } from "./native-pose-source";
 
 function fakeApp(available = true) {
   const started: Array<Record<string, unknown>> = [];
@@ -60,6 +60,35 @@ describe("the Android app's pose source", () => {
     expect(stopped).toEqual([first, second]);
     send({ type: "frame", session: second, ageMs: 0, width: 640, height: 480, processingMs: 1, poses: [] });
     expect(seen.frames).toHaveLength(0);
+  });
+
+  it("gives up on a start the app never answers, as the web worker does, but not on one that runs", async () => {
+    vi.useFakeTimers();
+    try {
+      const { api, started, stopped } = fakeApp();
+      const slow = new NativePoseSource(api);
+      const seen = listen();
+      await slow.start(seen.callbacks);
+      vi.advanceTimersByTime(NATIVE_START_TIMEOUT_MS);
+      expect(seen.errors).toEqual(["model_failed"]);
+      expect(stopped).toEqual([started[0].session]);
+
+      const running = new NativePoseSource(api);
+      const ok = listen();
+      await running.start(ok.callbacks);
+      const session = started[1].session as number;
+      // No limit while Android's camera dialog waits for an answer; each step restarts the clock.
+      send({ type: "state", session, state: "permission" });
+      vi.advanceTimersByTime(NATIVE_START_TIMEOUT_MS * 2);
+      send({ type: "state", session, state: "loading" });
+      vi.advanceTimersByTime(NATIVE_START_TIMEOUT_MS - 1);
+      send({ type: "state", session, state: "running" });
+      vi.advanceTimersByTime(NATIVE_START_TIMEOUT_MS * 2);
+      expect(ok.errors).toEqual([]);
+      expect(ok.states).toEqual(["loading", "running"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("uses the app's camera when the app has one, else the browser's", () => {

@@ -57,7 +57,7 @@ import java.util.regex.Pattern;
  * landmarks only; no frame leaves this class, and nothing is stored.
  *
  * Events reach the page as window 'octos-native-pose' CustomEvents:
- * {type:"state", session, state:"starting"|"loading"|"running", coldMs?},
+ * {type:"state", session, state:"starting"|"permission"|"loading"|"running", model, coldMs?},
  * {type:"frame", session, ageMs, width, height, processingMs, poses:[[x,y,z,visibility,…]]},
  * {type:"error", session, code:"permission_denied"|"camera_unavailable"|"model_failed"}.
  */
@@ -99,6 +99,10 @@ final class NativePoseBridge {
     private int rotation;
     private long lastProcessedMs;
     private boolean running;
+    /** One frame job at most waits on the pose thread (see onImage). */
+    private boolean processScheduled;
+    private long lastArrivalNs;
+    private final Runnable processLatest = this::processLatest;
     private int[] pixels;
     private Bitmap bitmap;
     private byte[] yBytes;
@@ -159,6 +163,7 @@ final class NativePoseBridge {
                 openCamera(next);
             } else {
                 permissionWanted = true;
+                emitState("permission", -1);
                 activity.runOnUiThread(activity::requestCameraPermission);
             }
         });
@@ -177,7 +182,10 @@ final class NativePoseBridge {
         handler.post(() -> {
             if (!permissionWanted || session == 0) return;
             permissionWanted = false;
-            if (granted) openCamera(session);
+            if (granted) {
+                emitState("starting", -1);
+                openCamera(session);
+            }
             else fail("permission_denied");
         });
     }
@@ -316,6 +324,8 @@ final class NativePoseBridge {
 
     private void closeCamera() {
         running = false;
+        handler.removeCallbacks(processLatest);
+        processScheduled = false;
         if (capture != null) {
             try {
                 capture.close();
@@ -450,10 +460,24 @@ final class NativePoseBridge {
     // ---- Frames -------------------------------------------------------------
 
     /**
-     * Runs on the pose thread, so while the model works on one frame the next
-     * ones wait in the reader; acquireLatestImage then skips to the newest.
+     * A new camera frame (about 25 a second). The model takes longer than a
+     * frame, so the work is one job at a time that takes the newest frame:
+     * a job per frame queued faster than the model could run them, and a
+     * round's stop and the next round's start waited behind minutes of them
+     * (owner, 2026-11-30: the second game stuck on "opening camera").
      */
     private void onImage(ImageReader source) {
+        if (source != reader) return;
+        lastArrivalNs = SystemClock.elapsedRealtimeNanos();
+        if (processScheduled) return;
+        processScheduled = true;
+        handler.post(processLatest);
+    }
+
+    private void processLatest() {
+        processScheduled = false;
+        ImageReader source = reader;
+        if (source == null) return;
         Image image;
         try {
             image = source.acquireLatestImage();
@@ -461,12 +485,10 @@ final class NativePoseBridge {
             return;
         }
         if (image == null) return;
-        long arrivedNs = SystemClock.elapsedRealtimeNanos();
+        long arrivedNs = lastArrivalNs;
         try {
             long now = SystemClock.elapsedRealtime();
-            if (!running || landmarker == null || source != reader || now - lastProcessedMs < minFrameGapMs) {
-                return;
-            }
+            if (!running || landmarker == null || now - lastProcessedMs < minFrameGapMs) return;
             lastProcessedMs = now;
             long started = SystemClock.elapsedRealtimeNanos();
             MPImage frame = toImage(image);

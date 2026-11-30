@@ -16,7 +16,8 @@ export interface NativePoseApi {
 
 /** One event from the app ('octos-native-pose'); points come as flat [x, y, z, visibility, …]. */
 export type NativePoseEvent =
-  | { type: "state"; session: number; state: "starting" | "loading" | "running"; coldMs?: number }
+  /** "permission": Android's camera dialog is open (no time limit while the child answers it). */
+  | { type: "state"; session: number; state: "permission" | "starting" | "loading" | "running"; coldMs?: number }
   | { type: "frame"; session: number; ageMs: number; width: number; height: number; processingMs: number; poses: number[][] }
   | { type: "error"; session: number; code: PoseSourceError };
 
@@ -49,11 +50,15 @@ export function decodePose(flat: number[]): Pose {
 
 let sessions = 0;
 
+/** Like the web worker's model timeout: a start step the app does not follow up becomes an error the child can act on. */
+export const NATIVE_START_TIMEOUT_MS = 45_000;
+
 export class NativePoseSource implements PoseSource {
   private readonly api: NativePoseApi;
   private readonly options: Required<PoseSourceOptions>;
   private session = 0;
   private listener: ((event: Event) => void) | null = null;
+  private startTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(api: NativePoseApi, options: PoseSourceOptions = {}) {
     this.api = api;
@@ -63,10 +68,26 @@ export class NativePoseSource implements PoseSource {
   async start(callbacks: PoseSourceCallbacks): Promise<void> {
     this.stop();
     const session = this.session = ++sessions;
+    const arm = () => {
+      this.clearStartTimer();
+      this.startTimer = setTimeout(() => {
+        if (session !== this.session) return;
+        this.stop();
+        callbacks.onError("model_failed");
+      }, NATIVE_START_TIMEOUT_MS);
+    };
     this.listener = (event: Event) => {
       const message = (event as CustomEvent<NativePoseEvent>).detail;
       if (!message || message.session !== session || session !== this.session) return;
-      if (message.type === "state") callbacks.onState(message.state);
+      if (message.type === "state") {
+        if (message.state === "permission") {
+          this.clearStartTimer();
+          return;
+        }
+        if (message.state === "running") this.clearStartTimer();
+        else arm();
+        callbacks.onState(message.state);
+      }
       else if (message.type === "frame") {
         callbacks.onFrame({
           timeMs: performance.now() - message.ageMs,
@@ -83,15 +104,22 @@ export class NativePoseSource implements PoseSource {
       }
     };
     window.addEventListener(NATIVE_POSE_EVENT, this.listener);
+    arm();
     const { numPoses, fps, fresh } = this.options;
     this.api.start(JSON.stringify({ session, numPoses, fps, fresh }));
   }
 
   stop(): void {
+    this.clearStartTimer();
     if (this.listener) window.removeEventListener(NATIVE_POSE_EVENT, this.listener);
     this.listener = null;
     if (this.session) this.api.stop(this.session);
     this.session = 0;
+  }
+
+  private clearStartTimer(): void {
+    if (this.startTimer) clearTimeout(this.startTimer);
+    this.startTimer = null;
   }
 }
 
