@@ -297,7 +297,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         frames++;
         if (now - windowStart >= 5000) {
           const pose = body?.snapshot();
-          console.info(`[arcade-perf] fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose ? ` pose_fps=${pose.fps} pose_ms=${Math.round(pose.processingMs)} pose_status=${pose.status} pose_runtime=${pose.runtime ?? "-"}` : ""}`);
+          console.info(`[arcade-perf] game=${game.id} input=${input} fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose ? ` pose_fps=${pose.fps} pose_ms=${Math.round(pose.processingMs)} pose_status=${pose.status} pose_runtime=${pose.runtime ?? "-"}` : ""}`);
           windowStart = now;
           frames = 0;
         }
@@ -313,7 +313,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [watching, device, body]);
+  }, [watching, device, body, game, input]);
 
   // Keep the game sized to its host.
   useEffect(() => {
