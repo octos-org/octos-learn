@@ -124,6 +124,7 @@ describe("JevAdmissionDebugger", () => {
       expect(evalSpy).toHaveBeenCalledWith({
         text: "呃...那个",
         modality: "voice",
+        askComponents: true,
       });
     });
 
@@ -151,5 +152,31 @@ describe("JevAdmissionDebugger", () => {
     expect(screen.getByText(tr("🔄 降级放行"))).toBeTruthy();
     expect(screen.getByText(new RegExp(tr("未配置 Jev 凭据，已降级直通排课流程").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
     expect(screen.getByText(tr("降级:"))).toBeTruthy();
+  });
+
+  it("shows Jev's component answer and the field the lesson request sends (owner, 2026-11-28)", async () => {
+    recordAdmissionEvent(
+      { text: "8 + 5 怎么凑十", modality: "text", askComponents: true },
+      {
+        disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 240, latencyMs: 240,
+        componentSignal: { component_scores: { none: 0.02, make_ten: 0.81, base_ten_trade: 0.04, number_line_steps: 0.09 } },
+      },
+    );
+    recordAdmissionEvent(
+      { text: "二次函数", modality: "voice", askComponents: true },
+      {
+        disposition: "generate_lesson", confidence: 0, isSelfContained: true, source: "passthrough", elapsedMs: 2000, latencyMs: 2000,
+        componentSignal: { component_scores_unavailable: "jev_timeout" },
+      },
+    );
+
+    render(<JevAdmissionDebugger />);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(tr("Jev 准入").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") }));
+
+    const rows = await screen.findAllByTestId("jev-component-signal");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      `${tr("组件:")} -- → component_scores_unavailable: jev_timeout`,
+      `${tr("组件:")} make_ten 81% · number_line_steps 9% · base_ten_trade 4% → component_scores`,
+    ]);
   });
 });

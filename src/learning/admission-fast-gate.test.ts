@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   evaluateAdmissionFastGate,
+  gateImageFromFile,
+  MAX_GATE_IMAGE_BYTES,
 } from "./admission-fast-gate";
+import { componentQuestion } from "./component-signal";
 
 describe("admission-fast-gate", () => {
   const dummyKey = "ts-test-key-54321";
@@ -357,5 +360,148 @@ describe("admission-fast-gate subject plugins (subject plan P2)", () => {
     expect(JSON.parse(failing.mock.calls[1]![1].body).assets).toBeUndefined();
     expect(textOnly.imageSeen).toBe(false);
     expect(textOnly.source).toBe("jev_direct");
+  });
+});
+
+describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
+  const key = "ts-test-key-54321";
+  const componentAnswer = {
+    choice: "make_ten",
+    probabilities: { make_ten: 0.81, number_line_steps: 0.09, base_ten_trade: 0.04, none: 0.02, function_plot: 0 },
+    confidence: 0.7,
+  };
+  const answers = (overrides: Record<string, unknown> = {}) => ({
+    answers: {
+      disposition: { choice: "generate_lesson", probabilities: { generate_lesson: 0.95, clarify: 0.03, ignore: 0.02 }, confidence: 0.93 },
+      subject: { choice: "math", probabilities: { math: 0.97, none: 0.03 }, confidence: 0.95 },
+      is_self_contained: { noul: 0.9 },
+      component: componentAnswer,
+      ...overrides,
+    },
+    model: "jev-latest",
+  });
+  const reply = (body: unknown) => ({ ok: true, json: vi.fn().mockResolvedValue(body) });
+  const gate = (fetchFn: unknown, input: Partial<Parameters<typeof evaluateAdmissionFastGate>[0]> = {}, timeoutMs?: number) =>
+    evaluateAdmissionFastGate(
+      { text: "8 + 5 怎么凑十？", modality: "text", language: "zh-CN", askComponents: true, ...input },
+      { fetchFn: fetchFn as typeof fetch, apiKey: key, ...(timeoutMs ? { timeoutMs } : {}) },
+    );
+
+  it("asks the probe's component question in the same single request", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(reply(answers()));
+    await gate(fetchFn);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const { questions } = JSON.parse(fetchFn.mock.calls[0]![1].body);
+    expect(Object.keys(questions)).toEqual(["disposition", "subject", "is_self_contained", "component"]);
+    expect(questions.component).toEqual(componentQuestion("zh-CN"));
+    expect(questions.component.instructions).toBe("Which interactive component best helps teach this request? Choose none when no component fits.");
+    expect(Object.keys(questions.component.criteria)).toHaveLength(27);
+    expect(Object.keys(questions.component.criteria).at(-1)).toBe("none");
+    // The lines stay English for a Chinese lesson, as probed.
+    expect(questions.component.criteria.make_ten).toMatch(/^Two ten frames/);
+  });
+
+  it("does not ask the component question unless the lesson actions declare the fields", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(reply(answers()));
+    const result = await gate(fetchFn, { askComponents: undefined });
+    expect(JSON.parse(fetchFn.mock.calls[0]![1].body).questions).not.toHaveProperty("component");
+    expect(result.componentSignal).toBeUndefined();
+    expect(result.componentAnswer).toBeUndefined();
+  });
+
+  it("sends the component answer's probabilities as answered", async () => {
+    const result = await gate(vi.fn().mockResolvedValue(reply(answers())));
+    expect(result.source).toBe("jev_direct");
+    expect(result.componentAnswer).toEqual(componentAnswer);
+    expect(result.componentSignal).toEqual({ component_scores: componentAnswer.probabilities });
+  });
+
+  it("sends the scores on the passthrough branches that have Jev's answer", async () => {
+    const ambiguous = await gate(vi.fn().mockResolvedValue(reply(answers({
+      disposition: { choice: "clarify", probabilities: { clarify: 0.55, generate_lesson: 0.4, ignore: 0.05 }, confidence: 0.3 },
+    }))));
+    expect(ambiguous.source).toBe("passthrough");
+    expect(ambiguous.componentSignal).toEqual({ component_scores: componentAnswer.probabilities });
+
+    const visual = await gate(vi.fn().mockResolvedValue(reply(answers({
+      disposition: { choice: "clarify", probabilities: { clarify: 0.95, generate_lesson: 0.01, ignore: 0.04 }, confidence: 0.9 },
+    }))), { hasCameraFrame: true });
+    expect(visual.source).toBe("passthrough");
+    expect(visual.disposition).toBe("generate_lesson");
+    expect(visual.componentSignal).toEqual({ component_scores: componentAnswer.probabilities });
+  });
+
+  it("says Jev is not configured when there is no key", async () => {
+    const fetchFn = vi.fn();
+    const result = await evaluateAdmissionFastGate(
+      { text: "8 + 5 怎么凑十？", modality: "text", askComponents: true },
+      { fetchFn: fetchFn as unknown as typeof fetch, apiKey: "" },
+    );
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(result.componentSignal).toEqual({ component_scores_unavailable: "jev_not_configured" });
+  });
+
+  it("says the request failed on an HTTP error or a network failure", async () => {
+    const http = await gate(vi.fn().mockResolvedValue({ ok: false, status: 502, statusText: "Bad Gateway", text: async () => "" }));
+    expect(http.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+    const network = await gate(vi.fn().mockRejectedValue(new Error("Network connection lost")));
+    expect(network.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+  });
+
+  it("says the request timed out when it is aborted on the gate's timeout", async () => {
+    const hanging = vi.fn((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      // A browser's fetch rejects with an AbortError (jsdom's DOMException is no Error).
+      init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+    }));
+    const result = await gate(hanging, {}, 20);
+    expect(result.source).toBe("passthrough");
+    expect(result.componentSignal).toEqual({ component_scores_unavailable: "jev_timeout" });
+  });
+
+  it("says there is no component answer when Jev answers without a usable one", async () => {
+    for (const component of [undefined, { choice: "none", confidence: 0.5 }, { choice: "none", probabilities: {}, confidence: 0.5 },
+      { choice: "x", probabilities: { make_ten: 1.2, none: 0 }, confidence: 0.5 }, { choice: "x", probabilities: { make_ten: "0.9" }, confidence: 0.5 }]) {
+      const result = await gate(vi.fn().mockResolvedValue(reply(answers({ component }))));
+      expect(result.source).toBe("jev_direct");
+      expect(result.componentSignal).toEqual({ component_scores_unavailable: "jev_no_component_answer" });
+    }
+  });
+
+  it("keeps the text-only retry's answer after the image call fails, and reports the retry's failure", async () => {
+    const image = { type: "image" as const, format: "png" as const, data_base64: "iVBORw0KGgo=" };
+    const retried = vi.fn().mockRejectedValueOnce(new Error("image input unavailable")).mockResolvedValueOnce(reply(answers()));
+    const textOnly = await gate(retried, { hasCameraFrame: true, image });
+    expect(retried).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(retried.mock.calls[1]![1].body).questions).toHaveProperty("component");
+    expect(textOnly.componentSignal).toEqual({ component_scores: componentAnswer.probabilities });
+
+    const bothFail = vi.fn().mockRejectedValueOnce(new Error("image input unavailable")).mockRejectedValueOnce(new Error("down"));
+    expect((await gate(bothFail, { hasCameraFrame: true, image })).componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+  });
+
+  it("reports the retry's own failure: an image call that timed out, then a text retry that fails, is a failure", async () => {
+    const image = { type: "image" as const, format: "png" as const, data_base64: "iVBORw0KGgo=" };
+    const fetchFn = vi.fn()
+      .mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+      }))
+      .mockResolvedValueOnce({ ok: false, status: 502, statusText: "Bad Gateway", text: async () => "" });
+    const result = await gate(fetchFn, { hasCameraFrame: true, image }, 20);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(result.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+  });
+});
+
+describe("gate image from a file (owner, 2026-11-29: the one-tap explain asks Jev with the selection)", () => {
+  it("reads a PNG or JPEG as a Jev image asset", async () => {
+    const png = await gateImageFromFile(new File([new Uint8Array([137, 80, 78, 71])], "selection.png", { type: "image/png" }));
+    expect(png).toEqual({ type: "image", format: "png", data_base64: "iVBORw==" });
+    expect((await gateImageFromFile(new Blob([new Uint8Array([255, 216])], { type: "image/jpeg" })))?.format).toBe("jpeg");
+  });
+
+  it("asks with text only for another type, an empty file, or one too large for the relay", async () => {
+    expect(await gateImageFromFile(new Blob(["<svg/>"], { type: "image/svg+xml" }))).toBeUndefined();
+    expect(await gateImageFromFile(new Blob([], { type: "image/png" }))).toBeUndefined();
+    expect(await gateImageFromFile(new Blob([new Uint8Array(MAX_GATE_IMAGE_BYTES + 1)], { type: "image/png" }))).toBeUndefined();
   });
 });
