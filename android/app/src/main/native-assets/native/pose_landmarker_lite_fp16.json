@@ -6,9 +6,9 @@
     "source": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
     "sha256": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
   },
-  "change": "Both models' metadata reduced_precision_support set to fp16accfp16, so XNNPACK runs them in FP16 on CPUs with native FP16 arithmetic. Weights and graph unchanged.",
-  "bytes": 5779410,
-  "sha256": "a35919cab60a8ae405daeefa82949555313fe228492101169bae957db7115494",
+  "change": "The landmark model's metadata reduced_precision_support set to fp16accfp16 (MediaPipe ships fp16accfp32), so XNNPACK runs it in FP16 on CPUs with native FP16 arithmetic. The person detector is unchanged: tagged, it crashes MediaPipe 0.10.32's XNNPACK. Weights and graphs unchanged.",
+  "bytes": 5778568,
+  "sha256": "3bff0f6a8f2d5c644cf28bedb3e91b7571f80281e20216cd7bc26e820b8321ef",
   "license": "Apache-2.0",
   "runtime": "com.google.mediapipe:tasks-vision:0.10.32"
 }

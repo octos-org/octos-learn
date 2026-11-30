@@ -73,43 +73,79 @@ final class NativeSoundBridge {
     }
 
     /**
-     * Loads a theme's clips (from memory, else from disk when `version` is
-     * set) and answers with {type:"bank", theme, version, clips:[ids]}. Disk
-     * banks of other versions are removed.
+     * Loads a theme's clips for a round (from disk when `version` is set; two
+     * themes stay in memory) and answers {type:"bank", theme, version,
+     * loaded:true, clips:[ids]}. Disk banks of other versions are removed.
      */
     @JavascriptInterface
     public void open(String version, String theme) {
-        if (!NAME.matcher(theme).matches() || (!version.isEmpty() && !NAME.matcher(version).matches())) return;
+        if (!validBank(version, theme)) return;
+        // In memory at once, so clips uploaded from now on land here too.
+        Map<String, short[]> bank = bankFor(theme);
         disk.execute(() -> {
-            Map<String, short[]> bank = bankFor(theme);
-            if (!version.isEmpty()) {
-                File[] versions = root.listFiles();
-                if (versions != null) {
-                    for (File other : versions) if (!other.getName().equals(version)) deleteTree(other);
-                }
-                File[] files = new File(new File(root, version), theme).listFiles();
-                if (files != null) {
-                    for (File file : files) {
-                        String name = file.getName();
-                        if (!name.endsWith(".pcm")) continue;
-                        String id = name.substring(0, name.length() - 4);
-                        if (!bank.containsKey(id)) {
-                            short[] samples = readClip(file);
-                            if (samples != null) bank.put(id, samples);
-                        }
-                    }
+            for (File file : storedClips(version, theme)) {
+                String id = clipId(file);
+                if (!bank.containsKey(id)) {
+                    short[] samples = readClip(file);
+                    if (samples != null) bank.put(id, samples);
                 }
             }
-            JSONArray ids = new JSONArray();
-            for (String id : bank.keySet()) ids.put(id);
-            emit("{\"type\":\"bank\",\"theme\":" + JSONObject.quote(theme)
-                    + ",\"version\":" + JSONObject.quote(version) + ",\"clips\":" + ids + "}");
+            emitBank(version, theme, bank.keySet(), true);
         });
     }
 
     /**
+     * Answers like {@link #open} (loaded:false) with the clips kept for a theme,
+     * without loading them: the page renders the rest ahead of the theme's first round.
+     */
+    @JavascriptInterface
+    public void list(String version, String theme) {
+        if (!validBank(version, theme)) return;
+        disk.execute(() -> {
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            Map<String, short[]> bank = banks.get(theme);
+            if (bank != null) ids.addAll(bank.keySet());
+            for (File file : storedClips(version, theme)) ids.add(clipId(file));
+            emitBank(version, theme, ids, false);
+        });
+    }
+
+    private static boolean validBank(String version, String theme) {
+        return NAME.matcher(theme).matches() && (version.isEmpty() || NAME.matcher(version).matches());
+    }
+
+    /** A version's clip files for a theme; other versions' banks are deleted on the way. */
+    private List<File> storedClips(String version, String theme) {
+        List<File> clips = new ArrayList<>();
+        if (version.isEmpty()) return clips;
+        File[] versions = root.listFiles();
+        if (versions != null) {
+            for (File other : versions) if (!other.getName().equals(version)) deleteTree(other);
+        }
+        File[] files = new File(new File(root, version), theme).listFiles();
+        if (files != null) {
+            for (File file : files) if (file.getName().endsWith(".pcm")) clips.add(file);
+        }
+        return clips;
+    }
+
+    private static String clipId(File file) {
+        String name = file.getName();
+        return name.substring(0, name.length() - 4);
+    }
+
+    private void emitBank(String version, String theme, java.util.Collection<String> clips, boolean loaded) {
+        JSONArray ids = new JSONArray();
+        for (String id : clips) ids.put(id);
+        emit("{\"type\":\"bank\",\"theme\":" + JSONObject.quote(theme)
+                + ",\"version\":" + JSONObject.quote(version) + ",\"loaded\":" + loaded
+                + ",\"clips\":" + ids + "}");
+    }
+
+    /**
      * One base64 chunk of a clip's little-endian 16-bit samples; the clip is
-     * ready to play when the last chunk returns true.
+     * ready when the last chunk returns true. It goes to memory when its theme
+     * is open for a round, and to disk when `version` is set.
      */
     @JavascriptInterface
     public boolean putClip(String version, String theme, String id, String base64, int index, int count) {
@@ -139,7 +175,8 @@ final class NativeSoundBridge {
         byte[] all = upload.toByteArray();
         short[] samples = new short[all.length / 2];
         ByteBuffer.wrap(all).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(samples);
-        bankFor(theme).put(id, samples);
+        Map<String, short[]> bank = banks.get(theme);
+        if (bank != null) bank.put(id, samples);
         if (!version.isEmpty() && NAME.matcher(version).matches()) {
             disk.execute(() -> writeClip(new File(new File(new File(root, version), theme), id + ".pcm"), all));
         }

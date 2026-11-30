@@ -15,6 +15,8 @@ export const BANK_RATE = 32000;
 export const TUNE_STEPS = BARS * STEPS;
 /** Seconds rendered after a tune's last bar, for the notes and echoes still ringing; they overlap the next pass. */
 const STEM_TAIL = 3;
+/** Seconds of a tune's notes added to the render at a time (a whole number of 128-frame render quanta at 32 kHz). */
+const RENDER_AHEAD = 1;
 /** The streak layers of a tune (music.ts: layer 0 to 3). */
 export const LAYERS = 4;
 
@@ -136,8 +138,22 @@ export async function renderClip(theme: Theme, clip: ClipSpec): Promise<Float32A
     const loop = TUNE_STEPS * step;
     const ctx = new OfflineAudioContext(1, Math.ceil((loop + STEM_TAIL) * BANK_RATE), BANK_RATE);
     const mix = buildMix(ctx, { lite: true, music: LEVELS.music, effects: 0 });
-    for (const { at, event } of stemEvents(theme, clip.layer)) {
-      playVoice(mix.synth, mix.musicBus, event.voice, at, event.notes, event.length * step, event.gain);
+    const events = stemEvents(theme, clip.layer);
+    // Notes are added a second ahead, as the live engine schedules them: with
+    // a whole tune's notes in the graph from the start, every node is
+    // processed for the whole render (27 s for one layer on the TV).
+    const schedule = (from: number, to: number) => {
+      for (const { at, event } of events) {
+        if (at >= from && at < to) playVoice(mix.synth, mix.musicBus, event.voice, at, event.notes, event.length * step, event.gain);
+      }
+    };
+    schedule(0, RENDER_AHEAD);
+    for (let t = RENDER_AHEAD; t < loop; t += RENDER_AHEAD) {
+      const from = t;
+      void ctx.suspend(from).then(() => {
+        schedule(from, from + RENDER_AHEAD);
+        void ctx.resume();
+      });
     }
     const rendered = await ctx.startRendering();
     return trimSilence(rendered.getChannelData(0), Math.ceil(loop * BANK_RATE));

@@ -37,10 +37,14 @@ import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarkerResult;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 /**
  * Body controls' camera and pose model, outside the WebView (plan §7.6).
@@ -60,7 +64,10 @@ import java.util.concurrent.atomic.AtomicReference;
 final class NativePoseBridge {
     private static final String TAG = "OctosNativePose";
     private static final String MODEL_ASSET = "native/pose_landmarker_lite_fp16.task";
+    /** MediaPipe's own model (full precision), the one the web build ships. */
+    private static final String MODEL_ASSET_FP32 = "avatar-runtime/pose_landmarker_lite.task";
     private static final String EVENT = "octos-native-pose";
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9._-]{1,96}");
     private static final int WANT_WIDTH = 640;
     private static final int WANT_HEIGHT = 480;
     /** A warm model is kept this long after a round, so the next round starts at once (as the web worker is). */
@@ -79,9 +86,11 @@ final class NativePoseBridge {
     private int numPoses = 1;
     private long minFrameGapMs = 66;
     private boolean fresh;
+    private String model = "fp16";
     private boolean permissionWanted;
     private PoseLandmarker landmarker;
     private int landmarkerPoses;
+    private String landmarkerModel;
     private long lastTimestampMs;
     private final Runnable closeModel = this::closeModel;
     private CameraDevice camera;
@@ -117,7 +126,11 @@ final class NativePoseBridge {
                 + ",\"model\":\"pose_landmarker_lite_fp16\"}";
     }
 
-    /** {"session": n, "numPoses": 1, "fps": 15, "fresh": false}. */
+    /**
+     * {"session": n, "numPoses": 1, "fps": 15, "fresh": false, "model": "fp16"}.
+     * "model" is "fp16" or "fp32"; debug builds also take a .task file name in
+     * the app's external files folder, for measuring other model builds.
+     */
     @JavascriptInterface
     public void start(String optionsJson) {
         JSONObject options;
@@ -130,12 +143,14 @@ final class NativePoseBridge {
         int poses = Math.max(1, Math.min(4, options.optInt("numPoses", 1)));
         int fps = Math.max(1, Math.min(30, options.optInt("fps", 15)));
         boolean wantsFresh = options.optBoolean("fresh", false);
+        String wantsModel = options.optString("model", "fp16");
         handler.post(() -> {
             closeCamera();
             session = next;
             numPoses = poses;
             minFrameGapMs = 1000 / fps;
             fresh = wantsFresh;
+            model = wantsModel;
             handler.removeCallbacks(closeModel);
             if (fresh) closeModel();
             emitState("starting", -1);
@@ -367,7 +382,7 @@ final class NativePoseBridge {
     // ---- Model --------------------------------------------------------------
 
     private void loadModel(int forSession) {
-        if (landmarker != null && landmarkerPoses == numPoses) {
+        if (landmarker != null && landmarkerPoses == numPoses && model.equals(landmarkerModel)) {
             running = true;
             emitState("running", 0);
             return;
@@ -376,25 +391,31 @@ final class NativePoseBridge {
         emitState("loading", -1);
         long started = SystemClock.elapsedRealtime();
         try {
-            BaseOptions base = BaseOptions.builder()
-                    .setModelAssetPath(MODEL_ASSET)
-                    .setDelegate(Delegate.CPU)
-                    .build();
+            BaseOptions.Builder base = BaseOptions.builder().setDelegate(Delegate.CPU);
+            if (model.equals("fp32")) {
+                base.setModelAssetPath(MODEL_ASSET_FP32);
+            } else if (BuildConfig.DEBUG && model.endsWith(".task") && NAME.matcher(model).matches()) {
+                base.setModelAssetBuffer(readFile(new File(activity.getExternalFilesDir(null), model)));
+            } else {
+                model = "fp16";
+                base.setModelAssetPath(MODEL_ASSET);
+            }
             PoseLandmarker.PoseLandmarkerOptions options = PoseLandmarker.PoseLandmarkerOptions.builder()
-                    .setBaseOptions(base)
+                    .setBaseOptions(base.build())
                     .setRunningMode(RunningMode.VIDEO)
                     .setNumPoses(numPoses)
                     .setOutputSegmentationMasks(false)
                     .build();
             landmarker = PoseLandmarker.createFromOptions(activity, options);
             landmarkerPoses = numPoses;
+            landmarkerModel = model;
             // The first frame sets the model up; it happens now, while the
             // child is told to get ready, not on the first real frame.
             Bitmap blank = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
             lastTimestampMs = 1;
             landmarker.detectForVideo(new BitmapImageBuilder(blank).build(), lastTimestampMs);
             blank.recycle();
-        } catch (RuntimeException error) {
+        } catch (RuntimeException | IOException error) {
             Log.w(TAG, "model failed", error);
             closeModel();
             if (forSession == session) fail("model_failed");
@@ -403,6 +424,16 @@ final class NativePoseBridge {
         if (forSession != session) return;
         running = true;
         emitState("running", SystemClock.elapsedRealtime() - started);
+    }
+
+    private static ByteBuffer readFile(File file) throws IOException {
+        try (FileInputStream in = new FileInputStream(file)) {
+            ByteBuffer buffer = ByteBuffer.allocateDirect((int) file.length());
+            byte[] chunk = new byte[1 << 16];
+            for (int n = in.read(chunk); n > 0; n = in.read(chunk)) buffer.put(chunk, 0, n);
+            buffer.flip();
+            return buffer;
+        }
     }
 
     private void closeModel() {
@@ -439,6 +470,7 @@ final class NativePoseBridge {
             lastProcessedMs = now;
             long started = SystemClock.elapsedRealtimeNanos();
             MPImage frame = toImage(image);
+            double convertMs = (SystemClock.elapsedRealtimeNanos() - started) / 1e6;
             int width = image.getWidth();
             int height = image.getHeight();
             image.close();
@@ -450,7 +482,7 @@ final class NativePoseBridge {
             PoseLandmarkerResult result = landmarker.detectForVideo(frame, processing, lastTimestampMs);
             double processingMs = (SystemClock.elapsedRealtimeNanos() - started) / 1e6;
             boolean sideways = rotation == 90 || rotation == 270;
-            emitFrame(result, sideways ? height : width, sideways ? width : height, processingMs, arrivedNs);
+            emitFrame(result, sideways ? height : width, sideways ? width : height, processingMs, convertMs, arrivedNs);
         } catch (RuntimeException error) {
             Log.w(TAG, "frame failed", error);
         } finally {
@@ -520,12 +552,14 @@ final class NativePoseBridge {
         }
     }
 
-    private void emitFrame(PoseLandmarkerResult result, int width, int height, double processingMs, long arrivedNs) {
+    private void emitFrame(PoseLandmarkerResult result, int width, int height, double processingMs, double convertMs,
+                           long arrivedNs) {
         StringBuilder body = new StringBuilder(2600);
         body.append("{\"type\":\"frame\",\"session\":").append(session)
                 .append(",\"width\":").append(width)
                 .append(",\"height\":").append(height)
                 .append(",\"processingMs\":").append(Math.round(processingMs * 10) / 10.0)
+                .append(",\"convertMs\":").append(Math.round(convertMs * 10) / 10.0)
                 .append(",\"poses\":[");
         List<List<NormalizedLandmark>> poses = result.landmarks();
         for (int p = 0; p < poses.size(); p++) {
@@ -560,6 +594,7 @@ final class NativePoseBridge {
 
     private void emitState(String state, long coldMs) {
         emit(session, "{\"type\":\"state\",\"session\":" + session + ",\"state\":\"" + state + "\""
+                + ",\"model\":" + JSONObject.quote(model)
                 + (coldMs >= 0 ? ",\"coldMs\":" + coldMs : "") + "}");
     }
 

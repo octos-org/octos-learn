@@ -1,19 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEMES, type Theme } from "./music";
-import { bankVersion, forgetBanks, NATIVE_SOUND_EVENT, NativeRoundAudio, type NativeSoundApi } from "./native-audio";
+import { bankVersion, forgetBanks, NATIVE_SOUND_EVENT, NativeRoundAudio, prepareRoundSounds, type NativeSoundApi } from "./native-audio";
 import { stepSeconds, type ClipSpec } from "./sound-bank";
 
 /** A stand-in for the app's OctosNativeSound: records what the page sends. */
 function fakeApp(stored: string[] = []) {
   const commands: Array<Record<string, unknown>> = [];
   const uploads: string[] = [];
+  // The app keeps what it was given: the stored clips and every upload of that theme.
+  const kept = (theme: string) => [...stored, ...uploads.filter(id => id.startsWith(`${theme}/`)).map(id => id.slice(theme.length + 1))];
+  const answer = (version: string, theme: string, loaded: boolean) =>
+    setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_SOUND_EVENT, { detail: { type: "bank", version, theme, loaded, clips: kept(theme) } })), 0);
   const api: NativeSoundApi = {
     describe: () => JSON.stringify({ available: true, sampleRate: 32000 }),
-    open: (version, theme) => {
-      setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_SOUND_EVENT, { detail: { type: "bank", version, theme, clips: stored } })), 0);
-    },
-    putClip: (_version, _theme, id, _base64, index, count) => {
-      if (index === count - 1) uploads.push(id);
+    open: (version, theme) => answer(version, theme, true),
+    list: (version, theme) => answer(version, theme, false),
+    putClip: (_version, theme, id, _base64, index, count) => {
+      if (index === count - 1) uploads.push(`${theme}/${id}`);
       return true;
     },
     command: json => commands.push(JSON.parse(json) as Record<string, unknown>),
@@ -23,8 +26,8 @@ function fakeApp(stored: string[] = []) {
 
 const rendered: string[] = [];
 /** A renderer that takes 10 ms a clip, so the queue's order shows. */
-const render = async (_theme: Theme, clip: ClipSpec) => {
-  rendered.push(clip.id);
+const render = async (theme: Theme, clip: ClipSpec) => {
+  rendered.push(theme.id === "margin-run" ? clip.id : `${theme.id}/${clip.id}`);
   await new Promise(resolve => setTimeout(resolve, 10));
   return new Float32Array(clip.kind === "stem" ? 64 : 8);
 };
@@ -48,7 +51,7 @@ describe("the Android app's round audio", () => {
     expect(rendered[0]).toBe("go");
     expect(rendered).not.toContain("tick");
     expect(rendered.indexOf("stem-0")).toBeLessThan(rendered.indexOf("hop"));
-    expect(uploads).toEqual(rendered);
+    expect(uploads).toEqual(rendered.map(id => `margin-run/${id}`));
     // A second round of the same theme renders nothing again.
     new NativeRoundAudio(api, "margin-run", { music: true, effects: true }, render);
     const before = rendered.length;
@@ -99,6 +102,31 @@ describe("the Android app's round audio", () => {
     audio.resume();
     audio.dispose();
     expect(commands.slice(-4).map(command => command.op)).toEqual(["resume", "pause", "resume", "stopAll"]);
+  });
+
+  it("renders the menus' games in the background, one clip at a time, and the playing round's first", async () => {
+    vi.stubEnv("VITE_BUILD_REVISION", "29e74a0");
+    const { api } = fakeApp();
+    window.OctosNativeSound = api;
+    try {
+      prepareRoundSounds(["paper-glider", "star-sketch"], render);
+      prepareRoundSounds(["paper-glider"], render);
+      await flush(30);
+      expect(rendered.slice(0, 2)).toEqual(["paper-glider/tick", "paper-glider/go"]);
+      // A round of another game starts: its clips come next, ahead of the menus' queue.
+      new NativeRoundAudio(api, "up-the-page", { music: true, effects: true }, render);
+      await flush(30);
+      const first = rendered.findIndex(id => id.startsWith("up-the-page/"));
+      expect(rendered.slice(first, first + 2)).toEqual(["up-the-page/tick", "up-the-page/go"]);
+      expect(rendered.slice(first).filter(id => !id.startsWith("up-the-page/")).length).toBe(0);
+      await flush(3000);
+      // Every clip once per game, none twice.
+      expect(new Set(rendered).size).toBe(rendered.length);
+      expect(rendered.filter(id => id.startsWith("star-sketch/")).length).toBe(rendered.filter(id => id.startsWith("paper-glider/")).length);
+    } finally {
+      delete window.OctosNativeSound;
+      vi.unstubAllEnvs();
+    }
   });
 
   it("keeps clips on disk only for a committed build", () => {

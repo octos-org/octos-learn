@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Makes the Android app's pose model: MediaPipe's pose_landmarker_lite.task (the
-# one the web build ships) with both of its models tagged for half precision.
+# one the web build ships) with its landmark model tagged for half precision.
 #
 # TFLite's XNNPACK runs a model in FP16 when the model's metadata says
 # "reduced_precision_support" = "fp16accfp16" and the CPU has native FP16
 # arithmetic (ARMv8.2, e.g. the TV's Cortex-A55). MediaPipe ships the landmark
-# model as "fp16accfp32", which XNNPACK runs in FP32, and the detector untagged.
-# Measured on the TV (benchmark_model, 2 threads): landmarks 89 → 44 ms,
-# detector about 120 → 44 ms. MediaPipe's Android API has no precision switch,
-# so the tag in the model is how the app asks for it.
+# model as "fp16accfp32", which XNNPACK runs in FP32. Measured on the TV
+# (benchmark_model, 2 threads): landmarks 89 → 44 ms. MediaPipe's Android API
+# has no precision switch, so the tag in the model is how the app asks for it.
+#
+# The person detector stays as shipped: tagged, it crashes MediaPipe 0.10.32's
+# XNNPACK on the TV (SIGSEGV on its first frame), though TFLite's own
+# benchmark runs it (120 → 44 ms). It only runs when no one is being tracked.
 #
 # Needs flatc (brew install flatbuffers) and python3. Usage:
 #   android/tools/pose-model/make-fp16-model.sh
@@ -27,11 +30,11 @@ trap 'rm -rf "$work"' EXIT
 curl -sSfL "$schema_url" -o "$work/schema.fbs"
 unzip -q "$source_task" -d "$work/models"
 
-for name in pose_detector pose_landmarks_detector; do
-  flatc --json --strict-json --raw-binary -o "$work" "$work/schema.fbs" -- "$work/models/$name.tflite"
-  python3 "$here/tag_fp16.py" "$work/$name.json"
-  flatc -b -o "$work/tagged" "$work/schema.fbs" "$work/$name.json"
-done
+name=pose_landmarks_detector
+flatc --json --strict-json --raw-binary -o "$work" "$work/schema.fbs" -- "$work/models/$name.tflite"
+python3 "$here/tag_fp16.py" "$work/$name.json"
+flatc -b -o "$work/tagged" "$work/schema.fbs" "$work/$name.json"
+cp "$work/models/pose_detector.tflite" "$work/tagged/"
 
 mkdir -p "$out_dir"
 rm -f "$out_task"

@@ -14,6 +14,7 @@ import type { SoundName, SoundOptions } from "./types";
 export interface NativeSoundApi {
   describe(): string;
   open(version: string, theme: string): void;
+  list(version: string, theme: string): void;
   putClip(version: string, theme: string, id: string, base64: string, index: number, count: number): boolean;
   command(json: string): void;
 }
@@ -47,21 +48,21 @@ export function bankVersion(revision = import.meta.env.VITE_BUILD_REVISION ?? ""
 
 /** A sound asked for before its clip is ready still plays if the clip arrives this soon; later it is skipped. */
 const LATE_MS = 250;
-/** How long the app has to list a theme's stored clips before the page renders them all. */
+/** How long the app has to list a theme's kept clips before the page renders them all. */
 const OPEN_TIMEOUT_MS = 4000;
 
 export type ClipRenderer = (theme: Theme, clip: ClipSpec) => Promise<Float32Array>;
 
 const yieldToPage = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
-/** One theme's clips in the app: which are there, and the queue that renders the rest, most needed first. */
+/** One theme's clips in the app: which it holds, and the ones still to render, most needed first. */
 class Bank {
-  private readonly ready = new Set<string>();
+  private ready = new Set<string>();
   private readonly waiting = new Map<string, Array<() => void>>();
   private readonly queue: ClipSpec[] = [];
   private readonly queued = new Set<string>();
-  private opened: Promise<void> | null = null;
-  private working = false;
+  private synced: Promise<void> | null = null;
+  listed = false;
   private readonly api: NativeSoundApi;
   readonly theme: Theme;
   private readonly version: string;
@@ -78,26 +79,35 @@ class Bank {
     return this.ready.has(id);
   }
 
-  /** Lists what the app already holds, then renders the rest of the round's clips in order. */
-  prepare(): void {
-    this.opened ??= new Promise<void>(resolve => {
-      const done = () => {
+  hasWork(): boolean {
+    return this.queue.length > 0;
+  }
+
+  /**
+   * Asks the app which clips it keeps (`load`: and to load them for a round,
+   * which a round's commands need), then queues the rest of the round's clips.
+   */
+  sync(load: boolean): Promise<void> {
+    const answered = new Promise<string[] | null>(resolve => {
+      const finish = (clips: string[] | null) => {
         window.removeEventListener(NATIVE_SOUND_EVENT, onBank);
         clearTimeout(timer);
-        resolve();
+        resolve(clips);
       };
       const onBank = (event: Event) => {
-        const detail = (event as CustomEvent<{ type: string; theme: string; version: string; clips: string[] }>).detail;
-        if (detail?.type !== "bank" || detail.theme !== this.theme.id || detail.version !== this.version) return;
-        for (const id of detail.clips) this.ready.add(id);
-        done();
+        const detail = (event as CustomEvent<{ type: string; theme: string; version: string; loaded: boolean; clips: string[] }>).detail;
+        if (detail?.type === "bank" && detail.theme === this.theme.id && detail.version === this.version && detail.loaded === load) finish(detail.clips);
       };
-      const timer = setTimeout(done, OPEN_TIMEOUT_MS);
+      const timer = setTimeout(() => finish(null), OPEN_TIMEOUT_MS);
       window.addEventListener(NATIVE_SOUND_EVENT, onBank);
-      this.api.open(this.version, this.theme.id);
-    }).then(() => {
+      if (load) this.api.open(this.version, this.theme.id);
+      else this.api.list(this.version, this.theme.id);
+    });
+    this.synced = answered.then(clips => {
+      if (clips) this.ready = new Set(clips);
       for (const clip of bankPlan()) this.want(clip);
     });
+    return this.synced;
   }
 
   /** Queues a clip (first when `soon`) and calls `then` once the app has it. */
@@ -117,24 +127,19 @@ class Bank {
       if (soon) this.queue.unshift(clip);
       else this.queue.push(clip);
     }
-    void this.pump();
+    void runRenders();
   }
 
-  private async pump(): Promise<void> {
-    if (this.working || !this.opened) return;
-    this.working = true;
-    try {
-      await this.opened;
-      for (let clip = this.queue.shift(); clip; clip = this.queue.shift()) {
-        if (!this.ready.has(clip.id) && (await this.upload(clip))) this.ready.add(clip.id);
-        this.queued.delete(clip.id);
-        const callbacks = this.waiting.get(clip.id) ?? [];
-        this.waiting.delete(clip.id);
-        if (this.ready.has(clip.id)) for (const callback of callbacks) callback();
-      }
-    } finally {
-      this.working = false;
-    }
+  /** Renders and hands over the next clip. */
+  async step(): Promise<void> {
+    await this.synced;
+    const clip = this.queue.shift();
+    if (!clip) return;
+    if (!this.ready.has(clip.id) && (await this.upload(clip))) this.ready.add(clip.id);
+    this.queued.delete(clip.id);
+    const callbacks = this.waiting.get(clip.id) ?? [];
+    this.waiting.delete(clip.id);
+    if (this.ready.has(clip.id)) for (const callback of callbacks) callback();
   }
 
   private async upload(clip: ClipSpec): Promise<boolean> {
@@ -153,6 +158,22 @@ class Bank {
 }
 
 const banks = new Map<string, Bank>();
+/** One clip renders at a time across all themes; the playing round's theme goes first. */
+const renders: { active: Bank | null; running: boolean } = { active: null, running: false };
+
+async function runRenders(): Promise<void> {
+  if (renders.running) return;
+  renders.running = true;
+  try {
+    for (;;) {
+      const bank = renders.active?.hasWork() ? renders.active : [...banks.values()].find(candidate => candidate.hasWork());
+      if (!bank) break;
+      await bank.step();
+    }
+  } finally {
+    renders.running = false;
+  }
+}
 
 function bankFor(api: NativeSoundApi, theme: Theme, render: ClipRenderer): Bank {
   const version = bankVersion();
@@ -165,9 +186,29 @@ function bankFor(api: NativeSoundApi, theme: Theme, render: ClipRenderer): Bank 
   return bank;
 }
 
-/** For tests: forget the banks this page has opened. */
+/** For tests: forget the banks this page has opened, and any render left waiting. */
 export function forgetBanks(): void {
   banks.clear();
+  renders.active = null;
+  renders.running = false;
+}
+
+/**
+ * Renders these games' sounds in the background (the Arcade's menus call it),
+ * so a theme's first round finds its clips ready. Only for a committed build,
+ * whose clips the app keeps on disk.
+ */
+export function prepareRoundSounds(themeIds: readonly string[], render: ClipRenderer = renderClip): void {
+  const api = nativeSound();
+  if (!api || !bankVersion()) return;
+  for (const id of themeIds) {
+    const theme = THEMES[id as ThemeId];
+    if (!theme) continue;
+    const bank = bankFor(api, theme, render);
+    if (bank.listed) continue;
+    bank.listed = true;
+    void bank.sync(false);
+  }
 }
 
 export class NativeRoundAudio implements RoundAudio {
@@ -184,7 +225,8 @@ export class NativeRoundAudio implements RoundAudio {
     this.settings = settings;
     this.bank = bankFor(api, THEMES[themeId as ThemeId] ?? THEMES["margin-run"], render);
     this.send({ op: "gains", music: settings.music ? 1 : 0, effects: settings.effects ? 1 : 0 });
-    this.bank.prepare();
+    renders.active = this.bank;
+    void this.bank.sync(true);
   }
 
   get soundSettings(): SoundSettings {
@@ -254,6 +296,7 @@ export class NativeRoundAudio implements RoundAudio {
     if (this.disposed) return;
     this.disposed = true;
     this.musicWanted = this.musicOn = false;
+    if (renders.active === this.bank) renders.active = null;
     this.send({ op: "stopAll" });
   }
 
