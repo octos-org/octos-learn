@@ -1,6 +1,6 @@
 # Math work stack
 
-As of 2026-11-25. This is the **status page for the math expressiveness work**, kept as a stack.
+As of 2026-11-29. This is the **status page for the math expressiveness work**, kept as a stack.
 
 - The top layer (L4) is what is happening now.
 - Each layer below it says why the layer above exists, down to the product (L0).
@@ -28,6 +28,21 @@ Legend: **Done**, **Now**, **Next**, **Later**, **Merge** (waiting for the owner
 ---
 
 ## Needs the owner
+
+- **Done (owner, 2026-11-29): the four place-value cards are on by default.** These are the column card (35P-07, OLL 0026), making ten (K2N-19, 0027), times ten (35P-04, 0028) and comparing (35P-06, 0029). The owner reviewed review set 6 and said: "Everything looks good to me now—please go ahead and wrap up these four components."
+  - **How a lesson gets them:** Jev picks the components for every lesson question (owner, 2026-11-28; Learn #269, Coach #213/#220, OLL #133). Learn's gate asks Jev one choice question over the component lines. Coach offers the top three above 0, or no component when `none` is first at 0.8 or more.
+  - **Without a Jev answer:** the lesson is plain board writing. With the four cards on, a request offering every component is past Gemini's schema limit, so since Coach 0.30.0 (#224) this holds even when a host sends no component field.
+  - **Explicit inputs:** each card states its own question, its demonstration moves and an optional practice (Coach #206, #215–#217). The program never infers intent from number slots. Practice is optional.
+  - **Evidence:**
+    - The paid run and its rerun made 86/86 lessons; the judges passed PT 21/21, MT 21/22, PC 19/21 and PF 21/22 (handoff `runs/cross/review-4`, `review-5` and `pf07-guidance`).
+    - Review 6 replayed 14/14 lessons on Learn 50f5b847 (`runs/cross/review-6`).
+    - Scored requests on 0.30.0 are byte-identical to the reviewed build.
+  - **Fixed along the way:**
+    - The teaching camera keeps an animating card whole and keeps the card beside a note (OLL #134, #136).
+    - The times-ten bundling animation is back (OLL #135).
+    - PF-07 no longer repeats a card (Coach #221).
+  - **Rollout:** the owner installs Coach 0.30.0, then Learn #269 merges straight away.
+  - **On hold (owner, 2026-11-29):** the "what makes ten" question kind (MT-16) and the fraction card.
 
 - **Decided (owner, 2026-11-18): Coach #128 closed.** It fixed a real defect (a later section's target rounded off an earlier line's ticks, 2 → 1.99), but all three lessons it rescued read as misleading (steps lines used for subtraction, repeated jumps and number words), and review found a case where it loses a lesson main compiles. The real fix is the number line's scope (moves that go back, repeated jumps of a chosen size), in M1 order.
 - **Done: 3.8, the 60-question re-run (Coach #127).**
