@@ -23,7 +23,7 @@ This note changes the plan's proposal for the first version (step 1.1 and sectio
 - **What joins the points:** segments, rays, lines, polygons, circles (by a radius or through a point), and arcs (compass marks).
 - **What to mark:** an angle by its three points, a segment's length, or a label such as "?". Each mark is shown as a mark, with its size, or with the label. An angle mark is always the smaller of the two angles, at most 180°, so the order of the points cannot change it.
 - **When a part appears:** from a value of one lesson number on.
-- **Rays and lines** are segments that the recipe runs past the edge of the picture. The player already cuts every segment at the frame.
+- **Rays and lines** are segments the player extends to the edge of the picture. This is a fifth addition to the kind, approved by the owner on 2026-11-30 during the build. If the recipe built them from hidden end points instead, a figure could go past the 64-binding cap or the 256-character formula limit.
 
 ## What the learner moves
 - A slider for each lesson number.
@@ -37,6 +37,8 @@ This note changes the plan's proposal for the first version (step 1.1 and sectio
 | Show a part from a lesson number's value on | Arrowheads on rays and lines |
 | Angle mark from three points, with its size computed live; a square at 90° | A label that follows any formula |
 | A segment's length computed live | A tick step the lesson sets |
+
+| A segment the player extends into a ray or a line (approved 2026-11-30, during the build) | |
 
 These need one decision record (OLL 0030). Everything else is the recipe: it turns degrees into radians, works out derived points as formulas, and fits the axis ranges so grid lines fall on whole units.
 
