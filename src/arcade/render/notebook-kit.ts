@@ -199,6 +199,30 @@ export function inkMesh(kit: StyleKit, geometry: THREE.BufferGeometry, color: TH
   return group;
 }
 
+/**
+ * Several copies of one shape as a single ink mesh: one draw for the bodies
+ * and one for their outlines, each copy placed by its own matrix. For scenery
+ * built from many parts (Paper Glider's cloud puffs: 6-10 draws a cloud
+ * became 2). The kit's shaders must apply instanceMatrix (WatercolorKit does).
+ */
+export function inkInstances(kit: StyleKit, geometry: THREE.BufferGeometry, color: THREE.Color, placements: THREE.Matrix4[], outline = 0.045): THREE.Group {
+  const group = new THREE.Group();
+  const place = (mesh: THREE.InstancedMesh) => {
+    placements.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    return mesh;
+  };
+  group.add(place(new THREE.InstancedMesh(geometry, kit.surface(color), placements.length)));
+  const outlineMaterial = outline > 0 ? kit.outline(outline) : null;
+  if (outlineMaterial) {
+    const hull = place(new THREE.InstancedMesh(smoothedForOutline(geometry), outlineMaterial, placements.length));
+    hull.renderOrder = -1;
+    group.add(hull);
+  }
+  return group;
+}
+
 /** Ballpoint and coloured pencil (Margin Run). Materials are cached by colour and thickness. */
 export class NotebookKit implements StyleKit {
   readonly uniforms = createNotebookUniforms();

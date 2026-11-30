@@ -21,7 +21,7 @@ import * as THREE from "three";
 import type { Side } from "../../core/choices";
 import type { RoundEvent } from "../../core/round-engine";
 import { Nib, restPose, type NibPose } from "../../render/nib";
-import { inkMesh, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
+import { inkInstances, inkMesh, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { WATERCOLOR, WatercolorKit, WatercolorPass } from "../../render/watercolor-kit";
 import { SILENT } from "../../audio/types";
 import { isGoldenHoop } from "../round-goals";
@@ -370,7 +370,7 @@ export class PaperGlider implements ArcadeGame {
     const ratio = tierPixelRatio(this.context.quality, this.sizes.width, this.sizes.height, window.devicePixelRatio || 1);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(this.sizes.width, this.sizes.height, false);
-    this.pass?.setSize(this.renderer);
+    this.pass?.setSize(this.renderer, this.context.quality);
     this.camera.aspect = this.sizes.width / this.sizes.height;
     this.camera.updateProjectionMatrix();
     if (this.rim) {
@@ -502,12 +502,9 @@ export class PaperGlider implements ArcadeGame {
     // The rain cloud that follows the glider after a miss: grey watercolor puffs.
     const ball = kit.own(new THREE.SphereGeometry(1, 14, 10));
     this.cloud = new THREE.Group();
-    [[-0.9, 0, 0.75], [0, 0.18, 0.95], [0.9, 0, 0.7], [0.4, -0.15, 0.6], [-0.4, -0.12, 0.62]].forEach(([x, y, r]) => {
-      const puff = inkMesh(kit, ball, RAIN_GREY, 0.03);
-      puff.scale.set(r * 1.25, r * 0.75, r);
-      puff.position.set(x, y, 0);
-      this.cloud.add(puff);
-    });
+    const puffs = [[-0.9, 0, 0.75], [0, 0.18, 0.95], [0.9, 0, 0.7], [0.4, -0.15, 0.6], [-0.4, -0.12, 0.62]].map(([x, y, r]) =>
+      new THREE.Matrix4().compose(new THREE.Vector3(x, y, 0), new THREE.Quaternion(), new THREE.Vector3(r * 1.25, r * 0.75, r)));
+    this.cloud.add(inkInstances(kit, ball, RAIN_GREY, puffs, 0.03));
     this.cloud.scale.setScalar(0.01);
     this.cloud.visible = false;
     this.scene.add(this.cloud);
@@ -587,12 +584,14 @@ export class PaperGlider implements ArcadeGame {
     const ball = kit.own(new THREE.SphereGeometry(1, 14, 10));
     const group = new THREE.Group();
     const puffs = 3 + (i % 3);
+    // The puffs are instances of one ball: two draws a cloud instead of two a puff.
+    const placements: THREE.Matrix4[] = [];
     for (let k = 0; k < puffs; k++) {
-      const puff = inkMesh(kit, ball, WATERCOLOR.cloud, 0.03);
-      puff.scale.set(1.3 + Math.random() * 0.9, 0.9 + Math.random() * 0.5, 1.1 + Math.random() * 0.6);
-      puff.position.set(k * 1.5 - puffs * 0.7, Math.random() * 0.5, Math.random() * 0.8);
-      group.add(puff);
+      const scale = new THREE.Vector3(1.3 + Math.random() * 0.9, 0.9 + Math.random() * 0.5, 1.1 + Math.random() * 0.6);
+      const position = new THREE.Vector3(k * 1.5 - puffs * 0.7, Math.random() * 0.5, Math.random() * 0.8);
+      placements.push(new THREE.Matrix4().compose(position, new THREE.Quaternion(), scale));
     }
+    group.add(inkInstances(kit, ball, WATERCOLOR.cloud, placements, 0.03));
     const side = i % 2 === 0 ? -1 : 1;
     const band = i % 4;
     // Near clouds pass beside, above and below the course, never across a hoop, a tag or the camera.

@@ -16,6 +16,7 @@ import android.media.Image;
 import android.media.ImageReader;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.Range;
@@ -72,6 +73,12 @@ final class NativePoseBridge {
     private static final int WANT_HEIGHT = 480;
     /** A warm model is kept this long after a round, so the next round starts at once (as the web worker is). */
     private static final long KEEP_MODEL_MS = 120_000;
+    /**
+     * Below the game's threads (nice 10): with a tap round on the TV, Margin Run ran
+     * at 19.3 fps beside the pose model at nice 0 and 21.8 at nice 10, while the
+     * model kept its 3 frames a second. Memory and caches are still shared.
+     */
+    private static final int DEFAULT_NICE = 10;
 
     private final MainActivity activity;
     private final WebView webView;
@@ -87,6 +94,9 @@ final class NativePoseBridge {
     private long minFrameGapMs = 66;
     private boolean fresh;
     private String model = "fp16";
+    /** Nice value of the pose thread, and so of MediaPipe's threads, which inherit it when the model loads. */
+    private int nice = DEFAULT_NICE;
+    private int landmarkerNice;
     private boolean permissionWanted;
     private PoseLandmarker landmarker;
     private int landmarkerPoses;
@@ -148,6 +158,7 @@ final class NativePoseBridge {
         int fps = Math.max(1, Math.min(30, options.optInt("fps", 15)));
         boolean wantsFresh = options.optBoolean("fresh", false);
         String wantsModel = options.optString("model", "fp16");
+        int wantsNice = Math.max(-2, Math.min(19, options.optInt("nice", DEFAULT_NICE)));
         handler.post(() -> {
             closeCamera();
             session = next;
@@ -155,6 +166,7 @@ final class NativePoseBridge {
             minFrameGapMs = 1000 / fps;
             fresh = wantsFresh;
             model = wantsModel;
+            nice = wantsNice;
             handler.removeCallbacks(closeModel);
             if (fresh) closeModel();
             emitState("starting", -1);
@@ -392,7 +404,7 @@ final class NativePoseBridge {
     // ---- Model --------------------------------------------------------------
 
     private void loadModel(int forSession) {
-        if (landmarker != null && landmarkerPoses == numPoses && model.equals(landmarkerModel)) {
+        if (landmarker != null && landmarkerPoses == numPoses && model.equals(landmarkerModel) && nice == landmarkerNice) {
             running = true;
             emitState("running", 0);
             return;
@@ -400,6 +412,11 @@ final class NativePoseBridge {
         closeModel();
         emitState("loading", -1);
         long started = SystemClock.elapsedRealtime();
+        try {
+            Process.setThreadPriority(nice);
+        } catch (RuntimeException ignored) {
+            // Keep the current priority.
+        }
         try {
             BaseOptions.Builder base = BaseOptions.builder().setDelegate(Delegate.CPU);
             if (model.equals("fp32")) {
@@ -419,6 +436,7 @@ final class NativePoseBridge {
             landmarker = PoseLandmarker.createFromOptions(activity, options);
             landmarkerPoses = numPoses;
             landmarkerModel = model;
+            landmarkerNice = nice;
             // The first frame sets the model up; it happens now, while the
             // child is told to get ready, not on the first real frame.
             Bitmap blank = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);

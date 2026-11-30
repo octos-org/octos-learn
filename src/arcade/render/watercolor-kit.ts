@@ -4,7 +4,7 @@
 // granulation from the paper grain and blotchy wash density.
 
 import * as THREE from "three";
-import type { StyleKit } from "./notebook-kit";
+import type { QualityTier, StyleKit } from "./notebook-kit";
 import { createNoiseTexture } from "./noise";
 
 export const WATERCOLOR = {
@@ -48,8 +48,12 @@ export class WatercolorKit implements StyleKit {
         vertexShader: /* glsl */ `
           varying vec3 vNormal;
           void main() {
-            vNormal = normalize(mat3(modelMatrix) * normal);
-            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+            mat4 world = modelMatrix;
+            #ifdef USE_INSTANCING
+              world = modelMatrix * instanceMatrix;
+            #endif
+            vNormal = normalize(mat3(world) * normal);
+            gl_Position = projectionMatrix * viewMatrix * world * vec4(position, 1.0);
           }
         `,
         fragmentShader: /* glsl */ `
@@ -92,7 +96,12 @@ export class WatercolorKit implements StyleKit {
           void main() {
             vec3 n = normalize(normal);
             float wobble = 1.0 + 0.45 * sin(dot(position, vec3(12.9, 78.2, 37.7)) * 4.0);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position + n * uThickness * wobble, 1.0);
+            vec4 hull = vec4(position + n * uThickness * wobble, 1.0);
+            #ifdef USE_INSTANCING
+              // Pushed out in the part's own space first, as for a single mesh.
+              hull = instanceMatrix * hull;
+            #endif
+            gl_Position = projectionMatrix * modelViewMatrix * hull;
           }
         `,
         fragmentShader: /* glsl */ `
@@ -232,7 +241,17 @@ export class WatercolorPass {
     this.scene.add(this.quad);
   }
 
-  setSize(renderer: THREE.WebGLRenderer): void {
+  /**
+   * Sizes the scene's buffer to the drawing buffer. On weak devices it is
+   * single-sampled: the paint pass blurs and wobbles every edge anyway, and
+   * 4x multisampling cost Paper Glider 17 → 23.5 fps on the TV.
+   */
+  setSize(renderer: THREE.WebGLRenderer, tier: QualityTier = "medium"): void {
+    const samples = tier === "tv" || tier === "low" ? 0 : 4;
+    if (this.target.samples !== samples) {
+      this.target.samples = samples;
+      this.target.dispose();
+    }
     renderer.getDrawingBufferSize(this.size);
     this.target.setSize(Math.max(1, this.size.x), Math.max(1, this.size.y));
     this.material.uniforms.uTexel.value.set(1 / Math.max(1, this.size.x), 1 / Math.max(1, this.size.y));
