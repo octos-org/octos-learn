@@ -4,9 +4,11 @@ Phase 1, step 1.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-
 
 ## Decisions for you
 
+This note changes the plan's proposal for the first version (step 1.1 and section 11, decision 6). Free drag moves to later. A live segment length is added, which is a narrow form of the plan's addition 6.
+
 1. **Free point drag: not in the first version (recommended).** The learner moves the figure with sliders, and can turn a point around a centre, which the player already does. Neither is new. None of the 8 example questions below needs more. Free drag (pulling a point anywhere on the grid) is a new gesture. I propose it as the first addition after you have seen lessons. *If you say yes now:* a point whose x and y are each a lesson number can be pulled anywhere, snapping to the slider step. Nothing else changes.
 2. **Every number written on the figure is computed by the player.** That means lengths and angle sizes. The model never types a measure. It only asks for one to be shown, so a shown measure is always the figure's true one. A mark is drawn as a square exactly when the angle is 90°.
-3. **A figure is built once and never revised.** Coach already revises no component that has a slider. The figure changes in two ways: lesson numbers move points, and parts appear when a lesson number reaches a value, for step-by-step constructions. A different figure is a new figure.
+3. **A figure is built once and never revised.** Coach's request already gives the model no way to revise a component that has a slider, so this cannot be written wrong. The figure changes in two ways: lesson numbers move points, and parts appear when a lesson number reaches a value, for step-by-step constructions. A different figure is a new figure.
 4. **This rests on open decision 4** (plan section 11). What the model types (points, measures, which parts to join) decides the picture. Narration never does. Please confirm that reading for this instrument.
 5. **The 8 example questions below become the exit test** and do not change after the run.
 
@@ -19,8 +21,9 @@ Phase 1, step 1.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-
 
   Angles are in degrees, counter-clockwise from the right.
 - **What joins the points:** segments, rays, lines, polygons, circles (by a radius or through a point), and arcs (compass marks).
-- **What to mark:** an angle by its three points, a segment's length, or a label such as "?". Each mark is shown as a mark, with its size, or with the label.
+- **What to mark:** an angle by its three points, a segment's length, or a label such as "?". Each mark is shown as a mark, with its size, or with the label. An angle mark is always the smaller of the two angles, at most 180°, so the order of the points cannot change it.
 - **When a part appears:** from a value of one lesson number on.
+- **Rays and lines** are segments that the recipe runs past the edge of the picture. The player already cuts every segment at the frame.
 
 ## What the learner moves
 - A slider for each lesson number.
@@ -42,8 +45,15 @@ These need one decision record (OLL 0030). Everything else is the recipe: it tur
 - **Revision drops slider bindings.** This is closed by decision 3: a figure is never revised.
 
 ## Limits
-- Up to 12 points and 24 other parts, so the bindings stay under the kind's cap of 64.
-- **Request size.** Today the three largest components together come to 11,780 B, with both trials on. The figure's share of a request must stay under about 4.5 KB to keep any three under 14,000 B. For comparison, the 3D solids add 3.3 KB and the function plot 2.6 KB. If the figure is over, the image points go first, and the model writes their formulas itself.
+- **Size of a figure:** up to 12 points, 8 circles and arcs, and 16 other parts (segments, polygons, marks).
+  - A moving point uses 2 of the kind's 64 slider bindings. A circle or arc uses up to 3. The worst case is therefore 48.
+  - "Appears from" is a field of the part, not a binding, and the computed sizes use no binding. So no figure the model can write goes over the cap.
+- **Request size.** Measured on Coach main with both trials on:
+  - The two largest components today, the 3D solids and the trading mat, come to 10,278 B together.
+  - As the third component beside them, the figure may add at most about 3.7 KB before a request reaches 14,000 B.
+  - The function plot adds 1.5 KB in that place.
+  - If the figure is over, the image points go first, and the model writes their formulas itself.
+  - A later section that draws the figure has more room: the largest such request today is 5.8 KB.
 
 ## Not in the first version
 - Curves, and axes with unlike scales: these belong to the function plot.
