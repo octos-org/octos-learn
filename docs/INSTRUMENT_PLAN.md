@@ -225,6 +225,11 @@ The step ends when the owner approves the note.
   - #138 merges at step 1.6 (see section 7, step 3).
 
 **Step 1.5 (paid, on the owner's machine): one run** of the example questions with Jev picking, then the objective checks. Record the generation time of each lesson.
+- **Run 1 (2026-12-01): exit test missed on one line.** It used 18 model calls and 8 Jev calls.
+  - 7 of 8 questions produced a lesson. The construction question (FIG-07) was lost to a Coach defect: a step number that only shows parts counted as "no effect". The fix is Coach #227.
+  - The other lines passed: all 7 lessons played to the end in Learn's player with no errors, Jev offered the figure first for all 8, and the figure was used in 7 of 8 lessons.
+  - Lessons took 11 to 17 s each.
+  - By the stop rule this is reported to the owner. The record is in the handoff folder, `runs/figure-instrument/paid-run-1/RESULT.md`.
 
 **Step 1.6: the owner reviews** about 8 lessons. Approval puts the instrument on by default, by the adoption steps of section 7. Learn takes the figure's Jev line (OLL #138) at this step, together with the switch-on.
 
