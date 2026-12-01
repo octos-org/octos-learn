@@ -77,7 +77,9 @@ They are written fresh from the standards. Overlap with the question set (Coach 
 | 5 | angles (8.G.A.5) | 两条平行线被第三条直线所截，为什么同位角相等？内错角呢？ | Two parallel lines and a crossing line, angle marks at both crossings | The crossing line turns |
 | 6 | moves (8.G.A.3) | Turn the triangle with corners (1, 1), (4, 1) and (1, 3) a quarter turn counterclockwise about the origin. Where does each corner land, and what rule do the coordinates follow? | Numbered grid, the triangle and its turned image | A slider turns the image from 0° to 90° |
 | 7 | constructions (HSG.CO.D.12) | 怎样只用圆规和直尺作出一条线段的垂直平分线？为什么这样作出来的线是对的？ | Plain page, a segment, two compass arcs, the bisector, equal lengths shown | Steps appear one at a time |
-| 8 | circle (HSG.C.A.2) | A central angle and an inscribed angle stand on the same arc of a circle. Why is the inscribed angle always half of the central angle, wherever its vertex sits on the circle? | A circle, a central angle and an inscribed angle, both sizes | The vertex turns round the circle |
+| 8 | circle (HSG.C.A.2) | A central angle and an inscribed angle stand on the same arc of a circle. Why is the inscribed angle always half of the central angle, wherever its vertex sits on the far side of the circle? | A circle, a central angle and an inscribed angle, both sizes | The vertex moves along the far side of the circle |
+
+Question 8 was reworded on 2026-12-01 (owner), before any run: it said "wherever its vertex sits on the circle". On the near arc the inscribed angle is 180° minus half the central angle, so a slider that goes all the way round would show a size that contradicts the lesson. Its overlap after the change is 0.11 with open questions and 0.13 with held-out ones.
 
 **Coverage of the paper test's 15 needs with this first version:**
 - **12 drawn:** 2, 3, 5, 6, 10, 11, 12 and 13; 15 as the teacher shows it; 4, 8 and 9 as still figures.
