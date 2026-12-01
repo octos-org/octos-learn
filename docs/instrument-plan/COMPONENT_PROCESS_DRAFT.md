@@ -60,7 +60,7 @@ The single general fallback component (designed on paper as the "sketch card", n
 3. **Test page.** The instrument on a page with every example question's content. The owner looks here, before any Coach work.
 4. **Coach recipe**, as a trial that is off by default. The model writes the content as typed values; the program validates and draws.
 5. **The shared steps** of section 6.
-6. **One paid run** on the example questions with Jev picking, then objective checks: every lesson generated, rendered, and played to the end.
+6. **One paid run** on the example questions with Jev picking, then objective checks: every lesson generated, rendered, and played to the end, and the instrument used in at least 6 of the 8 lessons (owner, 2026-12-01).
 7. **The owner reviews** about 8 lessons per batch of instruments. Approval puts the batch on by default.
 
 **What the paused plan requires per capability, and what I recommend.** This table is the owner's decision.
@@ -105,7 +105,7 @@ The steps below are the process as described to the owner on 2026-11-29. The own
    - A question the card cannot show withdraws the card, recorded, with no retry.
    - The program never narrates.
    - A judge checks the lesson against each case.
-3. **Jev line** in OLL's component lines, then re-probe Jev on the development cases.
+3. **Jev line** in OLL's component lines, then re-probe Jev on the development cases, and run the before-and-after check of the instrument plan, section 7, step 3.
 4. **Size.** Any 3 components with every trial on must stay under 14,000 B. Requests with the trial off stay byte-identical.
 5. **PRs.**
    - Review as in the instrument plan, section 8.3: one round, and a second that re-checks only the first round's fixes.
@@ -125,7 +125,7 @@ Several components can run in parallel, one track each. Reviews are batched, wit
 
 ## 6. Steps both lanes share
 
-1. **Jev line.** One line in OLL's component lines, then a re-probe of Jev on the example questions. Without it no lesson gets the component.
+1. **Jev line.** One line in OLL's component lines, then a re-probe of Jev on the example questions, and the before-and-after check of the instrument plan, section 7, step 3: a new line changes Jev's scores for every lesson. Without the line no lesson gets the component.
 2. **Size.** Any 3 components with every trial on stay under 14,000 B. Instruments are the largest: the function plot adds about 1.6 KB.
 3. **Byte identity.** Requests that do not offer the component are byte-identical before and after.
 4. **Smoke run.** One paid lesson through the real tool entry with no trial setting, at adoption.

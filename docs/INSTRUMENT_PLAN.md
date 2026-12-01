@@ -193,7 +193,7 @@ The step ends when the owner approves the note.
 
 **Step 1.3: the owner looks at the test page.** This is before any Coach work.
 
-**Step 1.4: Coach and Jev.** A trial recipe that is off by default; the component line for Jev in OLL; the size check and the byte-identity check of section 7.
+**Step 1.4: Coach and Jev.** A trial recipe that is off by default; the component line for Jev in OLL; the size check and the byte-identity check of section 7; and the Jev before-and-after check of section 7, step 3, before Learn takes the OLL version that has the line.
 
 **Step 1.5 (paid, on the owner's machine): one run** of the example questions with Jev picking, then the objective checks. Record the generation time of each lesson.
 
@@ -202,12 +202,13 @@ The step ends when the owner approves the note.
 **Exit test.**
 - Every example question produces a lesson.
 - In every lesson that chose the figure, it renders in Learn's player and the lesson plays to the end.
-- Jev offers the figure for every example question that needs it.
+- Jev offers the figure (in its top 3) for all 8 example questions.
+- The lesson model uses the figure in at least 6 of the 8 lessons. Without this line the test could pass with the figure in no lesson at all, because the line above it checks only lessons that chose the figure.
 - Any 3 components together, with every trial on, stay under 14,000 B of schema.
 - With the trial off, default requests are byte-identical to before.
 - The owner approves the review set.
 
-**Repositories, in this order:** OLL; then Learn pins the new OLL (inert until Coach uses it); then Coach pins it and adds the recipe.
+**Repositories, in this order:** OLL; then Learn pins the new OLL; then Coach pins it and adds the recipe. The new drawing is inert until Coach uses it. The new Jev line is not: Learn asks Jev every line on every lesson, so the line changes Jev's scores for every lesson as soon as Learn pins it. The before-and-after check of section 7, step 3 comes before that pin.
 
 ### Phase 2. Data charts, in the shared plugin
 **Why second.** It is math's next open row (35 needs in every grade band, 8 open questions). It is also the first instrument physics, chemistry, biology and Earth science need, so it is the bridge to the other subjects. The subject plan lists it as B6 in `plugin-shared`: bar, line, scatter and dot plots with values that can be revised.
@@ -220,7 +221,7 @@ The step ends when the owner approves the note.
 
 The step ends when the owner approves the note. After that, steps 1.2 to 1.6 apply, with `plugin-shared` in place of `plugin-math`. The build is not specified further here, because the cost has not been checked.
 
-**Exit test:** the same six lines as phase 1, on its own example questions.
+**Exit test:** the same lines as phase 1, with data charts in place of the figure, on its own example questions.
 
 **Repositories:** as in phase 1.
 
@@ -258,6 +259,9 @@ These steps apply to every new component.
 1. **OLL builder.** A recipe builder in the subject's plugin (`packages/plugin-<subject>/src/`), registered in that plugin's builder list. A new drawing kind also needs its schema, renderer, execution feature and a decision record in `decisions/`.
 2. **Coach recipe, as a trial.** The recipe's card, guidance, schema fragment and compiler go in `src/plugins/` (math: `math.ts`, `math-compilers.ts`). Register it as a trial in `src/plugins/index.ts`, so it is offered only when named in `LEARNING_COACH_TRIAL_RECIPES`.
 3. **Jev line.** One line in the plugin's `*_COMPONENT_LINES` in OLL. Without it no lesson gets the component.
+   - Learn asks Jev every line on every lesson, including the lines of trials that are off (`COMPONENT_IDS` in OLL `packages/plugin-subjects/src/index.ts`). Jev answers one choice, so a new line takes score from the others, and Coach's pick (the top 3; no component when `none` scores at least 0.8) can change for lessons that never use the new component.
+   - **Before-and-after check (owner, 2026-12-01).** Before Learn pins the OLL version with the line, run the 47 cases of the Jev component probe of 2026-11-28 (the handoff folder's `runs/cross/jev-components/dev-cases.json`, on the owner's machine) twice without the line and twice with it. Compare what Coach would offer: the top 3, and whether a case is board only. Jev's top 3 already differed on repeat in 3 of 47 cases, so a case counts as changed only when both repeats change. Report every changed case to the owner, who decides whether the pin goes ahead.
+   - About 190 Jev calls. Ask the owner first (section 8.5).
 4. **Size.** Any 3 components together, with every trial on, must stay under Coach's provider schema budget of 14,000 B. The provider's own limit was measured on 2026-11-28 between 14,249 B (accepted) and 14,333 B (rejected). Coach's check is `test/provider-schema-budget.test.mjs`, which `npm test` runs. It is free and needs no key. `npm run contract:lesson-plan-vertex` is a different check: it sends the schemas to the provider, so it needs the owner's key.
 5. **Byte identity.** `npm test` in Coach fails if any default request or produced lesson changes. With the trial off, nothing may change.
 6. **Pins.** Coach and Learn pin OLL by commit.
