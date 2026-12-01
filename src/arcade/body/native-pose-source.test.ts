@@ -38,10 +38,21 @@ describe("the Android app's pose source", () => {
     expect(started[0]).toEqual({ session, numPoses: 2, fps: 15, fresh: false });
     vi.spyOn(performance, "now").mockReturnValue(1000);
     send({ type: "state", session, state: "loading" });
-    send({ type: "state", session, state: "running", coldMs: 900 });
+    send({ type: "state", session, state: "running", delegate: "gpu", coldMs: 900 });
     send({ type: "frame", session, ageMs: 40, width: 640, height: 480, processingMs: 45.5, poses: [[0.5, 0.25, -0.1, 0.9, 0.4, 0.3, 0, 0.2]] });
     expect(seen.states).toEqual(["loading", "running"]);
-    expect(seen.frames).toEqual([{ timeMs: 960, width: 640, height: 480, processingMs: 45.5, delegate: "CPU", runtime: "native", poses: [[{ x: 0.5, y: 0.25, z: -0.1, visibility: 0.9 }, { x: 0.4, y: 0.3, z: 0, visibility: 0.2 }]] }]);
+    expect(seen.frames).toEqual([{ timeMs: 960, width: 640, height: 480, processingMs: 45.5, delegate: "GPU", runtime: "native", poses: [[{ x: 0.5, y: 0.25, z: -0.1, visibility: 0.9 }, { x: 0.4, y: 0.3, z: 0, visibility: 0.2 }]] }]);
+  });
+
+  it("reports the CPU when the app's GPU delegate did not start", async () => {
+    const { api, started } = fakeApp();
+    const source = new NativePoseSource(api);
+    const seen = listen();
+    await source.start(seen.callbacks);
+    const session = started[0].session as number;
+    send({ type: "state", session, state: "running", delegate: "cpu" });
+    send({ type: "frame", session, ageMs: 0, width: 640, height: 480, processingMs: 120, poses: [] });
+    expect(seen.frames.map(frame => frame.delegate)).toEqual(["CPU"]);
   });
 
   it("ignores another session's events and stops the app's session when stopped or on an error", async () => {

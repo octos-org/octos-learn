@@ -298,7 +298,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         if (now - windowStart >= 5000) {
           const pose = body?.snapshot();
           const stats = body?.poseStats();
-          console.info(`[arcade-perf] game=${game.id} input=${input} fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose && stats ? ` pose_fps=${pose.fps} pose_ms_p50=${stats.p50Ms} pose_ms_p90=${stats.p90Ms} pose_seen=${Math.round(stats.seen * 100)}% pose_status=${pose.status} pose_runtime=${pose.runtime ?? "-"}` : ""}`);
+          console.info(`[arcade-perf] game=${game.id} input=${input} fps=${(frames / ((now - windowStart) / 1000)).toFixed(1)} tier=${qualityRef.current}${pose && stats ? ` pose_fps=${pose.fps} pose_ms_p50=${stats.p50Ms} pose_ms_p90=${stats.p90Ms} pose_seen=${Math.round(stats.seen * 100)}% pose_status=${pose.status} pose_runtime=${pose.runtime ?? "-"} pose_delegate=${pose.delegate ?? "-"}` : ""}`);
           windowStart = now;
           frames = 0;
         }

@@ -15,8 +15,9 @@ export interface BodySessionState {
   /** Frames the model returned in the last second, and its time per frame. */
   fps: number;
   processingMs: number;
-  /** Where the model runs: the page's worker or the Android app. */
+  /** Where the model runs: the page's worker or the Android app, on the GPU or the CPU. */
   runtime: "web" | "native" | null;
+  delegate: "GPU" | "CPU" | null;
 }
 
 /** The model's last seconds, for the developer's perf log: time per frame and how often a person was found. */
@@ -42,7 +43,7 @@ export class BodySession {
 
   constructor(source: PoseSource = createPoseSource()) {
     this.source = source;
-    this.state = { status: "off", error: null, view: this.control.view(), fps: 0, processingMs: 0, runtime: null };
+    this.state = { status: "off", error: null, view: this.control.view(), fps: 0, processingMs: 0, runtime: null, delegate: null };
   }
 
   /** Where the control's events go (the round connects them to its engine). */
@@ -80,7 +81,7 @@ export class BodySession {
         this.recent.push({ at: frame.timeMs, ms: frame.processingMs ?? 0, seen: frame.poses.length > 0 });
         while (this.recent.length && this.recent[0].at < frame.timeMs - 5000) this.recent.shift();
         const view = this.control.view();
-        this.set({ status: view.phase, view, fps: this.frameTimes.length, processingMs: frame.processingMs ?? 0, runtime: frame.runtime ?? null });
+        this.set({ status: view.phase, view, fps: this.frameTimes.length, processingMs: frame.processingMs ?? 0, runtime: frame.runtime ?? null, delegate: frame.delegate ?? null });
         for (const event of events) this.onEvent(event);
       },
     });

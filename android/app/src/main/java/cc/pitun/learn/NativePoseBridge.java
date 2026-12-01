@@ -53,15 +53,19 @@ import java.util.regex.Pattern;
  *
  * On the TV the web path ran MediaPipe's pose model on the WebView's GPU next
  * to the game: each slowed the other (game 29 → 11 fps, pose 155 → 330 ms a
- * frame). Here the camera is read through Camera2 and the same model runs on
- * the CPU in half precision (pose_landmarker_lite_fp16.task), leaving the GPU
- * to the game. MediaPipe runs it on one thread: on the TV's Cortex-A55 about
- * 110 ms a frame while it follows a person, 177 ms while it searches an empty
- * room, and 170–220 ms beside a round. The page gets the landmarks only; no
- * frame leaves this class, and nothing is stored.
+ * frame), because both queued on the WebView's one GPU thread. Here the camera
+ * is read through Camera2 and the model runs on MediaPipe's own GPU context.
+ * On the TV beside a round at 1080p (2026-12-01, a photo standing in for the
+ * child), each frame took 128–148 ms on the GPU against 226–242 ms on the CPU,
+ * where MediaPipe uses one core and waits for it behind the game's threads.
+ * Started at most every 1.5 frame times, the GPU path also left the game as
+ * fast or faster (Margin Run 22.6 fps against 19.0). Where the GPU delegate
+ * does not start, the CPU runs the same model in half precision
+ * (pose_landmarker_lite_fp16.task). The page gets the landmarks only; no frame
+ * leaves this class, and nothing is stored.
  *
  * Events reach the page as window 'octos-native-pose' CustomEvents:
- * {type:"state", session, state:"starting"|"permission"|"loading"|"running", model, coldMs?},
+ * {type:"state", session, state:"starting"|"permission"|"loading"|"running", model, delegate, coldMs?},
  * {type:"frame", session, ageMs, width, height, processingMs, poses:[[x,y,z,visibility,…]]},
  * {type:"error", session, code:"permission_denied"|"camera_unavailable"|"model_failed"}.
  */
@@ -82,6 +86,13 @@ final class NativePoseBridge {
      * model kept its 3 frames a second. Memory and caches are still shared.
      */
     private static final int DEFAULT_NICE = 10;
+    /**
+     * On the GPU, a frame starts at least this many frame times after the last
+     * one started, so the game keeps the GPU a third of the time. Unlimited, the
+     * model took 6.8 frames a second and cost Star Sketch and Up the Page 3 fps;
+     * at about 1.5 it took 4.5 and cost none.
+     */
+    private static final double GPU_FRAME_SPACING = 1.5;
 
     private final MainActivity activity;
     private final WebView webView;
@@ -95,11 +106,18 @@ final class NativePoseBridge {
     private int session;
     private int numPoses = 1;
     private long minFrameGapMs = 66;
+    /** The gap before the next frame starts: minFrameGapMs, or longer on the GPU (see GPU_FRAME_SPACING). */
+    private long frameGapMs = 66;
     private boolean fresh;
     private String model = "fp16";
     /** Nice value of the pose thread, and so of MediaPipe's threads, which inherit it when the model loads. */
     private int nice = DEFAULT_NICE;
     private int landmarkerNice;
+    /** The GPU delegate is wanted (the page can ask for "cpu"); landmarkerGpu is what the model got. */
+    private boolean gpu = true;
+    private boolean landmarkerGpu;
+    /** The GPU delegate failed to start once: later sessions go straight to the CPU. */
+    private boolean gpuFailed;
     private boolean permissionWanted;
     private PoseLandmarker landmarker;
     private int landmarkerPoses;
@@ -153,7 +171,8 @@ final class NativePoseBridge {
      * {"session": n, "numPoses": 1, "fps": 15, "fresh": false, "model": "fp16"}.
      * "model" is "fp16" or "fp32"; debug builds also take a .task file name in
      * the app's external files folder, for measuring other model builds, and
-     * "image": a photo there that stands in for each camera frame (see still).
+     * "image": a photo there that stands in for each camera frame (see still),
+     * and "delegate": "gpu" (the default) or "cpu".
      */
     @JavascriptInterface
     public void start(String optionsJson) {
@@ -170,14 +189,17 @@ final class NativePoseBridge {
         String wantsModel = options.optString("model", "fp16");
         int wantsNice = Math.max(-2, Math.min(19, options.optInt("nice", DEFAULT_NICE)));
         String wantsImage = BuildConfig.DEBUG ? options.optString("image", "") : "";
+        boolean wantsGpu = !"cpu".equals(options.optString("delegate", "gpu"));
         handler.post(() -> {
             closeCamera();
             session = next;
             numPoses = poses;
             minFrameGapMs = 1000 / fps;
+            frameGapMs = minFrameGapMs;
             fresh = wantsFresh;
             model = wantsModel;
             nice = wantsNice;
+            gpu = wantsGpu;
             still = NAME.matcher(wantsImage).matches()
                     ? BitmapFactory.decodeFile(new File(activity.getExternalFilesDir(null), wantsImage).getPath())
                     : null;
@@ -418,7 +440,9 @@ final class NativePoseBridge {
     // ---- Model --------------------------------------------------------------
 
     private void loadModel(int forSession) {
-        if (landmarker != null && landmarkerPoses == numPoses && model.equals(landmarkerModel) && nice == landmarkerNice) {
+        boolean useGpu = gpu && !gpuFailed;
+        if (landmarker != null && landmarkerPoses == numPoses && model.equals(landmarkerModel) && nice == landmarkerNice
+                && useGpu == landmarkerGpu) {
             running = true;
             emitState("running", 0);
             return;
@@ -432,31 +456,18 @@ final class NativePoseBridge {
             // Keep the current priority.
         }
         try {
-            BaseOptions.Builder base = BaseOptions.builder().setDelegate(Delegate.CPU);
-            if (model.equals("fp32")) {
-                base.setModelAssetPath(MODEL_ASSET_FP32);
-            } else if (BuildConfig.DEBUG && model.endsWith(".task") && NAME.matcher(model).matches()) {
-                base.setModelAssetBuffer(readFile(new File(activity.getExternalFilesDir(null), model)));
+            if (useGpu) {
+                try {
+                    createLandmarker(true);
+                } catch (RuntimeException error) {
+                    Log.w(TAG, "GPU delegate failed; using the CPU", error);
+                    closeModel();
+                    gpuFailed = true;
+                    createLandmarker(false);
+                }
             } else {
-                model = "fp16";
-                base.setModelAssetPath(MODEL_ASSET);
+                createLandmarker(false);
             }
-            PoseLandmarker.PoseLandmarkerOptions options = PoseLandmarker.PoseLandmarkerOptions.builder()
-                    .setBaseOptions(base.build())
-                    .setRunningMode(RunningMode.VIDEO)
-                    .setNumPoses(numPoses)
-                    .setOutputSegmentationMasks(false)
-                    .build();
-            landmarker = PoseLandmarker.createFromOptions(activity, options);
-            landmarkerPoses = numPoses;
-            landmarkerModel = model;
-            landmarkerNice = nice;
-            // The first frame sets the model up; it happens now, while the
-            // child is told to get ready, not on the first real frame.
-            Bitmap blank = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
-            lastTimestampMs = 1;
-            landmarker.detectForVideo(new BitmapImageBuilder(blank).build(), lastTimestampMs);
-            blank.recycle();
         } catch (RuntimeException | IOException error) {
             Log.w(TAG, "model failed", error);
             closeModel();
@@ -466,6 +477,37 @@ final class NativePoseBridge {
         if (forSession != session) return;
         running = true;
         emitState("running", SystemClock.elapsedRealtime() - started);
+    }
+
+    /** Loads the model on the GPU or CPU and runs its first frame. */
+    private void createLandmarker(boolean onGpu) throws IOException {
+        BaseOptions.Builder base = BaseOptions.builder().setDelegate(onGpu ? Delegate.GPU : Delegate.CPU);
+        if (model.equals("fp32")) {
+            base.setModelAssetPath(MODEL_ASSET_FP32);
+        } else if (BuildConfig.DEBUG && model.endsWith(".task") && NAME.matcher(model).matches()) {
+            base.setModelAssetBuffer(readFile(new File(activity.getExternalFilesDir(null), model)));
+        } else {
+            model = "fp16";
+            base.setModelAssetPath(MODEL_ASSET);
+        }
+        PoseLandmarker.PoseLandmarkerOptions options = PoseLandmarker.PoseLandmarkerOptions.builder()
+                .setBaseOptions(base.build())
+                .setRunningMode(RunningMode.VIDEO)
+                .setNumPoses(numPoses)
+                .setOutputSegmentationMasks(false)
+                .build();
+        landmarker = PoseLandmarker.createFromOptions(activity, options);
+        landmarkerPoses = numPoses;
+        landmarkerModel = model;
+        landmarkerNice = nice;
+        landmarkerGpu = onGpu;
+        // The first frame sets the model up (on the GPU, its shaders); it
+        // happens now, while the child is told to get ready, not on the first
+        // real frame.
+        Bitmap blank = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        lastTimestampMs = 1;
+        landmarker.detectForVideo(new BitmapImageBuilder(blank).build(), lastTimestampMs);
+        blank.recycle();
     }
 
     private static ByteBuffer readFile(File file) throws IOException {
@@ -520,7 +562,7 @@ final class NativePoseBridge {
         long arrivedNs = lastArrivalNs;
         try {
             long now = SystemClock.elapsedRealtime();
-            if (!running || landmarker == null || now - lastProcessedMs < minFrameGapMs) return;
+            if (!running || landmarker == null || now - lastProcessedMs < frameGapMs) return;
             lastProcessedMs = now;
             long started = SystemClock.elapsedRealtimeNanos();
             MPImage frame = toImage(image);
@@ -542,6 +584,7 @@ final class NativePoseBridge {
                     .build();
             PoseLandmarkerResult result = landmarker.detectForVideo(frame, processing, lastTimestampMs);
             double processingMs = (SystemClock.elapsedRealtimeNanos() - started) / 1e6;
+            frameGapMs = landmarkerGpu ? Math.max(minFrameGapMs, Math.round(processingMs * GPU_FRAME_SPACING)) : minFrameGapMs;
             boolean sideways = degrees == 90 || degrees == 270;
             emitFrame(result, sideways ? height : width, sideways ? width : height, processingMs, convertMs, arrivedNs);
         } catch (RuntimeException error) {
@@ -656,6 +699,7 @@ final class NativePoseBridge {
     private void emitState(String state, long coldMs) {
         emit(session, "{\"type\":\"state\",\"session\":" + session + ",\"state\":\"" + state + "\""
                 + ",\"model\":" + JSONObject.quote(model)
+                + ",\"delegate\":\"" + ((landmarker != null ? landmarkerGpu : gpu && !gpuFailed) ? "gpu" : "cpu") + "\""
                 + (coldMs >= 0 ? ",\"coldMs\":" + coldMs : "") + "}");
     }
 

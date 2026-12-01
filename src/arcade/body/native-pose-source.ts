@@ -17,7 +17,7 @@ export interface NativePoseApi {
 /** One event from the app ('octos-native-pose'); points come as flat [x, y, z, visibility, …]. */
 export type NativePoseEvent =
   /** "permission": Android's camera dialog is open (no time limit while the child answers it). */
-  | { type: "state"; session: number; state: "permission" | "starting" | "loading" | "running"; coldMs?: number }
+  | { type: "state"; session: number; state: "permission" | "starting" | "loading" | "running"; delegate?: "gpu" | "cpu"; coldMs?: number }
   | { type: "frame"; session: number; ageMs: number; width: number; height: number; processingMs: number; poses: number[][] }
   | { type: "error"; session: number; code: PoseSourceError };
 
@@ -68,6 +68,8 @@ export class NativePoseSource implements PoseSource {
   async start(callbacks: PoseSourceCallbacks): Promise<void> {
     this.stop();
     const session = this.session = ++sessions;
+    // The app runs the model on the GPU, or on the CPU where the GPU delegate does not start.
+    let delegate: "GPU" | "CPU" = "GPU";
     const arm = () => {
       this.clearStartTimer();
       this.startTimer = setTimeout(() => {
@@ -80,6 +82,7 @@ export class NativePoseSource implements PoseSource {
       const message = (event as CustomEvent<NativePoseEvent>).detail;
       if (!message || message.session !== session || session !== this.session) return;
       if (message.type === "state") {
+        if (message.delegate) delegate = message.delegate === "cpu" ? "CPU" : "GPU";
         if (message.state === "permission") {
           this.clearStartTimer();
           return;
@@ -95,7 +98,7 @@ export class NativePoseSource implements PoseSource {
           width: message.width,
           height: message.height,
           processingMs: message.processingMs,
-          delegate: "CPU",
+          delegate,
           runtime: "native",
         });
       } else {
