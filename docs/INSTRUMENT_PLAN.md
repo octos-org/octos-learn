@@ -218,10 +218,15 @@ The step ends when the owner approves the note.
 **Step 1.3: the owner looks at the test page.** This is before any Coach work. **Done 2026-12-01:** the owner saw the test page and asked for the build to go on.
 
 **Step 1.4: Coach and Jev.** A trial recipe that is off by default; the component line for Jev in OLL; the size check and the byte-identity check of section 7; and the Jev before-and-after check of section 7, step 3, before Learn takes the OLL version that has the line.
+- **Status (2026-12-01).** The trial recipe is Coach #226 and the Jev line is OLL #138.
+  - The check ran with 204 Jev calls and the owner accepted it.
+  - Every needed component was offered as before (80 of 86), and two cases lost a 0.01 second component.
+  - The figure ranked first for all 8 example questions.
+  - #138 merges at step 1.6 (see section 7, step 3).
 
 **Step 1.5 (paid, on the owner's machine): one run** of the example questions with Jev picking, then the objective checks. Record the generation time of each lesson.
 
-**Step 1.6: the owner reviews** about 8 lessons. Approval puts the instrument on by default, by the adoption steps of section 7.
+**Step 1.6: the owner reviews** about 8 lessons. Approval puts the instrument on by default, by the adoption steps of section 7. Learn takes the figure's Jev line (OLL #138) at this step, together with the switch-on.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
@@ -288,6 +293,8 @@ These steps apply to every new component.
    - Learn asks Jev every line on every lesson, including the lines of trials that are off (`COMPONENT_IDS` in OLL `packages/plugin-subjects/src/index.ts`). Jev answers one choice, so a new line takes score from the others, and Coach's pick (the top 3; no component when `none` scores at least 0.8) can change for lessons that never use the new component.
    - **Before-and-after check (owner, 2026-12-01).** Before Learn pins the OLL version with the line, run the 47 cases of the Jev component probe of 2026-11-28 (the handoff folder's `runs/cross/jev-components/dev-cases.json`, on the owner's machine) twice without the line and twice with it. Compare what Coach would offer: the top 3, and whether a case is board only. Jev's top 3 already differed on repeat in 3 of 47 cases, so a case counts as changed only when both repeats change. Report every changed case to the owner, who decides whether the pin goes ahead.
    - About 190 Jev calls. Ask the owner first (section 8.5).
+   - **When Learn takes the line (2026-12-01): at switch-on, together with the adoption, not before.** Until Coach offers the component by default, a Jev answer that ranks it first leaves a lesson only the weaker cards. The paid run does not need Learn's pin: it asks Jev through Coach's own copy of the lines (`eval/jev-component-lines.json`), which carries the new line with the trial.
+   - Keep the OLL pull request with the line open until then, so no unrelated Learn pin takes it early.
 4. **Size.** Any 3 components together, with every trial on, must stay under Coach's provider schema budget of 14,000 B. The provider's own limit was measured on 2026-11-28 between 14,249 B (accepted) and 14,333 B (rejected). Coach's check is `test/provider-schema-budget.test.mjs`, which `npm test` runs. It is free and needs no key. `npm run contract:lesson-plan-vertex` is a different check: it sends the schemas to the provider, so it needs the owner's key.
 5. **Byte identity.** `npm test` in Coach fails if any default request or produced lesson changes. With the trial off, nothing may change.
 6. **Pins.** Coach and Learn pin OLL by commit.
