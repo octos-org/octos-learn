@@ -16,6 +16,7 @@
 | What you must not do | Section 8 |
 | What needs the owner | Section 11, and every "owner" mark in section 6 |
 | What you cannot do away from the owner's machine | Section 9 |
+| How coverage is measured | Section 5.1 |
 
 ## 1. The product and the words used
 
@@ -148,6 +149,29 @@ The counts come from reading each row's picture-kind tag by its first word. They
 
 **The figure row was tested on paper** ([instrument-plan/figure-paper-test-1/result.md](instrument-plan/figure-paper-test-1/result.md)). A fresh agent wrote the geometry content for 15 of the 102 needs, chosen by rule. The existing kind draws 12 of the 15 without any change to the kind: 6 as it stands, and 6 after the recipe computes something first. One needs a part of its own (a protractor), and 2 belong to the function plot. The test also listed what the kind lacks (phase 1, step 1.1).
 
+### 5.1 How coverage is measured (owner, 2026-12-01)
+
+**Approved:** coverage is counted by topic, against an outside list of what children learn. The first count comes once the figure instrument is on (phase 1, step 1.7).
+
+- **The list.** The math topics of the Marble Skill Taxonomy ([`withmarbleapp/os-taxonomy`](https://github.com/withmarbleapp/os-taxonomy)), pinned at commit `d0e68328407b5c60a45f1e40bc0ef3a4e601284e` (2026-11-30): 514 math topics, ages 3 to 15, in 12 domains.
+  - Learn's star map already uses an older pin of the same taxonomy (`c7ed5497`, 567 math topics before upstream merged some; `services/learning-history/taxonomy/`).
+  - The newer pin is used because it has a teaching note for 511 of the 514 math topics.
+- **What is tagged, for each topic.** The agent reads the topic's name, description and evidence, and the key pictures its teaching note lists (`pedagogy.keyRepresentations` in `data/teaching-research.json`). The question: can the components that are on show the topic's key picture?
+  - The tag is one of: fully, partly, not, or no picture needed.
+  - For partly and not, the tag also names the instrument that would: an extension of one that is on, or a row of the [gap survey](instrument-plan/MATH_INSTRUMENT_GAPS.md).
+  - An agent tags; it is free.
+- **The number.** Topics fully shown, out of 514, by age band and by domain.
+  - The band comes from the topic's start age: K–2 up to age 7 (193 topics), 3–5 ages 8 to 10 (225), 6–8 ages 11 to 13 (96).
+- **A check.** A second agent tags 50 topics drawn at random, and the agreement is reported with the number.
+- **When.** After an instrument is switched on, the topics its picture kinds touch are tagged again and the gain is reported. The first count tags every topic twice: with the components that were on before the figure, and with the figure.
+- **Nothing is held out.** Building toward these topics is the goal, so there is nothing to keep unseen.
+- **High school is not covered.** No topic starts after age 13, and the taxonomy's Common Core links stop at grade 8. Grades 9 to 12 have no coverage number until a source for them is chosen.
+- **The question set's count (M1) is no longer the coverage measure.** Its last number, 35 of 145 questions fully drawn (2026-11-18), is reported once beside the first topic count. The question set keeps its other uses (section 10).
+- **Licence.** All three repositories are public.
+  - The tag file is a database derived from the taxonomy, so it is published under ODbL 1.0 with Marble's attribution.
+  - Text copied from the taxonomy stays under CC BY-SA 4.0. Copy topic IDs and tags, and quote teaching-note text only where a tag needs it.
+  - The files go in `docs/instrument-plan/topic-coverage/` with a `NOTICE.txt` like the star map's (`services/learning-history/taxonomy/NOTICE.txt`).
+
 ## 6. The work, in order
 
 **How the phases run.**
@@ -191,13 +215,15 @@ The step ends when the owner approves the note.
 
 **Step 1.2: OLL.** In progress as OLL #137 (2026-11-30). The approved additions to the `geometry` kind, each with a browser check; a decision record for them (the next number is 0030), because an addition to a kind changes what lessons can say and must stay playable; the recipe builder in `packages/plugin-math`; and a test page that shows the instrument with every example question's figure. A recipe that adds nothing to a kind needs no decision record.
 
-**Step 1.3: the owner looks at the test page.** This is before any Coach work.
+**Step 1.3: the owner looks at the test page.** This is before any Coach work. **Done 2026-12-01:** the owner saw the test page and asked for the build to go on.
 
 **Step 1.4: Coach and Jev.** A trial recipe that is off by default; the component line for Jev in OLL; the size check and the byte-identity check of section 7; and the Jev before-and-after check of section 7, step 3, before Learn takes the OLL version that has the line.
 
 **Step 1.5 (paid, on the owner's machine): one run** of the example questions with Jev picking, then the objective checks. Record the generation time of each lesson.
 
 **Step 1.6: the owner reviews** about 8 lessons. Approval puts the instrument on by default, by the adoption steps of section 7.
+
+**Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
 **Exit test.**
 - Every example question produces a lesson.
@@ -347,7 +373,7 @@ Each rule is the owner's, with its date. Where a rule replaces something in [MAT
 
 | Document | Still stands | Replaced by this plan |
 |---|---|---|
-| [MATH_EXPRESSIVENESS_PLAN.md](MATH_EXPRESSIVENESS_PLAN.md) (2026-11-12) | The question set and its held-out rule (§3); the written pass bar (§5) | "Math is the whole of the next phase"; the per-component definition of done (§5 items 1 to 10), which is now the need-card lane, and whose "phone width included" (item 2) is replaced by rule 8.1.11; re-measuring M1 to M3 after every component (§4) |
+| [MATH_EXPRESSIVENESS_PLAN.md](MATH_EXPRESSIVENESS_PLAN.md) (2026-11-12) | The question set and its held-out rule (§3); the written pass bar (§5) | "Math is the whole of the next phase"; the per-component definition of done (§5 items 1 to 10), which is now the need-card lane, and whose "phone width included" (item 2) is replaced by rule 8.1.11; re-measuring M1 to M3 after every component (§4); M1 as the coverage measure, replaced by the topic count of section 5.1 (2026-12-01) |
 | [SUBJECT_EXPANSION_PLAN.md](SUBJECT_EXPANSION_PLAN.md) (2026-11-09) | The plugin contract (§4); Jev's part (§5, §5.6); the list of capabilities (§7) | Its "Paused" note, for instruments. Its per-capability gates (§8 P3, §9) are under review: section 11, decision 2 |
 | [MATH_WORK_STACK.md](MATH_WORK_STACK.md) | The record of what was done and decided up to 2026-11-29 | Its working rule 4 ("each designed for a specific teaching need") now applies inside the need-card lane only |
 | [MATH_EXPRESSIVENESS_HANDOFF.md](MATH_EXPRESSIVENESS_HANDOFF.md) (2026-11-18) | The repository map (§1); the two principles (§2); the data rules (§3) | Its review rule and its request ceilings: sections 8.3 and 8.1 here |
@@ -376,6 +402,7 @@ Each rule is the owner's, with its date. Where a rule replaces something in [MAT
 | [instrument-plan/COMPONENT_PROCESS_DRAFT.md](instrument-plan/COMPONENT_PROCESS_DRAFT.md) | The two lanes step by step. Draft |
 | [instrument-plan/MATH_INSTRUMENT_GAPS.md](instrument-plan/MATH_INSTRUMENT_GAPS.md) | The survey of math's missing instruments |
 | [instrument-plan/figure-paper-test-1/](instrument-plan/figure-paper-test-1/) | The figure instrument's paper test: `needs.md` (the 15 needs), `result.md` (ratings and what the kind lacks), `report.md` (the geometry content written for each need, usable as worked examples) |
+| `instrument-plan/topic-coverage/` (from step 1.7) | The topic coverage count of section 5.1: one tag per taxonomy topic, the counting script, the summary and the licence notice |
 | [instrument-plan/math-needs-map/](instrument-plan/math-needs-map/) | The frozen map of 449 math teaching needs (2026-11-21): `SUMMARY.md`, `NEEDS-INDEX.md` (one ID per need), `fractions.md`, eleven area files in `areas/`, and `FREEZE.md` with each file's hash. **Frozen: do not edit.** `areas/EXISTING-COMPONENTS.md` and `areas/CANDIDATES.md` are the component list and the open-question counts as of 2026-11-18 |
 
 **Reading the map for instruments.** Each row has a "Candidate" column that names its picture kind. The "Today" column and the child's actions were written for the need-card test, so read them as background, not as the instrument's requirements.
