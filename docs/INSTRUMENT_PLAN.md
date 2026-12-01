@@ -230,6 +230,8 @@ The step ends when the owner approves the note.
   - The other lines passed: all 7 lessons played to the end in Learn's player with no errors, Jev offered the figure first for all 8, and the figure was used in 7 of 8 lessons.
   - Lessons took 11 to 17 s each.
   - By the stop rule this is reported to the owner. The record is in the handoff folder, `runs/figure-instrument/paid-run-1/RESULT.md`.
+  - **FIG-07 rerun (owner's go-ahead), after #227 merged:** 2 model calls, 1 Jev call, 17.0 s. The lesson uses the figure and a process diagram, plays to the end with no errors, and its exercise succeeds.
+  - With the rerun, 8 of 8 questions have a clean figure lesson. Next is step 1.6: the owner reviews the 8 lessons.
 
 **Step 1.6: the owner reviews** about 8 lessons. Approval puts the instrument on by default, by the adoption steps of section 7. Learn takes the figure's Jev line (OLL #138) at this step, together with the switch-on.
 
