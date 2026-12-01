@@ -218,7 +218,7 @@ The step ends when the owner approves the note.
 **Step 1.3: the owner looks at the test page.** This is before any Coach work. **Done 2026-12-01:** the owner saw the test page and asked for the build to go on.
 
 **Step 1.4: Coach and Jev.** A trial recipe that is off by default; the component line for Jev in OLL; the size check and the byte-identity check of section 7; and the Jev before-and-after check of section 7, step 3, before Learn takes the OLL version that has the line.
-- **Status (2026-12-01).** The trial recipe is Coach #226 and the Jev line is OLL #138.
+- **Status (2026-12-01).** The trial recipe is Coach #226, merged after one review round: off by default; the figure adds 3,553 B to a first request. The Jev line is OLL #138, reviewed.
   - The check ran with 204 Jev calls and the owner accepted it.
   - Every needed component was offered as before (80 of 86), and two cases lost a 0.01 second component.
   - The figure ranked first for all 8 example questions.
