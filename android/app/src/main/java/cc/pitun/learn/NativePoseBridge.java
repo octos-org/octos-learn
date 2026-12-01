@@ -145,6 +145,11 @@ final class NativePoseBridge {
      * follows a person can be measured with nobody in front of the TV.
      */
     private Bitmap still;
+    /** Debug builds: the camera size and frame-rate floor to ask for, and frames the camera delivered. */
+    private int wantWidth = WANT_WIDTH;
+    private int wantHeight = WANT_HEIGHT;
+    private int fpsFloor = 30;
+    private long cameraFrames;
 
     NativePoseBridge(MainActivity activity, WebView webView) {
         this.activity = activity;
@@ -190,6 +195,8 @@ final class NativePoseBridge {
         int wantsNice = Math.max(-2, Math.min(19, options.optInt("nice", DEFAULT_NICE)));
         String wantsImage = BuildConfig.DEBUG ? options.optString("image", "") : "";
         boolean wantsGpu = !"cpu".equals(options.optString("delegate", "gpu"));
+        boolean small = BuildConfig.DEBUG && "320x240".equals(options.optString("cameraSize", ""));
+        int floor = BuildConfig.DEBUG ? Math.max(1, Math.min(30, options.optInt("fpsFloor", 30))) : 30;
         handler.post(() -> {
             closeCamera();
             session = next;
@@ -200,6 +207,9 @@ final class NativePoseBridge {
             model = wantsModel;
             nice = wantsNice;
             gpu = wantsGpu;
+            wantWidth = small ? 320 : WANT_WIDTH;
+            wantHeight = small ? 240 : WANT_HEIGHT;
+            fpsFloor = floor;
             still = NAME.matcher(wantsImage).matches()
                     ? BitmapFactory.decodeFile(new File(activity.getExternalFilesDir(null), wantsImage).getPath())
                     : null;
@@ -285,8 +295,8 @@ final class NativePoseBridge {
             Integer orientation = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
             rotation = orientation == null ? 0 : orientation;
             StreamConfigurationMap map = info.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
-            size = chooseSize(map == null ? null : map.getOutputSizes(ImageFormat.YUV_420_888));
-            fpsRange = chooseFpsRange(info.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES));
+            size = chooseSize(map == null ? null : map.getOutputSizes(ImageFormat.YUV_420_888), wantWidth, wantHeight);
+            fpsRange = chooseFpsRange(info.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES), fpsFloor);
         } catch (CameraAccessException | RuntimeException error) {
             Log.w(TAG, "camera query failed", error);
             fail("camera_unavailable");
@@ -407,10 +417,10 @@ final class NativePoseBridge {
     }
 
     /** The size nearest 640×480, as the web path asks getUserMedia for. */
-    private static Size chooseSize(Size[] sizes) {
-        Size best = new Size(WANT_WIDTH, WANT_HEIGHT);
+    private static Size chooseSize(Size[] sizes, int wantWidth, int wantHeight) {
+        Size best = new Size(wantWidth, wantHeight);
         if (sizes == null || sizes.length == 0) return best;
-        long want = (long) WANT_WIDTH * WANT_HEIGHT;
+        long want = (long) wantWidth * wantHeight;
         long bestScore = Long.MAX_VALUE;
         for (Size size : sizes) {
             if (size.getWidth() < size.getHeight()) continue;
@@ -423,14 +433,15 @@ final class NativePoseBridge {
         return best;
     }
 
-    /** Up to 30 fps, the highest steady range the camera offers. */
-    private static Range<Integer> chooseFpsRange(Range<Integer>[] ranges) {
+    /** Up to 30 fps at most, with the lowest frame rate nearest `floor` (30: the steadiest range). */
+    private static Range<Integer> chooseFpsRange(Range<Integer>[] ranges, int floor) {
         if (ranges == null) return null;
         Range<Integer> best = null;
         for (Range<Integer> range : ranges) {
             if (range.getUpper() > 30) continue;
             if (best == null || range.getUpper() > best.getUpper()
-                    || (range.getUpper().equals(best.getUpper()) && range.getLower() > best.getLower())) {
+                    || (range.getUpper().equals(best.getUpper())
+                        && Math.abs(range.getLower() - floor) < Math.abs(best.getLower() - floor))) {
                 best = range;
             }
         }
@@ -543,6 +554,7 @@ final class NativePoseBridge {
     private void onImage(ImageReader source) {
         if (source != reader) return;
         lastArrivalNs = SystemClock.elapsedRealtimeNanos();
+        cameraFrames++;
         if (processScheduled) return;
         processScheduled = true;
         handler.post(processLatest);
@@ -664,6 +676,7 @@ final class NativePoseBridge {
                 .append(",\"height\":").append(height)
                 .append(",\"processingMs\":").append(Math.round(processingMs * 10) / 10.0)
                 .append(",\"convertMs\":").append(Math.round(convertMs * 10) / 10.0)
+                .append(BuildConfig.DEBUG ? ",\"cameraFrames\":" + cameraFrames : "")
                 .append(",\"poses\":[");
         List<List<NormalizedLandmark>> poses = result.landmarks();
         for (int p = 0; p < poses.size(); p++) {
