@@ -426,6 +426,7 @@ Every penalty keeps the existing browser checks: a wrong answer, then the right 
   - the round-goal sounds of §5.8: a clip grabbed, a golden hoop, a golden constellation, the sun reached, the eraser rubbing, rain, a smudge and a block lifted away.
 - **Switches:** two on the round screen, music and sound effects, kept on the device. They move into the settings section later (§7.11). Every sound has a visual too (§5.7).
 - **Levels:** the music sits well under the effects. Audio pauses while the page is hidden.
+- **In the Android app** (2026-11-30): on the TV every Web Audio stream underruns (a Chromium AAudio buffer bug, `docs/arcade/DEVICE_RESULTS.md`), so the round's sounds are rendered offline by the same synth into 32 kHz clips (`sound-bank.ts`) and played by the app's own `AudioTrack` (`native-audio.ts`, `NativeSoundBridge`). The app keeps a build's clips on disk. The Arcade menus render the four games' sounds in the background, about 30 s each on the TV.
 
 ## 6. Art direction: the notebook look
 
@@ -603,6 +604,7 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
 **Detection:**
 - MediaPipe `PoseLandmarker`, using the lite model already in the repo (`public/models/avatar-body/pose_landmarker_lite.task`, with its licence, used today by the avatar body capture in `face-capture.worker.ts`).
 - It runs in a classic worker (§7.2) on frames from the camera, about 10–15 per second, on the CPU delegate as `face-capture.worker.ts` does.
+- **In the Android app** (2026-11-30): the camera and the model run in the app (`NativePoseBridge`: Camera2 and MediaPipe on the app's own GPU context, the CPU if that fails), and the page gets landmarks only (`native-pose-source.ts`). In the WebView, the model and the game queued on one GPU thread (game 29 → 11 fps). On the TV the app's path gives about 4.5 pose frames a second, 128–148 ms each, beside a round.
 - **Who is tracked** (round 2 #4a): the person nearest the centre *at calibration* is chosen, then followed by continuity (nearest torso position, similar shoulder width), not re-chosen every frame. Otherwise the selection move itself, which carries the player away from the centre, could hand tracking to a bystander.
   - If the player is lost for more than 1 s, the round pauses with "stand in the middle" and recalibrates.
 - **`numPoses`:** 2 lets a second person be seen and ignored, but MediaPipe skips its detector only when it already tracks `numPoses` people, so with one child in view the detector runs on every frame. M2 measures ms per frame with 1 and 2 and picks one (round 2 #4c).
@@ -612,7 +614,7 @@ A pure TypeScript state machine with an injectable clock and seeded RNG:
   - **Scale** (round 2 #4b): it is divided by the shoulder width measured at calibration, updated only while the child faces the camera (a small depth difference between the shoulders). Per-frame width would shrink when the child turns and trigger early selections.
   - **Smoothing:** a One-Euro filter on the torso position.
   - When the hips are hard to see (behind a desk), the shoulder midpoint is used.
-- Moving at least one shoulder width toward a side and holding for 250 ms *and* at least 3 consecutive pose frames selects that side.
+- Moving at least one shoulder width toward a side and holding for 200 ms *and* at least 2 consecutive pose frames selects that side (2026-12-01; was 250 ms and 3 frames, which at the TV's 4–5 pose frames a second waited about 440 ms for a third frame). The guide dot and the cards' lean glide over one pose-frame interval instead of snapping.
 - The next item arms only after the child is back within 0.4 shoulder widths of the centre (hysteresis). The game shows "back to the middle" with a doodle arrow.
   - **Timing** (round 2 #4d): the answer clock starts when the child is back in the middle and the item is shown, so the walk back does not count against *T*.
 - **Calibration**, before the round: the child stands in the middle until the doodle figure lights up. It requires shoulders and hips in view, the torso in the middle third of the frame, and a shoulder width within set pixel limits, with "come closer" and "step back" prompts (round 2 #9).
@@ -781,6 +783,7 @@ All wording passes the no-mastery rule. Gold and star tier badges come from the 
   | `high` | 2560 × 1440 | hull outlines + screen-space edges | full |
   | `medium` | 1920 × 1080 | hull outlines | half |
   | `low` | 1280 × 720 | hull outlines | few; no shadows |
+  | `tv` | 960 × 540 | hull outlines | few; no shadows; Paper Glider's watercolour pass single-sampled |
 
   - The starting tier comes from a short GPU probe.
   - A watchdog drops one tier when the frame rate stays below 85% of the device's target for 3 s.
@@ -797,6 +800,12 @@ All wording passes the no-mastery rule. Gold and star tier badges come from the 
   - Time from Play to a playable round: ≤ 3 s on the reference Chromebook when warm.
   - Memory: ≤ 300 MB.
 - **TV checks (M2):** the TV is an SKG M3G2 (Android 13, WebView 101, Mali-G52; per the performance reports in `docs/course-runtime-quality/`).
+  - **Results, 2026-11-29 to 12-01** (`docs/arcade/DEVICE_RESULTS.md`):
+    - Steps 1 and 2 pass.
+    - The screen runs at 30 Hz only.
+    - Tap rounds reach 28–30 fps with the test app drawn at 1080p.
+    - Beside the pose model: 17–27 fps (Paper Glider lowest).
+    - Step 3's soak, thermal and memory runs are still to do.
   - Its recorded capability probe says "WebGL 1.0" (`tv-capabilities.json`). The probe probably requested a WebGL1 context, and the GPU normally supports WebGL2.
   - Still, no three.js scene has run on it: the Android app deliberately uses static teacher art (commit `bd41b482`).
   - So M2 runs the notebook shader *with pose detection* on the TV, at each tier's render size. The shader and recognizer on a low-end Chromebook are measured in M3 and M4.

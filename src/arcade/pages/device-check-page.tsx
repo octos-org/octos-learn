@@ -9,7 +9,9 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { CameraPoseSource, POSE_DEFAULTS } from "../body/camera-pose-source";
+import { POSE_DEFAULTS } from "../body/camera-pose-source";
+import { createPoseSource } from "../body/native-pose-source";
+import { poseDelegate, probeDevice, startTier } from "../render/quality";
 
 type Step = "device" | "webgl" | "cameras" | "camera" | "pose1" | "pose2";
 type Status = "waiting" | "running" | "ok" | "failed";
@@ -102,16 +104,46 @@ async function checkCamera(): Promise<Record<string, unknown>> {
   }
 }
 
-/** Runs the pose worker on the live camera until it has timed enough frames. */
+/**
+ * Runs the pose worker on the live camera until it has timed enough frames,
+ * with the delegate the game would use on this device and a worker of its own,
+ * so the cold start is measured. A slow device still reports what it managed.
+ */
 function checkPose(numPoses: number): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
-    const source = new CameraPoseSource({ numPoses });
+    const delegate = poseDelegate(probeDevice());
+    const source = createPoseSource({ numPoses, delegate, fresh: true });
     const times: number[] = [];
     const arrivals: number[] = [];
     let people = 0;
     let loadingAt = 0;
     let coldMs = 0;
-    const timer = setTimeout(() => { source.stop(); reject(new Error("timeout")); }, 60_000);
+    let ran: string | undefined;
+    let runtime: string | undefined;
+    const summary = () => {
+      const warm = times.slice(Math.min(5, Math.floor(times.length / 3)));
+      const from = arrivals.length - warm.length;
+      const span = warm.length > 1 ? (arrivals[arrivals.length - 1] - arrivals[from]) / 1000 : 0;
+      return {
+        numPoses,
+        delegateAsked: delegate,
+        delegate: ran ?? null,
+        runtime: runtime ?? null,
+        coldStartMs: coldMs,
+        frames: times.length,
+        p50Ms: percentile(warm, 50),
+        p95Ms: percentile(warm, 95),
+        maxMs: warm.length ? Math.round(Math.max(...warm)) : 0,
+        modelFps: span ? Math.round(((warm.length - 1) / span) * 10) / 10 : 0,
+        mostPeopleSeen: people,
+        requestedFps: POSE_DEFAULTS.fps,
+      };
+    };
+    const timer = setTimeout(() => {
+      source.stop();
+      if (times.length >= 5) resolve({ ...summary(), timedOut: true });
+      else reject(new Error(`timeout after ${times.length} frames`));
+    }, 60_000);
     void source.start({
       onState: state => {
         if (state === "loading") loadingAt = performance.now();
@@ -122,22 +154,12 @@ function checkPose(numPoses: number): Promise<Record<string, unknown>> {
         times.push(frame.processingMs ?? 0);
         arrivals.push(performance.now());
         people = Math.max(people, frame.poses.length);
+        ran = frame.delegate ?? ran;
+        runtime = frame.runtime ?? runtime;
         if (times.length < POSE_FRAMES) return;
         clearTimeout(timer);
         source.stop();
-        const warm = times.slice(5);
-        const span = (arrivals[arrivals.length - 1] - arrivals[5]) / 1000;
-        resolve({
-          numPoses,
-          coldStartMs: coldMs,
-          frames: times.length,
-          p50Ms: percentile(warm, 50),
-          p95Ms: percentile(warm, 95),
-          maxMs: Math.round(Math.max(...warm)),
-          modelFps: span ? Math.round(((arrivals.length - 6) / span) * 10) / 10 : 0,
-          mostPeopleSeen: people,
-          requestedFps: POSE_DEFAULTS.fps,
-        });
+        resolve(summary());
       },
     });
   });
@@ -167,6 +189,8 @@ export function ArcadeDeviceCheckPage() {
       screen: `${screen.width}×${screen.height}`,
       cores: navigator.hardwareConcurrency ?? null,
       memoryGb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null,
+      gameStartTier: startTier(probeDevice()),
+      poseDelegate: poseDelegate(probeDevice()),
       at: new Date().toISOString(),
     });
     set("webgl", "running");

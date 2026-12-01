@@ -32,6 +32,7 @@ public final class MainActivity extends Activity {
     private static final String START_URL = "https://" + TRUSTED_HOST + "/";
     private static final int MEDIA_PERMISSION_REQUEST = 1001;
     private static final int MICROPHONE_PERMISSION_REQUEST = 1002;
+    private static final int CAMERA_PERMISSION_REQUEST = 1003;
 
     private WebView webView;
     private NativeInkOverlayView nativeInkOverlay;
@@ -40,9 +41,13 @@ public final class MainActivity extends Activity {
     private NativeTtsBridge nativeTtsBridge;
     private NativeAsrBridge nativeAsrBridge;
     private NativeByokBridge nativeByokBridge;
+    private NativePoseBridge nativePoseBridge;
+    private NativeSoundBridge nativeSoundBridge;
     private PermissionRequest pendingWebPermission;
     private boolean microphonePermissionPending;
     private boolean microphonePermissionWaiting;
+    private boolean cameraPermissionPending;
+    private boolean cameraPermissionWaiting;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,6 +105,11 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(nativeTtsBridge, "OctosNativeTts");
         nativeAsrBridge = new NativeAsrBridge(webView, nativeTtsBridge);
         webView.addJavascriptInterface(nativeAsrBridge, "OctosNativeAsr");
+        // The Arcade's body controls and sound run natively (plan §7.6, §5.9).
+        nativePoseBridge = new NativePoseBridge(this, webView);
+        webView.addJavascriptInterface(nativePoseBridge, "OctosNativePose");
+        nativeSoundBridge = new NativeSoundBridge(this, webView);
+        webView.addJavascriptInterface(nativeSoundBridge, "OctosNativeSound");
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -247,7 +257,8 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        if (microphonePermissionPending) {
+        if (microphonePermissionPending || cameraPermissionPending) {
+            // Android shows one runtime-permission dialog at a time; this one waits for the open dialog's answer.
             if (pendingWebPermission != null) pendingWebPermission.deny();
             pendingWebPermission = request;
             return;
@@ -264,13 +275,26 @@ public final class MainActivity extends Activity {
     void requestMicrophonePermission() {
         if (nativeAudioBridge.hasMicrophonePermission()) {
             nativeAudioBridge.onMicrophonePermissionResult(true);
-        } else if (pendingWebPermission != null) {
+        } else if (pendingWebPermission != null || cameraPermissionPending) {
             // Android only accepts one runtime-permission dialog at a time.
             microphonePermissionWaiting = true;
         } else if (!microphonePermissionPending) {
             microphonePermissionPending = true;
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
                     MICROPHONE_PERMISSION_REQUEST);
+        }
+    }
+
+    /** The native pose bridge needs the camera; answered through onCameraPermissionResult. */
+    void requestCameraPermission() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            nativePoseBridge.onCameraPermissionResult(true);
+        } else if (pendingWebPermission != null || microphonePermissionPending) {
+            // Android only accepts one runtime-permission dialog at a time.
+            cameraPermissionWaiting = true;
+        } else if (!cameraPermissionPending) {
+            cameraPermissionPending = true;
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
         }
     }
 
@@ -298,6 +322,20 @@ public final class MainActivity extends Activity {
             @NonNull int[] grantResults
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == CAMERA_PERMISSION_REQUEST) {
+            cameraPermissionPending = false;
+            nativePoseBridge.onCameraPermissionResult(
+                    checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+            // Requests that waited for the camera dialog are asked now.
+            PermissionRequest queued = pendingWebPermission;
+            pendingWebPermission = null;
+            if (queued != null) handleWebPermissionRequest(queued);
+            else if (microphonePermissionWaiting) {
+                microphonePermissionWaiting = false;
+                requestMicrophonePermission();
+            }
+            return;
+        }
         if (requestCode == MICROPHONE_PERMISSION_REQUEST) {
             microphonePermissionPending = false;
             nativeAudioBridge.onMicrophonePermissionResult(
@@ -305,6 +343,10 @@ public final class MainActivity extends Activity {
             PermissionRequest queued = pendingWebPermission;
             pendingWebPermission = null;
             if (queued != null) handleWebPermissionRequest(queued);
+            else if (cameraPermissionWaiting) {
+                cameraPermissionWaiting = false;
+                requestCameraPermission();
+            }
             return;
         }
         if (requestCode != MEDIA_PERMISSION_REQUEST) return;
@@ -316,6 +358,9 @@ public final class MainActivity extends Activity {
         if (microphonePermissionWaiting) {
             microphonePermissionWaiting = false;
             requestMicrophonePermission();
+        } else if (cameraPermissionWaiting) {
+            cameraPermissionWaiting = false;
+            requestCameraPermission();
         }
     }
 
@@ -344,6 +389,10 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        // The camera and the Arcade's sound stop with the app; the page starts
+        // them again when it is shown (play page, visibilitychange).
+        if (nativePoseBridge != null) nativePoseBridge.onHostPause();
+        if (nativeSoundBridge != null) nativeSoundBridge.onHostPause();
         webView.onPause();
         super.onPause();
     }
@@ -367,6 +416,8 @@ public final class MainActivity extends Activity {
         if (nativeByokBridge != null) nativeByokBridge.release();
         if (nativeAsrBridge != null) nativeAsrBridge.release();
         if (nativeTtsBridge != null) nativeTtsBridge.release();
+        if (nativePoseBridge != null) nativePoseBridge.release();
+        if (nativeSoundBridge != null) nativeSoundBridge.release();
         webView.stopLoading();
         webView.destroy();
         super.onDestroy();

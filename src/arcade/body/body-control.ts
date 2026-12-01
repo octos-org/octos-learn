@@ -11,9 +11,13 @@ import { mirrored, torsoOf, type Pose, type PoseFrame, type Torso } from "./pose
 
 /** All values proposed; tuned in the owner's playtest. */
 export const BODY = {
-  /** Calibration: hold still in the middle this long, over at least this many frames. */
+  /**
+   * Calibration: hold still in the middle this long, over at least this many
+   * frames. The frame count is low enough that at the TV's 4-5 pose frames a
+   * second the second, not the count, sets the wait (8 frames took 1.7 s there).
+   */
   calibrateMs: 1000,
-  calibrateFrames: 8,
+  calibrateFrames: 5,
   /** Shoulder width limits, as a share of the frame width ("come closer", "step back"). */
   minWidth: 0.07,
   maxWidth: 0.24,
@@ -21,10 +25,16 @@ export const BODY = {
   middle: [1 / 3, 2 / 3] as const,
   /** Moving more than this (in shoulder widths) restarts the calibration hold. */
   steadyWithin: 0.35,
-  /** A move of this many shoulder widths toward a side, held, selects it. */
+  /**
+   * A move of this many shoulder widths toward a side, held this long over at
+   * least this many frames, selects it. At 15 frames a second the hold takes
+   * 4 frames either way; at the TV's 4.6, the second frame (about 220 ms)
+   * selects, where 250 ms and 3 frames waited for a third (about 440 ms;
+   * owner, 2026-12-01: "didn't feel any faster").
+   */
   selectAt: 1,
-  holdMs: 250,
-  holdFrames: 3,
+  holdMs: 200,
+  holdFrames: 2,
   /** The next item arms once the child is back within this of the middle. */
   armWithin: 0.4,
   /** Standing in the middle this long shows the answer ("Show me"). */

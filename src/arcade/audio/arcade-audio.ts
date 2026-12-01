@@ -6,7 +6,7 @@
 
 import { barEvents, BARS, layerFor, STEPS, THEMES, type NoteEvent, type Theme, type ThemeId } from "./music";
 import { playSound } from "./sounds";
-import { createNoise, createReverb, playVoice, type Synth } from "./synth";
+import { createEcho, createNoise, createReverb, playVoice, type Synth } from "./synth";
 import type { GameAudio, SoundName, SoundOptions } from "./types";
 
 export interface SoundSettings {
@@ -35,8 +35,57 @@ export function saveSoundSettings(settings: SoundSettings): void {
 }
 
 /** Music sits well under the effects (measured offline: tune RMS about a third of a right-answer chime). */
-const LEVELS = { master: 0.85, music: 0.13, effects: 0.8, musicRoom: 0.22, effectsRoom: 0.12 };
+export const LEVELS = { master: 0.85, music: 0.13, effects: 0.8, musicRoom: 0.22, effectsRoom: 0.12 };
 const LOOKAHEAD = 0.14;
+
+/** What the round screen asks of its sound, whichever engine plays it (Web Audio here, or the Android app's). */
+export interface RoundAudio extends GameAudio {
+  readonly soundSettings: SoundSettings;
+  unlock(): void;
+  setSettings(settings: SoundSettings): void;
+  startMusic(): void;
+  setStreak(streak: number): void;
+  stopMusic(fade?: number): void;
+  pause(): void;
+  resume(): void;
+  dispose(): void;
+}
+
+export interface Mix {
+  synth: Synth;
+  musicBus: GainNode;
+  effectsBus: GainNode;
+}
+
+/**
+ * The Arcade's mix on a context: a music bus and an effects bus, each with a
+ * send to the room, under a master gain and a gentle compressor. Built the
+ * same way live and offline (sound-bank.ts renders clips through it).
+ */
+export function buildMix(ctx: BaseAudioContext, options: { lite: boolean; music: number; effects: number }): Mix {
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -16;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 4;
+  const master = ctx.createGain();
+  master.gain.value = LEVELS.master;
+  master.connect(compressor).connect(ctx.destination);
+  const room = options.lite ? createEcho(ctx) : (reverb => ({ input: reverb, output: reverb }))(createReverb(ctx));
+  room.output.connect(master);
+  const musicBus = ctx.createGain();
+  musicBus.gain.value = options.music;
+  musicBus.connect(master);
+  const musicSend = ctx.createGain();
+  musicSend.gain.value = LEVELS.musicRoom;
+  musicBus.connect(musicSend).connect(room.input);
+  const effectsBus = ctx.createGain();
+  effectsBus.gain.value = options.effects;
+  effectsBus.connect(master);
+  const effectsSend = ctx.createGain();
+  effectsSend.gain.value = LEVELS.effectsRoom;
+  effectsBus.connect(effectsSend).connect(room.input);
+  return { synth: { ctx, noise: createNoise(ctx) }, musicBus, effectsBus };
+}
 
 type ContextClass = typeof AudioContext;
 
@@ -45,7 +94,7 @@ function audioContextClass(): ContextClass | null {
   return scope.AudioContext ?? scope.webkitAudioContext ?? null;
 }
 
-export class ArcadeAudio implements GameAudio {
+export class ArcadeAudio implements RoundAudio {
   private readonly theme: Theme;
   private settings: SoundSettings;
   private ctx: AudioContext | null = null;
@@ -59,10 +108,17 @@ export class ArcadeAudio implements GameAudio {
   private nextStepAt = 0;
   private barCache: { bar: number; layer: number; events: NoteEvent[] } | null = null;
   private disposed = false;
+  private readonly lite: boolean;
 
-  constructor(themeId: string, settings: SoundSettings = loadSoundSettings()) {
+  /**
+   * `lite` swaps the convolution room for a two-tap echo on weak devices: on
+   * the TV the room alone took about a quarter of a core, and a starved
+   * audio thread crackles (owner, 2026-11-29: "noise/static in the audio").
+   */
+  constructor(themeId: string, settings: SoundSettings = loadSoundSettings(), options: { lite?: boolean } = {}) {
     this.theme = THEMES[themeId as ThemeId] ?? THEMES["margin-run"];
     this.settings = settings;
+    this.lite = options.lite ?? false;
   }
 
   get soundSettings(): SoundSettings {
@@ -148,31 +204,11 @@ export class ArcadeAudio implements GameAudio {
     if (!Context) return;
     try {
       const ctx = new Context();
-      const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.knee.value = 12;
-      compressor.ratio.value = 4;
-      const master = ctx.createGain();
-      master.gain.value = LEVELS.master;
-      master.connect(compressor).connect(ctx.destination);
-      const room = createReverb(ctx);
-      room.connect(master);
-      const musicBus = ctx.createGain();
-      musicBus.gain.value = 0;
-      musicBus.connect(master);
-      const musicSend = ctx.createGain();
-      musicSend.gain.value = LEVELS.musicRoom;
-      musicBus.connect(musicSend).connect(room);
-      const effectsBus = ctx.createGain();
-      effectsBus.gain.value = this.settings.effects ? LEVELS.effects : 0;
-      effectsBus.connect(master);
-      const effectsSend = ctx.createGain();
-      effectsSend.gain.value = LEVELS.effectsRoom;
-      effectsBus.connect(effectsSend).connect(room);
+      const mix = buildMix(ctx, { lite: this.lite, music: 0, effects: this.settings.effects ? LEVELS.effects : 0 });
       this.ctx = ctx;
-      this.synth = { ctx, noise: createNoise(ctx) };
-      this.musicBus = musicBus;
-      this.effectsBus = effectsBus;
+      this.synth = mix.synth;
+      this.musicBus = mix.musicBus;
+      this.effectsBus = mix.effectsBus;
     } catch {
       this.ctx = null;
     }

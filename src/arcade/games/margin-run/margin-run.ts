@@ -16,7 +16,7 @@ import * as THREE from "three";
 import type { RoundEvent } from "../../core/round-engine";
 import type { Side } from "../../core/choices";
 import { Nib, restPose, type NibPose } from "../../render/nib";
-import { createPaperGround, inkMesh, NotebookKit, PALETTE, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
+import { createPaperGround, inkInstances, inkMesh, NotebookKit, PALETTE, stickyNoteTexture, tierPixelRatio, type QualityTier } from "../../render/notebook-kit";
 import { SILENT } from "../../audio/types";
 import { ERASER, nextEraserGap } from "../round-goals";
 import type { ArcadeGame, GameContext } from "../types";
@@ -61,7 +61,13 @@ interface Obstacle {
 
 interface Particle { position: THREE.Vector3; velocity: THREE.Vector3; spin: THREE.Vector3; rotation: THREE.Euler; life: number; color: THREE.Color }
 interface Splash { mesh: THREE.Mesh; age: number }
-interface Scenery { group: THREE.Group; risen: number; baseZ: number }
+/** One scenery shape in one colour: every copy along the path in one draw, and its outlines in another. */
+interface SceneryBatch { meshes: THREE.InstancedMesh[]; dirty: boolean }
+interface SceneryPart { batch: SceneryBatch; index: number; local: THREE.Matrix4 }
+/** A doodle beside the path (a tree, a house, a cloud…): its parts are copies in the batches. */
+interface Scenery { position: THREE.Vector3; turn: THREE.Quaternion; risen: number; rise: number; parts: SceneryPart[] }
+const SCENERY_COUNT = 34;
+const UP = new THREE.Vector3(0, 1, 0);
 
 const CONFETTI_MAX = 180;
 const confettiColors = [PALETTE.yellow, PALETTE.coral, PALETTE.mint, PALETTE.lilac, PALETTE.sky];
@@ -96,6 +102,10 @@ export class MarginRun implements ArcadeGame {
   private readonly particles: Particle[] = [];
   private readonly splashes: Splash[] = [];
   private readonly scenery: Scenery[] = [];
+  private readonly sceneryBatches: SceneryBatch[] = [];
+  private readonly sceneryMatrix = new THREE.Matrix4();
+  private readonly sceneryScale = new THREE.Vector3();
+  private readonly partMatrix = new THREE.Matrix4();
   private speedLines!: THREE.Group;
   /** The eraser chasing Nib, its gap in steps, and how far behind it is drawn now. */
   private eraser!: THREE.Group;
@@ -270,7 +280,7 @@ export class MarginRun implements ArcadeGame {
     }
     this.scene.add(this.speedLines);
 
-    for (let i = 0; i < 34; i++) this.addScenery(i);
+    this.buildScenery();
     this.buildEraser();
     this.buildQuill();
     this.clipGeometry = kit.own(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(
@@ -384,65 +394,95 @@ export class MarginRun implements ArcadeGame {
     }
   }
 
-  private addScenery(i: number): void {
+  /**
+   * The doodles beside the path, batched by shape and colour: 34 pieces of
+   * 1-3 parts each were about 68 meshes and 136 draws a frame (half of the
+   * round's) and are now 11 batches, 22 draws. Each piece still rises and
+   * recycles on its own, by rewriting its parts' matrices.
+   */
+  private buildScenery(): void {
     const kit = this.kit;
-    const side = i % 2 === 0 ? -1 : 1;
-    const kind = i % 7;
-    const group = new THREE.Group();
-    const box = kit.own(new THREE.BoxGeometry(1, 1, 1));
-    const cone = kit.own(new THREE.ConeGeometry(1, 1, kind === 3 ? 4 : 9));
-    const ball = kit.own(new THREE.SphereGeometry(1, 12, 9));
-    const cylinder = kit.own(new THREE.CylinderGeometry(1, 1, 1, 8));
-    let x = side * (6 + Math.random() * 7);
-    if (kind === 0 || kind === 4) {
-      const trunk = inkMesh(kit, cylinder, PALETTE.wood, 0.05);
-      trunk.scale.set(0.22, 1.4, 0.22);
-      trunk.position.y = 0.7;
-      const crown = inkMesh(kit, kind === 0 ? cone : ball, PALETTE.mint, 0.05);
-      if (kind === 0) { crown.scale.set(1.2, 2.4, 1.2); crown.position.y = 2.4; } else { crown.scale.setScalar(1.15); crown.position.y = 2.3; }
-      group.add(trunk, crown);
-    } else if (kind === 1 || kind === 3) {
-      const house = inkMesh(kit, box, kind === 1 ? PALETTE.coral : PALETTE.sky, 0.04);
-      house.scale.set(2, 1.6, 1.8);
-      house.position.y = 0.8;
-      const roof = inkMesh(kit, cone, PALETTE.lilac, 0.04);
-      roof.scale.set(1.75, 1.1, 1.6);
-      roof.position.y = 2.15;
-      if (kind === 3) roof.rotation.y = Math.PI / 4;
-      group.add(house, roof);
-    } else if (kind === 2) {
-      for (let k = 0; k < 3; k++) {
-        const puff = inkMesh(kit, ball, PALETTE.white, 0.06);
-        puff.scale.setScalar(0.8 + k * 0.15);
-        puff.position.set(k * 0.9 - 0.9, 0, 0);
-        group.add(puff);
+    const shapes = {
+      box: kit.own(new THREE.BoxGeometry(1, 1, 1)),
+      cone: kit.own(new THREE.ConeGeometry(1, 1, 9)),
+      pyramid: kit.own(new THREE.ConeGeometry(1, 1, 4)),
+      ball: kit.own(new THREE.SphereGeometry(1, 12, 9)),
+      cylinder: kit.own(new THREE.CylinderGeometry(1, 1, 1, 8)),
+    };
+    type Shape = keyof typeof shapes;
+    const wanted = new Map<string, { shape: Shape; color: THREE.Color; outline: number; parts: SceneryPart[] }>();
+    const unplaced = { meshes: [], dirty: false } satisfies SceneryBatch;
+    for (let i = 0; i < SCENERY_COUNT; i++) {
+      const piece: Scenery = { position: new THREE.Vector3(), turn: new THREE.Quaternion(), risen: 0, rise: 0.01, parts: [] };
+      const part = (shape: Shape, color: THREE.Color, outline: number, at: [number, number, number], scale: [number, number, number], turn = 0) => {
+        const key = `${shape}:${color.getHexString()}:${outline}`;
+        let entry = wanted.get(key);
+        if (!entry) wanted.set(key, (entry = { shape, color, outline, parts: [] }));
+        const local = new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromAxisAngle(UP, turn), new THREE.Vector3(...scale));
+        const placed: SceneryPart = { batch: unplaced, index: entry.parts.length, local };
+        entry.parts.push(placed);
+        piece.parts.push(placed);
+      };
+      const side = i % 2 === 0 ? -1 : 1;
+      const kind = i % 7;
+      let x = side * (6 + Math.random() * 7);
+      let y = 0;
+      if (kind === 0 || kind === 4) {
+        part("cylinder", PALETTE.wood, 0.05, [0, 0.7, 0], [0.22, 1.4, 0.22]);
+        if (kind === 0) part("cone", PALETTE.mint, 0.05, [0, 2.4, 0], [1.2, 2.4, 1.2]);
+        else part("ball", PALETTE.mint, 0.05, [0, 2.3, 0], [1.15, 1.15, 1.15]);
+      } else if (kind === 1 || kind === 3) {
+        part("box", kind === 1 ? PALETTE.coral : PALETTE.sky, 0.04, [0, 0.8, 0], [2, 1.6, 1.8]);
+        part(kind === 3 ? "pyramid" : "cone", PALETTE.lilac, 0.04, [0, 2.15, 0], [1.75, 1.1, 1.6], kind === 3 ? Math.PI / 4 : 0);
+      } else if (kind === 2) {
+        for (let k = 0; k < 3; k++) {
+          const size = 0.8 + k * 0.15;
+          part("ball", PALETTE.white, 0.06, [k * 0.9 - 0.9, 0, 0], [size, size, size]);
+        }
+        y = 7 + Math.random() * 2;
+        x = side * (4 + Math.random() * 10);
+      } else if (kind === 5) {
+        part("cone", PALETTE.lilac, 0.03, [0, 4, 0], [7, 8, 7]);
+        x = side * (22 + Math.random() * 10);
+      } else {
+        part("cylinder", PALETTE.mint, 0.1, [0, 0.45, 0], [0.05, 0.9, 0.05]);
+        part("ball", PALETTE.coral, 0.08, [0, 0.9, 0], [0.35, 0.35, 0.35]);
+        x = side * (3.6 + Math.random() * 2);
       }
-      group.position.y = 7 + Math.random() * 2;
-      x = side * (4 + Math.random() * 10);
-    } else if (kind === 5) {
-      const mountain = inkMesh(kit, cone, PALETTE.lilac, 0.03);
-      mountain.scale.set(7, 8, 7);
-      mountain.position.y = 4;
-      group.add(mountain);
-      x = side * (22 + Math.random() * 10);
-    } else {
-      const flower = inkMesh(kit, ball, PALETTE.coral, 0.08);
-      flower.scale.setScalar(0.35);
-      flower.position.y = 0.9;
-      const stem = inkMesh(kit, cylinder, PALETTE.mint, 0.1);
-      stem.scale.set(0.05, 0.9, 0.05);
-      stem.position.y = 0.45;
-      group.add(stem, flower);
-      x = side * (3.6 + Math.random() * 2);
+      piece.position.set(x, y, -i * 6.5 + 10);
+      piece.turn.setFromAxisAngle(UP, Math.random() * Math.PI);
+      this.scenery.push(piece);
     }
-    const baseZ = -i * 6.5 + 10;
-    group.position.x = x;
-    group.position.z = baseZ;
-    group.rotation.y = Math.random() * Math.PI;
-    const scenery = { group, risen: 0, baseZ };
-    group.scale.set(1, 0.01, 1);
-    this.scene.add(group);
-    this.scenery.push(scenery);
+    for (const entry of wanted.values()) {
+      const group = inkInstances(kit, shapes[entry.shape], entry.color, entry.parts.map(() => new THREE.Matrix4()), entry.outline);
+      const meshes = group.children.filter((child): child is THREE.InstancedMesh => child instanceof THREE.InstancedMesh);
+      // The copies span the whole path; one bounding sphere would never cull, so none is kept.
+      for (const mesh of meshes) mesh.frustumCulled = false;
+      const batch: SceneryBatch = { meshes, dirty: true };
+      for (const placed of entry.parts) placed.batch = batch;
+      this.sceneryBatches.push(batch);
+      this.scene.add(group);
+    }
+    for (const piece of this.scenery) this.placeScenery(piece);
+    this.flushScenery();
+  }
+
+  /** Writes a piece's parts into their batches (where it stands, its turn, how far it has risen). */
+  private placeScenery(piece: Scenery): void {
+    this.sceneryMatrix.compose(piece.position, piece.turn, this.sceneryScale.set(1, piece.rise, 1));
+    for (const placed of piece.parts) {
+      this.partMatrix.multiplyMatrices(this.sceneryMatrix, placed.local);
+      for (const mesh of placed.batch.meshes) mesh.setMatrixAt(placed.index, this.partMatrix);
+      placed.batch.dirty = true;
+    }
+  }
+
+  private flushScenery(): void {
+    for (const batch of this.sceneryBatches) {
+      if (!batch.dirty) continue;
+      for (const mesh of batch.meshes) mesh.instanceMatrix.needsUpdate = true;
+      batch.dirty = false;
+    }
   }
 
   private obstacleAt(index: number): Obstacle {
@@ -778,17 +818,22 @@ export class MarginRun implements ArcadeGame {
 
     // Doodles rise from the page as Nib approaches, and recycle behind.
     for (const piece of this.scenery) {
-      if (piece.group.position.z > nibZ + 14) {
-        piece.group.position.z -= 34 * 6.5;
+      let moved = false;
+      if (piece.position.z > nibZ + 14) {
+        piece.position.z -= SCENERY_COUNT * 6.5;
         piece.risen = 0;
-        piece.group.scale.y = 0.01;
+        piece.rise = 0.01;
+        moved = true;
       }
-      if (piece.group.position.z > nibZ - 60 && piece.risen < 1) {
+      if (piece.position.z > nibZ - 60 && piece.risen < 1) {
         piece.risen = reduced ? 1 : Math.min(1, piece.risen + delta * 2.2);
         const s = piece.risen;
-        piece.group.scale.y = Math.max(0.01, s < 1 ? 1.15 * Math.sin(s * Math.PI * 0.62) / Math.sin(Math.PI * 0.62) : 1);
+        piece.rise = Math.max(0.01, s < 1 ? 1.15 * Math.sin(s * Math.PI * 0.62) / Math.sin(Math.PI * 0.62) : 1);
+        moved = true;
       }
+      if (moved) this.placeScenery(piece);
     }
+    this.flushScenery();
 
     for (const obstacle of this.obstacles.values()) {
       if (obstacle.z > nibZ + 12) {

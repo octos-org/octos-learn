@@ -23,10 +23,14 @@ export const PALETTE = {
   graphite: new THREE.Color("#5a5e6b"),
 };
 
-export type QualityTier = "high" | "medium" | "low";
+export type QualityTier = "high" | "medium" | "low" | "tv";
 
-/** Render size caps in device pixels (plan §7.10). */
-export const TIER_CAPS: Record<QualityTier, [number, number]> = { high: [2560, 1440], medium: [1920, 1080], low: [1280, 720] };
+/**
+ * Render size caps in device pixels (plan §7.10). `tv` is the TV's own tier
+ * (2026-11-29): its 4K panel at DPR 4 also composites the page at 4K, and at
+ * 1280×720 Margin Run drew about 20 frames a second against 29 at 960×540.
+ */
+export const TIER_CAPS: Record<QualityTier, [number, number]> = { high: [2560, 1440], medium: [1920, 1080], low: [1280, 720], tv: [960, 540] };
 
 export function tierPixelRatio(tier: QualityTier, cssWidth: number, cssHeight: number, devicePixelRatio: number): number {
   const [capWidth, capHeight] = TIER_CAPS[tier];
@@ -88,8 +92,12 @@ export function createHatchMaterial(uniforms: NotebookUniforms, color: THREE.Col
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       void main() {
-        vNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+        mat4 model = modelMatrix;
+        #ifdef USE_INSTANCING
+          model = modelMatrix * instanceMatrix;
+        #endif
+        vNormal = normalize(mat3(model) * normal);
+        gl_Position = projectionMatrix * viewMatrix * model * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -139,8 +147,11 @@ export function createOutlineMaterial(uniforms: NotebookUniforms, thickness: num
       void main() {
         vec3 n = normalize(normal);
         float wobble = 1.0 + 0.35 * sin(dot(position, vec3(12.9, 78.2, 37.7)) * 3.0 + uBoil * 6.2831);
-        vec3 inflated = position + n * uThickness * wobble;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(inflated, 1.0);
+        vec4 inflated = vec4(position + n * uThickness * wobble, 1.0);
+        #ifdef USE_INSTANCING
+          inflated = instanceMatrix * inflated;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * inflated;
       }
     `,
     fragmentShader: /* glsl */ `
@@ -189,6 +200,30 @@ export function inkMesh(kit: StyleKit, geometry: THREE.BufferGeometry, color: TH
   const outlineMaterial = outline > 0 ? kit.outline(outline) : null;
   if (outlineMaterial) {
     const hull = new THREE.Mesh(smoothedForOutline(geometry), outlineMaterial);
+    hull.renderOrder = -1;
+    group.add(hull);
+  }
+  return group;
+}
+
+/**
+ * Several copies of one shape as a single ink mesh: one draw for the bodies
+ * and one for their outlines, each copy placed by its own matrix. For scenery
+ * built from many parts (Paper Glider's cloud puffs: 6-10 draws a cloud
+ * became 2). The kit's shaders must apply instanceMatrix (both kits' do).
+ */
+export function inkInstances(kit: StyleKit, geometry: THREE.BufferGeometry, color: THREE.Color, placements: THREE.Matrix4[], outline = 0.045): THREE.Group {
+  const group = new THREE.Group();
+  const place = (mesh: THREE.InstancedMesh) => {
+    placements.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    return mesh;
+  };
+  group.add(place(new THREE.InstancedMesh(geometry, kit.surface(color), placements.length)));
+  const outlineMaterial = outline > 0 ? kit.outline(outline) : null;
+  if (outlineMaterial) {
+    const hull = place(new THREE.InstancedMesh(smoothedForOutline(geometry), outlineMaterial, placements.length));
     hull.renderOrder = -1;
     group.add(hull);
   }

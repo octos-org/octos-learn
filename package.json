@@ -20,6 +20,7 @@
     "postbuild:android": "node scripts/finalize-android-assets.mjs",
     "build:apk:debug": "pnpm build:android && ./android/gradlew -p android assembleDebug",
     "build:apk:release": "pnpm build:android && ./android/gradlew -p android assembleRelease",
+    "build:apk:tvtest": "VITE_ARCADE_ENTRY=true pnpm build:android && ./android/gradlew -p android assembleTvtest",
     "pin:embedded-course": "node scripts/pin-embedded-course.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
