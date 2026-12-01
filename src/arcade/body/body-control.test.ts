@@ -176,6 +176,18 @@ describe("selecting a side", () => {
     expect(types(across)).toEqual(["select:left"]);
   });
 
+  it("at the TV's pose rate, selects on the second frame of a held move and calibrates in about a second", () => {
+    const { control, feed, at } = rig();
+    const tv = 218; // about 4.6 frames a second
+    expect(types(feed(at(0), 5, tv))).toEqual([]);
+    expect(types(feed(at(0), 1, tv))).toEqual(["calibrated"]);
+    expect(control.view().phase).toBe("playing");
+    expect(types(feed(at(0.7), 1, tv))).toEqual([]);
+    expect(types(feed(at(1.4), 1, tv))).toEqual([]);
+    expect(control.view().toward?.side).toBe("right");
+    expect(types(feed(at(1.4), 1, tv))).toEqual(["select:right"]);
+  });
+
   it("needs consecutive frames: a frame without the child restarts the hold", () => {
     const { feed, at, calibrate, go } = rig();
     calibrate();

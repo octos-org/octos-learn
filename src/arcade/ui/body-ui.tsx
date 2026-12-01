@@ -99,7 +99,8 @@ export function BodyLayer({ session, phase, rootRef, onRetry, onTapInstead }: Bo
     // Show me fills over its last three seconds, so it never comes as a surprise.
     const fill = Math.max(0, ((view?.showMe ?? 0) * BODY.showMeMs - (BODY.showMeMs - 3000)) / 3000);
     root.style.setProperty("--show-me", status === "playing" && phase === "asking" ? fill.toFixed(3) : "0");
-  }, [rootRef, status, view, phase]);
+    root.style.setProperty("--pose-glide", `${poseGlide(state?.fps ?? 0)}s`);
+  }, [rootRef, status, view, phase, state?.fps]);
 
   if (phase === "results") return null;
   const checking = status === "starting" || status === "loading" || status === "calibrating" || status === "error";
@@ -149,6 +150,17 @@ export function BodyLayer({ session, phase, rootRef, onRetry, onTapInstead }: Bo
   );
 }
 
+/**
+ * How long the guide dot and the answer cards take to follow one pose frame:
+ * about the time until the next one, so they glide instead of jumping and
+ * waiting. On the TV (4-5 pose frames a second) a snap of 0.08 s left the dot
+ * still for most of each frame (owner, 2026-12-01: "the bar has become choppier").
+ */
+function poseGlide(framesPerSecond: number): number {
+  if (framesPerSecond <= 0) return 0.08;
+  return Math.round(Math.min(0.25, Math.max(0.08, 1 / framesPerSecond)) * 1000) / 1000;
+}
+
 /** Where the child stands between the two answers; "back to the middle" until the item arms. */
 function BodyGuide({ offset, armed }: { offset: number; armed: boolean }) {
   const span = 1.8;
@@ -160,7 +172,9 @@ function BodyGuide({ offset, armed }: { offset: number; armed: boolean }) {
         <span className="arcade-body-zone" style={{ left: line(-BODY.armWithin), right: `calc(100% - ${line(BODY.armWithin)})` }} />
         <span className="arcade-body-mark" style={{ left: line(-BODY.selectAt) }} />
         <span className="arcade-body-mark" style={{ left: line(BODY.selectAt) }} />
-        <span className="arcade-body-dot" style={{ left: `${position}%` }} />
+        <span className="arcade-body-rail" style={{ transform: `translateX(${position.toFixed(2)}%)` }}>
+          <span className="arcade-body-dot" />
+        </span>
       </div>
       {!armed && (
         <span className="arcade-body-back">
