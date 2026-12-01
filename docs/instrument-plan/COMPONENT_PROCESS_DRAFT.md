@@ -30,7 +30,7 @@ Part of the [instrument plan](../INSTRUMENT_PLAN.md). Read that first; its secti
 
 ## 3. Where the instrument list comes from
 
-[SUBJECT_EXPANSION_PLAN.md](../SUBJECT_EXPANSION_PLAN.md) already lists instruments for every subject (its Phase B table, §7). The owner paused that plan on 2026-11-12. Section 8 asks whether the new direction lifts the pause.
+[SUBJECT_EXPANSION_PLAN.md](../SUBJECT_EXPANSION_PLAN.md) already lists instruments for every subject (its Phase B table, §7). The owner paused that plan on 2026-11-12. The new direction lifts the pause for instruments (owner, 2026-11-30). Section 8, decision 1 asks whether this is still the list.
 
 | Plugin | In the plan | Today |
 |---|---|---|
@@ -57,7 +57,7 @@ The single general fallback component (designed on paper as the "sketch card", n
 **Steps.**
 1. **Name the object and its open input.** List the needs and subjects it serves, and about 8 example questions across that range, in English and Chinese.
 2. **OLL.** A recipe builder; for an extension, also its decision record, schema, renderer and execution feature.
-3. **Test page.** The instrument on a page with three or more of the example questions' content. The owner looks here, before any Coach work.
+3. **Test page.** The instrument on a page with every example question's content. The owner looks here, before any Coach work.
 4. **Coach recipe**, as a trial that is off by default. The model writes the content as typed values; the program validates and draws.
 5. **The shared steps** of section 6.
 6. **One paid run** on the example questions with Jev picking, then objective checks: every lesson generated, rendered, and played to the end.
@@ -72,7 +72,7 @@ The single general fallback component (designed on paper as the "sketch card", n
 | Coach recipe | Keep | It is how AI lessons use the instrument |
 | Studio tool before the capability counts as done | Later, as its own item | It does not affect AI lessons; the shared builder keeps it possible |
 | All three lesson paths agree | Later, with the Studio tool | Same reason |
-| Speed gate before AI lessons adopt each capability | Replace with the free size check per instrument, and one paid speed gate per batch | Since Jev picks the top 3, a component is in a request only when picked |
+| Speed gate before AI lessons adopt each capability | Replace with the free size check per instrument. **Decided (owner, 2026-11-30):** no paid speed gate for now | Since Jev picks the top 3, a component is in a request only when picked |
 | Blind review of 10 lessons per subject before a subject is enabled | Replace with the owner's review of about 8 lessons per batch | Lesson quality is the owner's call |
 | Program checks of facts (equations balance, units agree) | Keep, built with the instrument that needs them | Free at lesson time, and facts are the main risk outside math |
 
@@ -108,7 +108,7 @@ The steps below are the process as described to the owner on 2026-11-29. The own
 3. **Jev line** in OLL's component lines, then re-probe Jev on the development cases.
 4. **Size.** Any 3 components with every trial on must stay under 14,000 B. Requests with the trial off stay byte-identical.
 5. **PRs.**
-   - One independent review round for each PR that changes lessons.
+   - Review as in the instrument plan, section 8.3: one round, and a second that re-checks only the first round's fixes.
    - Merge only on verified green checks (instrument plan, section 8.3).
    - Learn gets the new OLL version before Coach can produce the card.
 
@@ -130,7 +130,7 @@ Several components can run in parallel, one track each. Reviews are batched, wit
 3. **Byte identity.** Requests that do not offer the component are byte-identical before and after.
 4. **Smoke run.** One paid lesson through the real tool entry with no trial setting, at adoption.
 5. **Rollout order.** Merge the Learn change that is inert against the old Coach, then install Coach once, with a backup of the installed copy.
-6. **PRs.** One independent review round for a PR that changes lessons. Merge only on verified green checks.
+6. **PRs.** Review as in the instrument plan, section 8.3: one round, and a second that re-checks only the first round's fixes. Merge only on verified green checks.
 7. **Status.** One update per milestone to the work stack.
 
 ## 7. Owner rules, by lane

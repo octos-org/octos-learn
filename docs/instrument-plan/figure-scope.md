@@ -86,4 +86,4 @@ They are written fresh from the standards. Overlap with the question set (Coach 
 - **Needs 4 and 9 with moving parts** need the meeting-point helper.
 
 ## After your approval
-Step 1.2 builds this in OLL: the four kind additions with a browser check each, decision record 0030, the recipe builder, and a test page with all 8 figures. Then you look at the test page (step 1.3), before any Coach work.
+Step 1.2 builds this in OLL: the five kind additions with a browser check each, decision record 0030, the recipe builder, and a test page with all 8 figures. Then you look at the test page (step 1.3), before any Coach work.

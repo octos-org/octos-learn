@@ -12,7 +12,7 @@
 | If you want | Read |
 |---|---|
 | What we are doing and why | Sections 2 and 3 |
-| What to do first | Section 6. If this file is on `main`, phase 0 is done and the first work is phase 1, step 1.1 |
+| What to do first | Section 6. Phase 1, step 1.1 is done: the owner approved the figure scope note on 2026-11-30 ([instrument-plan/figure-scope.md](instrument-plan/figure-scope.md), #275). Step 1.2 is in progress as OLL #137 (branch `feat/figure-instrument`). Check its state first; once it has merged, the next step is 1.3 |
 | What you must not do | Section 8 |
 | What needs the owner | Section 11, and every "owner" mark in section 6 |
 | What you cannot do away from the owner's machine | Section 9 |
@@ -168,7 +168,7 @@ The counts come from reading each row's picture-kind tag by its first word. They
 
 **What exists.** OLL's `geometry` kind (`geometryContent` in `schema/authoring/v0.1.schema.json`; drawn by `drawGeometry` in `packages/web-runtime/src/board-view.ts`) draws points, polygons by their corners, regular polygons, circles, segments, arcs and axes, with values bound to lesson variables. Coach has seven geometry recipes, and each draws one fixed figure. No recipe offers the kind openly.
 
-**Step 1.1 (free): a one-page scope note for the owner.** It states:
+**Step 1.1 (free): a one-page scope note for the owner.** **Done:** [instrument-plan/figure-scope.md](instrument-plan/figure-scope.md), approved by the owner on 2026-11-30 (#275). Where the list below and the note differ, the note wins. The step asked for a note that states:
 - **What the model writes:** the points and what joins them, and which lengths and angles to show. Angles are written in degrees.
 - **What the learner moves.**
 - **Which additions to the kind are in the first version.** The paper test found these, ordered by how many of its 15 needs asked for each:
@@ -180,7 +180,7 @@ The counts come from reading each row's picture-kind tag by its first word. They
   6. a number label that follows any expression (4);
   7. a tick step the lesson sets (3).
 
-  **Proposed:** additions 1 to 4 go in the first version. Addition 2 is a new gesture, so it needs the owner's approval by name.
+  **Decided (owner, 2026-11-30, in the scope note):** additions 1, 3 and 4, a live segment length (a narrow form of addition 6), and segments the player extends into rays and lines. Free drag (addition 2), arrowheads (5), labels that follow any formula (6) and a tick step (7) come later. Section 11, decision 6 has the summary.
 - **Two traps to close:**
   - Arcs are written in radians with no check, so a model writing 62 for 62° gets a wrong arc. The recipe takes degrees and converts; the kind itself does not change, so published lessons keep playing.
   - Revising a geometry card drops its slider bindings. The note says whether the first version fixes this in the kind or builds each figure once and never revises it.
@@ -189,7 +189,7 @@ The counts come from reading each row's picture-kind tag by its first word. They
 
 The step ends when the owner approves the note.
 
-**Step 1.2: OLL.** The approved additions to the `geometry` kind, each with a browser check; a decision record for them (the next number is 0030), because an addition to a kind changes what lessons can say and must stay playable; the recipe builder in `packages/plugin-math`; and a test page that shows the instrument with every example question's figure. A recipe that adds nothing to a kind needs no decision record.
+**Step 1.2: OLL.** In progress as OLL #137 (2026-11-30). The approved additions to the `geometry` kind, each with a browser check; a decision record for them (the next number is 0030), because an addition to a kind changes what lessons can say and must stay playable; the recipe builder in `packages/plugin-math`; and a test page that shows the instrument with every example question's figure. A recipe that adds nothing to a kind needs no decision record.
 
 **Step 1.3: the owner looks at the test page.** This is before any Coach work.
 
@@ -264,7 +264,7 @@ These steps apply to every new component.
    - Coach: `oll-contract.json` (the build checks it) and the built `lesson-plan.js` and `main`, which are committed.
    - Learn: `package.json`, `pnpm-lock.yaml` and `learning-stack-bom.json`. Run the full unit suite before pushing.
    - Learn gets the new OLL version before Coach can produce the component.
-7. **Objective checks on generated lessons:** each lesson generated; each chosen component rendered in Learn's player; each lesson played to the end; generation time. A separate paid speed comparison for each batch of new components is proposed, not settled (section 11, decision 2).
+7. **Objective checks on generated lessons:** each lesson generated; each chosen component rendered in Learn's player; each lesson played to the end; generation time. No separate paid speed comparison for now (owner, 2026-11-30): with Jev offering at most 3 components, adding components does not enlarge a request.
 8. **Adoption, after the owner approves:**
    - move the recipe from trial to default in Coach;
    - confirm that scored requests are byte-identical before and after;
@@ -352,12 +352,12 @@ Each rule is the owner's, with its date. Where a rule replaces something in [MAT
 ## 11. Decisions open for the owner
 
 1. **The other subjects' list and first items.** The direction is settled. Is the list in [SUBJECT_EXPANSION_PLAN.md](SUBJECT_EXPANSION_PLAN.md) §7 still the list, with vectors and the free-layout diagram first after data charts? (Phase 4.)
-2. **How heavy the instrument lane is.** The subject plan requires, for each capability, a Studio tool, all three lesson paths, a speed gate and a blind review of 10 lessons per subject. Proposed: defer the first two, and replace the last two with the free size check and the owner's review of about 8 lessons. The full table is in the process draft, section 4.
+2. **How heavy the instrument lane is.** The subject plan requires, for each capability, a Studio tool, all three lesson paths, a speed gate and a blind review of 10 lessons per subject. Proposed: defer the first two, and replace the last two with the free size check and the owner's review of about 8 lessons. The full table is in the process draft, section 4. **The speed part is settled:** no paid speed check for now (owner, 2026-11-30). The rest is open.
 3. **The need-card process** described on 2026-11-29 (process draft, section 5): approve it as the second lane, or change it.
 4. **Typed content and pictures.** In an instrument, what the model types is what gets drawn. Proposed reading of rule 8.1.5: typed, validated content may decide the picture; narration and free wording never do.
 5. **Facts outside math.** A program cannot check most of biology or Earth science. Proposed: check what can be checked (an equation balances, units agree), tell the model not to state figures it was not given, and make the owner's review of lessons the gate before a subject goes on.
 6. **The figure instrument's first version.** **Decided by the owner on 2026-11-30**, in [instrument-plan/figure-scope.md](instrument-plan/figure-scope.md) (#275):
-   - additions 1, 3 and 4, plus a live segment length;
+   - additions 1, 3 and 4, plus a live segment length and segments the player extends into rays and lines (the last approved during the build);
    - free point drag later;
    - every shown measure is computed by the player;
    - a figure is never revised.
