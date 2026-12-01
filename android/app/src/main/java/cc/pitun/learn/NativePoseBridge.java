@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -53,9 +54,11 @@ import java.util.regex.Pattern;
  * On the TV the web path ran MediaPipe's pose model on the WebView's GPU next
  * to the game: each slowed the other (game 29 → 11 fps, pose 155 → 330 ms a
  * frame). Here the camera is read through Camera2 and the same model runs on
- * the CPU in half precision (pose_landmarker_lite_fp16.task: 44 ms a frame on
- * the TV's Cortex-A55), leaving the GPU to the game. The page gets the
- * landmarks only; no frame leaves this class, and nothing is stored.
+ * the CPU in half precision (pose_landmarker_lite_fp16.task), leaving the GPU
+ * to the game. MediaPipe runs it on one thread: on the TV's Cortex-A55 about
+ * 110 ms a frame while it follows a person, 177 ms while it searches an empty
+ * room, and 170–220 ms beside a round. The page gets the landmarks only; no
+ * frame leaves this class, and nothing is stored.
  *
  * Events reach the page as window 'octos-native-pose' CustomEvents:
  * {type:"state", session, state:"starting"|"permission"|"loading"|"running", model, coldMs?},
@@ -118,6 +121,12 @@ final class NativePoseBridge {
     private byte[] yBytes;
     private byte[] uBytes;
     private byte[] vBytes;
+    /**
+     * Debug builds: a photo in the app's external files folder that replaces
+     * each camera frame after its conversion, so the model's cost while it
+     * follows a person can be measured with nobody in front of the TV.
+     */
+    private Bitmap still;
 
     NativePoseBridge(MainActivity activity, WebView webView) {
         this.activity = activity;
@@ -143,7 +152,8 @@ final class NativePoseBridge {
     /**
      * {"session": n, "numPoses": 1, "fps": 15, "fresh": false, "model": "fp16"}.
      * "model" is "fp16" or "fp32"; debug builds also take a .task file name in
-     * the app's external files folder, for measuring other model builds.
+     * the app's external files folder, for measuring other model builds, and
+     * "image": a photo there that stands in for each camera frame (see still).
      */
     @JavascriptInterface
     public void start(String optionsJson) {
@@ -159,6 +169,7 @@ final class NativePoseBridge {
         boolean wantsFresh = options.optBoolean("fresh", false);
         String wantsModel = options.optString("model", "fp16");
         int wantsNice = Math.max(-2, Math.min(19, options.optInt("nice", DEFAULT_NICE)));
+        String wantsImage = BuildConfig.DEBUG ? options.optString("image", "") : "";
         handler.post(() -> {
             closeCamera();
             session = next;
@@ -167,6 +178,9 @@ final class NativePoseBridge {
             fresh = wantsFresh;
             model = wantsModel;
             nice = wantsNice;
+            still = NAME.matcher(wantsImage).matches()
+                    ? BitmapFactory.decodeFile(new File(activity.getExternalFilesDir(null), wantsImage).getPath())
+                    : null;
             handler.removeCallbacks(closeModel);
             if (fresh) closeModel();
             emitState("starting", -1);
@@ -513,15 +527,22 @@ final class NativePoseBridge {
             double convertMs = (SystemClock.elapsedRealtimeNanos() - started) / 1e6;
             int width = image.getWidth();
             int height = image.getHeight();
+            int degrees = rotation;
             image.close();
             image = null;
+            if (still != null) {
+                frame = new BitmapImageBuilder(still).build();
+                width = still.getWidth();
+                height = still.getHeight();
+                degrees = 0;
+            }
             lastTimestampMs = Math.max(now, lastTimestampMs + 1);
             ImageProcessingOptions processing = ImageProcessingOptions.builder()
-                    .setRotationDegrees(rotation)
+                    .setRotationDegrees(degrees)
                     .build();
             PoseLandmarkerResult result = landmarker.detectForVideo(frame, processing, lastTimestampMs);
             double processingMs = (SystemClock.elapsedRealtimeNanos() - started) / 1e6;
-            boolean sideways = rotation == 90 || rotation == 270;
+            boolean sideways = degrees == 90 || degrees == 270;
             emitFrame(result, sideways ? height : width, sideways ? width : height, processingMs, convertMs, arrivedNs);
         } catch (RuntimeException error) {
             Log.w(TAG, "frame failed", error);

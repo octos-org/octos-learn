@@ -116,6 +116,17 @@ adb -s <tv-ip>:5555 install -r android/app/build/outputs/apk/tvtest/app-tvtest.a
 adb -s <tv-ip>:5555 shell am start -n cc.pitun.learn.tvtest/cc.pitun.learn.MainActivity
 ```
 
+**On a 4K screen, draw the app at 1080p.** The meeting TV (3840×2160 at 30 Hz, Mali-G52) otherwise draws every page layer at 4× the CSS size. At 1080p the Arcade's tap rounds ran at 28–30 fps instead of 24–30 (2026-12-01). Android's downscale switches can be set from adb because the test app is debuggable. They are saved for this package and survive reinstalls and reboots:
+
+```bash
+adb -s <tv-ip>:5555 shell am compat enable DOWNSCALED cc.pitun.learn.tvtest
+adb -s <tv-ip>:5555 shell am compat enable DOWNSCALE_50 cc.pitun.learn.tvtest
+# back to full resolution:
+adb -s <tv-ip>:5555 shell am compat reset-all cc.pitun.learn.tvtest
+```
+
+Check: `devicePixelRatio` in the page is 2 instead of 4. The released app can't switch this on itself. `DO_NOT_DOWNSCALE_TO_1080P_ON_TV` doesn't apply on this TV, because it doesn't report the `android.software.leanback` feature.
+
 To remove it:
 
 ```bash
