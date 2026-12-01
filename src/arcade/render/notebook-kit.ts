@@ -92,8 +92,12 @@ export function createHatchMaterial(uniforms: NotebookUniforms, color: THREE.Col
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       void main() {
-        vNormal = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+        mat4 model = modelMatrix;
+        #ifdef USE_INSTANCING
+          model = modelMatrix * instanceMatrix;
+        #endif
+        vNormal = normalize(mat3(model) * normal);
+        gl_Position = projectionMatrix * viewMatrix * model * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -143,8 +147,11 @@ export function createOutlineMaterial(uniforms: NotebookUniforms, thickness: num
       void main() {
         vec3 n = normalize(normal);
         float wobble = 1.0 + 0.35 * sin(dot(position, vec3(12.9, 78.2, 37.7)) * 3.0 + uBoil * 6.2831);
-        vec3 inflated = position + n * uThickness * wobble;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(inflated, 1.0);
+        vec4 inflated = vec4(position + n * uThickness * wobble, 1.0);
+        #ifdef USE_INSTANCING
+          inflated = instanceMatrix * inflated;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * inflated;
       }
     `,
     fragmentShader: /* glsl */ `
@@ -203,7 +210,7 @@ export function inkMesh(kit: StyleKit, geometry: THREE.BufferGeometry, color: TH
  * Several copies of one shape as a single ink mesh: one draw for the bodies
  * and one for their outlines, each copy placed by its own matrix. For scenery
  * built from many parts (Paper Glider's cloud puffs: 6-10 draws a cloud
- * became 2). The kit's shaders must apply instanceMatrix (WatercolorKit does).
+ * became 2). The kit's shaders must apply instanceMatrix (both kits' do).
  */
 export function inkInstances(kit: StyleKit, geometry: THREE.BufferGeometry, color: THREE.Color, placements: THREE.Matrix4[], outline = 0.045): THREE.Group {
   const group = new THREE.Group();
