@@ -257,7 +257,8 @@ public final class MainActivity extends Activity {
             return;
         }
 
-        if (microphonePermissionPending) {
+        if (microphonePermissionPending || cameraPermissionPending) {
+            // Android shows one runtime-permission dialog at a time; this one waits for the open dialog's answer.
             if (pendingWebPermission != null) pendingWebPermission.deny();
             pendingWebPermission = request;
             return;
@@ -274,7 +275,7 @@ public final class MainActivity extends Activity {
     void requestMicrophonePermission() {
         if (nativeAudioBridge.hasMicrophonePermission()) {
             nativeAudioBridge.onMicrophonePermissionResult(true);
-        } else if (pendingWebPermission != null) {
+        } else if (pendingWebPermission != null || cameraPermissionPending) {
             // Android only accepts one runtime-permission dialog at a time.
             microphonePermissionWaiting = true;
         } else if (!microphonePermissionPending) {
@@ -325,6 +326,14 @@ public final class MainActivity extends Activity {
             cameraPermissionPending = false;
             nativePoseBridge.onCameraPermissionResult(
                     checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+            // Requests that waited for the camera dialog are asked now.
+            PermissionRequest queued = pendingWebPermission;
+            pendingWebPermission = null;
+            if (queued != null) handleWebPermissionRequest(queued);
+            else if (microphonePermissionWaiting) {
+                microphonePermissionWaiting = false;
+                requestMicrophonePermission();
+            }
             return;
         }
         if (requestCode == MICROPHONE_PERMISSION_REQUEST) {

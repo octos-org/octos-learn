@@ -44,6 +44,8 @@ interface WorkerSlot {
   ready: { coldMs: number; delegate: PoseDelegate } | null;
   listener: ((message: PoseWorkerReply) => void) | null;
   idle: ReturnType<typeof setTimeout> | null;
+  /** The model failed to load (possibly with no round listening): never kept for the next round. */
+  failed: boolean;
 }
 
 /**
@@ -55,12 +57,16 @@ let sessions = 0;
 
 function openWorker(key: string, init: () => object): WorkerSlot {
   const worker = new Worker(`${runtimeRoot()}/arcade-pose.worker.js`);
-  const slot: WorkerSlot = { worker, key, ready: null, listener: null, idle: null };
+  const slot: WorkerSlot = { worker, key, ready: null, listener: null, idle: null, failed: false };
   worker.onmessage = (event: MessageEvent<PoseWorkerReply>) => {
     if (event.data.type === "ready") slot.ready = { coldMs: event.data.coldMs, delegate: event.data.delegate };
+    if (event.data.type === "error" && event.data.session === undefined) slot.failed = true;
     slot.listener?.(event.data);
   };
-  worker.onerror = () => slot.listener?.({ type: "error", code: "model_failed" });
+  worker.onerror = () => {
+    slot.failed = true;
+    slot.listener?.({ type: "error", code: "model_failed" });
+  };
   worker.postMessage(init());
   return slot;
 }
@@ -148,7 +154,7 @@ export class CameraPoseSource implements PoseSource {
       const key = `${numPoses}:${delegate}`;
       const init = () => ({ type: "init", assetRoot: runtimeRoot(), numPoses, delegate });
       let slot: WorkerSlot;
-      if (!fresh && kept?.key === key) {
+      if (!fresh && kept?.key === key && !kept.failed) {
         slot = kept;
         if (slot.idle) clearTimeout(slot.idle);
         slot.idle = null;
@@ -179,7 +185,15 @@ export class CameraPoseSource implements PoseSource {
         }
       };
       if (slot.ready) ready();
-      else this.initTimer = setTimeout(() => fail("model_failed"), 45_000);
+      else {
+        this.initTimer = setTimeout(() => {
+          // A model that never loaded is not kept: the next round starts a new worker.
+          slot.failed = true;
+          if (this.slot) closeWorker(this.slot);
+          this.slot = null;
+          fail("model_failed");
+        }, 45_000);
+      }
     } catch (error) {
       fail(error instanceof DOMException && (error.name === "NotAllowedError" || error.name === "SecurityError") ? "permission_denied" : "camera_unavailable");
     }
@@ -194,7 +208,7 @@ export class CameraPoseSource implements PoseSource {
     this.slot = null;
     if (slot) {
       slot.listener = null;
-      if (slot !== kept) closeWorker(slot);
+      if (slot !== kept || slot.failed) closeWorker(slot);
       else slot.idle = setTimeout(() => closeWorker(slot), KEEP_WORKER_MS);
     }
     this.stream?.getTracks().forEach(track => track.stop());

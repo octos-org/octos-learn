@@ -50,6 +50,12 @@ export function bankVersion(revision = import.meta.env.VITE_BUILD_REVISION ?? ""
 const LATE_MS = 250;
 /** How long the app has to list a theme's kept clips before the page renders them all. */
 const OPEN_TIMEOUT_MS = 4000;
+/**
+ * How long the app has to load a round's kept clips into memory. Until then
+ * none of them plays: the app can only play what it has loaded, and its disk
+ * may be busy with the menus' background renders.
+ */
+const LOAD_TIMEOUT_MS = 20_000;
 
 export type ClipRenderer = (theme: Theme, clip: ClipSpec) => Promise<Float32Array>;
 
@@ -63,6 +69,8 @@ class Bank {
   private readonly queued = new Set<string>();
   private synced: Promise<void> | null = null;
   listed = false;
+  /** The app has loaded its kept clips for a round (open), so the ready ones can be played. */
+  private loaded = false;
   private readonly api: NativeSoundApi;
   readonly theme: Theme;
   private readonly version: string;
@@ -75,8 +83,9 @@ class Bank {
     this.render = render;
   }
 
+  /** Whether the app can play this clip now. */
   has(id: string): boolean {
-    return this.ready.has(id);
+    return this.loaded && this.ready.has(id);
   }
 
   hasWork(): boolean {
@@ -88,6 +97,7 @@ class Bank {
    * which a round's commands need), then queues the rest of the round's clips.
    */
   sync(load: boolean): Promise<void> {
+    if (load) this.loaded = false;
     const answered = new Promise<string[] | null>(resolve => {
       const finish = (clips: string[] | null) => {
         window.removeEventListener(NATIVE_SOUND_EVENT, onBank);
@@ -98,21 +108,25 @@ class Bank {
         const detail = (event as CustomEvent<{ type: string; theme: string; version: string; loaded: boolean; clips: string[] }>).detail;
         if (detail?.type === "bank" && detail.theme === this.theme.id && detail.version === this.version && detail.loaded === load) finish(detail.clips);
       };
-      const timer = setTimeout(() => finish(null), OPEN_TIMEOUT_MS);
+      const timer = setTimeout(() => finish(null), load ? LOAD_TIMEOUT_MS : OPEN_TIMEOUT_MS);
       window.addEventListener(NATIVE_SOUND_EVENT, onBank);
       if (load) this.api.open(this.version, this.theme.id);
       else this.api.list(this.version, this.theme.id);
     });
     this.synced = answered.then(clips => {
       if (clips) this.ready = new Set(clips);
+      // No answer to a load: which clips the app holds in memory is unknown, so they all go over again.
+      else if (load) this.ready = new Set();
+      if (load) this.loaded = true;
       for (const clip of bankPlan()) this.want(clip);
     });
     return this.synced;
   }
 
-  /** Queues a clip (first when `soon`) and calls `then` once the app has it. */
+  /** Queues a clip (first when `soon`) and calls `then` once the app can play it. */
   want(clip: ClipSpec, soon = false, then?: () => void): void {
-    if (this.ready.has(clip.id)) {
+    // A kept clip needs nothing more, unless someone waits to play it before the app has loaded it.
+    if (this.ready.has(clip.id) && (this.loaded || !then)) {
       then?.();
       return;
     }
@@ -158,7 +172,11 @@ class Bank {
 }
 
 const banks = new Map<string, Bank>();
-/** One clip renders at a time across all themes; the playing round's theme goes first. */
+/**
+ * One clip renders at a time across all themes. While a round plays, only its
+ * own theme renders: the menus' queue (about 30 s of CPU a theme on the TV)
+ * waits for the round to end instead of costing the game and the pose model.
+ */
 const renders: { active: Bank | null; running: boolean } = { active: null, running: false };
 
 async function runRenders(): Promise<void> {
@@ -166,7 +184,9 @@ async function runRenders(): Promise<void> {
   renders.running = true;
   try {
     for (;;) {
-      const bank = renders.active?.hasWork() ? renders.active : [...banks.values()].find(candidate => candidate.hasWork());
+      const bank = renders.active
+        ? (renders.active.hasWork() ? renders.active : null)
+        : [...banks.values()].find(candidate => candidate.hasWork());
       if (!bank) break;
       await bank.step();
     }
@@ -296,8 +316,11 @@ export class NativeRoundAudio implements RoundAudio {
     if (this.disposed) return;
     this.disposed = true;
     this.musicWanted = this.musicOn = false;
-    if (renders.active === this.bank) renders.active = null;
     this.send({ op: "stopAll" });
+    if (renders.active === this.bank) {
+      renders.active = null;
+      void runRenders();
+    }
   }
 
   private beginMusic(): void {

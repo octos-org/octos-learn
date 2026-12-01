@@ -108,6 +108,8 @@ export class NativePoseSource implements PoseSource {
     };
     window.addEventListener(NATIVE_POSE_EVENT, this.listener);
     arm();
+    // The page's `delegate` is for the web worker. The app chooses for itself: its own
+    // GPU context, the CPU where that fails (NativePoseBridge), and says which.
     const { numPoses, fps, fresh } = this.options;
     this.api.start(JSON.stringify({ session, numPoses, fps, fresh }));
   }

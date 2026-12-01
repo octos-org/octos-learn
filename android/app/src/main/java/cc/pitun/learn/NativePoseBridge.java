@@ -248,10 +248,14 @@ final class NativePoseBridge {
         });
     }
 
-    /** The app left the screen: the camera closes, and the page is told it stopped. */
+    /**
+     * The app left the screen: the camera closes, and the page is told it
+     * stopped. Android's own camera dialog pauses the app too; that session
+     * waits for the answer (onCameraPermissionResult) instead of failing.
+     */
     void onHostPause() {
         handler.post(() -> {
-            if (session != 0) fail("camera_unavailable");
+            if (session != 0 && !permissionWanted) fail("camera_unavailable");
         });
     }
 

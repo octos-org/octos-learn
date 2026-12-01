@@ -4,13 +4,13 @@ import { bankVersion, forgetBanks, NATIVE_SOUND_EVENT, NativeRoundAudio, prepare
 import { stepSeconds, type ClipSpec } from "./sound-bank";
 
 /** A stand-in for the app's OctosNativeSound: records what the page sends. */
-function fakeApp(stored: string[] = []) {
+function fakeApp(stored: string[] = [], loadDelayMs = 0) {
   const commands: Array<Record<string, unknown>> = [];
   const uploads: string[] = [];
   // The app keeps what it was given: the stored clips and every upload of that theme.
   const kept = (theme: string) => [...stored, ...uploads.filter(id => id.startsWith(`${theme}/`)).map(id => id.slice(theme.length + 1))];
   const answer = (version: string, theme: string, loaded: boolean) =>
-    setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_SOUND_EVENT, { detail: { type: "bank", version, theme, loaded, clips: kept(theme) } })), 0);
+    setTimeout(() => window.dispatchEvent(new CustomEvent(NATIVE_SOUND_EVENT, { detail: { type: "bank", version, theme, loaded, clips: kept(theme) } })), loaded ? loadDelayMs : 0);
   const api: NativeSoundApi = {
     describe: () => JSON.stringify({ available: true, sampleRate: 32000 }),
     open: (version, theme) => answer(version, theme, true),
@@ -73,6 +73,32 @@ describe("the Android app's round audio", () => {
     expect(commands.some(command => command.op === "play" && String(command.id).startsWith("rain-d1.4"))).toBe(true);
   });
 
+  it("plays a kept clip only once the app has loaded it for the round", async () => {
+    vi.stubEnv("VITE_BUILD_REVISION", "29e74a0");
+    const { api, commands } = fakeApp(["tick", "stem-0"], 1000);
+    window.OctosNativeSound = api;
+    try {
+      // The menu learned that the app keeps these clips on disk.
+      prepareRoundSounds(["margin-run"], render);
+      await flush(5);
+      const audio = new NativeRoundAudio(api, "margin-run", { music: true, effects: true }, render);
+      audio.play("tick");
+      audio.startMusic();
+      expect(commands.filter(command => command.op === "play" || command.op === "music")).toEqual([]);
+      // Once loaded, the tune starts and the waiting tick plays (or is dropped when later than 250 ms).
+      await flush(1100);
+      expect(commands.find(command => command.op === "music")?.stems).toEqual(["stem-0", null, null, null]);
+      expect(commands.filter(command => command.op === "play").map(command => command.id)).toEqual(["tick"]);
+      audio.play("tick");
+      expect(commands.at(-1)).toMatchObject({ op: "play", id: "tick" });
+      expect(rendered).not.toContain("tick");
+      audio.dispose();
+    } finally {
+      delete window.OctosNativeSound;
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("starts the tune when its base layer is ready, adds later layers and follows the streak", async () => {
     const { api, commands } = fakeApp(["stem-0", "stem-1"]);
     const audio = new NativeRoundAudio(api, "star-sketch", { music: true, effects: true }, render);
@@ -114,11 +140,14 @@ describe("the Android app's round audio", () => {
       await flush(30);
       expect(rendered.slice(0, 2)).toEqual(["paper-glider/tick", "paper-glider/go"]);
       // A round of another game starts: its clips come next, ahead of the menus' queue.
-      new NativeRoundAudio(api, "up-the-page", { music: true, effects: true }, render);
+      const round = new NativeRoundAudio(api, "up-the-page", { music: true, effects: true }, render);
       await flush(30);
       const first = rendered.findIndex(id => id.startsWith("up-the-page/"));
       expect(rendered.slice(first, first + 2)).toEqual(["up-the-page/tick", "up-the-page/go"]);
+      // While the round plays, the other games wait, even once its own clips are done.
+      await flush(1500);
       expect(rendered.slice(first).filter(id => !id.startsWith("up-the-page/")).length).toBe(0);
+      round.dispose();
       await flush(3000);
       // Every clip once per game, none twice.
       expect(new Set(rendered).size).toBe(rendered.length);
