@@ -241,6 +241,11 @@ The step ends when the owner approves the note.
   3. OLL: an arc through given points, and computed crossing points (item 2); a label that follows a point (item 3); a decision record amending 0030.
   4. Coach: a later section adds parts to the figure (item 1); the figure's numbers named in the section's request, and an unused planned number recorded (item 4); arcs through points and crossing points in the schema (item 2), within the size budget.
   5. Learn and Coach pins, then a new paid run on the 8 questions (owner's go-ahead), then a new review set.
+- **Status of the to-do (2026-12-02):**
+  - **Item 1, done.** FIG-06's rotation was hidden by the lesson itself: the model put "appears from 90" on the turned triangle. The card text now keeps `appears` to construction steps.
+  - **Items 2 and 3, done.** OLL #139 is merged (player 0.22.0, math plugin 0.14.0): revisions keep their bindings and frame; crossings, arcs through points and coordinates that follow a point are computed by OLL.
+  - **Item 4 is Coach #228:** `figure_additions` in later sections, crossings and arcs in the schema, the slider rule, and a record of an unused planned slider.
+  - **Item 5:** Learn #279 pins the merged OLL; after #228, the paid run waits for the owner.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
