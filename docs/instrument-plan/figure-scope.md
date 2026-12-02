@@ -117,7 +117,10 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
 
 ## Amendment 3 (proposal, 2026-12-02, after paid run 3): a slider says what it controls, and the program does the rest
 
-**Status: draft for the owner's review. Nothing is built.** Owner, 2026-12-02: decision 2 is accepted as recommended. Decisions 1 and 3 wait for a discussion of how they affect the other interactive components (see "How the other components are affected" below).
+**Status: approved by the owner on 2026-12-02, in two steps.**
+- Decision 2 is accepted as recommended.
+- After the discussion of how the change affects the other components (below), decision 1 is (b) and decision 3 is (B), both as recommended.
+- **Step A is being built (Coach only).** Paid run 4 follows it. Step B comes after run 4.
 
 **Principle (owner, 2026-12-02).** The model is responsible only for meaning. Anything deterministic is code. A slip is caught by a program fallback or a clearer request, and refusing the reply is the last resort.
 
@@ -171,11 +174,34 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
 **Decisions for you.**
 1. **Where the declaration goes.**
    - **(a)** (recommended in the first draft; see below for why the recommendation is now (b)): on the outline's number, as a required field. It is written when the number is planned, it cannot be left out, and it includes a choice for "not the figure". The cost is that every outline gains the field while the figure is on.
-   - **(b) Recommended since the review of 2026-12-02:** in the figure, as a list of its sliders. The first section is written in the same reply as the outline, so its schema cannot require one entry per planned number, and an entry can be left out.
+   - **(b) Recommended since the review of 2026-12-02. Decided (owner, 2026-12-02).** In the figure, as a list of its numbers, each with what it is. The first section is written in the same reply as the outline, so its schema cannot require one entry per planned number, and an entry can be left out.
 2. **Formulas in positions.**
    - **(a) Recommended. Decided (owner, 2026-12-02).** Keep them as the way to write what the five kinds do not cover, with the card text offering the kinds first. Existing lessons keep playing.
    - **(b)** Remove them from the request.
 3. **The first version's kinds:** the five above and the two relations, chosen because each of the 8 example questions needs one. Confirm, or name others.
+   - **Decided (owner, 2026-12-02): (B), in two steps.**
+     - **Step A (Coach only):** the kinds that fill a field the figure already has:
+       - a point's coordinate (`x`, `y`);
+       - a point's distance and direction from another (`distance`, `angle` of a point given `from` one). The direction belongs with the distance: it is the same point's other field, and it is how a turning point works today (FIG-04, FIG-06).
+       - a move's amount (`by` of a slide, a turn or a scale);
+       - a construction step (`appears`).
+     - Run 4 then checks that lost sliders are fixed.
+     - **Step B (after run 4):** the size of an angle whose free arm ends on a circle or a line, "keeps its length" and "lies on". These need OLL's line–circle crossing, a new player version and a Learn pin.
+
+**How step A works (Coach).**
+- The figure gains `lesson_numbers`: one entry for each lesson number it uses. An entry has:
+  - `number` (n1…);
+  - `is`: `x`, `y`, `distance`, `direction`, `slide_right`, `slide_up`, `turn`, `scale` or `step`;
+  - `points`: the points it belongs to. A corner on two grid lines is named in two entries (FIG-01's hidden corner).
+- Before the figure is read, Coach writes the number's name into each declared field. **The declaration wins over what the field says:** a starting value ("2") or another formula there is replaced. Nothing is refused.
+- A declaration that does not fit is skipped, and the number is then recorded as unused, as today:
+  - the point is missing;
+  - the point is given another way (`x` on a point given `from` another);
+  - the same field is declared twice (the first entry wins).
+- Declared numbers count as the figure's own on both paths, so a number declared on a figure the outline plans for a later section is recorded too.
+- A formula in a position stays the way to write what the kinds do not cover (decision 2). A number that only a formula uses is checked as today.
+- **The card text** puts this first and names the outline's numbers in order (n1 is the first).
+- **Size:** the request size is measured. The owner is not worried about the worst case (2026-12-02), so it is reported, not a condition.
 
 **How the other components are affected (for decisions 1 and 3).** The owner asked this on 2026-12-02 before deciding 1 and 3. Checked in Coach main 41f9e77 and OLL main 279126f, and in the recorded replies of paid runs 1 to 3, at no cost.
 
