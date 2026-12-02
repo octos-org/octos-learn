@@ -256,9 +256,13 @@ The step ends when the owner approves the note.
     - a part's `appears` can only name one of the section's lesson numbers (FIG-01 wrote "1" for n1);
     - a point whose coordinates are shown keeps its label's words without written coordinates (FIG-06 "A(1,1)(1, 1)"; FIG-01's moving "School (2, 5)" kept its first position).
   - Dropped: letting formulas use a slider's own symbol. FIG-08's refusal was an arc's ends written as point names, not a symbol.
-  - Waiting for the owner's decision:
-    - crossings and arcs that move with a slider (FIG-05, FIG-08);
-    - FIG-07's broken formula card, which is outside the figure.
+  - Decision 0030 amendment 2 (the owner asked for both on 2026-12-02):
+    - **Crossings and arcs that move with a slider (FIG-05, FIG-08).** The player computes a crossing of two lines or two circles, and an arc through points, from the figure as it stands. Where they have no place (lines turned parallel, circles apart) they are hidden with their parts.
+      - The builder writes a construction only when a lesson number moves what it reads, so fixed constructions and existing lessons are unchanged.
+      - Feature `geometry:constructions`: player 0.23.0, math plugin 0.15.0.
+      - OLL #140 and Coach #230 (card text; stacked on #229).
+    - **FIG-07's formula card.** The card cut a long formula at every implication arrow, even inside `\begin{aligned}…\end{aligned}`. It now cuts only at top-level arrows (OLL #140).
+  - Order: OLL #140 (the owner merges), then Learn's pin, then Coach #229 and #230 re-pinned. Paid run 3 on the 8 questions needs the owner's go-ahead.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
