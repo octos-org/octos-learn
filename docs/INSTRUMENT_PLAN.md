@@ -278,6 +278,15 @@ The step ends when the owner approves the note.
   - Measures written into labels are dropped where the player shows the measure (Coach #231; the owner merges).
   - Lost sliders: a program fallback or a clear request, no refusal.
   - The owner's principle: the model does meaning, code does everything deterministic. That leads to [amendment 3](instrument-plan/figure-scope.md#amendment-3-proposal-2026-12-02-after-paid-run-3-a-slider-says-what-it-controls-and-the-program-does-the-rest), a draft for the owner's review.
+- **Amendment 3 review (owner, 2026-12-02).**
+  - Decision 2 is accepted: formulas stay as the fallback for what the kinds do not cover.
+  - Decisions 1 and 3 wait for a discussion of how they affect the other interactive components. The analysis is in the scope note. The recommendation for decision 1 changed to (b), the declarations in the figure itself.
+  - Coach #231 had its code-review round (fixes in 933aa6c) and waits for the owner's merge.
+  - The leaked label example is replaced in Coach #232, which the owner merges.
+  - **To do:**
+    1. Discuss decisions 1 and 3 with the owner, then record the outcome in the scope note.
+    2. After approval: OLL (decision 0030 amendment 3, builder, line–circle crossing, browser check), then the Learn pin, then Coach (declarations in the schema, compile, card text, size measured).
+    3. Paid run 4 on the same 8 questions (owner's go-ahead).
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 

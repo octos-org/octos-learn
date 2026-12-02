@@ -117,7 +117,7 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
 
 ## Amendment 3 (proposal, 2026-12-02, after paid run 3): a slider says what it controls, and the program does the rest
 
-**Status: draft for the owner's review. Nothing is built.**
+**Status: draft for the owner's review. Nothing is built.** Owner, 2026-12-02: decision 2 is accepted as recommended. Decisions 1 and 3 wait for a discussion of how they affect the other interactive components (see "How the other components are affected" below).
 
 **Principle (owner, 2026-12-02).** The model is responsible only for meaning. Anything deterministic is code. A slip is caught by a program fallback or a clearer request, and refusing the reply is the last resort.
 
@@ -160,7 +160,7 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
 5. **Request wording**, whatever the decisions below:
    - the outline's numbers are named in order (the first is n1);
    - the figure's card text puts the slider rule first;
-   - the label example "写 学校，不写 学校 (2, 5)", added in Coach #229, copies test question FIG-01. It is replaced with one that is not an example question.
+   - the label example "写 学校，不写 学校 (2, 5)", added in Coach #229, copies test question FIG-01. It is replaced with one that is not an example question. **In Coach #232** (owner, 2026-12-02: its own PR, now): "写 P，不写 P (6, 2)", a point in none of the 8 example questions or their answers. The owner merges it.
 
 **What it would have changed in run 3.** These are expectations, to be checked by the next paid run.
 - **FIG-01:** four declared coordinates, so four sliders. The hidden corner (7, 5) is the pool's x and the school's y, which the model states as a relation ("lies on" the two grid lines) or as two coordinates.
@@ -170,12 +170,57 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
 
 **Decisions for you.**
 1. **Where the declaration goes.**
-   - **(a) Recommended:** on the outline's number, as a required field. It is written when the number is planned, it cannot be left out, and it includes a choice for "not the figure". The cost is that every outline gains the field while the figure is on.
-   - **(b)** In the figure, as a list of its sliders. The first section is written in the same reply as the outline, so its schema cannot require one entry per planned number, and an entry can be left out.
+   - **(a)** (recommended in the first draft; see below for why the recommendation is now (b)): on the outline's number, as a required field. It is written when the number is planned, it cannot be left out, and it includes a choice for "not the figure". The cost is that every outline gains the field while the figure is on.
+   - **(b) Recommended since the review of 2026-12-02:** in the figure, as a list of its sliders. The first section is written in the same reply as the outline, so its schema cannot require one entry per planned number, and an entry can be left out.
 2. **Formulas in positions.**
-   - **(a) Recommended:** keep them as the way to write what the five kinds do not cover, with the card text offering the kinds first. Existing lessons keep playing.
+   - **(a) Recommended. Decided (owner, 2026-12-02).** Keep them as the way to write what the five kinds do not cover, with the card text offering the kinds first. Existing lessons keep playing.
    - **(b)** Remove them from the request.
 3. **The first version's kinds:** the five above and the two relations, chosen because each of the 8 example questions needs one. Confirm, or name others.
+
+**How the other components are affected (for decisions 1 and 3).** The owner asked this on 2026-12-02 before deciding 1 and 3. Checked in Coach main 41f9e77 and OLL main 279126f, and in the recorded replies of paid runs 1 to 3, at no cost.
+
+How a lesson number gets its meaning today. The outline plans the lesson's numbers once, and one number can drive several components at once (Coach checks they agree on its range).
+
+| Components | How each number's meaning is set today |
+|---|---|
+| Most components, about 20: circle and arc (angle, radius), regular polygon (sides), cross-sections, unit-square array (columns, rows), number line, the rearrangements, physics (phase; time, speed) | The component names its inputs. The section's create lists which lesson number fills each, in order. |
+| Function plot | The model writes n1 inside the curve's formula. |
+| Figure | The model writes n1 inside positions. Nothing states what n1 is in the figure. |
+| Place-value cards (trade, make ten, times ten, compare) | They take no lesson numbers. |
+
+So the figure is the one component whose numbers have no named meaning. Amendment 3 gives them one, as the other components have. The model states what a number *is* in the figure (the foot's distance from the wall). The program decides how the learner moves it, so the model still never names a control.
+
+**Decision 1, (a) or (b): what each touches.**
+- **(a) On the outline's number.** The outline is shared by every component.
+  - In every lesson that offers the figure (one of Jev's 3), each number carries the field, including the numbers that drive the other two components. The model answers "not the figure" for them.
+  - A number that drives the figure and another component carries a figure-only meaning at the lesson level.
+  - The other components draw exactly as before. Only their outline grows.
+- **(b) In the figure.** Only the figure's own input changes. This is how the other components already work: the component names its inputs. Nothing else is touched.
+- **Size.** The same either way: the declaration's schema, about 0.3 KB on a sketch, measured exactly when built. With (a) it sits in the outline; with (b) in the figure's parameters.
+
+**What the runs show.** Across runs 1 to 3, 17 planned numbers were lost, in 9 lessons.
+- **16 of them (8 lessons)** were listed in the figure's own number list and then not written into any position: listed, but not wired.
+- **1 (run 3's FIG-07, its step number)** was lost on the path where the outline plans the figure for a later section. That path has no number list, so the loss was not recorded either. Run 3's record says FIG-07 planned no slider; its outline did plan one, "作图步骤进度".
+
+So the failure seen is "listed but not wired", and (b) closes it directly:
+- the figure's number list becomes its list of declarations: each entry is a number and what it is;
+- the program wires each entry, so a listed number cannot lose its slider;
+- the list is in the figure's own parameters, so it also exists on the later-section path.
+
+The draft's objection to (b), that an entry can be left out, is about a number the figure never lists. Runs 1 to 3 show none on the section path.
+
+**What neither option rules out.**
+- **(a):** a declaration naming a part the figure does not draw. It is written in the outline, before the figure's parts. The program draws the figure without that slider and records it.
+- **(b):** a planned number the figure never lists. A lesson number that no component uses is recorded.
+- Neither case refuses a reply, and neither costs a call.
+
+**Recommendation, changed:** (b). The first draft recommended (a). Checking how the other components use numbers shows that (b) is the existing pattern, touches no other component, and closes the failure the runs show.
+
+**Decision 3: what the kinds touch.**
+- **Figure only.** The five kinds and the two relations are inputs of the figure recipe. No other component reads them.
+- **One shared change.** OLL's `geometry` kind gains one construction, where a line meets a circle. In OLL main, only the figure builder writes constructions (`geometry-constructions` is used by `figure-builder.ts` alone). The other geometry recipes (circle and arc, coordinate circle, unit circle, circle polygons) never write one, so their cards are unchanged. As with amendment 2, the builder writes a construction only when a lesson number moves it, so existing figure lessons are unchanged too. The checks are OLL's tests and Coach's byte-identity test with the trial off.
+- **Player version.** It goes up. An older player refuses only lessons that use the new construction. Learn pins the new OLL, and published lessons play as before.
+- **No overlap.** Circle and arc already has its own angle and radius inputs, and the unit circle and the others keep theirs. The figure replaces none of them ("Components already on", above).
 
 **Where the work is.**
 - **OLL:** decision 0030, amendment 3. It adds the line-and-circle crossing and the builder's translation of declarations into bindings and constructions. The player version goes up.
