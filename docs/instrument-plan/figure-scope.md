@@ -192,7 +192,7 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
 **How step A works (Coach).**
 - The figure gains `lesson_numbers`: one entry for each lesson number it uses. An entry has:
   - `number` (n1…);
-  - `is`: `x`, `y`, `distance`, `slide_right`, `slide_up`, `turn`, `scale` or `step` (and `direction`, if the owner confirms it);
+  - `is`: `x`, `y`, `distance`, `slide_x`, `slide_y`, `turn`, `scale` or `step` (and `direction`, if the owner confirms it);
   - `points`: the points it belongs to. A corner on two grid lines is named in two entries (FIG-01's hidden corner).
 - Before the figure is read, Coach writes the number's name into each declared field. **The declaration wins over what the field says:** a starting value ("2") or another formula there is replaced. Nothing is refused.
 - A declaration that does not fit is skipped, and the number is then recorded as unused, as today:
@@ -202,7 +202,14 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
 - Declared numbers count as the figure's own on both paths, so a number declared on a figure the outline plans for a later section is recorded too.
 - A formula in a position stays the way to write what the kinds do not cover (decision 2). A number that only a formula uses is checked as today.
 - **The card text** puts this first and names the outline's numbers in order (n1 is the first).
-- **Size:** the request size is measured. The owner is not worried about the worst case (2026-12-02), so it is reported, not a condition.
+- **Size:** measured.
+  - `lesson_numbers` adds 350 B of schema.
+  - The worst case, the figure with the 3D solids and the trading mat, is 13,996 B of the 14,000 B budget (was 13,646). The guard test passes.
+  - The owner is not worried about this worst case (2026-12-02), so it is reported, not a condition. The next figure change will likely need a trim.
+- **Built in Coach #233** (stacked on #231 and #232; the owner merges).
+  - All 24 recorded lessons of runs 1 to 3 replay to identical lessons.
+  - With the declarations each outline implies injected into four recorded loss cases, for testing only, 11 of their 12 lost sliders come back. The twelfth is run 1 FIG-03's ladder length, which needs "keeps its length" (step B).
+  - Both FIG-05s planned a translation but drew no moved copy, so a declaration has no field to fill there.
 
 **How the other components are affected (for decisions 1 and 3).** The owner asked this on 2026-12-02 before deciding 1 and 3. Checked in Coach main 41f9e77 and OLL main 279126f, and in the recorded replies of paid runs 1 to 3, at no cost.
 
