@@ -182,16 +182,17 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
    - **Decided (owner, 2026-12-02): (B), in two steps.**
      - **Step A (Coach only):** the kinds that fill a field the figure already has:
        - a point's coordinate (`x`, `y`);
-       - a point's distance and direction from another (`distance`, `angle` of a point given `from` one). The direction belongs with the distance: it is the same point's other field, and it is how a turning point works today (FIG-04, FIG-06).
+       - a point's distance from another (`distance` of a point given `from` one);
        - a move's amount (`by` of a slide, a turn or a scale);
        - a construction step (`appears`).
+     - **Proposed addition, for the owner's confirmation:** a point's direction from another (`angle` of a point given `from` one). It is the same point's other field, and it is how a turning point works today (FIG-04, FIG-06). It fills an existing field, so it needs no OLL change.
      - Run 4 then checks that lost sliders are fixed.
      - **Step B (after run 4):** the size of an angle whose free arm ends on a circle or a line, "keeps its length" and "lies on". These need OLL's line–circle crossing, a new player version and a Learn pin.
 
 **How step A works (Coach).**
 - The figure gains `lesson_numbers`: one entry for each lesson number it uses. An entry has:
   - `number` (n1…);
-  - `is`: `x`, `y`, `distance`, `direction`, `slide_right`, `slide_up`, `turn`, `scale` or `step`;
+  - `is`: `x`, `y`, `distance`, `slide_right`, `slide_up`, `turn`, `scale` or `step` (and `direction`, if the owner confirms it);
   - `points`: the points it belongs to. A corner on two grid lines is named in two entries (FIG-01's hidden corner).
 - Before the figure is read, Coach writes the number's name into each declared field. **The declaration wins over what the field says:** a starting value ("2") or another formula there is replaced. Nothing is refused.
 - A declaration that does not fit is skipped, and the number is then recorded as unused, as today:
