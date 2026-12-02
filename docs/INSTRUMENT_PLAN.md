@@ -234,6 +234,13 @@ The step ends when the owner approves the note.
   - With the rerun, 8 of 8 questions have a clean figure lesson. Next is step 1.6: the owner reviews the 8 lessons.
 
 **Step 1.6: the owner reviews** about 8 lessons. Approval puts the instrument on by default, by the adoption steps of section 7. Learn takes the figure's Jev line (OLL #138) at this step, together with the switch-on.
+- **Review of run 1 (2026-12-01): not approved.** The lessons used the figure but did not teach with it. Causes and the owner's decisions are in [the scope note, amendment 1](instrument-plan/figure-scope.md#amendment-1-owner-2026-12-01-after-the-review-of-paid-run-1).
+- **To do, in order:**
+  1. Find out why FIG-06's rotation was not seen moving (the player, or the review page).
+  2. OLL: a geometry revision keeps the card's bindings, and parts can be added (amendment 1, item 1).
+  3. OLL: an arc through given points, and computed crossing points (item 2); a label that follows a point (item 3); a decision record amending 0030.
+  4. Coach: a later section adds parts to the figure (item 1); the figure's numbers named in the section's request, and an unused planned number recorded (item 4); arcs through points and crossing points in the schema (item 2), within the size budget.
+  5. Learn and Coach pins, then a new paid run on the 8 questions (owner's go-ahead), then a new review set.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 

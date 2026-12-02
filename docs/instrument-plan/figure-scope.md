@@ -89,3 +89,28 @@ Question 8 was reworded on 2026-12-01 (owner), before any run: it said "wherever
 
 ## After your approval
 Step 1.2 builds this in OLL: the five kind additions with a browser check each, decision record 0030, the recipe builder, and a test page with all 8 figures. Then you look at the test page (step 1.3), before any Coach work.
+
+## Amendment 1 (owner, 2026-12-01, after the review of paid run 1)
+
+**The review.** The owner did not approve the review set. The lessons used the figure but did not teach with it:
+- FIG-02 and FIG-05 had no slider.
+- FIG-05 and FIG-07 talked about parts that were never drawn: ∠3, triangles ACD and ACO, point O.
+- FIG-07's arcs did not meet.
+- FIG-06's moving corners had no coordinates, and its rotation was not seen moving.
+
+**Why** (evidence in the handoff folder, `runs/figure-instrument/paid-run-1/`):
+- **The sliders were lost, not left out.** In FIG-01, FIG-02, FIG-03 and FIG-05 the outline declared the sliders, and the section listed them for the figure (FIG-02: n1 = A's x, starting at −3). But the figure wrote the starting values (`"-3"`) instead of `n1`. No part used the numbers, so Coach dropped them without a word.
+- **A figure could not grow.** Decision 3 made it fixed once drawn, and Coach writes a lesson one section at a time, so later narration needed parts the first section never drew.
+- **The model typed geometry.** In FIG-07 it wrote each arc's span (±40°), but C lies 49° from A, so the arcs end before they meet.
+- **Labels that follow a point** were deferred (addition 6).
+
+**Decided (owner, 2026-12-01).** These replace decision 3 and the deferrals of crossing points and of addition 6:
+1. **A later section adds to the figure.** It adds the parts its narration needs (segments, points, angle marks), and the figure keeps its sliders. This needs OLL (today a revision drops the sliders) and Coach.
+2. **The program computes construction geometry.** An arc is given by its centre and the points it passes through, and the program sets its ends. Crossing points of circles, arcs and lines are computed, not typed.
+3. **Labels that follow a point,** such as A′(−1, 1), updated as the point moves (addition 6, brought forward).
+4. **The figure gets the sliders its outline planned.** The narration is not restricted (owner). The section's request names each of the figure's lesson numbers with what it is: "n1 = A's x: write n1 where A's x goes, not −3". The function plot already tells the model the same ("不代入初值").
+   - A number the outline planned that the figure then does not use is recorded in the run's report, so the next paid run measures it.
+
+**Not decided here:** real-world connections in lessons (owner, 2026-12-01: hold off).
+
+**After the build:** a new paid run on the same 8 questions (about 20 model calls, owner's go-ahead), then a new review set.
