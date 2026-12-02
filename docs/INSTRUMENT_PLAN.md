@@ -251,6 +251,14 @@ The step ends when the owner approves the note.
   - 7 of 8 lessons have sliders (run 1: 3), and 5 add to the figure in later sections.
   - Found for the owner's review: FIG-05's angles contradict each other (∠1 = 50°, ∠2 = ∠3 = 70°), because a crossing that moves with the slider is not in this version.
   - The record is in the handoff folder, `runs/figure-instrument/paid-run-2/RESULT.md`.
+- **Fixes after run 2 (owner, 2026-12-02):**
+  - Coach #229, two small fixes:
+    - a part's `appears` can only name one of the section's lesson numbers (FIG-01 wrote "1" for n1);
+    - a point whose coordinates are shown keeps its label's words without written coordinates (FIG-06 "A(1,1)(1, 1)"; FIG-01's moving "School (2, 5)" kept its first position).
+  - Dropped: letting formulas use a slider's own symbol. FIG-08's refusal was an arc's ends written as point names, not a symbol.
+  - Waiting for the owner's decision:
+    - crossings and arcs that move with a slider (FIG-05, FIG-08);
+    - FIG-07's broken formula card, which is outside the figure.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
