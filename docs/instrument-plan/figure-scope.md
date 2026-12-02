@@ -114,3 +114,71 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
 **Not decided here:** real-world connections in lessons (owner, 2026-12-01: hold off).
 
 **After the build:** a new paid run on the same 8 questions (about 20 model calls, owner's go-ahead), then a new review set.
+
+## Amendment 3 (proposal, 2026-12-02, after paid run 3): a slider says what it controls, and the program does the rest
+
+**Status: draft for the owner's review. Nothing is built.**
+
+**Principle (owner, 2026-12-02).** The model is responsible only for meaning. Anything deterministic is code. A slip is caught by a program fallback or a clearer request, and refusing the reply is the last resort.
+
+**What run 3 showed** (`runs/figure-instrument/paid-run-3/RESULT.md`; review page `figure-run-3.html`). Four faults have one cause: the model was asked to do deterministic work.
+- **Sliders lost (FIG-01, FIG-05).** The outline planned numbers. The figure then wrote their starting values ("2", "5") where it should have written `n1`, so no part used them and Coach dropped them.
+  - The slider exists only if the model types `n1` into the right text field. This is wiring, not meaning.
+  - FIG-01 lost its sliders in run 1, kept them in run 2 and lost them in run 3: the model is near a coin flip here.
+- **A slider that disagrees with the figure (FIG-08).** The slider "Inscribed Angle ψ" reads 55° while the drawn ψ reads 35°. The model had to work out that ψ = n1 puts P at angle 180 − 2·n1 around the circle. It wrote that, which gives ψ = 90 − n1.
+- **A part that should keep its length does not (FIG-03).** The ladder's foot follows the slider and its top stays put, so the "5 m" ladder stretches. The model would have had to write a formula for the top.
+
+Measures written into labels ("65° = 65°") are fixed separately, in Coach #231.
+
+**How a slider comes about today.**
+1. The outline plans a number: label, range, start.
+2. The figure writes positions as text, typing `n1` (or a formula such as `180-2*n1`) where a position follows the slider.
+3. The builder turns every field that names n1 into a link to the slider. No such field means no slider.
+
+**Proposed.** The model states what each slider controls and which relations hold. The program links the slider and computes every position.
+
+1. **Each of the figure's numbers says what it controls.** This is a structured field, not a formula. The first version offers five kinds:
+
+   | Kind | Example | The program |
+   |---|---|---|
+   | a point's coordinate | School's x (FIG-01); the foot's distance from the wall (FIG-03) | sets that coordinate |
+   | a point's distance from another | P is n1 from O | sets the distance |
+   | the size of an angle | ∠BAP = ψ (FIG-08); the transversal's tilt (FIG-04, FIG-05 in run 2) | moves the angle's free arm, then puts its end point where that arm meets what the point lies on: a circle (FIG-08) or a line |
+   | the amount of a move | a turn's angle (FIG-06), a slide's distance, a scale factor | sets the amount |
+   | a construction step | the step at which a part appears (FIG-07 in run 2) | the existing `appears`, unchanged |
+
+2. **Relations the program keeps.** A part may say:
+   - "keeps its length": the ladder AB stays 5 while A moves, so B is where the wall meets the circle of radius 5 about A;
+   - "lies on" a circle or a line.
+
+   Each relation is solved by a construction the player computes as the slider moves, as amendment 2's crossings are. One construction is new: **where a line meets a circle**. Amendment 2 has two lines and two circles only. With it, the angle kind and "keeps its length" need nothing else.
+3. **The shown measure and the slider are one number.** When a slider controls an angle or length that the figure also shows, the program computes both from the same value, so they cannot disagree (FIG-08).
+4. **Nothing is lost silently, and no reply is refused for it.**
+   - Declaring what a number controls is what creates its slider, so a declared number cannot be dropped.
+   - If the declaration names a part the figure does not have, the program draws the figure without that slider and records it, as today.
+   - A refusal (one repair call, about 8–10 s) stays the last resort. It is used only if paid runs show the record is not enough.
+5. **Request wording**, whatever the decisions below:
+   - the outline's numbers are named in order (the first is n1);
+   - the figure's card text puts the slider rule first;
+   - the label example "写 学校，不写 学校 (2, 5)", added in Coach #229, copies test question FIG-01. It is replaced with one that is not an example question.
+
+**What it would have changed in run 3.** These are expectations, to be checked by the next paid run.
+- **FIG-01:** four declared coordinates, so four sliders. The hidden corner (7, 5) is the pool's x and the school's y, which the model states as a relation ("lies on" the two grid lines) or as two coordinates.
+- **FIG-03:** the foot's distance is declared, and the ladder keeps its length.
+- **FIG-05:** a turning transversal (run 2) is declared as an angle. A sliding line (run 3) is declared as the amount of a move.
+- **FIG-08:** ψ is declared as an angle, and the figure and the slider agree by construction.
+
+**Decisions for you.**
+1. **Where the declaration goes.**
+   - **(a) Recommended:** on the outline's number, as a required field. It is written when the number is planned, it cannot be left out, and it includes a choice for "not the figure". The cost is that every outline gains the field while the figure is on.
+   - **(b)** In the figure, as a list of its sliders. The first section is written in the same reply as the outline, so its schema cannot require one entry per planned number, and an entry can be left out.
+2. **Formulas in positions.**
+   - **(a) Recommended:** keep them as the way to write what the five kinds do not cover, with the card text offering the kinds first. Existing lessons keep playing.
+   - **(b)** Remove them from the request.
+3. **The first version's kinds:** the five above and the two relations, chosen because each of the 8 example questions needs one. Confirm, or name others.
+
+**Where the work is.**
+- **OLL:** decision 0030, amendment 3. It adds the line-and-circle crossing and the builder's translation of declarations into bindings and constructions. The player version goes up.
+- **Coach:** the schema field, compiling declarations, the card text and wording, and the size budget, measured.
+- **Speed:** no extra model calls. The request grows by the new field (to be measured, budget below 14,000 B). The builder solves at build time; the player computes constructions while the slider moves, as now.
+- **Order:** as before, OLL → Learn pin → Coach, then paid run 4 on the same 8 questions (owner's go-ahead), then a new review set.

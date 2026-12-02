@@ -263,6 +263,21 @@ The step ends when the owner approves the note.
       - OLL #140 and Coach #230 (card text; stacked on #229).
     - **FIG-07's formula card.** The card cut a long formula at every implication arrow, even inside `\begin{aligned}…\end{aligned}`. It now cuts only at top-level arrows (OLL #140).
   - Order: OLL #140 (the owner merges), then Learn's pin, then Coach #229 and #230 re-pinned. Paid run 3 on the 8 questions needs the owner's go-ahead.
+  - **Merged 2026-12-02** after a third-party Codex review and a confirmation review. The owner authorized Claude to merge:
+    - OLL #140 → 279126f;
+    - Learn #280 (pin, player 0.23.0);
+    - Coach #229 and #230.
+- **Paid run 3 (2026-12-02, owner's go-ahead):** 17 model calls and 8 Jev calls.
+  - Every objective line passes: 8 of 8 lessons, all using the figure, playing clean, no refusals.
+  - Fixed since run 2: FIG-06's labels; FIG-05's angles now agree, because its crossings are computed.
+  - Sliders in only 4 of 8 lessons: FIG-01 and FIG-05 wrote starting values instead of n1.
+  - Amendment 2 was not exercised: no lesson moved a crossing or an arc.
+  - FIG-08's slider disagrees with its figure, and FIG-03's ladder changes length. The owner keeps both as known issues.
+  - The record is in the handoff folder, `runs/figure-instrument/paid-run-3/RESULT.md`.
+- **After run 3 (owner, 2026-12-02):**
+  - Measures written into labels are dropped where the player shows the measure (Coach #231; the owner merges).
+  - Lost sliders: a program fallback or a clear request, no refusal.
+  - The owner's principle: the model does meaning, code does everything deterministic. That leads to [amendment 3](instrument-plan/figure-scope.md#amendment-3-proposal-2026-12-02-after-paid-run-3-a-slider-says-what-it-controls-and-the-program-does-the-rest), a draft for the owner's review.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
