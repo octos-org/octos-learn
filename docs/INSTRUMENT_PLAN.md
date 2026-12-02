@@ -285,7 +285,7 @@ The step ends when the owner approves the note.
   - The leaked label example is replaced in Coach #232, which the owner merges.
   - **Decided (owner, 2026-12-02):** decision 1 is (b), the declarations in the figure itself; decision 3 is (B), in two steps. Both as recommended.
   - **To do:**
-    1. **Step A, Coach only: built as Coach #233** (stacked on #231 and #232): `lesson_numbers` in the figure for coordinates, distance (and direction, proposed), move amounts and steps; the card text; the size measured; free replays of runs 1 to 3. It waits for its code-review round; the owner merges it.
+    1. **Step A, Coach only: built as Coach #233** (stacked on #231 and #232): `lesson_numbers` in the figure for coordinates, distance (and direction, proposed), move amounts and steps; the card text; the size measured; free replays of runs 1 to 3. Its code-review round is done (6 findings, all fixed) and CI is green; the owner merges it after #231 and #232.
     2. Paid run 4 on the same 8 questions (owner's go-ahead), then the render check and a review page.
     3. **Step B:** OLL (decision 0030 amendment 3: line–circle crossing, an angle whose arm ends on a circle or line, "keeps its length", "lies on"; browser check), then the Learn pin, then Coach.
 
