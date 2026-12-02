@@ -246,6 +246,11 @@ The step ends when the owner approves the note.
   - **Items 2 and 3, done.** OLL #139 is merged (player 0.22.0, math plugin 0.14.0): revisions keep their bindings and frame; crossings, arcs through points and coordinates that follow a point are computed by OLL.
   - **Item 4 is Coach #228:** `figure_additions` in later sections, crossings and arcs in the schema, the slider rule, and a record of an unused planned slider.
   - **Item 5:** Learn #279 pins the merged OLL; after #228, the paid run waits for the owner.
+- **Paid run 2 (2026-12-02, owner's go-ahead):** 20 model calls and 8 Jev calls.
+  - Every objective line passes: 8 of 8 lessons, all using the figure, playing clean, every learner task succeeding.
+  - 7 of 8 lessons have sliders (run 1: 3), and 5 add to the figure in later sections.
+  - Found for the owner's review: FIG-05's angles contradict each other (∠1 = 50°, ∠2 = ∠3 = 70°), because a crossing that moves with the slider is not in this version.
+  - The record is in the handoff folder, `runs/figure-instrument/paid-run-2/RESULT.md`.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
