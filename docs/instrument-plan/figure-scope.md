@@ -121,6 +121,7 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
 - Decision 2 is accepted as recommended.
 - After the discussion of how the change affects the other components (below), decision 1 is (b) and decision 3 is (B), both as recommended.
 - **Step A is built (Coach #233).** The owner then changed the order (2026-12-02): step B is built next, and paid run 4 checks both steps together.
+- **Step B is built (OLL #141, Coach #234; both need code review, the owner merges).** Paid run 4 runs from the branches.
 
 **Principle (owner, 2026-12-02).** The model is responsible only for meaning. Anything deterministic is code. A slip is caught by a program fallback or a clearer request, and refusing the reply is the last resort.
 
@@ -210,6 +211,32 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
   - All 24 recorded lessons of runs 1 to 3 replay to identical lessons.
   - With the declarations each outline implies injected into four recorded loss cases, for testing only, 11 of their 12 lost sliders come back. The twelfth is run 1 FIG-03's ladder length, which needs "keeps its length" (step B).
   - Both FIG-05s planned a translation but drew no moved copy, so a declaration has no field to fill there.
+
+**How step B works (OLL #141, Coach #234).** The model says where a point lies. The program computes it as the sliders move.
+- **What the model writes.** A point given `from` another can take only one of its distance and angle, plus where it lies:
+  - `on` is `line` or `circle`; `of` names the line's two points or the circle's center.
+  - A distance on a line keeps its length from `from` while it stays on the line. This is the ladder: its top stays on the wall, and its length stays 5 as the foot slides.
+  - An angle on a circle or line ends the angle's arm where it first meets that circle or line. This is the inscribed angle and the turning transversal.
+  - `angle_from` measures the angle from the ray toward another point. It is the angle the figure shows there, between 0° and 180°, so the slider and the drawn angle are one number (run 3's FIG-08). `side` says which way it opens; unwritten, it is the side where the point has a place.
+  - `lesson_numbers` gains `angle`, which fills the same field as `direction`.
+- **What the program does.**
+  - **OLL player 0.24.0 adds one construction:** where a line meets a circle. The point is hidden where they don't meet (a ladder too short for its wall, or a length slid to 0). The arm runs through a hidden point the builder writes.
+  - **Which crossing is never read from naming order.** On a line, the program takes the crossing between the two named points at the start. If both or neither lie between them, it takes the one nearer their middle; if they are mirrored about it, the higher, then the one to the right. An arm takes its first crossing ahead of its vertex.
+  - **Coach settles the model's slips, never refuses them, and records each change** (`figure_point_settled`):
+    - both a distance and an angle written on a point that lies on something: Coach keeps the declared one, else the one naming a lesson number, else the angle when `angle_from` is written, else the distance;
+    - a side that means nothing is dropped;
+    - a written side where the point has no place is left out, one point at a time.
+  - **Still refused,** each costing one repair call as today: an angle leaving 0° to 180° over its range; an arm that would meet its line behind its vertex; two circles drawn about the point's circle's center; an arm on a line through its own vertex.
+- **Free checks.**
+  - All 24 recorded lessons replay identically.
+  - The same relations, written in the model's words into run 1 FIG-03, run 3 FIG-03 and run 3 FIG-08, give the following when played in OLL:
+    - all 5 of their sliders drive the figure;
+    - the ladder keeps its length, and its top is hidden where it can't reach the wall;
+    - the drawn ψ equals the slider at 20°, 40°, 50° and 80°.
+- **Size: open for the owner.**
+  - The worst three-component first request, figure + 3D solids + trading mat, is now 14,067 B, against the 14,000 B budget. It is 1 of 2,925 possible sets, and in runs 1–3 the figure was never offered with either of the other two.
+  - One Gemini probe with that real schema was refused ("too many states"), so the budget cannot simply be raised.
+  - As built, Coach's existing fallback opens that request's first-section decimals, which brings it to 13,479 B, so the lesson is not lost. Coach's size guard test fails until the owner chooses: accept that fallback for this one set, or trim 67 B from the figure.
 
 **How the other components are affected (for decisions 1 and 3).** The owner asked this on 2026-12-02 before deciding 1 and 3. Checked in Coach main 41f9e77 and OLL main 279126f, and in the recorded replies of paid runs 1 to 3, at no cost.
 
