@@ -126,7 +126,7 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
   - 8 of 8 lessons, playing to the end with no errors, using 18 calls (2 repairs; run 3 had none). All 2,052 slider stops played (one slider moved at a time).
   - **Step A** brought back FIG-01's 4 sliders, and FIG-08's slider now agrees with its figure.
   - **Step B was barely used by the model.** It wrote `angle_from` once (FIG-04, correct) and `on` in 0 of the 2 lessons it applied to. FIG-03's ladder still stretches. In FIG-05, the drawn transversal passes through neither A nor C, so the angles it states are equal disagree.
-  - Written in by hand, `on` builds FIG-03's ladder at a fixed length, and Learn's board draws it (`step-b-injected/`).
+  - Written in by hand, `on` builds FIG-03's ladder at a fixed length. Where the foot is farther out than the ladder is long, the top is hidden. Learn's board plays it with no errors (`step-b-injected/`).
   - Whether to change the card text or the component is the owner's call.
 
 **Principle (owner, 2026-12-02).** The model is responsible only for meaning. Anything deterministic is code. A slip is caught by a program fallback or a clearer request, and refusing the reply is the last resort.
