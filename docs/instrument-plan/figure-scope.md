@@ -123,9 +123,9 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
 - **Step A is built (Coach #233).** The owner then changed the order (2026-12-02): step B is built next, and paid run 4 checks both steps together.
 - **Step B is built (OLL #141, Coach #234; both need code review, the owner merges).** Paid run 4 runs from the branches.
 - **Paid run 4 (2026-12-02, `runs/figure-instrument/paid-run-4/RESULT.md`; review page `figure-run-4.html`).**
-  - 8 of 8 lessons, playing to the end with no errors, using 18 calls (2 repairs; run 3 had none). All 2,052 slider stops played (one slider moved at a time).
+  - 8 of 8 lessons, playing to the end with no errors, using 18 calls (2 repairs; run 3 had 1, the same FIG-07 slip). All 2,052 slider stops played (one slider moved at a time).
   - **Step A** brought back FIG-01's 4 sliders, and FIG-08's slider now agrees with its figure.
-  - **Step B was barely used by the model.** It wrote `angle_from` once (FIG-04, correct) and `on` in 0 of the 2 lessons it applied to. FIG-03's ladder still stretches. In FIG-05, the drawn transversal passes through neither A nor C, so the angles it states are equal disagree.
+  - **Step B was barely used by the model.** It wrote `angle_from` once (FIG-04, correct) and `on` in 0 of the 2 lessons it applied to. For the ladder the model could not have written it: the wall has one point, and `on line` needs two (`paid-run-4/FOLLOWUP.md`). FIG-03's ladder still stretches. In FIG-05, the drawn transversal passes through neither A nor C, so the angles it states are equal disagree.
   - Written in by hand, `on` builds FIG-03's ladder at a fixed length. Where the foot is farther out than the ladder is long, the top is hidden. Learn's board plays it with no errors (`step-b-injected/`).
   - Whether to change the card text or the component is the owner's call.
 
