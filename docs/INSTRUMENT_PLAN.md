@@ -12,7 +12,7 @@
 | If you want | Read |
 |---|---|
 | What we are doing and why | Sections 2 and 3 |
-| What to do first | Section 6. Phase 1, step 1.1 is done: the owner approved the figure scope note on 2026-11-30 ([instrument-plan/figure-scope.md](instrument-plan/figure-scope.md), #275). Step 1.2 is in progress as OLL #137 (branch `feat/figure-instrument`). Check its state first; once it has merged, the next step is 1.3 |
+| What to do first | Section 6. Phase 1, step 1.1 is done: the owner approved the figure scope note on 2026-11-30 ([instrument-plan/figure-scope.md](instrument-plan/figure-scope.md), #275). Steps 1.2 to 1.5 are done and merged (2026-12-03); the state and what comes next are at the end of step 1.6, under "Runs 4 to 6 and the merge of 2026-12-03" |
 | What you must not do | Section 8 |
 | What needs the owner | Section 11, and every "owner" mark in section 6 |
 | What you cannot do away from the owner's machine | Section 9 |
@@ -289,6 +289,26 @@ The step ends when the owner approves the note.
     2. **Order changed (owner, 2026-12-02):** the owner asked for #231, #232 and #233 to be merged once the Codex round is clean, then step B, then paid run 4. Step B is reviewed with /code-review and then Codex before the run.
     3. **Step B:** OLL (decision 0030 amendment 3: line–circle crossing, an angle whose arm ends on a circle or line, "keeps its length", "lies on"; browser check), then the Learn pin, then Coach.
     4. Paid run 4 on the same 8 questions (owner's go-ahead, 2026-12-02), then the render check and a review page. It checks step A and step B together.
+- **Runs 4 to 6 and the merge of 2026-12-03.** The records are in the handoff folder, `runs/figure-instrument/` (`paid-run-4/`, `paid-run-5/RESULT.md`, `paid-run-6/RESULT.md`, `implementations/`, `name-off-axes/`).
+  - **Paid runs 4 and 5 (2026-12-02).** After them the owner closed FIG-01 ("users can expand the x/y-axis range by clicking Explore"). FIG-02 (a point's mirror image) and FIG-03 (the ladder) still had no slider that kept the picture right: asked to write such a picture's rules itself, the model left them out.
+  - **A third track (owner, 2026-12-03): named components with inputs, built on the geometry drawing component.** The model picks one and passes its inputs by name; the picture and its rules are written once, by us. Two are built, as trials that are off by default:
+    - `right_triangle_leg`: a right triangle with a hypotenuse of fixed length; one leg is the slider, the other follows, and the asked leg shows "?";
+    - `point_mirror_in_axis`: a point on the coordinate plane and its mirror image in the x axis or the y axis.
+    - The standing rules of this track are not written yet.
+  - **Paid run 6 (2026-12-03, owner's go-ahead): 16 model calls and 8 Jev calls.** In 8 of 8 lessons the component was picked, its numbers planned and listed, and the picture right at every slider stop played. The ladder is solved in 3 of 3 lessons, the mirror image in 2 of 3. **The owner reviewed the set on 2026-12-03 and found no issues.**
+  - **Label places (OLL #144 to #146):** labels keep clear of one another and of circle and arc outlines, and a point's name keeps off the axes and right-angle marks. These reach every picture the geometry drawing component draws.
+  - **Built after that review:** a later triangle on a slider that is already set keeps the slider's range, or is drawn still when it cannot or when its leg would go under a tenth of its hypotenuse (Coach #239 and #240; the owner chose both rules on 2026-12-03).
+  - **Merged 2026-12-03, on the owner's instruction to Claude, in the order OLL, Learn, Coach:**
+    - OLL #141 to #146 → `b78078e` (player 0.24.0);
+    - Learn #281 (the pin to `b78078e`) and #274 (this plan);
+    - Coach #234 to #240 → `417d0ac`. Coach's own OLL pin stays `b8fd99a`, which is now part of OLL `main`; every replay ran on that combination.
+  - **What reaches learners now:** the player's label changes, through Learn's pin. The geometry drawing component and the two named components stay trials, off by default. OLL #138 (the Jev line) stays open until the switch-on, as step 1.6 says.
+  - **Parked by the owner (2026-12-03), not closed; nothing is being built for them:**
+    1. a "drag it to 9" task lands on 8.99 (the shared slider-stop and target rules);
+    2. FIG-02c holds a second picture, from the geometry drawing component, that is wrong when dragged;
+    3. the part that draws a triangle the program then draws still can speak as if it moves;
+    4. a rarer case a reviewer named and nobody reproduced: the lesson's final form removes an earlier picture the part-by-part form kept, so a triangle told as still can move.
+  - **What comes next, by this plan:** step 1.6's switch-on needs the owner's approval in so many words (the review of run 6 was "no issues"; the adoption steps of section 7 follow an approval); step 1.7, the first coverage count, is free; then phase 2, step 2.1.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
