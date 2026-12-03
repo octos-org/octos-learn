@@ -93,9 +93,13 @@ export function applyAnswer(state: FactState, answer: AnswerRecord): FactState {
   return { ...next, status: state.status === "slipping" ? "slipping" : "learning", dueDay: state.status === "slipping" ? answer.day : null };
 }
 
-/** Derives every fact's state from answers in any order. */
-export function deriveFactStates(answers: readonly AnswerRecord[]): Map<string, FactState> {
-  const states = new Map<string, FactState>();
+/**
+ * Derives every fact's state from answers in any order. With `base`, the
+ * answers are applied on top of states already derived from earlier answers
+ * (a round's answers at its end), without replaying the whole history.
+ */
+export function deriveFactStates(answers: readonly AnswerRecord[], base?: ReadonlyMap<string, FactState>): Map<string, FactState> {
+  const states = new Map<string, FactState>(base ?? []);
   const ordered = [...answers].sort((a, b) => a.at - b.at || a.item - b.item);
   for (const answer of ordered) states.set(answer.factId, applyAnswer(states.get(answer.factId) ?? newFactState(), answer));
   return states;

@@ -50,6 +50,12 @@ describe("fact states (arcade-facts-v1)", () => {
     expect(deriveFactStates([...answers].reverse())).toEqual(deriveFactStates(answers));
   });
 
+  it("applies later answers on top of earlier states the same as a full replay", () => {
+    const earlier = [answer(1, "correct"), answer(2, "correct"), answer(3, "wrong")];
+    const later = [answer(5, "correct"), answer(6, "correct", 2700)];
+    expect(deriveFactStates(later, deriveFactStates(earlier))).toEqual(deriveFactStates([...earlier, ...later]));
+  });
+
   it("uses the local calendar day", () => {
     // 23:50 and 00:10 local time in UTC−8 are different local days but the same UTC day.
     const offset = 480;
