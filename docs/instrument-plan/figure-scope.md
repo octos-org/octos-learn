@@ -120,7 +120,7 @@ Step 1.2 builds this in OLL: the five kind additions with a browser check each, 
 **Status: approved by the owner on 2026-12-02, in two steps.**
 - Decision 2 is accepted as recommended.
 - After the discussion of how the change affects the other components (below), decision 1 is (b) and decision 3 is (B), both as recommended.
-- **Step A is being built (Coach only).** Paid run 4 follows it. Step B comes after run 4.
+- **Step A is built (Coach #233).** The owner then changed the order (2026-12-02): step B is built next, and paid run 4 checks both steps together.
 
 **Principle (owner, 2026-12-02).** The model is responsible only for meaning. Anything deterministic is code. A slip is caught by a program fallback or a clearer request, and refusing the reply is the last resort.
 
@@ -185,9 +185,9 @@ Measures written into labels ("65° = 65°") are fixed separately, in Coach #231
        - a point's distance from another (`distance` of a point given `from` one);
        - a move's amount (`by` of a slide, a turn or a scale);
        - a construction step (`appears`).
-     - **Proposed addition, for the owner's confirmation:** a point's direction from another (`angle` of a point given `from` one). It is the same point's other field, and it is how a turning point works today (FIG-04, FIG-06). It fills an existing field, so it needs no OLL change.
-     - Run 4 then checks that lost sliders are fixed.
-     - **Step B (after run 4):** the size of an angle whose free arm ends on a circle or a line, "keeps its length" and "lies on". These need OLL's line–circle crossing, a new player version and a Learn pin.
+     - **Added with step A** (proposed; merged with #233 on the owner's go-ahead to merge, 2026-12-02): a point's direction from another (`angle` of a point given `from` one). It is the same point's other field, and it is how a turning point works today (FIG-04, FIG-06). It fills an existing field, so it needs no OLL change.
+     - Run 4 checks that lost sliders are fixed.
+     - **Step B (before run 4, owner, 2026-12-02):** the size of an angle whose free arm ends on a circle or a line, "keeps its length" and "lies on". These need OLL's line–circle crossing, a new player version and a Learn pin.
 
 **How step A works (Coach).**
 - The figure gains `lesson_numbers`: one entry for each lesson number it uses. An entry has:
@@ -261,4 +261,4 @@ The draft's objection to (b), that an entry can be left out, is about a number t
 - **OLL:** decision 0030, amendment 3. It adds the line-and-circle crossing and the builder's translation of declarations into bindings and constructions. The player version goes up.
 - **Coach:** the schema field, compiling declarations, the card text and wording, and the size budget, measured.
 - **Speed:** no extra model calls. The request grows by the new field (to be measured, budget below 14,000 B). The builder solves at build time; the player computes constructions while the slider moves, as now.
-- **Order:** as before, OLL → Learn pin → Coach, then paid run 4 on the same 8 questions (owner's go-ahead), then a new review set.
+- **Order:** as before, OLL → Learn pin → Coach, then paid run 4 on the same 8 questions (owner's go-ahead, 2026-12-02), then a new review set.

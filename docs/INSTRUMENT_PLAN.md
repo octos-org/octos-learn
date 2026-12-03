@@ -281,13 +281,14 @@ The step ends when the owner approves the note.
 - **Amendment 3 review (owner, 2026-12-02).**
   - Decision 2 is accepted: formulas stay as the fallback for what the kinds do not cover.
   - Decisions 1 and 3 wait for a discussion of how they affect the other interactive components. The analysis is in the scope note. The recommendation for decision 1 changed to (b), the declarations in the figure itself.
-  - Coach #231 had its code-review round (fixes in 933aa6c) and waits for the owner's merge.
+  - Coach #231 had its code-review round (fixes in 933aa6c) and a Codex round (fixes in a0a3d25).
   - The leaked label example is replaced in Coach #232, which the owner merges.
   - **Decided (owner, 2026-12-02):** decision 1 is (b), the declarations in the figure itself; decision 3 is (B), in two steps. Both as recommended.
   - **To do:**
-    1. **Step A, Coach only: built as Coach #233** (stacked on #231 and #232): `lesson_numbers` in the figure for coordinates, distance (and direction, proposed), move amounts and steps; the card text; the size measured; free replays of runs 1 to 3. Its code-review round is done (6 findings, all fixed) and CI is green; the owner merges it after #231 and #232.
-    2. Paid run 4 on the same 8 questions (owner's go-ahead), then the render check and a review page.
+    1. **Step A, Coach only: built as Coach #233** (stacked on #231 and #232): `lesson_numbers` in the figure for coordinates, distance, direction, move amounts and steps; the card text; the size measured; free replays of runs 1 to 3. Two review rounds: /code-review (6 findings, all fixed) and Codex `gpt-6.2-sol` (3 findings on #233 and 4 on #231; all fixed but one, a two-digit angle name, declined).
+    2. **Order changed (owner, 2026-12-02):** the owner asked for #231, #232 and #233 to be merged once the Codex round is clean, then step B, then paid run 4. Step B is reviewed with /code-review and then Codex before the run.
     3. **Step B:** OLL (decision 0030 amendment 3: line–circle crossing, an angle whose arm ends on a circle or line, "keeps its length", "lies on"; browser check), then the Learn pin, then Coach.
+    4. Paid run 4 on the same 8 questions (owner's go-ahead, 2026-12-02), then the render check and a review page. It checks step A and step B together.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
 
