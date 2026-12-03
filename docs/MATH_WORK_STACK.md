@@ -1,5 +1,7 @@
 # Math work stack
 
+> **Direction changed on 2026-11-30.** The owner set a new direction: instruments first, across all subjects. Read [INSTRUMENT_PLAN.md](INSTRUMENT_PLAN.md) first; its section 10 says which parts of this document still stand.
+
 As of 2026-11-29. This is the **status page for the math expressiveness work**, kept as a stack.
 
 - The top layer (L4) is what is happening now.

@@ -1,5 +1,7 @@
 # Handoff: math expressiveness work
 
+> **Direction changed on 2026-11-30.** The owner set a new direction: instruments first, across all subjects. Read [INSTRUMENT_PLAN.md](INSTRUMENT_PLAN.md) first; its section 10 says which parts of this document still stand.
+
 As of 2026-11-18. Read in this order:
 
 1. **This file.** It covers state, rules, tools and traps.

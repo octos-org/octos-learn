@@ -1,5 +1,7 @@
 # Octos Learn subject plugin plan
 
+> **Direction changed on 2026-11-30.** The owner set a new direction: instruments first, across all subjects. Read [INSTRUMENT_PLAN.md](INSTRUMENT_PLAN.md) first; its section 10 says which parts of this document still stand.
+
 **Paused (2026-11-12).** The product owner paused expansion into other subjects; math is the whole of the next phase. The math items of §8 (P4 item 5) are replaced by the [math expressiveness plan](MATH_EXPRESSIVENESS_PLAN.md). P3 and the science items of P4 are paused, and decision S5 (math and science in parallel) is suspended. The principles, plugin contract (§4) and gates (§9) still apply.
 
 **Status** — Revised plan accepted 2026-11-09. Replaces the earlier discussion draft of this file. Code references were checked at learning-coach `be05941`, octos-lesson-language (OLL) `350d5e0`, octos-learn `e453bd8` and octos-course-library `0781f74` (each repository's `origin/main` on that date).
