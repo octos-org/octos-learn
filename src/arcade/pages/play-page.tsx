@@ -502,7 +502,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       </header>
 
       {snapshot?.item && phase !== "results" && (
-        <div className={`arcade-fact-strip${outcome ? ` is-${outcome.result}` : ""}`}>
+        <div className={`arcade-fact-strip${snapshot.tokens.length > 5 ? " is-long" : ""}${outcome ? ` is-${outcome.result}` : ""}`}>
           <span className="arcade-paperclip" aria-hidden="true" />
           {snapshot.tokens.map((token, i) => token === null ? (
             <span key={i} className="arcade-blank">{outcome ? outcome.expected : mode === "answer" ? typed || "?" : "?"}</span>

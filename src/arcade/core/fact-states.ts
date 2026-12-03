@@ -33,6 +33,17 @@ export interface AnswerRecord {
 /** Time limit T per input (plan §4.3; proposed, tuned in playtests). */
 export const QUICK_LIMIT_MS: Record<AnswerInput, number> = { ink: 3000, keypad: 2500, body: 3000, tap: 3000 };
 
+/**
+ * How many times T a fact gets (plan §4.3, proposed 2026-12-02): add and
+ * subtract past 20 take two steps in the head, three-number facts at least
+ * two more. Read from the id, so stored answers need nothing new.
+ */
+export function quickScale(factId: string): number {
+  if (factId.startsWith("x3:")) return 3;
+  const twoNumbers = /^(?:add|sub):(\d+):(\d+)$/.exec(factId);
+  return twoNumbers && Math.max(Number(twoNumbers[1]), Number(twoNumbers[2])) > 20 ? 2 : 1;
+}
+
 /** Review spacing for quick facts, in days (plan §4.4). */
 export const REVIEW_DAYS = [1, 3, 7, 14] as const;
 
@@ -60,8 +71,8 @@ export function localDay(at: number, timezoneOffsetMinutes = new Date(at).getTim
   return Math.floor((at - timezoneOffsetMinutes * 60_000) / 86_400_000);
 }
 
-export function isQuickAnswer(answer: Pick<AnswerRecord, "result" | "totalMs" | "input">): boolean {
-  return answer.result === "correct" && answer.totalMs <= QUICK_LIMIT_MS[answer.input];
+export function isQuickAnswer(answer: Pick<AnswerRecord, "result" | "totalMs" | "input" | "factId">): boolean {
+  return answer.result === "correct" && answer.totalMs <= QUICK_LIMIT_MS[answer.input] * quickScale(answer.factId);
 }
 
 /** Applies one answer. Unsure readings are not attempts (plan §4.5). */

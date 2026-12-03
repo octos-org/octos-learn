@@ -18,7 +18,7 @@ export interface PlanOptions {
 }
 
 function chooseForm(fact: Fact, skill: Skill, rng: Rng): FactForm {
-  if (!skill.missingAddend || fact.op !== "add" || rng.next() >= MISSING_ADDEND_SHARE) return "result";
+  if (!skill.missingAddend || fact.op !== "add" || fact.tail || rng.next() >= MISSING_ADDEND_SHARE) return "result";
   return rng.next() < 0.5 ? "missing-left" : "missing-right";
 }
 

@@ -7,6 +7,11 @@ import { expect, test, type Page } from "@playwright/test";
 const serverPath = (url: URL) => url.pathname.startsWith("/api/");
 
 function solve(tokens: string[]): number {
+  if (tokens.length > 5) {
+    // Three numbers, maybe with brackets: plain JavaScript keeps the usual order.
+    const js = tokens.slice(0, -2).join(" ").replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/");
+    return Function(`return (${js})`)() as number;
+  }
   const [a, op, b, , c] = tokens;
   const apply: Record<string, (x: number, y: number) => number> = { "+": (x, y) => x + y, "−": (x, y) => x - y, "×": (x, y) => x * y, "÷": (x, y) => x / y };
   if (c === "?") return apply[op](Number(a), Number(b));
@@ -194,6 +199,32 @@ test.describe("Arcade", () => {
     await expect(page.locator(".arcade-progress-strip li.is-missed")).toHaveCount(1);
     await page.getByRole("link", { name: "换个游戏" }).click();
     await expect(page.locator("canvas.arcade-game-canvas")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("plays three-number rounds, with brackets, and the strip fits a phone", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route(serverPath, route => route.abort());
+    await page.goto("/arcade/skills");
+    await expect(page.locator(".arcade-skill-card").filter({ hasText: "带括号的混合运算" })).toContainText("0 / 150");
+    await page.goto("/arcade/play/brackets-100/up-the-page?input=keypad");
+    let brackets = 0;
+    await playRound(page, async value => {
+      const tokens = await promptTokens(page);
+      if (tokens.some(token => token.includes("("))) brackets++;
+      await page.keyboard.type(String(value));
+    });
+    expect(brackets).toBe(20);
+    await expect(page.getByRole("region", { name: "本局结果" })).toContainText("答对 20 / 20 题");
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/arcade/play/mixed-ops-100/margin-run?input=tap");
+    await page.getByRole("button", { name: "开始" }).click();
+    await expect(page.locator("main.arcade-round")).toHaveAttribute("data-phase", "asking");
+    const strip = await page.locator(".arcade-fact-strip").boundingBox();
+    expect(strip!.x).toBeGreaterThanOrEqual(0);
+    expect(strip!.x + strip!.width).toBeLessThanOrEqual(360);
     expect(errors).toEqual([]);
   });
 
