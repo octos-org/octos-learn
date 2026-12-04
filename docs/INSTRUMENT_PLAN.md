@@ -12,7 +12,7 @@
 | If you want | Read |
 |---|---|
 | What we are doing and why | Sections 2 and 3 |
-| What to do first | Section 6. Phase 1, step 1.1 is done: the owner approved the figure scope note on 2026-11-30 ([instrument-plan/figure-scope.md](instrument-plan/figure-scope.md), #275). Steps 1.2 to 1.5 are done and merged (2026-12-03); the state and what comes next are at the end of step 1.6, under "Runs 4 to 6 and the merge of 2026-12-03" |
+| What to do first | Section 6. Phase 1, step 1.1 is done: the owner approved the figure scope note on 2026-11-30 ([instrument-plan/figure-scope.md](instrument-plan/figure-scope.md), #275). Steps 1.2 to 1.5 are done and merged (2026-12-03); the state and what comes next are at the end of step 1.6, under "Runs 4 to 6 and the merge of 2026-12-03". The owner approved the switch-on on 2026-12-03; it is in review and not yet merged or installed. Step 1.7, the first topic coverage count, is done ([instrument-plan/topic-coverage/SUMMARY.md](instrument-plan/topic-coverage/SUMMARY.md)) |
 | What you must not do | Section 8 |
 | What needs the owner | Section 11, and every "owner" mark in section 6 |
 | What you cannot do away from the owner's machine | Section 9 |
@@ -302,15 +302,25 @@ The step ends when the owner approves the note.
     - OLL #141 to #146 → `b78078e` (player 0.24.0);
     - Learn #281 (the pin to `b78078e`) and #274 (this plan);
     - Coach #234 to #240 → `417d0ac`. Coach's own OLL pin stays `b8fd99a`, which is now part of OLL `main`; every replay ran on that combination.
-  - **What reaches learners now:** the player's label changes, through Learn's pin. The geometry drawing component and the two named components stay trials, off by default. OLL #138 (the Jev line) stays open until the switch-on, as step 1.6 says.
+  - **What reaches learners now (corrected 2026-12-03): not confirmed.** The earlier line here said the label changes reach learners through Learn's pin; that was not checked. What was observed: Learn's deploy workflow last ran in October, and the public site is deployed by hand (`scripts/deploy-public-web.sh`), which was not seen to run after the merge; the owner's Learn checkout is at `a11e05a0` (2026-11-30); the installed Coach is 0.30.0, from before the batch. The geometry drawing component and the two named components were trials, off by default, when this was written. OLL #138 (the Jev line) stays open until the switch-on, as step 1.6 says.
   - **Parked by the owner (2026-12-03), not closed; nothing is being built for them:**
     1. a "drag it to 9" task lands on 8.99 (the shared slider-stop and target rules);
     2. FIG-02c holds a second picture, from the geometry drawing component, that is wrong when dragged;
     3. the part that draws a triangle the program then draws still can speak as if it moves;
     4. a rarer case a reviewer named and nobody reproduced: the lesson's final form removes an earlier picture the part-by-part form kept, so a triangle told as still can move.
   - **What comes next, by this plan:** step 1.6's switch-on needs the owner's approval in so many words (the review of run 6 was "no issues"; the adoption steps of section 7 follow an approval); step 1.7, the first coverage count, is free; then phase 2, step 2.1.
+  - **The switch-on (2026-12-03).** The owner approved it: "I approve enabling the geometry drawing component by default."
+    - Only the geometry drawing component goes on. The two components built on it stay trials, because the approval names it alone. Ladder and mirror questions therefore get the drawing component's own lessons (paid runs 3 to 5), not the named components' (run 6).
+    - **Coach #241** (version 0.31.0) moves it to the default list, last, where the paid runs offered it. Free checks: 156 recorded request lines of runs 1 to 5 and 171 of run 6 are byte-identical to `main` with the trial named; 18 first requests that do not offer it are identical to `main` with trials off; the tool entry, with no trial setting, picks it for a geometry question, where 0.30.0 ignores Jev's score for it. `npm test` 974 of 974. One code review, nothing blocking.
+    - **A correction to "requests unchanged".** Against the installed 0.30.0, version 0.31.0 also carries the earlier batch: a first request that offers two or three components with required fields is 26 B longer (the owner's option A of 2026-12-02, Coach #236). A request that offers none is unchanged.
+    - **OLL #138** (the Jev line) is up to date with `main` and green. Its before-and-after check of 204 Jev calls was accepted on 2026-12-01 and the line has not changed since, so that check is not owed again.
+    - **Order, proposed to the owner and not yet answered.** Merge OLL #138, then the Learn pin, then Coach #241. On the owner's machine install Coach 0.31.0 first, with a backup (it changes nothing until Jev scores the component), then move Learn, which brings the Jev line. This would reverse section 7 step 8's general order, because here the Learn change is the one that is not inert.
+    - **Still owed:** the owner's go-ahead for the one paid smoke lesson of section 7 step 8, and the merges and the install.
 
 **Step 1.7 (free): the first topic coverage count** (section 5.1). Every topic is tagged without and with the figure, a second agent checks 50, and the owner gets both numbers and the gain. The tagging may run alongside steps 1.4 to 1.6; the numbers are reported once the figure is on.
+- **Done 2026-12-03** ([the summary](instrument-plan/topic-coverage/SUMMARY.md)). Topics fully shown: 6 of 514 before the geometry drawing component, 15 with it. Key pictures shown: 211 of 1,653 before, 354 with it. Topics with at least one key picture shown: 152 before, 219 with it. The second tagger gave the same tag to 47 of 50 topics.
+- "Fully shown" asks for every one of a topic's key pictures (3.2 on average), which is why the first number is small. The counting rule was fixed before tagging and names the other two numbers as its companions.
+- The pictures still missing point most often to counters and groups (177 key pictures), tape and ratio (139), data charts (139), more of the number lines (136) and the fraction model (102).
 
 **Exit test.**
 - Every example question produces a lesson.
