@@ -1,0 +1,11 @@
+Marble Skill Taxonomy (v1) · © Generative Spark, Inc. (Marble) · https://withmarble.com
+Source: https://github.com/withmarbleapp/os-taxonomy/tree/d0e68328407b5c60a45f1e40bc0ef3a4e601284e
+
+The files tags.json, check-tags.json and topic-index.json in this folder are a database derived from the
+taxonomy's 514 math topics: each topic's ID, domain, start age and number of key pictures, and one tag per key
+picture (by its position in the topic's teaching note). They are licensed under ODbL 1.0:
+https://github.com/withmarbleapp/os-taxonomy/blob/d0e68328407b5c60a45f1e40bc0ef3a4e601284e/LICENSE
+The taxonomy's authored text (topic names, descriptions, evidence, teaching notes and key pictures) is licensed
+under CC BY-SA 4.0 and is not copied here:
+https://github.com/withmarbleapp/os-taxonomy/blob/d0e68328407b5c60a45f1e40bc0ef3a4e601284e/LICENSE-CONTENT
+This notice applies to these data files, not to the application code or to the other documents in this folder.

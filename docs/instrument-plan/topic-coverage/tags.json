@@ -1,0 +1,14980 @@
+[
+{
+"id": "mt_yJmvUCCym7",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_OvyoRo47K-",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_ghF3Vv6taM",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_e8CZ7E5qW7",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_7XcCG43ZZW",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+}
+]
+},
+{
+"id": "mt_PgsHGYJMH-",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_zuKAX6lcYR",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_VAWV_l7J0D",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_s2mfRBoTal",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "make_ten"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_8RmpkDxT9L",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Zx1xZM-RbX",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:draggable number cards"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_glPPG-kTQY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_PpWSHA-0kv",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:finger pattern pictures"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_m1W6nTQJ2b",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "make_ten"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+}
+]
+},
+{
+"id": "mt_QCgbiVrwnp",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_QaYfeVL-0C",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_ezc2m_0dzN",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_ehGS_uVSJv",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_Eqk6oSbySH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_3JgrHY221M",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_oIzycTBeE4",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_SrrsLiJkr3",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+}
+]
+},
+{
+"id": "mt_TiQbi027PE",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:draggable number cards"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_zxST3MarI9",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_ewmuMMPAzP",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_cChv2j_-Da",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt__t4afSyZRm",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "make_ten",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_oDU_8zMZjp",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:bead string or rekenrek"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_XuHmIn2xje",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_19j_5AuuQI",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+}
+]
+},
+{
+"id": "mt_yTWxkzzoOZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_mpS-JK_p_m",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+}
+]
+},
+{
+"id": "mt_HFRYjTb-Z5",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_CDa5AVakLE",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "process_diagram"
+}
+]
+},
+{
+"id": "mt_anAe11HAEH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_-F_Lv_apzH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "process_diagram"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_JH_6RpNWjr",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_G3sVFQNCme",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_rounding",
+"would": "ext:number_line_rounding"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:order of magnitude gauge"
+}
+]
+},
+{
+"id": "mt_Yw1_4Nfsql",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_MWXPiaTnEu",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_M1tnXqmYbn",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "ext:process_diagram"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:number_line_rounding"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_9QzSnn8m80",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_d4reBzaIRl",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:illustrated scene snapshots"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_W3VOAuFwVw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:growing pattern builder"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+}
+]
+},
+{
+"id": "mt_ZjIFGc6zPW",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:repeating pattern strip"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:repeating pattern strip"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:repeating pattern strip"
+}
+]
+},
+{
+"id": "mt_H4BfdHIdhD",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_zQfWqImxva",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "ext:process_diagram"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+}
+]
+},
+{
+"id": "mt_i2F1nWxJjv",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_solution"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_solution"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_solution"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line_solution",
+"would": "ext:number_line_solution"
+}
+]
+},
+{
+"id": "mt_nx4a3kH-59",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "ext:process_diagram"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:program state viewer"
+}
+]
+},
+{
+"id": "mt_YFS7JFk64p",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "part",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_hBZwbst0ow",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+}
+]
+},
+{
+"id": "mt_fxPtngwUfz",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_gu0NPDvlhY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Jvg8X0N5u0",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:input output machine"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_i9rJbuFO3p",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:input output machine"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_KwdjWEmMNo",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+}
+]
+},
+{
+"id": "mt_z5iwdZyeDr",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+}
+]
+},
+{
+"id": "mt_nNNVrLqPW3",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_hVpGOEz2kG",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_FX4a2Q8XXN",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_g_fkAqmz72",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_solution"
+}
+]
+},
+{
+"id": "mt_yXO7lQ9Yn7",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_HRKzwEQJgO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:growing pattern builder"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_QhFEDyIwSO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:input output machine"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_vHzVa3SURC",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:input output machine"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+}
+]
+},
+{
+"id": "mt_uESbzWCZIq",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_WBdHkc2HTf",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+}
+]
+},
+{
+"id": "mt_-3udyo6VyB",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:function_plot"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+}
+]
+},
+{
+"id": "mt_3qrCtdoVAU",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:input output machine"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Yw27nweoTj",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+}
+]
+},
+{
+"id": "mt_KhS7K1Mgrw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_GZuoYaDdWd",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+}
+]
+},
+{
+"id": "mt_mqgu72aCMz",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:value table"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+}
+]
+},
+{
+"id": "mt__h7hvT4tEb",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "balance"
+}
+]
+},
+{
+"id": "mt_dmNvjroCPT",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_sYpKWbq5ra",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:function machine"
+}
+]
+},
+{
+"id": "mt_WcfaSfVT33",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_pAcaehday5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt__YRJ23GuIK",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "balance"
+}
+]
+},
+{
+"id": "mt_nvdpxAJTBG",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_yqAL6O5i_v",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_M5PPDJStGm",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_BK5xwkrD5C",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_t9BICauBSI",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_0ZDouU664X",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_aHAM29nidj",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_OkSJfrmFb_",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_M2v1A9OEuM",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+}
+]
+},
+{
+"id": "mt_IzQvs7k_sE",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_7rJM8eWUfw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_c29FaCTNsx",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_kxeuXm6EyC",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_ebQURBOsM5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_gTI7MuS-y8",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_u5HkSxZECM",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_VhBH8wrFC6",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_ylXdiVRAYv",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_1VSfm9yiLn",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_QpJydot2Kh",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_ryyJWULiP5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_JEtvvsAQjQ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+}
+]
+},
+{
+"id": "mt_ChjMU2GDJa",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_Cg8VPguS_V",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:levelling bars for mean"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_Cqm8iy48UI",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_r8XnXwRA6g",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_TiFjjvBMaY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_qwFJvRRucu",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:ordered data value cards"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_RX7PZgjX9q",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_fmm-P17Vka",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:ordered data value cards"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_talf-sLn9a",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_8IsaoMPvod",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_HlNSurPVDp",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_IHipFGTFEY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_bESTSBB0wK",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_SHVyE1CLUa",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_4zgPzc6yu5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:population sampling simulator"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:population sampling simulator"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:population sampling simulator"
+}
+]
+},
+{
+"id": "mt_Y3ZnDGGmln",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_QHT16CrFO-",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_ZfpeI1CFyP",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_XSXnTQoQ4l",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_8VjmxR1yfw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_mn765HbXi1",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_OwYms2tB1L",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_JRzXQl9M7c",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_oderfUBZPw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_KCS9GbZgU_",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:ordered data value cards"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:ordered data value cards"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_iykH2P5oFq",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_6gpryAnpoZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_tuEnyrp5Ia",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_km4V6d5IAh",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_fQ9Rw10fss",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:population sampling simulator"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_A2hKhHXgL5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_x7V1qrkiqH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:population sampling simulator"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:population sampling simulator"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_8atyuvPUZc",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_g3W0mdADVu",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_-hTTat0mBR",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_IfEgu0X449",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_hyvHv2BCwb",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_vKcxX6iNOA",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_cFltwUQi-d",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_gC-6JXAG5S",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_Xp-rj46S2w",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_ndGqFPWyen",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:cuisenaire rods"
+}
+]
+},
+{
+"id": "mt_Kr3IyA6m-O",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_a1FdAsRKOF",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_YzM5goBctT",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_CBHwluE6Lp",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_HnKbuCliNS",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_TqDq6jyOmL",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_W17Kbwm0-u",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Fl7b8q9pI1",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:bead string"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:rounding hill picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+}
+]
+},
+{
+"id": "mt_IegHBHERVa",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_compare"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:linear arithmetic blocks"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_wB-GBDkoNr",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_kDMKJ5Ztt6",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_Ep7TDFuYUa",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_DRlbMok2lT",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_09sySPqM9Z",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_3y7xKP9MjU",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_AYzE1EAvI0",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_doX1BhmFgk",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_70qDTI14td",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_-V7EnqU7gG",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_ZLqYE7la4Z",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_933BohS9BH",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_compare"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:linear arithmetic blocks"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_SXbZ3bC9z7",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_NaqEP8xDhZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_times_ten"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_Ii1hV4V5ql",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_rounding",
+"would": "ext:number_line_rounding"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+}
+]
+},
+{
+"id": "mt_sA2OvTiech",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_ebPelt-qAl",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_VgOePicFYK",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_HJA2Oz-Zh1",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_o_p-3tCxiM",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_TgHxujL81r",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_4ubP_RMg9o",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_kdWoAel3Zl",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ZM9mhHsyYZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_14T5yPXUq_",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_gx6KQK5-Kx",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+}
+]
+},
+{
+"id": "mt_4K1dr204Hi",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_1PAWhRhpdg",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ifPDOYvUqm",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_rCMdwG-YOE",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_4Km38F4L-6",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_e7filQgayF",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line_compare"
+}
+]
+},
+{
+"id": "mt_VKW8lOcFaw",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_AabJisinfi",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_lvaSGHwvQ5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_b7T-CjOYUR",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_SBkTGjiZjZ",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:factor tree diagram"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_9Y96vxG_LH",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+}
+]
+},
+{
+"id": "mt_gNUE4B3vuk",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_J339bO7qLe",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_KJeEeTutJI",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Qcp2d_kuta",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "other:pictures of real objects"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_yGv8doDAmp",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_qeZYF6HZ4o",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:pictures of real objects"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_2VR963szuk",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+}
+]
+},
+{
+"id": "mt_mnEVZNkX3p",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+}
+]
+},
+{
+"id": "mt_WXW0hjNhph",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Y9XKzLrUAZ",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_UooUHC_V7U",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_sBcRdUfAzV",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_QNxFnxikCN",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+}
+]
+},
+{
+"id": "mt_MqqR7VUoz1",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:pattern blocks and tangrams"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:pattern blocks and tangrams"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:pattern blocks and tangrams"
+}
+]
+},
+{
+"id": "mt_bfhng6mOuy",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Mnodea7mG_",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_hR2Y7NhMSY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:pictures of real objects"
+}
+]
+},
+{
+"id": "mt_TdV9YGJEoY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "part",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_fEuoBYw6bU",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "other:pictures of real objects"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+}
+]
+},
+{
+"id": "mt_8OAGVdeTJ_",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "other:pictures of real objects"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_vJUa62bxeR",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_hRZyKvz1KN",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+}
+]
+},
+{
+"id": "mt_B1lPmwJz0h",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_u23IGDxOpk",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:pictures of real objects"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_zuOGOGFAKb",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_MFfYcnv6Tv",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_Xt1cRqaBOW",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_i5_HnoFOYw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_jBQS-CicNn",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_vnJEztczji",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+}
+]
+},
+{
+"id": "mt_SH7QgFl8-v",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_h0CVtqI2xo",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_e4V6hvcuEJ",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_mN4Ye_vtR7",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_wUSbRt3-qw",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_oqziWKry-L",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_SK7WntVZ6y",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_r8c43QB6wx",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_qUGMyMYn9m",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "circle_and_arc",
+"would": "ext:circle_and_arc"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_QysgF57dxh",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 5,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_4MFUAsbx_6",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_8H2kO4k2B9",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_NM5I3yN-Q6",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_LBT-9jz7kR",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_KFKUR_gBg_",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_hdrMoiTgqu",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_cdMlC7EpTJ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:geometric_rearrangement"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_liIW336odh",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:hierarchy tree diagram"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_xq3YHZ2zeR",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:circumference unrolled to length"
+}
+]
+},
+{
+"id": "mt_snlqRCiA1R",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:function_plot"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "ext:function_plot"
+}
+]
+},
+{
+"id": "mt_r8bOJtofM7",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+}
+]
+},
+{
+"id": "mt_lxaM6iVpdr",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_nRksLqt-iR",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_J03RFlVdas",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:geometric_rearrangement"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_tAJH5BrpOx",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_jsXoDOyiSv",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_K0Y15w48SY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_3sE6fcAvkl",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_Jf8xcX4UTq",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:scale map with key"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_WtIFJSCQIT",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_DNYQLahbfa",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_h7zVgCDVmx",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:scale map with key"
+}
+]
+},
+{
+"id": "mt_61Nhj8W78f",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_tedML_iu4Y",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_H_pNJ3ZI_S",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_svFa6_mjO_",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:circumference unrolled to length"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "circle_area_rearrangement"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_167X6Ax8P7",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_T3bTU2aet-",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+}
+]
+},
+{
+"id": "mt_ZrsqGVG-Wt",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_y-BuQAfw4B",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_Sij9ByyHq6",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_qMu1oc7ZHd",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+}
+]
+},
+{
+"id": "mt_4bc3EAxhlY",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_1VmTUxBrNd",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "geometric_rearrangement",
+"would": "ext:geometric_rearrangement"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_KB_Czd7RQH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "unit_circle_projection"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_lMz9nAs7VO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:object scene pictures"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_nyK25mNOeR",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_RFeVlw0QvX",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_20WfHhnL39",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:hands showing fingers"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_WkKkb7W9Qd",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_IM1G_7QzTa",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_uG2mjHFOlO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:repeating pattern sequences"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_fLOkq-HfPB",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:free drawing canvas"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_f67qGDhyfi",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:free drawing canvas"
+}
+]
+},
+{
+"id": "mt_EBYGhd8X3x",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_kJ5wYzO8qC",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:free drawing canvas"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_fZTn0W_iZR",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_O_UOTiMvT_",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_zMEvtigoM3",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_TMoHjMhRS2",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_DW2D1c0fKx",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "other:place-value arrow cards"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_iQYPw8bMfN",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_mQcWGh02no",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:calculator with display"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_2jbUekyTu4",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_pyMD_SIiYO",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_RKeheOL9uo",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_FAXjFkgG6X",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "other:place-value arrow cards"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "area_model"
+}
+]
+},
+{
+"id": "mt_dXq9VWm31W",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_HY8Yycu_rz",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_d-WZC2OyMB",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+},
+{
+"r": 6,
+"A": "not",
+"B": "not",
+"would": "other:calculator with display"
+}
+]
+},
+{
+"id": "mt_3VmBdlAeOZ",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_a3dov8CZkq",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_mywsN77hGZ",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_K3R0yaHVcx",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_SmghasIvbT",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_aivrWs6jrS",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_ish_uH8vZe",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt__Itf4aQZUj",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:shape hierarchy tree diagram"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "other:factor tree diagram"
+}
+]
+},
+{
+"id": "mt_IwEOCN6bL1",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 6,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_GpltXPoaoc",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_hlGKg5M7qJ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:factor tree diagram"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+}
+]
+},
+{
+"id": "mt_CUmjcE7W6c",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_xfwv0M83mJ",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_8xVHooT4aI",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+}
+]
+},
+{
+"id": "mt_jCy07DyBNU",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_2ESZh70NyS",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:geometric_rearrangement"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_3rTIyJDw7-",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_FieL-vVTI_",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ZJC7JnnPCu",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "other:calculator with display"
+}
+]
+},
+{
+"id": "mt_j5YqQnN6xe",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:stretch and shrink bar"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_iyovKgZC1q",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "function_plot",
+"would": "ext:function_plot"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+}
+]
+},
+{
+"id": "mt_hImiKNiaNh",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:shape hierarchy tree diagram"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "algebra_tiles"
+}
+]
+},
+{
+"id": "mt_yqZiX6vS7D",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_9KmVWCuh5_",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:function_plot"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_zkFbMLpu3U",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+}
+]
+},
+{
+"id": "mt_TcG90kS8nu",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:event timeline strip"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:event timeline strip"
+}
+]
+},
+{
+"id": "mt_uhuxX8sg9f",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+}
+]
+},
+{
+"id": "mt_NtJYlJdUe9",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "balance"
+}
+]
+},
+{
+"id": "mt_-P1kdZhHbL",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "balance"
+}
+]
+},
+{
+"id": "mt_-vvVxpOHG2",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:event timeline strip"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:picture sequence cards"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:event timeline strip"
+}
+]
+},
+{
+"id": "mt_4lp_b5Pzik",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+}
+]
+},
+{
+"id": "mt_cPZwlUk8Nd",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_bj1YCgNWUx",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:calendar grid"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:cycle wheel diagram"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:month strip timeline"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:calendar grid"
+}
+]
+},
+{
+"id": "mt__N55B7u7HD",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_KaF0SQvaiu",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:units laid along object"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:units laid along object"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_zd0YkB3xNj",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_0XxyaQLRhn",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "circle_and_arc",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_AF2BeFQwfX",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_y1n0Zwhoca",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_DOe893F6gN",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:sorting chart"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:units laid along object"
+}
+]
+},
+{
+"id": "mt_BFJ-ch_8QU",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_bnwHo5wfCD",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_NSC3LT_-ch",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_OzRZ89GrQW",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+}
+]
+},
+{
+"id": "mt_skYly2Qm01",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:length comparison objects"
+}
+]
+},
+{
+"id": "mt_6J1wmCWf41",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_pbuhUQJjtt",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_6XCURuNwPw",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:event timeline strip"
+}
+]
+},
+{
+"id": "mt_HNOPGJYiRK",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_tVvZVWO5d6",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:calendar grid"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:calendar grid"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:month strip timeline"
+}
+]
+},
+{
+"id": "mt_DLcEzmmj2r",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_4m8BimI4G5",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_6oxQPNLHNv",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_xWg0lI_gG4",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_4emC463IyW",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_6_O6THdEDK",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+}
+]
+},
+{
+"id": "mt_e4x3l2JeLI",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+}
+]
+},
+{
+"id": "mt_wE7-Gs9ENL",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "part",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_mayItsxMUu",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_5J2quSTspi",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_e7tLi9SCIE",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:units laid along object"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:units laid along object"
+}
+]
+},
+{
+"id": "mt_UNzojLkNdm",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_EXlmTURK_o",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:calendar grid"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_WfrE_4r-kY",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_AQo4u7O4sM",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+}
+]
+},
+{
+"id": "mt_eMtV6tBSJm",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_GzcJEVkNRn",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+}
+]
+},
+{
+"id": "mt_d8al9JcajP",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_IL86kadLSS",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_steps",
+"would": "ext:number_line_steps"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+}
+]
+},
+{
+"id": "mt_mFJ-2ZF6Tk",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line_rounding",
+"would": "ext:number_line_rounding"
+}
+]
+},
+{
+"id": "mt_ghK1mnEstc",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_WtcFrxGOgw",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_eiB3-6pu6a",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "rectangle_unit_square_array"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Qe2PsFmSAH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_d7XktBQPxm",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_5HV4mbgSGH",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_42QD6nYjiZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_p6MhZJYYPN",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+}
+]
+},
+{
+"id": "mt_n0AlyLQwC9",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_SOM6Imm2sO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ML5t7n2-U8",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 5,
+"A": "not",
+"B": "shown",
+"component": "figure"
+}
+]
+},
+{
+"id": "mt_SqhXQhAEUf",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_5TBUFnCy5-",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_nTL-owFJTF",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:real object pictures"
+}
+]
+},
+{
+"id": "mt_i2-QaXbyzB",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_oMkQQ2O-ML",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_tegkuJA5gM",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_IlDaxVr60U",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_LpSuPgL31x",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_GRWwTDZ3wD",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+}
+]
+},
+{
+"id": "mt_PZ909yPrEC",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_C9ZfT-4cgn",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_0u4KLbvBa1",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_zOWwLxa77y",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_HhuSDxwDNM",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_wQ89AEXhz3",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_DyGBW3ZHh3",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_K5jM7vlVhA",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:fact family triangle"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_GDG9_SZmsO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:fact family triangle"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_nZkL5-XjRX",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:factor pair arc diagram"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_pjfmCMMPjO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:movable number tiles"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_Zdv-b-iW5K",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_U4cIBXVug4",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_AR-K72OIIO",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "area_model"
+}
+]
+},
+{
+"id": "mt_w6MxaaoMXZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_Lb2ZnMdkYR",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_iNdrM2-oJf",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_gtTl3R5buH",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_18fK9sQdIz",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+}
+]
+},
+{
+"id": "mt_p-nbe0w_lf",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_FHIAv6dfhU",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_0Wg5F97osg",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:factor pair arc diagram"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_q9EaJc2FP8",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_oxfxzbat3k",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_A-FyLLLLzy",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:growing shape pattern"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "number_charts"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_MCu_SNg_OW",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "area_model"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_gxCIASSezX",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ZOJ6EbdPOb",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_8jFSnXxqQD",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:expression tree diagram"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_SoDP1fSQEB",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_lU-2aTRB9f",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_WsM4EmdOLe",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ilPrU0cbtT",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_bZC-wqWX7Y",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "ext:process_diagram"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:spreadsheet grid"
+}
+]
+},
+{
+"id": "mt_XLP1IM3Qbb",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_vmW2cb5c7A",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "area_model"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_wPgpMJ0-PA",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_RXnyhCRYXA",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "process_diagram"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_jHgRQ4hR0g",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "process_diagram"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_QU5R7Aajy9",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:pictures of real objects"
+}
+]
+},
+{
+"id": "mt_4WaKWECpcv",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_48Bjqr7j04",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_3m0pA-aeat",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_rounding",
+"would": "ext:place_value_chart"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_xhoOWnhtHq",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:factor tree diagram"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "other:movable number tiles"
+}
+]
+},
+{
+"id": "mt_X5cypSGoGU",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "process_diagram"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_rxInpOQ74w",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_VUQNveSYjQ",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "process_diagram",
+"would": "other:function machine diagram"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "balance"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:fact family triangle"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_9IzhGUZ30z",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_dJOKkYMsCv",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_x8TshvbbQT",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:arrow cards"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_fR0UtsSREU",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:numeral formation guide"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_xmmgAzxe5j",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:bead string"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_kw7xmp68rU",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_8gy7uxRlF6",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_times_ten"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+}
+]
+},
+{
+"id": "mt_r0VXbfAmsH",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:bead string"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_times_ten"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_U0waNfD8PB",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_compare"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_76SPWvdI7r",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_kJGCjnuelW",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_Bt-iORUzdO",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_times_ten"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_9L3NQqgqRd",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_THl9GLxwoL",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:arrow cards"
+}
+]
+},
+{
+"id": "mt_izien3ZX51",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+}
+]
+},
+{
+"id": "mt_AQcVRBddko",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_compare",
+"would": "ext:place_value_compare"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "place_value_compare"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_98c2qwEF7Q",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:arrow cards"
+}
+]
+},
+{
+"id": "mt_VFsuftfvYM",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+}
+]
+},
+{
+"id": "mt_F_zEAJ8VIo",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "base_ten_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+}
+]
+},
+{
+"id": "mt_aPBzD28_mT",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:arrow cards"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "number_charts"
+}
+]
+},
+{
+"id": "mt_9XVFje6Tyr",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_MHaiUd2FLA",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_compare"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_vXRzMbiPff",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_lC_Q5mSL_I",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_jY7uf0Cb7o",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "other:arrow cards"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+}
+]
+},
+{
+"id": "mt__sMrmOv3bx",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_JwP9QFv6gQ",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_MewIRdzpzz",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "clock_coins"
+},
+{
+"r": 5,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+}
+]
+},
+{
+"id": "mt_NLSfvB9vUl",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:number_line_rounding"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_tAtMET4EIU",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "place_value_trade"
+},
+{
+"r": 5,
+"A": "part",
+"B": "part",
+"component": "place_value_trade",
+"would": "ext:place_value_trade"
+}
+]
+},
+{
+"id": "mt_QqG6IdmTSE",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "number_charts"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "other:arrow cards"
+}
+]
+},
+{
+"id": "mt_5NwqN6pf_A",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "ext:number_line_rounding"
+}
+]
+},
+{
+"id": "mt_xMt1TLTs--",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt__casygEB85",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "ext:number_line_rounding"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_RVK655t391",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "measuring_tools"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_steps"
+}
+]
+},
+{
+"id": "mt_XNmGwNggdU",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_rounding",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_HLUqHJ9Y7n",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_EDgw64OmfA",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "place_value_times_ten"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "base_ten_trade",
+"would": "ext:base_ten_trade"
+}
+]
+},
+{
+"id": "mt_Ac7oMWhyPw",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+}
+]
+},
+{
+"id": "mt_Gag_h98jWP",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "place_value_chart"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_RWUY7_IXvw",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_U9sme87C32",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_chart",
+"would": "ext:place_value_chart"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_rounding"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_uDJY0X0hgo",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line_compare",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_hCVPYlF-7Y",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_VVn1IXjkzn",
+"pictures": [
+{
+"r": 1,
+"A": "shown",
+"B": "shown",
+"component": "number_line_solution"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line_solution"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line_solution",
+"would": "ext:number_line_solution"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_bO-njVOige",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_b4lbTOJYwI",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_iFFKZd-Vgv",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_J4j7d3iAfg",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_xSgAgg9Ej_",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_UcGn2hjhYU",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_dlg6i-Lw0I",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_-c4Ca_nBzX",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "number_line"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_Zt30Gxi-qp",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+}
+]
+},
+{
+"id": "mt_sHJqh6UUya",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "number_line_compare"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "probability"
+}
+]
+},
+{
+"id": "mt_t0g2SlP404",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_XfyqXLqzpx",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_aCwj2PCoRV",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_1YwOCMMwD8",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "sets_diagrams"
+}
+]
+},
+{
+"id": "mt_nzdtOLXWWa",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_GDtFU5fyUv",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "probability"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "probability"
+}
+]
+},
+{
+"id": "mt_ePXg_XyCKU",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_ESgc4YBw-a",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_PNSyfH56eQ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_h0gJcSuwdL",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_2OtRUM_0zW",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "shown",
+"component": "figure"
+},
+{
+"r": 4,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_FnUJMXPUZX",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+}
+]
+},
+{
+"id": "mt_kLQOzZYrd5",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_nOCPx5qw0Z",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_xAf2bu9wYK",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ALUrJpY0cZ",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not",
+"B": "not",
+"would": "fraction_model"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ATYLKt0je-",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_FspV_imUGK",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+},
+{
+"r": 4,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+}
+]
+},
+{
+"id": "mt_XWSGuFW7It",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_1badik7iKJ",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:map with scale bar"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_tpT9brpI6D",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+},
+{
+"r": 2,
+"A": "part",
+"B": "part",
+"component": "place_value_times_ten",
+"would": "ext:place_value_times_ten"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "ext:number_line"
+}
+]
+},
+{
+"id": "mt_CUJr8L5_Wn",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:figure"
+},
+{
+"r": 2,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+},
+{
+"r": 3,
+"A": "part",
+"B": "part",
+"component": "rectangle_unit_square_array",
+"would": "ext:rectangle_unit_square_array"
+}
+]
+},
+{
+"id": "mt_iEXqN48w3x",
+"pictures": [
+{
+"r": 1,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "tape_ratio"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 5,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+}
+]
+},
+{
+"id": "mt_5mIcmKRCgA",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "number_line",
+"would": "tape_ratio"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "function_plot"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "data_charts"
+},
+{
+"r": 4,
+"A": "not_picture",
+"B": "not_picture"
+}
+]
+},
+{
+"id": "mt_ZtACVRIqmM",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:bendable cord model"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not",
+"B": "part",
+"component": "figure",
+"would": "ext:figure"
+}
+]
+},
+{
+"id": "mt_dLJu-KoJAM",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+},
+{
+"r": 2,
+"A": "not",
+"B": "not",
+"would": "measuring_tools"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:liquid in containers"
+}
+]
+},
+{
+"id": "mt_rCy4qtUwuT",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "other:object scene pictures"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "other:free drawing canvas"
+}
+]
+},
+{
+"id": "mt_mRJkC3ae3O",
+"pictures": [
+{
+"r": 1,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+},
+{
+"r": 2,
+"A": "not_picture",
+"B": "not_picture"
+},
+{
+"r": 3,
+"A": "not",
+"B": "not",
+"would": "counters_groups"
+}
+]
+},
+{
+"id": "mt_7pFq2NwV8s",
+"pictures": [
+{
+"r": 1,
+"A": "part",
+"B": "part",
+"component": "solid_3d",
+"would": "ext:solid_3d"
+},
+{
+"r": 2,
+"A": "shown",
+"B": "shown",
+"component": "solid_3d"
+}
+]
+},
+{
+"id": "mt_w1_intaddsb",
+"pictures": []
+},
+{
+"id": "mt_w1_advfract",
+"pictures": []
+},
+{
+"id": "mt_w1_convdec1",
+"pictures": []
+}
+]
