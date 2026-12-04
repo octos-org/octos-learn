@@ -1,6 +1,8 @@
-# Data charts: survey and scope note (for the owner's review)
+# Data charts: survey and scope note
 
-Phase 2, step 2.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-12-03. Based on OLL main `b78078e`, Coach main `417d0ac`, the needs map and the taxonomy's science topics. Nothing is built. The step ends when you approve this note.
+Phase 2, step 2.1 of the [instrument plan](../INSTRUMENT_PLAN.md), written 2026-12-03. Based on OLL main `b78078e`, Coach main `417d0ac`, the needs map and the taxonomy's science topics. Nothing was built when it was written.
+
+**Approved by the owner on 2026-12-03** ("Approved."), on the two choices put to them: the four chart types of decision 1, and option B of decision 2. Decisions 3 to 5 are existing plan rules (8.1.10, the program computes what it shows, example questions are the exit test) and needed no choice. Next: the OLL work and a test page with the 8 questions' charts, which the owner looks at before any Coach work.
 
 **The concept it makes visible:** a list of numbers becomes a shape you can read. How much of each kind there is, where the values bunch and how far they spread, and how one quantity changes with another.
 
