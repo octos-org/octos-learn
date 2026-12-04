@@ -186,6 +186,13 @@ export class CrayonKit implements StyleKit {
     return resource;
   }
 
+  /** Disposes a resource made with `own` before the kit is done, and lets it go (a block face's canvas is ~150–600 KB). */
+  free(resource: { dispose(): void } | null | undefined): void {
+    if (!resource) return;
+    resource.dispose();
+    this.owned.delete(resource);
+  }
+
   /** Re-lays the wax about 6 times a second (off under reduced motion). */
   tick(time: number, reducedMotion: boolean): void {
     if (reducedMotion) return;
@@ -362,14 +369,47 @@ export function scribbler(seed: number): () => number {
   };
 }
 
-/** Rubs wax texture into what is drawn so far: tiny gaps where the crayon skipped. */
-export function skip(context: CanvasRenderingContext2D, width: number, height: number, random: () => number, amount: number): void {
-  context.save();
-  context.globalCompositeOperation = "destination-out";
-  for (let i = 0; i < amount; i++) {
-    context.fillStyle = `rgba(0,0,0,${0.3 + random() * 0.5})`;
-    context.fillRect(random() * width, random() * height, 1 + random() * 3, 1 + random() * 1.4);
+/** Pre-drawn wax gaps, by density and canvas scale (see `skip`). */
+const SKIP_MASKS = new Map<string, HTMLCanvasElement>();
+/** The logical size of a gap mask: wider and taller than any texture that rubs one in. */
+const SKIP_MASK_SIZE = 1024;
+
+function skipMask(density: number, scale: number): HTMLCanvasElement {
+  const key = `${density.toFixed(4)}@${scale}`;
+  let mask = SKIP_MASKS.get(key);
+  if (!mask) {
+    mask = document.createElement("canvas");
+    mask.width = mask.height = Math.round(SKIP_MASK_SIZE * scale);
+    const context = mask.getContext("2d")!;
+    context.scale(scale, scale);
+    context.fillStyle = "#000";
+    const random = scribbler(911);
+    const count = Math.round(SKIP_MASK_SIZE * SKIP_MASK_SIZE * density);
+    for (let i = 0; i < count; i++) {
+      context.globalAlpha = 0.3 + random() * 0.5;
+      context.fillRect(random() * SKIP_MASK_SIZE, random() * SKIP_MASK_SIZE, 1 + random() * 3, 1 + random() * 1.4);
+    }
+    SKIP_MASKS.set(key, mask);
   }
+  return mask;
+}
+
+/**
+ * Rubs wax texture into what is drawn so far: tiny gaps where the crayon
+ * skipped, `amount` of them over `width` × `height`. The gaps are drawn once
+ * per density into a big mask, and each texture takes it at its own random
+ * offset: one image draw instead of hundreds of tiny ones, which stalled the
+ * TV for 50–150 ms each time a block appeared (2026-12-02).
+ */
+export function skip(context: CanvasRenderingContext2D, width: number, height: number, random: () => number, amount: number): void {
+  const scale = context.getTransform().a || 1;
+  const mask = skipMask(amount / Math.max(1, width * height), scale);
+  const x = Math.floor(random() * Math.max(0, mask.width - width * scale));
+  const y = Math.floor(random() * Math.max(0, mask.height - height * scale));
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalCompositeOperation = "destination-out";
+  context.drawImage(mask, -x, -y);
   context.restore();
 }
 

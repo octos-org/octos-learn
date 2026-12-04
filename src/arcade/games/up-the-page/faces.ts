@@ -25,8 +25,11 @@ interface Face {
   label: { x: number; y: number; rx: number; ry: number };
 }
 
-/** A face `size` big (world units), for a block of colour `body`. */
-export function blockFaceTexture(kit: Pick<StyleKit, "own">, deco: Deco | "none", body: THREE.Color, size: Size, text: string | null, ring: THREE.Color | null, seed: number): THREE.CanvasTexture {
+/**
+ * A face `size` big (world units), for a block of colour `body`. `scale`
+ * shrinks the canvas for small, weak screens (the drawing stays the same).
+ */
+export function blockFaceTexture(kit: Pick<StyleKit, "own">, deco: Deco | "none", body: THREE.Color, size: Size, text: string | null, ring: THREE.Color | null, seed: number, scale = 1): THREE.CanvasTexture {
   const height = Math.max(64, Math.round((WIDTH * size.height) / size.width));
   return canvasTexture(kit, WIDTH, context => {
     const unit = WIDTH / size.width;
@@ -40,7 +43,7 @@ export function blockFaceTexture(kit: Pick<StyleKit, "own">, deco: Deco | "none"
     DRAW[deco]?.(face, body);
     if (text !== null) drawLabel(face, text, ring);
     skip(context, WIDTH, height, random, Math.round(WIDTH * height * 0.006));
-  }, height);
+  }, height, scale);
 }
 
 function css(color: THREE.Color): string {

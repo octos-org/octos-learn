@@ -150,6 +150,21 @@ A *skill* is a set of facts with one answer format. Version 1 skills (*proposed*
 | `mul-3-4-8` | a × b (0–10) with a factor of 3, 4 or 8, and their divisions | 3.OA.C.7 | `mt_wQ89AEXhz3` times tables 3, 4, 8 | 57 + 54 |
 | `mul-div-100` | all products of 0–10 by 0–10, and their divisions | 3.OA.C.7 | `mt_K5jM7vlVhA` all tables (the topic runs to 12×12; version 1 stops at 10×10, decision 7) | 121 + 110 |
 
+**Added 2026-12-02** (owner: "more question types, such as four-operation arithmetic with three numbers under 100"). In the skills list they sit by difficulty: the two add/sub skills after `add-sub-20`, the two mixed skills after `mul-div-100`.
+
+| Skill id | Facts | US standard | Star map topic | Facts in set |
+| --- | --- | --- | --- | --- |
+| `add-sub-100` | a ± b within 100, the larger number past 20 | 2.NBT.B.5 | `mt_cChv2j_-Da` fluent add/sub within 100 | 100 + 100 (pool) |
+| `add-sub-chain-100` | a ± b ± c, at least two two-digit numbers | 2.NBT.B.6 | `mt_CDa5AVakLE` two-step add/sub | 150 (pool) |
+| `mixed-ops-100` | three numbers, × ÷ before + −, same level left to right; no brackets | 3.OA.D.8 | `mt_jHgRQ4hR0g` order of operations | 150 (pool) |
+| `brackets-100` | three numbers, a bracket round a + or − that changes the order | 5.OA.A.1 | `mt_jHgRQ4hR0g` order of operations | 150 (pool) |
+
+- **Within 100 everywhere:** every number, the middle step and the answer are whole numbers 0–100. The × ÷ steps stay inside the 10×10 tables (factors 2–9).
+- **Pools:** these sets are too big to list (there are hundreds of thousands of three-number expressions), so each skill draws a fixed pool from a fixed seed (`pool()` in `src/arcade/core/facts.ts`). The pool is the same on every device, so each fact keeps its own state and the "x / y quick" count works as before. Changing a generator or its seed changes the pool; answers to facts that drop out are kept but no longer asked.
+- **Three-number ids** read `x3:l:23:add:15:sub:8`: `l` or `r` names the pair worked first. Brackets are written only when that differs from the usual order, and they stick to their numbers on the fact strip: `(45 − 18) ÷ 3 = □`. The family is the sorted numbers and the answer.
+- **Forms:** the result only; missing-addend forms stay with two-number addition (`add-sub-100` has them).
+- **Choice mode:** the wrong answer is a telling mistake about half the time: the other pair worked first (ignoring the order or the brackets), one sign turned round (63 − 18 − 5 → 63 − 18 + 5), or past 20 a ten lost or gained in regrouping.
+
 Exact sets:
 - **Add/sub within n:** a + b with a + b ≤ n; c − b with 0 ≤ b ≤ c ≤ n.
 - **Within 20:** a + b with a, b ∈ 0–9, and the subtractions (a + b) − b.
@@ -170,7 +185,7 @@ Answer range in version 1: whole numbers 0–100. That keeps the handwriting rec
 
 Forms are data on the fact, so adding one later needs no game change.
 
-**Later** (version 1.x): mental add/sub within 100 (2.NBT.B.5, `mt_cChv2j_-Da`) and within 1000 (3.NBT.A.2, `mt_HFRYjTb-Z5`), doubles and near-doubles sets, and ×6, ×7, ×9 as their own set.
+**Later** (version 1.x): mental add/sub within 1000 (3.NBT.A.2, `mt_HFRYjTb-Z5`), doubles and near-doubles sets, and ×6, ×7, ×9 as their own set. (Add/sub within 100 came in on 2026-12-02, above.)
 
 ### 4.2 Facts and identity
 
@@ -191,6 +206,7 @@ Forms are data on the fact, so adding one later needs no game change.
   | Number pad | 2.5 s |
   | Body | 3.0 s |
 
+- **Bigger facts get more time** (*proposed* 2026-12-02): T × 2 for add/sub past 20, T × 3 for three-number facts. It is read from the fact id, so stored answers need nothing new. "Show me" waits up to twice its usual 8 s for them.
 - **Body answers count like the others.** This follows the owner's entertainment-first framing. The records keep the input method, so body answers can be weighed differently later if wanted (*proposed*).
 - A correct-but-slow answer leaves a quick fact quick but makes it due for review sooner. A wrong answer moves it to `slipping`.
 - **Words:** user-facing text says "quick", "fast" or "practised". **Never** "mastered", "fluent" or "knows". This matches the achievement and map rules.
