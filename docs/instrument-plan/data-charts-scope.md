@@ -79,7 +79,7 @@ I checked each kind in OLL: `validatePlotContent` in `packages/core/src/index.ts
 | Scatter plot | `plot`: separate points on number axes; no limit on their number in the lesson check (60 passed) | Draws it today |
 | A line the learner tilts across it | `plot`: a curve `m*x + b` with m and b on sliders | Draws it today |
 | Line of best fit | `plot`: the program works out the line and writes it as a curve. When a data value is on a slider the line follows it, because the best-fit slope and height are plain arithmetic in that value | Draws it today |
-| Slope triangle on the line | `plot`: the function plot's slope triangle (Δx and Δy on two marks) | Draws it today |
+| Slope triangle on the line | Dropped in the code review of OLL #147 (2026-12-03): its two marks read as data points, could leave the frame and pointed at sliders the chart may not have. The line's legend gives its equation instead (`line of best fit（y = 2.71x − 0.3）`) | Not drawn |
 | Line graph | `plot`: straight pieces between neighbouring points, written as one function in pieces (the function plot's piecewise curves) | Draws it today |
 | Bar chart | `geometry` can draw filled rectangles, but both axes must use one unit length, ticks cannot carry category names, and there are four fixed colours. `plot` has no bar | New kind |
 | Picture graph | Nothing repeats an icon in rows | New kind |
@@ -105,9 +105,9 @@ The pictures are on your machine in `handoff-math-expressiveness/runs/data-chart
 4. **Points cannot be dragged** (decision 3).
 5. **A trap for the builder:** a plot point marked hidden passes the lesson check and is drawn anyway (6 points marked hidden, 8 drawn). The component must not rely on it.
 
-**The effect of B on the other components that use the plot kind: none in the first version.** Four components write a plot: the function plot, the unit circle, the spring and the constant-speed motion. B adds nothing to the plot kind, so their lessons and requests do not change. If you later want a chart with both a slider and data that appears step by step, points that appear with a slider, or month names on an axis, each is an addition to the plot kind, and its effect on these four is shown to you before it is built.
+**The effect of B on the other components that use the plot kind: none in the first version.** Four components write a plot: the function plot, the unit circle, the spring and the constant-speed motion. B adds one optional field to the plot kind (OLL #147, after its code review): a curve may say `legend: false`, so a line graph's pieces are not listed with their formulas (player 0.25.0). None of the four writes that field, so their lessons and requests do not change, and content without it draws as before. If you later want a chart with both a slider and data that appears step by step, points that appear with a slider, or month names on an axis, each is an addition to the plot kind, and its effect on these four is shown to you before it is built.
 
-**Overlap with the function plot.** Needs-map rows 50 and 51 (a line of fit; slope and intercept in context) name the function plot's sliders and slope triangle as "a weak stand-in" today, because the function plot takes at most 2 points. Under B the chart reuses those same parts with the data points added, so the two components draw the same line the same way.
+**Overlap with the function plot.** Needs-map rows 50 and 51 (a line of fit; slope and intercept in context) name the function plot's sliders and slope triangle as "a weak stand-in" today, because the function plot takes at most 2 points. Under B the chart reuses the same line with the data points added, so the two components draw the same line the same way (the chart has no slope triangle: see the table above).
 
 A new drawing kind for the bar chart and the dot plot needs an OLL decision record (the next number is 0031).
 
