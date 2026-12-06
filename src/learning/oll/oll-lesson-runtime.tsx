@@ -4068,6 +4068,8 @@ export function LearningWhiteboard({
                         data-oll-ink-input="ignore"
                         aria-label={tr("{{v0}}的课程变量控制", { v0: String(presentation.topic.title) })}
                         data-testid="oll-component-controls"
+                        // The board leaves this panel's wheel and touch alone: the bar values' list scrolls itself.
+                        data-oll-board-input="ignore"
                       >
                         <OllComponentControls
                           models={presentation.componentControls}

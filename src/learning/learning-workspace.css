@@ -1753,6 +1753,17 @@
   line-height: 24px;
   cursor: pointer;
 }
+.learning-component-controls .oll-component-controls-rows:not([open]) > .oll-component-controls-row-list {
+  display: none;
+}
+.learning-component-controls .oll-component-controls-rows[open] > .oll-component-controls-row-list {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.learning-component-controls .oll-component-controls-rows.opens-up > .oll-component-controls-row-list {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
 .learning-component-controls .oll-component-controls-row-list {
   position: absolute;
   top: 100%;

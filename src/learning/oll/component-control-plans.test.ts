@@ -54,3 +54,22 @@ describe("component control plans", () => {
     expect(componentControlPlans(null, {}, region, () => false)).toEqual([]);
   });
 });
+
+describe("a component card is a picture to Learn", () => {
+  it("counts as a visual in a step's planned cards, as the same chart written as a data chart does", async () => {
+    const { buildOllLessonTopics } = await import("./oll-artifacts");
+    const lessonOf = (action: Record<string, unknown>) => normalizeAuthoringLesson({
+      dsl: "octos.lesson", version: "0.1", profile: "authoring",
+      lesson: { mode: "explain", language: "en-US", title: "Chart", goals: ["Look"] },
+      steps: [{ key: "s", purpose: "Look", beats: [{ key: "b", say: "Here it is.", actions: [{ do: "write", as: "card", role: "main_visual", place: { relation: "new_region" }, ...action }] }] }],
+      close: { summary: "Done.", focus: ["card"] },
+    } as never, { lessonId: "l", boardId: "b", baseRevision: 0, regionIntent: "new_topic" });
+    const component = buildOllLessonTopics([lessonOf({ kind: "component", content: chart })]);
+    const dataChart = buildOllLessonTopics([lessonOf({ kind: "data_chart", content: {
+      chart: "bar", categories: [{ as: "c1", label: "apples", value: 7 }, { as: "c2", label: "pears", value: 3 }], axis: { min: 0, max: 10, step: 1 },
+    } })]);
+    const counts = (topics: typeof component) => Object.values(topics[0]!.plannedSteps ?? {});
+    expect(counts(component)).toEqual([{ visual: 1, math: 0, text: 0 }]);
+    expect(counts(component)).toEqual(counts(dataChart));
+  });
+});
