@@ -32,8 +32,17 @@ export function OllComponentControls({
       (nodeId, path, value, event) => handler.current(nodeId, path, value, event),
       (source, values) => tr(source, values),
     );
+    // While the bar values are open, their panel stands above the lesson's other floating cards (owner, 2026-12-06:
+    // the student tasks and the next card's controls covered the open list). The class is the fallback for a
+    // browser without :has() (the Android 8 WebView); the stylesheet does the same with :has().
+    const markOpen = () => {
+      element.closest(".learning-component-controls")?.classList.toggle(
+        "is-rows-open", element.querySelector(".oll-component-controls-rows[open]") !== null,
+      );
+    };
     // The bar values open below the panel, or above it when the screen has no room below and more above.
     const placeRows = (event: Event) => {
+      markOpen();
       const details = event.target;
       if (!(details instanceof HTMLDetailsElement) || !details.open) return;
       const list = details.querySelector<HTMLElement>(".oll-component-controls-row-list");
@@ -55,6 +64,7 @@ export function OllComponentControls({
     return () => {
       element.removeEventListener("toggle", placeRows, true);
       element.removeEventListener("wheel", keepWheel);
+      element.closest(".learning-component-controls")?.classList.remove("is-rows-open");
       view.current = null;
       element.replaceChildren();
     };

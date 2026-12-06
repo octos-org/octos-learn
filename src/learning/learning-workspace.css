@@ -1745,6 +1745,16 @@
 .learning-component-controls .oll-component-controls-rows {
   position: relative;
 }
+/* While its bar values are open, the panel stands above the lesson's other floating cards (student tasks 15, other
+   controls 14, the outline and notice chips 16), so nothing covers the open list; it stays below the top bar (20)
+   and every dialog and menu (30 and up). Two rules: a browser without :has() (the Android 8 WebView) drops the
+   first and keeps the second, whose class Learn sets when the list opens (component-controls.tsx). */
+.learning-component-controls:has(.oll-component-controls-rows[open]) {
+  z-index: 17;
+}
+.learning-component-controls.is-rows-open {
+  z-index: 17;
+}
 .learning-component-controls .oll-component-controls-rows > summary {
   min-height: 24px;
   color: #5d5952;
