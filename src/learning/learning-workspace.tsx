@@ -1944,6 +1944,9 @@ export function LearningWorkspace({
       ) => {
         return ollLesson.handleStudentVariableInput(alias, value, event);
       },
+      handleStudentParameterInput: (...args: Parameters<typeof ollLesson.handleStudentParameterInput>) => {
+        ollLesson.handleStudentParameterInput(...args);
+      },
       handleStudentScene3dInput: (
         nodeId: string,
         view: Parameters<typeof ollLesson.handleStudentScene3dInput>[1],

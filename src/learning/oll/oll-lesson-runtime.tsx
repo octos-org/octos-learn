@@ -44,8 +44,12 @@ import {
   type StudentInputMethod,
   type RegionLayoutConstraint,
   type ViewportInsets,
+  type ComponentControlModel,
+  type ComponentParameterInputHandler,
   variableControlModels,
 } from "octos-lesson-language/web-runtime";
+import { componentControlPlans } from "./component-control-plans";
+import { OllComponentControls } from "./component-controls";
 import {
   evaluateMathExpression,
   type AuthoringAnswerStudentTask,
@@ -1225,7 +1229,35 @@ export function LearningWhiteboard({
   const answerDefinitions = useMemo(() => new Map((studentTaskDefinitions ?? [])
     .flatMap((definition) => definition.completion.kind === "numeric_answer" || definition.completion.kind === "numeric_row"
       ? [[definition.as, definition as AuthoringAnswerStudentTask | AuthoringRowStudentTask] as const] : [])), [studentTaskDefinitions]);
+  const lockedComponentCards = runtime?.lockedComponentCards;
   const interactionPlans = presentationTopics.flatMap((topic) => {
+    // Each component card's controls dock under that card (OLL decision 0032), apart from variable sliders.
+    const componentPlans = componentControlPlans(
+      runtime?.board ?? null,
+      topic,
+      runtimeRegionIdForTopic(topic.id),
+      (nodeId) => lockedComponentCards?.includes(nodeId) ?? false,
+    ).map((plan) => {
+      const id = `component:${plan.nodeId}`;
+      const cached = interactionMeasuredSizes[id];
+      const measured = cached?.signature === plan.signature ? cached : undefined;
+      return {
+        id,
+        topic,
+        anchorNodeId: plan.nodeId,
+        controlOwnerNodeId: plan.nodeId,
+        anchorNodeIds: [plan.nodeId],
+        controls: [] as typeof variableControls,
+        componentControls: plan.models,
+        controlsShown: plan.shown,
+        tasks: [] as typeof studentTasks,
+        signature: plan.signature,
+        controlsHeight: measured?.controlsHeight ?? plan.height,
+        width: measured?.width ?? 360,
+        height: measured?.height ?? plan.height,
+        focusHeight: measured?.focusHeight ?? plan.height,
+      };
+    });
     const topicControls = variableControls.filter((control) =>
       topic.variableAliases?.includes(control.alias));
     const reservedTopicTasks = studentTasks.filter((task) =>
@@ -1269,6 +1301,7 @@ export function LearningWhiteboard({
       return {
         id: cluster.id,
         topic,
+        componentControls: [] as ComponentControlModel[],
         anchorNodeId: cluster.anchorNodeId,
         // Dependencies may grow across chapters. The controls belong to the
         // first bound visual; practice belongs to the final target visual.
@@ -1284,7 +1317,7 @@ export function LearningWhiteboard({
         height: measured?.height ?? estimatedHeight,
         focusHeight: measured?.focusHeight ?? estimatedHeight,
       };
-    });
+    }).concat(componentPlans);
   });
 
   const regionLayoutMode = runtime?.deliverySettled && (runtime.completed || runtime.waiting)
@@ -1446,7 +1479,7 @@ export function LearningWhiteboard({
       && !boardBounds
       && (courseRegions.length > 0 || presentationTopics.length > 1)
     ) return [];
-    const { controls, tasks } = plan;
+    const { controls, tasks, componentControls } = plan;
     const base = boardBounds ?? {
       x: (region?.origin.x ?? 100) + COURSE_RUNTIME_OFFSET_X,
       y: region?.origin.y ?? 90,
@@ -1480,6 +1513,7 @@ export function LearningWhiteboard({
       controlsHeight: plan.controlsHeight,
       topic,
       controls,
+      componentControls,
       tasks,
       width: plan.width,
       height: plan.height,
@@ -1896,6 +1930,10 @@ export function LearningWhiteboard({
     }
   }, []);
 
+  // A component card's control: OLL validates against the control's limits and logs the gesture once.
+  const handleComponentParameterInput = useCallback<ComponentParameterInputHandler>((nodeId, path, value, event) => {
+    runtimeRef.current?.handleStudentParameterInput(nodeId, path, value, event);
+  }, []);
   const startSliderOperation = useCallback((
     alias: string,
     value: number,
@@ -4017,6 +4055,28 @@ export function LearningWhiteboard({
                   ?? presentation.topic.id;
                 return (
                   <div key={`course-ui:${presentation.id}`}>
+                    {presentation.componentControls.some((control) => !control.hidden) ? (
+                      <div
+                        className="learning-variable-controls is-world learning-component-controls"
+                        style={{
+                          left: presentation.controlsPosition.x,
+                          top: presentation.controlsPosition.y,
+                          width: presentation.controlsWidth,
+                        }}
+                        data-course-controls-id={courseId}
+                        data-interaction-controls-id={presentation.id}
+                        data-oll-ink-input="ignore"
+                        aria-label={tr("{{v0}}的课程变量控制", { v0: String(presentation.topic.title) })}
+                        data-testid="oll-component-controls"
+                        // The board leaves this panel's wheel and touch alone: the bar values' list scrolls itself.
+                        data-oll-board-input="ignore"
+                      >
+                        <OllComponentControls
+                          models={presentation.componentControls}
+                          onChange={handleComponentParameterInput}
+                        />
+                      </div>
+                    ) : null}
                     {presentation.controls.some((control) => control.hidden !== true) ? (
                       <div
                         className="learning-variable-controls is-world"

@@ -23,6 +23,7 @@ import {
   type StudentInkSelectionOperation,
   type StudentInkSelectionSource,
   type StudentInputMethod,
+  type ComponentParameterInputPhase,
   type Scene3dViewInputEvent,
   type Scene3dViewState,
   type StudentScene3dViewOperation,
@@ -98,6 +99,8 @@ export interface OllLessonRuntimeController {
   deliverySettled: boolean;
   board: SemanticBoardState | null;
   activeVariableAnimation?: PlaybackVariableAnimation;
+  /** Component cards the lesson is changing now; their controls are locked until the change ends (OLL decision 0032). */
+  lockedComponentCards: string[];
   studentOperations: StudentOperation[];
   studentTasks: StudentTaskSnapshot[];
   /** Thinking questions; available once the after-lesson window opens. */
@@ -128,6 +131,17 @@ export interface OllLessonRuntimeController {
     value: number,
     event: StudentVariableInputEvent,
   ): string | void;
+  /**
+   * The learner moves a component card's control (OLL decision 0032): each update sets the parameter, the gesture
+   * is logged once as it ends; refused while the lesson is changing that card, and a value outside the control's
+   * limits is left alone.
+   */
+  handleStudentParameterInput(
+    nodeId: string,
+    path: string,
+    value: number | boolean | string,
+    event: { phase: ComponentParameterInputPhase; input: StudentInputMethod },
+  ): void;
   requestStudentTaskHint(taskId: string): void;
   retryStudentTask(taskId: string): void;
   /** A typed answer to the open numeric answer task; `false` when the text is not a number. */
@@ -540,6 +554,15 @@ export function useOllLessonRuntime({
       session.reportFailure("input", error);
     }
   }, [session]);
+  const handleStudentParameterInput = useCallback((
+    nodeId: string,
+    path: string,
+    value: number | boolean | string,
+    event: { phase: ComponentParameterInputPhase; input: StudentInputMethod },
+  ): void => {
+    if (!session || session.failure) return;
+    session.handleStudentParameterInput(nodeId, path, value, event);
+  }, [session]);
   const requestStudentTaskHint = useCallback(
     (taskId: string) => {
       guardedStudentTaskInput(session, taskId, () => session!.requestStudentTaskHint(taskId));
@@ -635,6 +658,7 @@ export function useOllLessonRuntime({
       studentOperations: session.studentOperations,
       studentTasks: session.studentTasks,
       reflections: session.reflections,
+      lockedComponentCards: session.lockedComponentCards,
     };
     // The session is mutable; its subscription revision is the snapshot version.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -741,6 +765,7 @@ export function useOllLessonRuntime({
         : session.isDeliverySettled,
     board: projection.board,
     activeVariableAnimation: session.activeVariableAnimation,
+    lockedComponentCards: snapshot.lockedComponentCards,
     studentOperations: snapshot.studentOperations,
     studentTasks: snapshot.studentTasks,
     reflections: snapshot.reflections,
@@ -761,6 +786,7 @@ export function useOllLessonRuntime({
     recordNarrationEnd: (beatId, reason) => capture.narrationEnded(beatId, reason),
     setVariable,
     handleStudentVariableInput,
+    handleStudentParameterInput,
     requestStudentTaskHint,
     retryStudentTask,
     submitStudentAnswer,
