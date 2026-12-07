@@ -27,6 +27,7 @@ export function OllComponentControls({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ComponentControlsView | null>(null);
   const handler = useRef(onChange);
+  const place = useRef<(details: HTMLDetailsElement) => void>(() => undefined);
   useLayoutEffect(() => {
     handler.current = onChange;
   });
@@ -47,10 +48,9 @@ export function OllComponentControls({
       );
     };
     // The bar values open below the panel, or above it when the screen has no room below and more above.
-    const placeRows = (event: Event) => {
+    const placeDetails = (details: HTMLDetailsElement) => {
       markOpen();
-      const details = event.target;
-      if (!(details instanceof HTMLDetailsElement) || !details.open) return;
+      if (!details.open) return;
       const list = details.querySelector<HTMLElement>(".oll-component-controls-row-list");
       if (!list) return;
       details.classList.remove("opens-up");
@@ -58,6 +58,11 @@ export function OllComponentControls({
       const height = list.getBoundingClientRect().height;
       const below = window.innerHeight - box.bottom;
       details.classList.toggle("opens-up", height > below && box.top > below);
+    };
+    place.current = placeDetails;
+    const placeRows = (event: Event) => {
+      if (event.target instanceof HTMLDetailsElement) placeDetails(event.target);
+      else markOpen();
     };
     element.addEventListener("toggle", placeRows, true);
     // The board zooms on a wheel over its layers; over the open bar values, the wheel scrolls the list instead.
@@ -75,9 +80,12 @@ export function OllComponentControls({
       element.replaceChildren();
     };
   }, []);
-  // Every render: values, limits, the lock and the language may all have changed.
+  // Every render: values, limits, the lock and the language may all have changed. Open bar values are placed again,
+  // as the panel may have moved (the board lays out after a task opens them).
   useLayoutEffect(() => {
     view.current?.render(models);
+    const open = host.current?.querySelector<HTMLDetailsElement>(".oll-component-controls-rows[open]");
+    if (open) place.current(open);
   });
   // Once per opening of a task: the learner may close the section again, and it stays closed. A retry opens the task
   // again (it returns to not started, `fresh`), so its control is brought into sight again (review of #292).
@@ -91,6 +99,10 @@ export function OllComponentControls({
     const control = view.current?.reveal(target.nodeId, target.parameter);
     if (!control) return;
     revealed.current = target.taskId;
+    // Opened by the program, the bar values are placed as a click places them (above the panel when there is no room
+    // below), before their list scrolls.
+    const details = control.closest<HTMLDetailsElement>(".oll-component-controls-rows");
+    if (details) place.current(details);
     // In the bar values' own list (at most about eight rows in sight), only that list scrolls, never the board.
     const list = control.closest<HTMLElement>(".oll-component-controls-row-list");
     if (list) {
