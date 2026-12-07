@@ -24,13 +24,35 @@ describe("component control plans", () => {
     const plans = componentControlPlans(board, { nodeIds: ids }, "unused", () => false);
     expect(plans.map((plan) => plan.nodeId)).toEqual(ids);
     const [bar, line] = plans;
-    expect(bar!.models.map((model) => model.path)).toEqual(["rows.r1.value", "rows.r2.value", "shown", "show_values", "show_mean", "show_median"]);
-    // Four direct controls and the closed "bar values" line: five rows of 24 px, four gaps of 4, 12 of padding.
-    expect(bar!.height).toBe(12 + 5 * 24 + 4 * 4);
+    expect(bar!.models.map((model) => model.path)).toEqual(["rows.r1.value", "rows.r2.value", "shown", "show_values", "show_mean", "show_median", "show_table"]);
+    // Five direct controls (show_table since OLL shared 0.4.0) and the closed "bar values" line: six rows of 24 px, five gaps of 4, 12 of padding.
+    expect(bar!.height).toBe(12 + 6 * 24 + 5 * 4);
     // A one-bound form: the form and a; b has no control now.
     expect(line!.models.filter((model) => !model.hidden).map((model) => model.path)).toEqual(["relation", "a"]);
     expect(line!.height).toBe(12 + 2 * 24 + 4);
     expect(plans.every((plan) => plan.shown)).toBe(true);
+  });
+
+  it("gives the data-chart family's cards (OLL decision 0034) their panels: 30 dot values behind one closed line", () => {
+    const dots = { component: "shared/dot_plot@1", args: { value_label: "Score", values: Array.from({ length: 30 }, (_, index) => ({ value: (index * 7) % 101 })) } };
+    const line = { component: "shared/line_graph@1", args: { value_label: "°C", points: [{ label: "Mon", value: 18 }, { label: "Tue", value: 21 }, { label: "Wed", value: 19 }] } };
+    const scatter = { component: "shared/scatter_plot@1", args: { x_label: "hours", y_label: "score", pairs: [{ x: 1, y: 15 }, { x: 2, y: 47 }, { x: 3, y: 83 }] } };
+    const picture = { component: "shared/picture_graph@1", args: { value_label: "Books", icon_value: 2, rows: [{ label: "Mia", value: 8 }, { label: "Leo", value: 5 }] } };
+    const board = boardWith(dots, line, scatter, picture);
+    const ids = Object.keys(board.nodes);
+    const plans = componentControlPlans(board, { nodeIds: ids }, "unused", () => false);
+    expect(plans.map((plan) => plan.nodeId)).toEqual(ids);
+    const [dotPlan, linePlan, scatterPlan, picturePlan] = plans;
+    expect(dotPlan!.models.filter((model) => model.path.startsWith("values.")).length).toBe(30);
+    for (const plan of plans) {
+      expect(plan.models.map((model) => model.path)).toContain("show_table");
+      expect(plan.models.map((model) => model.path)).toContain("shown");
+      expect(plan.height).toBeLessThan(400);
+    }
+    expect(linePlan!.models.filter((model) => model.path.startsWith("points.")).map((model) => model.path)).toEqual(["points.r1.value", "points.r2.value", "points.r3.value"]);
+    expect(scatterPlan!.models.map((model) => model.path)).toEqual(expect.arrayContaining(["pairs.r1.y", "show_best_fit", "show_own_line", "own_slope", "own_height"]));
+    expect(scatterPlan!.models.map((model) => model.path)).not.toContain("pairs.r1.x");
+    expect(picturePlan!.models.map((model) => model.path)).toEqual(expect.arrayContaining(["rows.r1.value", "rows.r2.value"]));
   });
 
   it("keeps its signature while values move, and locks a card the lesson is changing", () => {
