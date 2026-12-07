@@ -14,9 +14,15 @@ import { tr } from "@/i18n";
 export function OllComponentControls({
   models,
   onChange,
+  target,
 }: {
   models: readonly ComponentControlModel[];
   onChange: ComponentParameterInputHandler;
+  /**
+   * The open practice task's target on this card (OLL decision 0032 amendment 3): its control is brought into sight
+   * once when the task opens, the bar values opened for a bar's value. The task names a parameter, never a control.
+   */
+  target?: { taskId: string; nodeId: string; parameter: string };
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ComponentControlsView | null>(null);
@@ -72,6 +78,12 @@ export function OllComponentControls({
   // Every render: values, limits, the lock and the language may all have changed.
   useLayoutEffect(() => {
     view.current?.render(models);
+  });
+  // Once per task: the learner may close the section again, and it stays closed.
+  const revealed = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!target || revealed.current === target.taskId) return;
+    if (view.current?.reveal(target.nodeId, target.parameter)) revealed.current = target.taskId;
   });
   return <div ref={host} className="learning-component-controls-body" />;
 }

@@ -477,7 +477,8 @@ export function buildOllLessonTopics(
                 : operation.variable]
             : []);
         const nodeIds = task.allowed_operations.flatMap((operation) =>
-          operation.kind === "scene3d_view" || operation.kind === "card_tap" ? [operation.node] : []);
+          // A practice target on a component card (OLL decision 0032 amendment 3) sits by its card.
+          operation.kind === "scene3d_view" || operation.kind === "card_tap" || operation.kind === "parameter_change" ? [operation.node] : []);
         return [taskAlias, { variableAliases, nodeIds }];
       })),
       ...(questionIds[index] ? { questionId: questionIds[index] } : {}),

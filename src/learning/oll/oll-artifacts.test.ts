@@ -286,6 +286,14 @@ describe("OLL lesson artifacts", () => {
           allowed_operations: [{ kind: "card_tap", node: "course:node:mat" }, { kind: "card_submit" }],
           completion: { kind: "card_fact", node: "course:node:mat", fact: "no_trade_left" },
           hints: [],
+        }, {
+          // A practice target on a component card (OLL decision 0032 amendment 3) belongs to its card.
+          as: "bananas",
+          prompt: "Make the bananas' bar 6.",
+          availability: { kind: "after_lesson" },
+          allowed_operations: [{ kind: "parameter_change", node: "course:node:chart", parameter: "rows.r2.value" }],
+          completion: { kind: "component_target", node: "course:node:chart", parameter: "rows.r2.value", value: 6 },
+          hints: [],
         }],
       },
     }, {
@@ -316,6 +324,7 @@ describe("OLL lesson artifacts", () => {
     expect(buildOllLessonTopics([events])[0]?.taskTargets).toEqual({
       rotate: { variableAliases: ["theta"], nodeIds: [] },
       trade: { variableAliases: [], nodeIds: ["course:node:mat"] },
+      bananas: { variableAliases: [], nodeIds: ["course:node:chart"] },
     });
   });
 
