@@ -1226,6 +1226,16 @@ export function LearningWhiteboard({
 
   // Typed-answer tasks sit by their own board card, not with a visual's controls.
   const studentTaskDefinitions = runtime?.studentTaskDefinitions;
+  // The open practice target on a component card (OLL decision 0032 amendment 3): its card's controls bring it into sight.
+  const activeComponentTargetDefinition = activeStudentTask
+    ? studentTaskDefinitions?.find((definition) => definition.as === activeStudentTask.task_id && definition.completion.kind === "component_target")
+    : undefined;
+  const activeComponentTarget = activeComponentTargetDefinition?.completion.kind === "component_target"
+    ? {
+      taskId: activeComponentTargetDefinition.as, nodeId: activeComponentTargetDefinition.completion.node,
+      parameter: activeComponentTargetDefinition.completion.parameter, fresh: activeStudentTask?.status === "not_started",
+    }
+    : undefined;
   const answerDefinitions = useMemo(() => new Map((studentTaskDefinitions ?? [])
     .flatMap((definition) => definition.completion.kind === "numeric_answer" || definition.completion.kind === "numeric_row"
       ? [[definition.as, definition as AuthoringAnswerStudentTask | AuthoringRowStudentTask] as const] : [])), [studentTaskDefinitions]);
@@ -4074,6 +4084,7 @@ export function LearningWhiteboard({
                         <OllComponentControls
                           models={presentation.componentControls}
                           onChange={handleComponentParameterInput}
+                          target={activeComponentTarget && presentation.componentControls[0]?.nodeId === activeComponentTarget.nodeId ? activeComponentTarget : undefined}
                         />
                       </div>
                     ) : null}

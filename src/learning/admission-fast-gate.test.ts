@@ -395,7 +395,8 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     expect(Object.keys(questions)).toEqual(["disposition", "subject", "is_self_contained", "component"]);
     expect(questions.component).toEqual(componentQuestion("zh-CN"));
     expect(questions.component.instructions).toBe("Which interactive component best helps teach this request? Choose none when no component fits.");
-    expect(Object.keys(questions.component.criteria)).toHaveLength(30);
+    // 30 component lines (the route B bar chart's last, OLL decision 0032 amendment 3) and none.
+    expect(Object.keys(questions.component.criteria)).toHaveLength(31);
     expect(Object.keys(questions.component.criteria).at(-1)).toBe("none");
     // The lines stay English for a Chinese lesson, as probed.
     expect(questions.component.criteria.make_ten).toMatch(/^Two ten frames/);
