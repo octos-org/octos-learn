@@ -1231,7 +1231,10 @@ export function LearningWhiteboard({
     ? studentTaskDefinitions?.find((definition) => definition.as === activeStudentTask.task_id && definition.completion.kind === "component_target")
     : undefined;
   const activeComponentTarget = activeComponentTargetDefinition?.completion.kind === "component_target"
-    ? { taskId: activeComponentTargetDefinition.as, nodeId: activeComponentTargetDefinition.completion.node, parameter: activeComponentTargetDefinition.completion.parameter }
+    ? {
+      taskId: activeComponentTargetDefinition.as, nodeId: activeComponentTargetDefinition.completion.node,
+      parameter: activeComponentTargetDefinition.completion.parameter, fresh: activeStudentTask?.status === "not_started",
+    }
     : undefined;
   const answerDefinitions = useMemo(() => new Map((studentTaskDefinitions ?? [])
     .flatMap((definition) => definition.completion.kind === "numeric_answer" || definition.completion.kind === "numeric_row"

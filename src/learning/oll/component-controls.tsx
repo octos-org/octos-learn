@@ -22,7 +22,7 @@ export function OllComponentControls({
    * The open practice task's target on this card (OLL decision 0032 amendment 3): its control is brought into sight
    * once when the task opens, the bar values opened for a bar's value. The task names a parameter, never a control.
    */
-  target?: { taskId: string; nodeId: string; parameter: string };
+  target?: { taskId: string; nodeId: string; parameter: string; fresh?: boolean };
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ComponentControlsView | null>(null);
@@ -79,11 +79,26 @@ export function OllComponentControls({
   useLayoutEffect(() => {
     view.current?.render(models);
   });
-  // Once per task: the learner may close the section again, and it stays closed.
+  // Once per opening of a task: the learner may close the section again, and it stays closed. A retry opens the task
+  // again (it returns to not started, `fresh`), so its control is brought into sight again (review of #292).
   const revealed = useRef<string | undefined>(undefined);
+  const wasFresh = useRef<boolean | undefined>(undefined);
   useLayoutEffect(() => {
-    if (!target || revealed.current === target.taskId) return;
-    if (view.current?.reveal(target.nodeId, target.parameter)) revealed.current = target.taskId;
+    if (!target) { revealed.current = undefined; wasFresh.current = undefined; return; }
+    if (target.fresh && wasFresh.current === false) revealed.current = undefined;
+    wasFresh.current = target.fresh;
+    if (revealed.current === target.taskId) return;
+    const control = view.current?.reveal(target.nodeId, target.parameter);
+    if (!control) return;
+    revealed.current = target.taskId;
+    // In the bar values' own list (at most about eight rows in sight), only that list scrolls, never the board.
+    const list = control.closest<HTMLElement>(".oll-component-controls-row-list");
+    if (list) {
+      const top = control.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+      const bottom = top + control.getBoundingClientRect().height;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
   });
   return <div ref={host} className="learning-component-controls-body" />;
 }

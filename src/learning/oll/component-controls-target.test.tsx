@@ -16,7 +16,7 @@ describe("a component card's controls with an open practice target", () => {
   afterEach(cleanup);
 
   it("open the bar values once when the task targets a bar's value, and leave them as the learner sets them", () => {
-    const view = (target?: { taskId: string; nodeId: string; parameter: string }) => (
+    const view = (target?: { taskId: string; nodeId: string; parameter: string; fresh?: boolean }) => (
       <div className="learning-variable-controls is-world learning-component-controls">
         <OllComponentControls models={models} onChange={() => undefined} target={target} />
       </div>
@@ -35,7 +35,13 @@ describe("a component card's controls with an open practice target", () => {
     rerender(view({ taskId: "t2", nodeId: "chart", parameter: "shown" }));
     expect(rows().open).toBe(false);
     // The next task on a bar's value opens them again.
-    rerender(view({ taskId: "t3", nodeId: "chart", parameter: "rows.r1.value" }));
+    rerender(view({ taskId: "t3", nodeId: "chart", parameter: "rows.r1.value", fresh: true }));
+    expect(rows().open).toBe(true);
+    // A wrong attempt keeps them as the learner left them; a retry (not started again) opens them again (review of #292).
+    rows().open = false;
+    rerender(view({ taskId: "t3", nodeId: "chart", parameter: "rows.r1.value", fresh: false }));
+    expect(rows().open).toBe(false);
+    rerender(view({ taskId: "t3", nodeId: "chart", parameter: "rows.r1.value", fresh: true }));
     expect(rows().open).toBe(true);
   });
 });
