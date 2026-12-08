@@ -27,7 +27,6 @@ export function OllComponentControls({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ComponentControlsView | null>(null);
   const handler = useRef(onChange);
-  const place = useRef<(details: HTMLDetailsElement) => void>(() => undefined);
   useLayoutEffect(() => {
     handler.current = onChange;
   });
@@ -39,32 +38,9 @@ export function OllComponentControls({
       (nodeId, path, value, event) => handler.current(nodeId, path, value, event),
       (source, values) => tr(source, values),
     );
-    // While the bar values are open, their panel stands above the lesson's other floating cards (owner, 2026-12-06:
-    // the student tasks and the next card's controls covered the open list). The class is the fallback for a
-    // browser without :has() (the Android 8 WebView); the stylesheet does the same with :has().
-    const markOpen = () => {
-      element.closest(".learning-component-controls")?.classList.toggle(
-        "is-rows-open", element.querySelector(".oll-component-controls-rows[open]") !== null,
-      );
-    };
-    // The bar values open below the panel, or above it when the screen has no room below and more above.
-    const placeDetails = (details: HTMLDetailsElement) => {
-      markOpen();
-      if (!details.open) return;
-      const list = details.querySelector<HTMLElement>(".oll-component-controls-row-list");
-      if (!list) return;
-      details.classList.remove("opens-up");
-      const box = details.getBoundingClientRect();
-      const height = list.getBoundingClientRect().height;
-      const below = window.innerHeight - box.bottom;
-      details.classList.toggle("opens-up", height > below && box.top > below);
-    };
-    place.current = placeDetails;
-    const placeRows = (event: Event) => {
-      if (event.target instanceof HTMLDetailsElement) placeDetails(event.target);
-      else markOpen();
-    };
-    element.addEventListener("toggle", placeRows, true);
+    // The values open inside the panel, which grows downward (owner, 2026-12-07): a list floating over the card covered
+    // its chart and the panel's own switches. The board lays out again around the taller panel, as for any change of
+    // its size, so nothing below is covered.
     // The board zooms on a wheel over its layers; over the open bar values, the wheel scrolls the list instead.
     const keepWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return;
@@ -73,19 +49,14 @@ export function OllComponentControls({
     };
     element.addEventListener("wheel", keepWheel, { passive: true });
     return () => {
-      element.removeEventListener("toggle", placeRows, true);
       element.removeEventListener("wheel", keepWheel);
-      element.closest(".learning-component-controls")?.classList.remove("is-rows-open");
       view.current = null;
       element.replaceChildren();
     };
   }, []);
-  // Every render: values, limits, the lock and the language may all have changed. Open bar values are placed again,
-  // as the panel may have moved (the board lays out after a task opens them).
+  // Every render: values, limits, the lock and the language may all have changed.
   useLayoutEffect(() => {
     view.current?.render(models);
-    const open = host.current?.querySelector<HTMLDetailsElement>(".oll-component-controls-rows[open]");
-    if (open) place.current(open);
   });
   // Once per opening of a task: the learner may close the section again, and it stays closed. A retry opens the task
   // again (it returns to not started, `fresh`), so its control is brought into sight again (review of #292).
@@ -99,10 +70,6 @@ export function OllComponentControls({
     const control = view.current?.reveal(target.nodeId, target.parameter);
     if (!control) return;
     revealed.current = target.taskId;
-    // Opened by the program, the bar values are placed as a click places them (above the panel when there is no room
-    // below), before their list scrolls.
-    const details = control.closest<HTMLDetailsElement>(".oll-component-controls-rows");
-    if (details) place.current(details);
     // In the bar values' own list (at most about eight rows in sight), only that list scrolls, never the board.
     const list = control.closest<HTMLElement>(".oll-component-controls-row-list");
     if (list) {
