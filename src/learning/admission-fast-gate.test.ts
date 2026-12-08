@@ -395,9 +395,11 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     expect(Object.keys(questions)).toEqual(["disposition", "subject", "is_self_contained", "component"]);
     expect(questions.component).toEqual(componentQuestion("zh-CN"));
     expect(questions.component.instructions).toBe("Which interactive component best helps teach this request? Choose none when no component fits.");
-    // 38 component lines (the bar chart's, OLL decision 0032 amendment 3; then the dot plot, line graph, scatter plot and picture graph,
-    // decision 0034; then the ten frame, part-whole, equal groups and share, decision 0035) and none.
-    expect(Object.keys(questions.component.criteria)).toHaveLength(39);
+    // 41 component lines (the bar chart's, OLL decision 0032 amendment 3; then the dot plot, line graph, scatter plot and picture graph,
+    // decision 0034; then the ten frame, part-whole, equal groups and share, decision 0035; then comparison bars, unit bars and the
+    // ratio table, decision 0036) and none.
+    expect(Object.keys(questions.component.criteria)).toHaveLength(42);
+    expect(Object.keys(questions.component.criteria).slice(-4)).toEqual(["compare_bars", "unit_bars", "ratio_table", "none"]);
     expect(Object.keys(questions.component.criteria).at(-1)).toBe("none");
     // The lines stay English for a Chinese lesson, as probed.
     expect(questions.component.criteria.make_ten).toMatch(/^Two ten frames/);
