@@ -7,8 +7,13 @@ import type { SemanticBoardState } from "octos-lesson-language";
 /** The board kind of a card that is a component call (OLL decision 0032). */
 export const COMPONENT_NODE_KIND = "component";
 
-/** One row of the docked panel: label, control and value (the variable panel's compact rows). */
+/** One row of the docked panel: a switch or a choice with its name, or the section of values (compact rows). */
 const COMPONENT_CONTROL_ROW_HEIGHT = 24;
+/**
+ * A slider under the card: its name and value, then the slider across the panel (owner, 2026-12-08); the CSS's two
+ * rows, 18 + 20 (`learning-workspace.css`).
+ */
+const COMPONENT_CONTROL_SLIDER_HEIGHT = 38;
 const COMPONENT_CONTROL_ROW_GAP = 4;
 const COMPONENT_CONTROL_PANEL_PADDING = 12;
 
@@ -26,6 +31,8 @@ export interface ComponentControlPlan {
   /** Changes only when the shown controls change, so a measured size is kept while values move. */
   signature: string;
 }
+
+const isSlider = (model: ComponentControlModel) => model.type === "number" || model.type === "integer";
 
 /**
  * The visible component cards of a course region, each with its controls (OLL `componentControlModels`, from the
@@ -50,15 +57,17 @@ export function componentControlPlans(
     .filter((nodeId) => board.nodes[nodeId]?.kind === COMPONENT_NODE_KIND && !board.nodes[nodeId]?.hidden && inRegion.has(nodeId))
     .map((nodeId) => {
       const own = models.filter((model) => model.nodeId === nodeId);
-      const shownMain = own.filter((model) => model.section === "main" && !model.hidden).length;
-      const rows = own.some((model) => model.section === "rows" && !model.hidden) ? 1 : 0;
-      const lines = shownMain + rows;
+      const heights = own
+        .filter((model) => model.section === "main" && !model.hidden)
+        .map((model) => (isSlider(model) ? COMPONENT_CONTROL_SLIDER_HEIGHT : COMPONENT_CONTROL_ROW_HEIGHT));
+      if (own.some((model) => model.section === "rows" && !model.hidden)) heights.push(COMPONENT_CONTROL_ROW_HEIGHT);
       return {
         nodeId,
         models: own,
-        shown: lines > 0,
-        height: lines > 0
-          ? COMPONENT_CONTROL_PANEL_PADDING + lines * COMPONENT_CONTROL_ROW_HEIGHT + (lines - 1) * COMPONENT_CONTROL_ROW_GAP
+        shown: heights.length > 0,
+        height: heights.length > 0
+          ? COMPONENT_CONTROL_PANEL_PADDING + heights.reduce((sum, height) => sum + height, 0)
+            + (heights.length - 1) * COMPONENT_CONTROL_ROW_GAP
           : 0,
         signature: JSON.stringify(own.map((model) => [model.path, model.hidden])),
       };

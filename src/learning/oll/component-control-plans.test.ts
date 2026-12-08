@@ -25,11 +25,12 @@ describe("component control plans", () => {
     expect(plans.map((plan) => plan.nodeId)).toEqual(ids);
     const [bar, line] = plans;
     expect(bar!.models.map((model) => model.path)).toEqual(["rows.r1.value", "rows.r2.value", "shown", "show_values", "show_mean", "show_median", "show_table"]);
-    // Five direct controls (show_table since OLL shared 0.4.0) and the closed "bar values" line: six rows of 24 px, five gaps of 4, 12 of padding.
-    expect(bar!.height).toBe(12 + 6 * 24 + 5 * 4);
-    // A one-bound form: the form and a; b has no control now.
+    // Five direct controls (show_table since OLL shared 0.4.0) and the closed "bar values" line: the `shown` slider on
+    // two rows (38 px; owner, 2026-12-08), four switches and the line of 24 px, five gaps of 4, 12 of padding.
+    expect(bar!.height).toBe(12 + 38 + 5 * 24 + 5 * 4);
+    // A one-bound form: the form (one row) and a (a slider, two rows); b has no control now.
     expect(line!.models.filter((model) => !model.hidden).map((model) => model.path)).toEqual(["relation", "a"]);
-    expect(line!.height).toBe(12 + 2 * 24 + 4);
+    expect(line!.height).toBe(12 + 24 + 38 + 4);
     expect(plans.every((plan) => plan.shown)).toBe(true);
   });
 
