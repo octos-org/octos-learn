@@ -1686,7 +1686,7 @@
 }
 
 /* A component card's controls (OLL decision 0032), drawn by OLL's ComponentControlsView inside the docked panel:
-   the panel's compact rows; the bar values open over the board, so opening them moves no card. */
+   the panel's compact rows; the values open inside the panel, and the board lays out again around it. */
 .learning-component-controls .oll-component-controls {
   display: grid;
   gap: 4px;

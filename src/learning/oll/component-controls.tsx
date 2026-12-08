@@ -1,15 +1,18 @@
 import { useLayoutEffect, useRef } from "react";
 import {
   ComponentControlsView,
+  componentControlWords,
   type ComponentControlModel,
   type ComponentParameterInputHandler,
 } from "octos-lesson-language/web-runtime";
-import { tr } from "@/i18n";
+import { getLocale } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 
 /**
  * A component card's controls, drawn by OLL's `ComponentControlsView`: one element per parameter, made once and
  * changed in place, so focus, a drag in progress and the open row section survive every change of the board. The
- * words are Learn's catalog entries for OLL's source texts; a row is named by the lesson's own label.
+ * words are OLL's own (`componentControlWords`, "第 3 个数" / "3rd value"), in the language at each render; a row is
+ * named by the lesson's own label.
  */
 export function OllComponentControls({
   models,
@@ -27,6 +30,8 @@ export function OllComponentControls({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ComponentControlsView | null>(null);
   const handler = useRef(onChange);
+  // A change of language renders again, and every render writes the words anew.
+  useLocale();
   useLayoutEffect(() => {
     handler.current = onChange;
   });
@@ -36,7 +41,8 @@ export function OllComponentControls({
     view.current = new ComponentControlsView(
       element,
       (nodeId, path, value, event) => handler.current(nodeId, path, value, event),
-      (source, values) => tr(source, values),
+      // The language is read at each call, never fixed when the view is made.
+      (source, values) => componentControlWords(source, values, getLocale()),
     );
     // The values open inside the panel, which grows downward (owner, 2026-12-07): a list floating over the card covered
     // its chart and the panel's own switches. The board lays out again around the taller panel, as for any change of
