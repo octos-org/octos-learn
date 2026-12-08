@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizeAuthoringLesson, reduceCanonicalEvents, type SemanticBoardState } from "octos-lesson-language";
-import { componentControlPlans } from "./component-control-plans";
+import { COMPONENT_CONTROL_SLIDER_HEIGHT, componentControlPlans } from "./component-control-plans";
 
 function boardWith(...contents: Array<Record<string, unknown>>): SemanticBoardState {
   const lesson = {
@@ -18,6 +19,16 @@ const chart = { component: "shared/bar_chart@1", args: { value_label: "Votes", r
 const ray = { component: "math/number_line_solution@1", args: { relation: "x>=a", a: 2 } };
 
 describe("component control plans", () => {
+  it("counts a slider as the CSS draws it: two rows whose heights add up to the plan's", () => {
+    const styles = readFileSync("src/learning/learning-workspace.css", "utf8");
+    const rule = styles.match(/\.oll-component-controls-main > \.oll-component-control:is\(\[data-type="number"\], \[data-type="integer"\]\) \{([^}]*)\}/u)?.[1];
+    expect(rule).toBeDefined();
+    const rows = rule!.match(/grid-template-rows:\s*(\d+)px\s+(\d+)px/u);
+    expect(Number(rows![1]) + Number(rows![2])).toBe(COMPONENT_CONTROL_SLIDER_HEIGHT);
+    expect(rule).toMatch(new RegExp(`min-height:\\s*${COMPONENT_CONTROL_SLIDER_HEIGHT}px`, "u"));
+    expect(rule).toMatch(/row-gap:\s*0;/u);
+  });
+
   it("gives each component card its own panel, its row values behind one closed line", () => {
     const board = boardWith(chart, ray);
     const ids = Object.keys(board.nodes);
@@ -25,11 +36,12 @@ describe("component control plans", () => {
     expect(plans.map((plan) => plan.nodeId)).toEqual(ids);
     const [bar, line] = plans;
     expect(bar!.models.map((model) => model.path)).toEqual(["rows.r1.value", "rows.r2.value", "shown", "show_values", "show_mean", "show_median", "show_table"]);
-    // Five direct controls (show_table since OLL shared 0.4.0) and the closed "bar values" line: six rows of 24 px, five gaps of 4, 12 of padding.
-    expect(bar!.height).toBe(12 + 6 * 24 + 5 * 4);
-    // A one-bound form: the form and a; b has no control now.
+    // Five direct controls (show_table since OLL shared 0.4.0) and the closed "bar values" line: the `shown` slider on
+    // two rows (38 px; owner, 2026-12-08), four switches and the line of 24 px, five gaps of 4, 12 of padding.
+    expect(bar!.height).toBe(12 + 38 + 5 * 24 + 5 * 4);
+    // A one-bound form: the form (one row) and a (a slider, two rows); b has no control now.
     expect(line!.models.filter((model) => !model.hidden).map((model) => model.path)).toEqual(["relation", "a"]);
-    expect(line!.height).toBe(12 + 2 * 24 + 4);
+    expect(line!.height).toBe(12 + 24 + 38 + 4);
     expect(plans.every((plan) => plan.shown)).toBe(true);
   });
 
