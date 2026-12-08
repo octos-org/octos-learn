@@ -44,4 +44,30 @@ describe("a component card's controls with an open practice target", () => {
     rerender(view({ taskId: "t3", nodeId: "chart", parameter: "rows.r1.value", fresh: true }));
     expect(rows().open).toBe(true);
   });
+
+  it("mark the open task's target control while the task is open, and nothing once no task on the card is open", () => {
+    // OLL decision 0032 amendment 5 (owner, 2026-12-08): a card task has no hints; the program marks the control it changes.
+    const view = (target?: { taskId: string; nodeId: string; parameter: string; fresh?: boolean }) => (
+      <div className="learning-variable-controls is-world learning-component-controls">
+        <OllComponentControls models={models} onChange={() => undefined} target={target} />
+      </div>
+    );
+    const marked = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(".oll-component-control[data-target]")]
+      .map((control) => control.querySelector("input")?.getAttribute("aria-label") ?? control.textContent ?? "");
+    const { container, rerender } = render(view());
+    expect(marked(container)).toEqual([]);
+    rerender(view({ taskId: "t1", nodeId: "chart", parameter: "rows.r2.value", fresh: true }));
+    expect(marked(container)).toHaveLength(1);
+    expect(container.querySelector(".oll-component-control[data-target] input")).toBe(
+      [...container.querySelectorAll<HTMLElement>(".oll-component-controls-row-list .oll-component-control")][1]!.querySelector("input"));
+    // Every render keeps it (the view marks again after it draws).
+    rerender(view({ taskId: "t1", nodeId: "chart", parameter: "rows.r2.value", fresh: false }));
+    expect(marked(container)).toHaveLength(1);
+    // The next task moves it; no task clears it.
+    rerender(view({ taskId: "t2", nodeId: "chart", parameter: "shown", fresh: true }));
+    expect(container.querySelectorAll(".oll-component-control[data-target]")).toHaveLength(1);
+    expect(container.querySelector(".oll-component-controls-row-list .oll-component-control[data-target]")).toBeNull();
+    rerender(view());
+    expect(marked(container)).toEqual([]);
+  });
 });
