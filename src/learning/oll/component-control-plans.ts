@@ -13,7 +13,7 @@ const COMPONENT_CONTROL_ROW_HEIGHT = 24;
  * A slider under the card: its name and value, then the slider across the panel (owner, 2026-12-08); the CSS's two
  * rows, 18 + 20 (`learning-workspace.css`).
  */
-const COMPONENT_CONTROL_SLIDER_HEIGHT = 38;
+export const COMPONENT_CONTROL_SLIDER_HEIGHT = 38;
 const COMPONENT_CONTROL_ROW_GAP = 4;
 const COMPONENT_CONTROL_PANEL_PADDING = 12;
 

@@ -1742,6 +1742,11 @@
 .learning-component-controls .oll-component-control.locked {
   opacity: 0.55;
 }
+/* A control OLL keeps in place but hides (a one-bound form's b) takes no room, whichever stylesheet loads last: the
+   panel plan counts only the shown ones. */
+.learning-component-controls .oll-component-control[hidden] {
+  display: none;
+}
 /* Under the card, a slider takes two rows (owner, 2026-12-08): its name and value, then the slider across the panel's
    whole width. A switch or a choice stays one row. Its height (18 + 20) is the panel plan's slider height
    (component-control-plans.ts). */
@@ -1761,19 +1766,6 @@
 }
 .learning-component-controls .oll-component-controls-main > .oll-component-control:is([data-type="number"], [data-type="integer"]) > output {
   grid-area: value;
-}
-/* The values in the section the learner opens stay one row each, their names in one column as wide as the longest
-   (at most 45% of the list), so every slider starts and ends at the same place. A browser without subgrid keeps each
-   row's own columns. */
-@supports (grid-template-columns: subgrid) {
-  .learning-component-controls .oll-component-controls-row-list {
-    grid-template-columns: fit-content(45%) minmax(0, 1fr) minmax(5ch, max-content);
-    column-gap: 6px;
-  }
-  .learning-component-controls .oll-component-controls-row-list > .oll-component-control {
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-  }
 }
 /* The values open inside the panel, which grows downward (owner, 2026-12-07): no list floats over the card's chart or
    the panel's own switches. The board lays out again around the taller panel; the list scrolls itself past about
@@ -1803,6 +1795,19 @@
   margin: 4px -4px -4px;
   padding: 6px 4px 6px;
   border-top: 1px solid rgba(63, 73, 67, 0.14);
+}
+/* The values in the section the learner opens stay one row each, their names in one column as wide as the longest
+   (at most 45% of the list), so every slider starts and ends at the same place. A browser without subgrid keeps each
+   row's own columns. */
+@supports (grid-template-columns: subgrid) {
+  .learning-component-controls .oll-component-controls-row-list {
+    grid-template-columns: fit-content(45%) minmax(0, 1fr) minmax(5ch, max-content);
+    gap: 4px 6px;
+  }
+  .learning-component-controls .oll-component-controls-row-list > .oll-component-control {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
 }
 
 .learning-variable-controls > small.is-idle {
