@@ -1765,8 +1765,10 @@
   gap: 4px;
   max-height: 232px;
   overflow-y: auto;
-  margin-top: 4px;
-  padding: 6px 0 2px;
+  /* 4px of room on the sides and below, taken back by the margin, for OLL's ring on a card task's target row (OLL
+     decision 0032 amendment 5): no box moves, and the scrolling list never clips the ring. */
+  margin: 4px -4px -4px;
+  padding: 6px 4px 6px;
   border-top: 1px solid rgba(63, 73, 67, 0.14);
 }
 

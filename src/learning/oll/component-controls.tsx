@@ -60,9 +60,13 @@ export function OllComponentControls({
       element.replaceChildren();
     };
   }, []);
-  // Every render: values, limits, the lock and the language may all have changed.
+  // Every render: values, limits, the lock and the language may all have changed. The open card task's target control
+  // is marked while the task is open (OLL decision 0032 amendment 5: a card task has no hints; the program shows which
+  // control it changes); the view keeps the mark across its renders, and it clears when no task on this card is open.
+  const markNode = target?.nodeId, markPath = target?.parameter;
   useLayoutEffect(() => {
     view.current?.render(models);
+    view.current?.mark(markNode !== undefined && markPath !== undefined ? { nodeId: markNode, path: markPath } : undefined);
   });
   // Once per opening of a task: the learner may close the section again, and it stays closed. A retry opens the task
   // again (it returns to not started, `fresh`), so its control is brought into sight again (review of #292).
