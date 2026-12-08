@@ -24,6 +24,7 @@ import {
   type StudentInkSelectionSource,
   type StudentInputMethod,
   type ComponentParameterInputPhase,
+  type CardTap,
   type Scene3dViewInputEvent,
   type Scene3dViewState,
   type StudentScene3dViewOperation,
@@ -158,7 +159,7 @@ export interface OllLessonRuntimeController {
   /** The trades a card's slider made since last asked, for the board to animate one after another (0023 amendment 4). */
   takeStudentCardSteps(nodeId: string): ReturnType<BrowserLessonSession["takeStudentCardSteps"]>;
   /** One tap on a card; the card's own reason when it refuses, or `undefined` when the tap was made. */
-  tapStudentCard(nodeId: string, tap: { kind: string; place: number }, input: StudentInputMethod): { operation: unknown } | { refused: string; message: string };
+  tapStudentCard(nodeId: string, tap: CardTap, input: StudentInputMethod): { operation: unknown } | { refused: string; message: string };
   /** The learner says "done" on the open card task. */
   submitStudentCard(taskId: string): void;
   recordStudentInkSelection(
@@ -596,7 +597,9 @@ export function useOllLessonRuntime({
     [session],
   );
   const tapStudentCard = useCallback(
-    (nodeId: string, tap: { kind: "gather" | "ungather" | "make" | "break"; place: number }, input: StudentInputMethod) =>
+    // Any card's tap kind, as the board marks it: a mat's (gather, make…), a chart's (add, remove…), a ten frame's
+    // (empty, counter, crossed: decision 0035 §5).
+    (nodeId: string, tap: CardTap, input: StudentInputMethod) =>
       guardedStudentInput(session, () => session!.tapStudentCard(nodeId, tap, input)) ?? { refused: "inert", message: "" },
     [session],
   );
