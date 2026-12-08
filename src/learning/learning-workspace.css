@@ -1686,7 +1686,7 @@
 }
 
 /* A component card's controls (OLL decision 0032), drawn by OLL's ComponentControlsView inside the docked panel:
-   the panel's compact rows; the bar values open over the board, so opening them moves no card. */
+   the panel's compact rows; the values open inside the panel, and the board lays out again around it. */
 .learning-component-controls .oll-component-controls {
   display: grid;
   gap: 4px;
@@ -1742,19 +1742,9 @@
 .learning-component-controls .oll-component-control.locked {
   opacity: 0.55;
 }
-.learning-component-controls .oll-component-controls-rows {
-  position: relative;
-}
-/* While its bar values are open, the panel stands above the lesson's other floating cards (student tasks 15, other
-   controls 14, the outline and notice chips 16), so nothing covers the open list; it stays below the top bar (20)
-   and every dialog and menu (30 and up). Two rules: a browser without :has() (the Android 8 WebView) drops the
-   first and keeps the second, whose class Learn sets when the list opens (component-controls.tsx). */
-.learning-component-controls:has(.oll-component-controls-rows[open]) {
-  z-index: 17;
-}
-.learning-component-controls.is-rows-open {
-  z-index: 17;
-}
+/* The values open inside the panel, which grows downward (owner, 2026-12-07): no list floats over the card's chart or
+   the panel's own switches. The board lays out again around the taller panel; the list scrolls itself past about
+   eight rows. */
 .learning-component-controls .oll-component-controls-rows > summary {
   min-height: 24px;
   color: #5d5952;
@@ -1770,25 +1760,14 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
-.learning-component-controls .oll-component-controls-rows.opens-up > .oll-component-controls-row-list {
-  top: auto;
-  bottom: calc(100% + 4px);
-}
 .learning-component-controls .oll-component-controls-row-list {
-  position: absolute;
-  top: 100%;
-  left: -10px;
-  right: -10px;
-  z-index: 2;
   display: grid;
   gap: 4px;
   max-height: 232px;
   overflow-y: auto;
-  padding: 6px 10px;
-  border: 1px solid rgba(63, 73, 67, 0.14);
-  border-radius: 12px;
-  background: rgba(255, 253, 248, 0.98);
-  box-shadow: 0 10px 24px rgba(54, 45, 34, 0.14);
+  margin-top: 4px;
+  padding: 6px 0 2px;
+  border-top: 1px solid rgba(63, 73, 67, 0.14);
 }
 
 .learning-variable-controls > small.is-idle {

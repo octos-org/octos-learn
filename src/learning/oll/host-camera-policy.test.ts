@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compositionTargetsRendered,
+  courseOverviewSource,
   planHostTeachingFocus,
   type HostTeachingFocusInput,
 } from "./host-camera-policy";
@@ -98,5 +99,30 @@ describe("compositionTargetsRendered", () => {
     expect(compositionTargetsRendered({ nodes: { "first-card": {} } }, ["first-card", "later-card"])).toBe(true);
     expect(compositionTargetsRendered({ groups: { pair: {} } }, ["pair"])).toBe(true);
     expect(compositionTargetsRendered({ connections: { link: {} } }, ["link"])).toBe(true);
+  });
+});
+
+describe("courseOverviewSource", () => {
+  const finished = { completed: true, observedInProgress: false, framedByOverview: false, restored: false, pendingCourse: false };
+
+  it("frames a course seen playing with a course-end frame when it ends", () => {
+    expect(courseOverviewSource({ ...finished, observedInProgress: true })).toBe("course-end");
+  });
+
+  it("frames a finished course again with a course-end frame when its card changes size, never a restore", () => {
+    // The first change of size after the course ends (a dot plot's table opening inside its card). A restore here is
+    // ignored by the camera controller (the course is settled), so the card would grow off the screen.
+    expect(courseOverviewSource({ ...finished, framedByOverview: true })).toBe("course-end");
+    expect(courseOverviewSource({ ...finished, framedByOverview: true, restored: true })).toBe("course-end");
+  });
+
+  it("restores a lesson opened already finished once, and not while a new question is prepared", () => {
+    expect(courseOverviewSource(finished)).toBe("course-restore");
+    expect(courseOverviewSource({ ...finished, restored: true })).toBeNull();
+    expect(courseOverviewSource({ ...finished, pendingCourse: true })).toBeNull();
+  });
+
+  it("asks for nothing for a course neither seen playing nor framed", () => {
+    expect(courseOverviewSource({ ...finished, completed: false })).toBeNull();
   });
 });

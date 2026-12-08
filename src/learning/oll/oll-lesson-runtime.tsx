@@ -73,9 +73,10 @@ import {
 import { answerWaitsOnCardTask, lastAnswerMistake, visibleAnswerTasks } from "./visible-answer-tasks";
 import { cardTaskHowTo } from "./card-task-how-to";
 import { cardTaskHintFromStart } from "./card-task-hint";
+import { keepBoardUnscrolled } from "./board-scroll-lock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
-import { compositionTargetsRendered, planHostTeachingFocus } from "./host-camera-policy";
+import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
 import {
   BOARD_OCCLUSION_SELECTOR,
   mutationsTouchBoardOcclusion,
@@ -3245,11 +3246,15 @@ export function LearningWhiteboard({
       return;
     }
     const observedInProgress = coursesObservedInProgressRef.current.has(courseId);
-    const restoringLastCourse = runtime.completed
-      && !observedInProgress
-      && restoredCourseFocusRef.current !== courseId
-      && !pendingCourseId;
-    if (!observedInProgress && !restoringLastCourse && automaticOverviewRef.current !== courseId) return;
+    const overviewSource = courseOverviewSource({
+      completed: Boolean(runtime.completed),
+      observedInProgress,
+      framedByOverview: automaticOverviewRef.current === courseId,
+      restored: restoredCourseFocusRef.current === courseId,
+      pendingCourse: Boolean(pendingCourseId),
+    });
+    if (!overviewSource) return;
+    const restoringLastCourse = overviewSource === "course-restore";
     // The learner works a card held up close at natural size (OLL 0026): the overview waits until they are done.
     if (cameraControllerRef.current?.holdsCardFrame(courseId)) return;
 
@@ -3577,6 +3582,13 @@ export function LearningWhiteboard({
     mutation.observe(viewport,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
     refresh();
     return () => { window.cancelAnimationFrame(frame); observer.disconnect(); mutation.disconnect(); };
+  }, []);
+
+  // The board moves by its camera only: a native scroll of its viewport (a focus or scroll-into-view of a control on
+  // it) is put back, or the chart is left above the screen under a camera that does not know it.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    return viewport ? keepBoardUnscrolled(viewport) : undefined;
   }, []);
 
   useEffect(() => {
