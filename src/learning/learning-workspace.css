@@ -1835,6 +1835,8 @@
   right: 28px;
   left: auto;
   display: grid;
+  /* One column no wider than the card: a child's smallest width (an answer box, a long word) never pushes past its edge. */
+  grid-template-columns: minmax(0, 1fr);
   width: min(330px, calc(100vw - 56px));
   gap: 10px;
   padding: 14px;
@@ -1859,9 +1861,11 @@
 }
 
 .learning-student-tasks > header > small {
+  min-width: 0;
   color: #827b72;
   font-size: 9px;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .learning-reflection-card {
@@ -1927,6 +1931,7 @@
 
 .learning-student-task {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
   padding: 12px;
   border: 1px solid rgba(23, 107, 98, 0.14);
@@ -2037,6 +2042,8 @@
 }
 
 .learning-answer-entry > input {
+  /* An input's own width (about 20 characters) is otherwise its smallest: it shrinks to the room the unit and Submit leave. */
+  width: 0;
   min-width: 0;
   flex: 1;
   min-height: 34px;
@@ -2054,11 +2061,13 @@
 }
 
 .learning-answer-unit {
+  flex: none;
   color: #4f5752;
   font-size: 13px;
 }
 
 .learning-answer-entry > button {
+  flex: none;
   min-height: 34px;
   padding: 5px 14px;
   border: 0;
