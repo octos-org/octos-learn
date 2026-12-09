@@ -70,4 +70,23 @@ describe("a component card's controls with an open practice target", () => {
     rerender(view());
     expect(marked(container)).toEqual([]);
   });
+
+  it("mark each lesson's open target on its own card, two cards at once (OLL decision 0038)", () => {
+    // Each lesson's practice opens on its own, so two cards can each have an open task; each marks only its own control.
+    const second = models.map((item) => ({ ...item, key: item.key.replace("chart|", "chart-2|"), nodeId: "chart-2" }));
+    const { container } = render(<>
+      <div className="learning-variable-controls is-world learning-component-controls" data-card="chart">
+        <OllComponentControls models={models} onChange={() => undefined} target={{ taskId: "t1", nodeId: "chart", parameter: "shown", fresh: true }} />
+      </div>
+      <div className="learning-variable-controls is-world learning-component-controls" data-card="chart-2">
+        <OllComponentControls models={second} onChange={() => undefined} target={{ taskId: "v1_t1", nodeId: "chart-2", parameter: "rows.r1.value", fresh: true }} />
+      </div>
+    </>);
+    const card = (id: string) => container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
+    expect(card("chart").querySelectorAll(".oll-component-control[data-target]")).toHaveLength(1);
+    expect(card("chart").querySelector(".oll-component-controls-row-list .oll-component-control[data-target]")).toBeNull();
+    expect(card("chart-2").querySelectorAll(".oll-component-control[data-target]")).toHaveLength(1);
+    expect(card("chart-2").querySelector(".oll-component-control[data-target] input")).toBe(
+      [...card("chart-2").querySelectorAll<HTMLElement>(".oll-component-controls-row-list .oll-component-control")][0]!.querySelector("input"));
+  });
 });

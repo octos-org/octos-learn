@@ -946,6 +946,68 @@ describe("OLL lesson artifacts", () => {
     expect(restoredClassroom).toEqual(liveClassroom);
     vi.unstubAllGlobals();
   });
+
+  it("opens each lesson's practice on its own: an unfinished first lesson never locks a later one (OLL decision 0038)", async () => {
+    const lessonWith = (variable: string, initial: number) => ({
+      ...structuredClone(authoringLesson),
+      lesson: {
+        ...structuredClone(authoringLesson.lesson),
+        variables: [{ as: variable, initial, min: -10, max: 10, label: variable, control: { kind: "slider", step: 1 } }],
+        tasks: [3, 5].map((step) => ({
+          as: `reach-${step}`, prompt: `把 ${variable} 调到 ${initial + step}`, availability: { kind: "after_lesson" },
+          allowed_operations: [{ kind: "variable_change", variable, controls: ["slider"] }],
+          completion: { kind: "expression_target", expression: variable, value: initial + step, tolerance: .1 },
+          hints: ["移动滑块"],
+        })),
+      },
+      steps: [{
+        ...structuredClone(authoringLesson.steps[0]),
+        beats: [{
+          ...structuredClone(authoringLesson.steps[0]!.beats[0]),
+          actions: [...structuredClone(authoringLesson.steps[0]!.beats[0]!.actions), { do: "animate", variable, value: initial + 1 }],
+        }],
+      }],
+    });
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => lessonWith("offset", 0) })
+      .mockResolvedValueOnce({ ok: true, json: async () => lessonWith("offset", 1) }));
+    const ref = (id: string) => ({ id, filename: `${id}.octos-lesson.json`, path: `study/oll/${id}.octos-lesson.json`, threadId: id, turnId: id });
+    const first = await loadOllLessonArtifact(ref("queue-first"), "session-1");
+    const second = await loadOllLessonArtifact(ref("queue-second"), "session-1");
+    vi.unstubAllGlobals();
+
+    // A single lesson is composed exactly as before: no queue.
+    expect(composeOllClassroomEvents([first], "session-1")[0]!.lesson!.tasks!.map((task) => task.availability))
+      .toEqual([{ kind: "after_lesson" }, { kind: "after_lesson" }]);
+    const classroom = composeOllClassroomEvents([first, second], "session-1");
+    const tasks = classroom[0]!.lesson!.tasks!;
+    const [, secondVariable] = classroom[0]!.lesson!.variables!.map(({ as }) => as);
+    // The first lesson keeps the shared queue; the second lesson's tasks share their own.
+    expect(tasks.slice(0, 2).map((task) => task.availability)).toEqual([{ kind: "after_lesson" }, { kind: "after_lesson" }]);
+    const queue = tasks[2]!.availability.queue;
+    expect(queue).toMatch(/^v/);
+    expect(tasks.slice(2).map((task) => task.availability)).toEqual([{ kind: "after_lesson", queue }, { kind: "after_lesson", queue }]);
+    expect(buildOllLessonTopics([first, second])[1]!.taskAliases).toEqual(tasks.slice(2).map((task) => task.as));
+
+    const saved = new Map<string, unknown>();
+    const store: PlaybackStore = {
+      load: (key) => structuredClone(saved.get(key)) as ReturnType<PlaybackStore["load"]>,
+      save: (key, checkpoint) => { saved.set(key, structuredClone(checkpoint)); },
+      remove: (key) => { saved.delete(key); },
+    };
+    // As the workspace plays it: one open incremental classroom, settled once every lesson has arrived.
+    const session = new BrowserLessonSession([structuredClone(classroom[0]!)], store, "practice-queues",
+      { incremental: true, deliveredProgram: structuredClone(classroom), reducedMotion: true });
+    session.appendEvents(structuredClone(classroom.slice(1)));
+    session.setDeliverySettled(true);
+    expect(session.studentTasks.map((task) => task.available)).toEqual([false, false, false, false]);
+    while (session.advance()) { /* play both lessons */ }
+    expect(session.studentTasks.map((task) => task.available)).toEqual([true, false, true, false]);
+    // The second lesson's practice, with the first lesson's left unfinished.
+    session.changeStudentVariable(secondVariable!, 4, { control: "slider", input: "mouse" });
+    expect(session.studentTasks.map((task) => task.status)).toEqual(["not_started", "not_started", "succeeded", "not_started"]);
+    expect(session.studentTasks.map((task) => task.available)).toEqual([true, false, true, true]);
+  });
 });
 
 
