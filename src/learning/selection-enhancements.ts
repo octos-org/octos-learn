@@ -1197,10 +1197,13 @@ export async function loadSelectionEnhancementArtifact(
   sessionId: string,
   signal?: AbortSignal,
 ): Promise<SelectionEnhancementArtifact> {
-  const response = await fetch(buildFileUrl(artifact.path, { sessionId }), {
-    headers: buildApiHeaders(),
-    signal,
-  });
+  const response = await fetch(
+    buildFileUrl(artifact.path, { sessionId, workspaceScoped: true }),
+    {
+      headers: buildApiHeaders(),
+      signal,
+    },
+  );
   if (!response.ok) {
     throw new Error(tr("选区辅助内容读取失败 (") + response.status + ")");
   }
