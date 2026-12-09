@@ -1206,37 +1206,27 @@ export function LearningWhiteboard({
           : []),
     }));
   })();
-  // Practice is sequential across the whole board: once the window is open
-  // only the first unfinished task is available, so a locked task is either
-  // waiting for playback to finish or queued behind that task.
-  const activeStudentTask = studentTasks.find((task) =>
+  // Each lesson's practice is its own queue (OLL decision 0038): once the board's playback has finished, every lesson's
+  // first unfinished task is open, whatever the other lessons' practice. So a locked task is either waiting for
+  // playback to finish (nothing is open) or queued behind its own lesson's open task.
+  const activeStudentTasks = studentTasks.filter((task) =>
     task.available && task.status !== "succeeded");
-  const activeStudentTaskTopic = activeStudentTask
-    ? presentationTopics.find((topic) =>
-        topic.taskAliases?.includes(activeStudentTask.task_id))
-    : undefined;
-  const lockedTaskMessage = (topicId: string) => {
-    if (!activeStudentTask) return tr("白板上的课程全部播放完后，就可以继续操作。");
-    if (!activeStudentTaskTopic || activeStudentTaskTopic.id === topicId) {
-      return tr("先完成前面的练习，这一题就会开放。");
-    }
-    return tr("先完成「{{v0}}」里的练习，这一题就会开放。", { v0: String(activeStudentTaskTopic.title) });
-  };
+  const lockedTaskMessage = activeStudentTasks.length
+    ? tr("先完成前面的练习，这一题就会开放。")
+    : tr("白板上的课程全部播放完后，就可以继续操作。");
   const presentationTopicsRef = useRef(presentationTopics);
   presentationTopicsRef.current = presentationTopics;
 
   // Typed-answer tasks sit by their own board card, not with a visual's controls.
   const studentTaskDefinitions = runtime?.studentTaskDefinitions;
-  // The open practice target on a component card (OLL decision 0032 amendment 3): its card's controls bring it into sight.
-  const activeComponentTargetDefinition = activeStudentTask
-    ? studentTaskDefinitions?.find((definition) => definition.as === activeStudentTask.task_id && definition.completion.kind === "component_target")
-    : undefined;
-  const activeComponentTarget = activeComponentTargetDefinition?.completion.kind === "component_target"
-    ? {
-      taskId: activeComponentTargetDefinition.as, nodeId: activeComponentTargetDefinition.completion.node,
-      parameter: activeComponentTargetDefinition.completion.parameter, fresh: activeStudentTask?.status === "not_started",
-    }
-    : undefined;
+  // The open practice targets on component cards (OLL decision 0032 amendment 3), one per lesson at most (decision
+  // 0038): each card's controls bring its own target into sight and mark it.
+  const activeComponentTargets = activeStudentTasks.flatMap((task) => {
+    const definition = studentTaskDefinitions?.find((candidate) => candidate.as === task.task_id);
+    return definition?.completion.kind === "component_target"
+      ? [{ taskId: definition.as, nodeId: definition.completion.node, parameter: definition.completion.parameter, fresh: task.status === "not_started" }]
+      : [];
+  });
   const answerDefinitions = useMemo(() => new Map((studentTaskDefinitions ?? [])
     .flatMap((definition) => definition.completion.kind === "numeric_answer" || definition.completion.kind === "numeric_row"
       ? [[definition.as, definition as AuthoringAnswerStudentTask | AuthoringRowStudentTask] as const] : [])), [studentTaskDefinitions]);
@@ -3468,9 +3458,14 @@ export function LearningWhiteboard({
   // under the top chrome, after the course frame (which still records the course's footprint). When the typed answer
   // under it opens, the camera moves down to what the answer is read off (the trade card's answer row, make-ten's
   // counts, times-ten's answer element) and the answer box, at the same size; the compare card has no typed answer.
-  // Once per task, and again if the chrome changes before the learner moves the board.
-  const naturalSizeTask = activeStudentTask
-    ? studentTaskDefinitions?.find((definition) => definition.as === activeStudentTask.task_id)
+  // Once per task, and again if the chrome changes before the learner moves the board. With several lessons' practice
+  // open (OLL decision 0038), the newest lesson's open task leads: it is the lesson the learner has just watched.
+  const cameraStudentTask = activeStudentTasks.at(-1);
+  const cameraStudentTaskTopic = cameraStudentTask
+    ? presentationTopics.find((topic) => topic.taskAliases?.includes(cameraStudentTask.task_id))
+    : undefined;
+  const naturalSizeTask = cameraStudentTask
+    ? studentTaskDefinitions?.find((definition) => definition.as === cameraStudentTask.task_id)
     : undefined;
   const naturalSizeNodeId = naturalSizeTask?.completion.kind === "card_fact"
     ? naturalSizeTask.completion.node
@@ -3485,8 +3480,8 @@ export function LearningWhiteboard({
   // What the answer is read off on the card (the trade card's answer row, make-ten's counts, times-ten's answer).
   const naturalSizeAnswerRow = naturalSizeCardId ? cardAnswerRowSelector(runtime?.board?.nodes?.[naturalSizeCardId]?.kind) : undefined;
   const naturalSizeAlign = naturalSizeTask?.completion.kind === "card_fact" ? "top" as const : "bottom" as const;
-  const naturalSizeCourseId = activeStudentTaskTopic
-    ? activeStudentTaskTopic.questionId ?? activeStudentTaskTopic.id
+  const naturalSizeCourseId = cameraStudentTaskTopic
+    ? cameraStudentTaskTopic.questionId ?? cameraStudentTaskTopic.id
     : undefined;
   const naturalSizeChrome = teachingViewport ? `${teachingViewport.insets.top ?? 0}:${teachingViewport.insets.bottom ?? 0}` : "";
   const naturalSizeFramedRef = useRef(new Set<string>());
@@ -4096,7 +4091,7 @@ export function LearningWhiteboard({
                         <OllComponentControls
                           models={presentation.componentControls}
                           onChange={handleComponentParameterInput}
-                          target={activeComponentTarget && presentation.componentControls[0]?.nodeId === activeComponentTarget.nodeId ? activeComponentTarget : undefined}
+                          target={activeComponentTargets.find((target) => target.nodeId === presentation.componentControls[0]?.nodeId)}
                         />
                       </div>
                     ) : null}
@@ -4343,7 +4338,7 @@ export function LearningWhiteboard({
                               <p><LessonText text={task.prompt} /></p>
                               {locked && task.status !== "succeeded" ? (
                                 <div className="learning-student-task-feedback">
-                                  <span>{lockedTaskMessage(presentation.topic.id)}</span>
+                                  <span>{lockedTaskMessage}</span>
                                   {attempts > 0 ? <small>{tr("已尝试") + " "}{attempts} {tr("次")}</small> : null}
                                 </div>
                               ) : task.status === "succeeded" ? (
@@ -4513,7 +4508,7 @@ export function LearningWhiteboard({
                       <p><LessonText text={card.prompt} /></p>
                       {locked && !waiting && card.status !== "succeeded" ? (
                         <div className="learning-student-task-feedback">
-                          <span>{lockedTaskMessage(card.topic.id)}</span>
+                          <span>{lockedTaskMessage}</span>
                           {attempts > 0 ? <small>{tr("已尝试") + " "}{attempts} {tr("次")}</small> : null}
                         </div>
                       ) : card.status === "succeeded" ? (

@@ -999,7 +999,6 @@
   "板书写入失败": "Could not add board writing",
   "白板上的课程全部播放完后，就可以继续操作。": "You can continue once all lessons on this board finish playing.",
   "先完成前面的练习，这一题就会开放。": "Complete the previous practice first to unlock this task.",
-  "先完成「{{v0}}」里的练习，这一题就会开放。": "Complete the practice in “{{v0}}” first to unlock this task.",
   "暂时无法重试这个画面": "Could not retry this visual right now",
   "暂时无法显示提示": "Could not show the hint right now",
   "暂时无法提交答案": "Could not submit the answer right now",

@@ -134,6 +134,9 @@ function namespaceCanonicalLesson(
   );
   for (const task of lesson.tasks ?? []) {
     task.as = scopedIdentifier(namespace, task.as);
+    // This lesson's practice is its own queue (OLL decision 0038): it opens when the board's playback has finished,
+    // whatever an earlier lesson's practice. The first lesson is not scoped and keeps the shared queue.
+    task.availability = { ...task.availability, queue: namespace };
     if (task.start) {
       task.start.variables = task.start.variables?.map(alias =>
         variableNames.get(alias.toLocaleLowerCase()) ?? alias);
