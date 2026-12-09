@@ -4,7 +4,6 @@ import { adoptLearningSession, getLearningSession } from "./learning-session-sto
 const api = vi.hoisted(() => ({ list: vi.fn(), files: vi.fn(), messages: vi.fn() }));
 vi.mock("@/api/sessions", () => ({ listSessions: api.list, getSessionFiles: api.files, getMessages: api.messages }));
 vi.mock("@/api/client", () => ({ buildApiHeaders: () => ({}), getSelectedProfileId: () => null }));
-vi.mock("@/api/files", () => ({ buildFileUrl: (path: string) => path }));
 const saved = { id: "learn-100-saved", title: "已保存的学习", status: "paused" as const, createdAt: 100, updatedAt: 100 };
 describe("historical learning titles", () => {
   beforeEach(() => {
@@ -22,6 +21,15 @@ describe("historical learning titles", () => {
     expect(getLearningSession(saved.id)?.title).toBe("认识等高线");
     expect(api.messages).not.toHaveBeenCalled();
     expect(fetcher.mock.calls).toHaveLength(1);
+  });
+  it("reads a workspace-relative lesson through the session-scoped file URL", async () => {
+    adoptLearningSession(saved);
+    api.files.mockResolvedValue([{ filename: "one.octos-lesson.json", path: "skill-output/study/oll/one.octos-lesson.json" }]);
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ lesson: { title: "认识等高线" } })));
+    vi.stubGlobal("fetch", fetcher);
+    await discoverServerLearningSessions();
+    expect(String((fetcher.mock.calls[0] as unknown[])[0]))
+      .toBe(`/api/files?path=${encodeURIComponent("skill-output/study/oll/one.octos-lesson.json")}&session=${saved.id}`);
   });
   it("retains a user-renamed local title without rereading the lesson", async () => {
     adoptLearningSession({ ...saved, title: "我的复习课" });

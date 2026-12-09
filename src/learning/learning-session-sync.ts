@@ -29,7 +29,10 @@ async function recoverTitle(id: string, files: SessionFileInfo[]): Promise<strin
     Number(a.filename.includes(".part-")) - Number(b.filename.includes(".part-")));
   for (const file of lessons.slice(0, 3)) {
     try {
-      const response = await fetch(buildFileUrl(file.path, { sessionId: id }), { headers: buildApiHeaders() });
+      const response = await fetch(
+        buildFileUrl(file.path, { sessionId: id, workspaceScoped: true }),
+        { headers: buildApiHeaders() },
+      );
       if (!response.ok) continue;
       const data = await response.json();
       // A lesson title may carry inline math; the session list shows plain text.

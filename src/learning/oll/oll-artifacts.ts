@@ -307,10 +307,13 @@ export async function loadOllLessonArtifact(
   signal?: AbortSignal,
   onMaterialized?: (timing: { elapsedMs: number; status: "completed" | "failed" }) => void,
 ): Promise<CanonicalEvent[]> {
-  const response = await fetch(buildFileUrl(artifact.path, { sessionId }), {
-    headers: buildApiHeaders(),
-    signal,
-  });
+  const response = await fetch(
+    buildFileUrl(artifact.path, { sessionId, workspaceScoped: true }),
+    {
+      headers: buildApiHeaders(),
+      signal,
+    },
+  );
   if (!response.ok) {
     throw new Error(tr("OLL 课程读取失败 ({{v0}})", { v0: response.status }));
   }
