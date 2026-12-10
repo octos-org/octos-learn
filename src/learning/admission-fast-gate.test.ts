@@ -395,13 +395,16 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     expect(Object.keys(questions)).toEqual(["disposition", "subject", "is_self_contained", "component"]);
     expect(questions.component).toEqual(componentQuestion("zh-CN"));
     expect(questions.component.instructions).toBe("Which interactive component best helps teach this request? Choose none when no component fits.");
-    // 43 component lines (the bar chart's, OLL decision 0032 amendment 3; then the dot plot, line graph, scatter plot and picture graph,
+    // The component lines (the bar chart's, OLL decision 0032 amendment 3; then the dot plot, line graph, scatter plot and picture graph,
     // decision 0034; then the ten frame, part-whole, equal groups and share, decision 0035; then comparison bars, unit bars and the
     // ratio table, decision 0036; then the fraction parts, fraction strips and hundred grid, decision 0037, less the retired fraction
-    // model's line) and none.
-    expect(Object.keys(questions.component.criteria)).toHaveLength(44);
-    expect(Object.keys(questions.component.criteria).slice(-4)).toEqual(["fraction_parts", "fraction_strips", "hundred_grid", "none"]);
+    // model's line; then the number line skips, points and names, decision 0039, less the retired one-move and comparison
+    // number lines) and none: 44 lines.
+    expect(Object.keys(questions.component.criteria)).toHaveLength(45);
+    expect(Object.keys(questions.component.criteria).slice(-7)).toEqual(["fraction_parts", "fraction_strips", "hundred_grid", "number_line_skips", "number_line_points", "number_line_names", "none"]);
     expect(Object.keys(questions.component.criteria)).not.toContain("fraction_model");
+    expect(Object.keys(questions.component.criteria)).not.toContain("number_line");
+    expect(Object.keys(questions.component.criteria)).not.toContain("number_line_compare");
     expect(Object.keys(questions.component.criteria).at(-1)).toBe("none");
     // The lines stay English for a Chinese lesson, as probed.
     expect(questions.component.criteria.make_ten).toMatch(/^Two ten frames/);
