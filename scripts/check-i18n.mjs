@@ -6,7 +6,7 @@ import ts from 'typescript';
 const en = JSON.parse(fs.readFileSync('src/i18n/messages/en.json', 'utf8'));
 const zh = JSON.parse(fs.readFileSync('src/i18n/messages/zh.json', 'utf8'));
 const failures = [];
-const allowed = new Set(['Octos', 'Octos Learn', 'Octos Hub', 'API Key', 'ms', 'px', 'session_id:', 'smtp.example.com', 'Octos <login@example.com>', 'learner@example.com', 'you@example.com', 'TypeSafe Jev', 'https://api.example.com']);
+const allowed = new Set(['Octos', 'Octos Learn', 'Octos Hub', 'API Key', 'ms', 'px', 'session_id:', 'component_scores', 'smtp.example.com', 'Octos <login@example.com>', 'learner@example.com', 'you@example.com', 'TypeSafe Jev', 'https://api.example.com']);
 let files = 0;
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
