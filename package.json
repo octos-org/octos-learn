@@ -57,7 +57,7 @@
     "mathjax-full": "3.2.2",
     "mermaid": "^11.13.0",
     "octos-course-library": "github:alan0x/octos-course-library#0781f74f8b31bc56dd013527d45f8379416e70b2",
-    "octos-lesson-language": "github:alan0x/octos-lesson-language#a4cad30139299f2c99c590cedbf14fa03d36058c",
+    "octos-lesson-language": "github:alan0x/octos-lesson-language#667ee73c32ea3f3321fcbc512f2f7c6db46dc9bb",
     "onnxruntime-web": "^1.26.0",
     "opentype.js": "1.3.4",
     "react": "^19.2.0",
