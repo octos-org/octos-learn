@@ -32,6 +32,7 @@ import {
   buildCredentialEnvPatch,
   findProvider,
   isLessonCapable,
+  isLessonModelTested,
   providersForDeployment,
   showsBaseUrl,
   usesJsonCredential,
@@ -463,10 +464,15 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
             <p>{isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true")
               ? tr("可用于课程生成") : tr("暂不支持课程生成")}</p>
             {effectiveFamilyId && !isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") && (
-              <p>{tr("当前模型平台暂不支持生成课程，请选择 Gemini。原设置会保留，直到你保存新的选择。")}</p>
+              <p>{tr("当前模型平台暂不支持生成课程，请选择其他模型平台。原设置会保留，直到你保存新的选择。")}</p>
             )}
             {["google", "gemini"].includes(effectiveFamilyId) && effectiveModelId !== "gemini-3.6-flash" && (
               <p>{tr("课程已针对 Gemini 3.6 Flash 调优，推荐选择该模型")}</p>
+            )}
+            {!["google", "gemini"].includes(effectiveFamilyId) && effectiveModelId
+              && isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true")
+              && !isLessonModelTested(effectiveFamilyId, effectiveModelId) && (
+              <p>{tr("该模型尚未经过课程测试，课程可能生成失败或质量较差")}</p>
             )}
           </div>
 

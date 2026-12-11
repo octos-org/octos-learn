@@ -1,24 +1,34 @@
+import { tr } from "@/i18n";
 import { afterEach, expect, it, vi } from "vitest";
 import { normalizeProfile } from "@/settings/settings-api";
 import { hasLearningModel, learningModelIssue } from "./setup-state";
-import { findProvider, isLessonCapable } from "@/settings/llm-providers";
+import { findProvider, isLessonCapable, isLessonModelTested } from "@/settings/llm-providers";
 
 afterEach(() => vi.unstubAllEnvs());
-it("permits Gemini and limits Vertex to local deployments", () => {
-  for (const family of ["google", "gemini"]) expect(isLessonCapable(family, true)).toBe(true);
+it("permits every provider Learning Coach can call, and limits Vertex to local deployments", () => {
+  for (const family of ["google", "gemini", "openai", "dashscope", "deepseek", "openrouter", "ollama", "my-gateway"]) {
+    expect(isLessonCapable(family, true)).toBe(true);
+  }
   expect(isLessonCapable("vertex", true)).toBe(false);
   expect(isLessonCapable("vertex", false)).toBe(true);
-  for (const family of ["ark", "openai", "", "unknown"]) expect(isLessonCapable(family, false)).toBe(false);
+  for (const family of ["anthropic", ""]) expect(isLessonCapable(family, false)).toBe(false);
   expect(findProvider("google")?.models[0].id).toBe("gemini-3.6-flash");
+});
+it("knows which models passed the lesson suite", () => {
+  expect(isLessonModelTested("google", "gemini-3.6-flash")).toBe(true);
+  expect(isLessonModelTested("gemini", "gemini-3.6-flash")).toBe(true);
+  expect(isLessonModelTested("dashscope", "qwen3.8-flash")).toBe(true);
+  expect(isLessonModelTested("dashscope", "qwen-plus")).toBe(false);
+  expect(isLessonModelTested("openai", "gpt-5")).toBe(false);
 });
 it("requires a course-capable saved model without rewriting unsupported profiles", () => {
   vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "true");
-  for (const family of ["google", "openai", "vertex", "ark"]) {
+  for (const family of ["google", "openai", "vertex", "anthropic"]) {
     const p = normalizeProfile({ id: "p", config: {
       llm: { primary: { family_id: family, model_id: "saved-model" } },
-      env_vars: { GEMINI_API_KEY: "AI***xy", OPENAI_API_KEY: "sk***xy", VERTEX_SA_JSON: "***" },
+      env_vars: { GEMINI_API_KEY: "AI***xy", OPENAI_API_KEY: "sk***xy", VERTEX_SA_JSON: "***", ANTHROPIC_API_KEY: "sk***xy" },
     } });
-    expect(hasLearningModel(p)).toBe(family === "google");
+    expect(hasLearningModel(p)).toBe(family === "google" || family === "openai");
     expect(p.config.llm.primary.family_id).toBe(family);
   }
 });
@@ -33,6 +43,8 @@ it("treats a saved Gemini model without its key as unavailable and says why", ()
   } });
   expect(hasLearningModel(customName)).toBe(true);
   expect(learningModelIssue(customName)).toBeNull();
-  const unsupported = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5" } } } });
+  const unsupported = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "anthropic", model_id: "claude-haiku-4-5" } } } });
   expect(learningModelIssue(unsupported)).toBeNull();
+  const openAiWithoutKey = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5" } } } });
+  expect(learningModelIssue(openAiWithoutKey)).toBe(tr("请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。", { v0: "OpenAI", v1: "API Key" }));
 });

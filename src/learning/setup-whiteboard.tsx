@@ -271,10 +271,10 @@ function ModelCard({
     >
       {import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true" && (
         <p>
-          {tr("本站课程生成目前使用 Gemini。请提供已开通相应模型的 Gemini API Key；课程将使用你在设置中保存的主模型。")}</p>
+          {tr("课程使用你在设置中保存的模型平台、主模型和 API Key。推荐使用 Gemini 3.6 Flash。")}</p>
       )}
       {!isLessonCapable(providerId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") && (
-        <p>{tr("当前模型平台暂不支持生成课程，请选择 Gemini。原设置尚未更改。")}</p>
+        <p>{tr("当前模型平台暂不支持生成课程，请选择其他模型平台。原设置尚未更改。")}</p>
       )}
       <div className="setup-handwritten" aria-hidden="true">
         <span>{tr("先连模型，其他的以后再说也行")}</span>
