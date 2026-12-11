@@ -401,7 +401,7 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     // model's line; then the number line skips, points and names, decision 0039, less the retired one-move and comparison
     // number lines; then the clock, the time line and the coins, decision 0040) and none: 48 lines.
     expect(Object.keys(questions.component.criteria)).toHaveLength(48);
-    expect(Object.keys(questions.component.criteria).slice(-10)).toEqual(["fraction_parts", "fraction_strips", "hundred_grid", "number_line_skips", "number_line_points", "number_line_names", "clock", "time_line", "coins", "none"]);
+    expect(Object.keys(questions.component.criteria).slice(-10)).toEqual(["fraction_parts", "fraction_strips", "hundred_grid", "number_line_skips", "number_line_points", "number_line_names", "clock", "clock_duration", "coins", "none"]);
     expect(Object.keys(questions.component.criteria)).not.toContain("fraction_model");
     expect(Object.keys(questions.component.criteria)).not.toContain("number_line");
     expect(Object.keys(questions.component.criteria)).not.toContain("number_line_compare");
