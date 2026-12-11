@@ -13,12 +13,25 @@ vi.mock("./settings-api", async (original) => ({
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 it("keeps an unsupported saved selection and explains course support", async () => {
-  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5" } } } });
+  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "anthropic", model_id: "claude-haiku-4-5" } } } });
   render(<LlmTab profile={profile} onProfileUpdated={vi.fn()} />);
   expect(screen.getByText(tr("暂不支持课程生成"))).toBeTruthy();
-  expect(screen.getByDisplayValue("GPT-5")).toBeTruthy();
+  expect(screen.getByDisplayValue("Claude Haiku 4.5")).toBeTruthy();
   await waitFor(() => expect(mocks.models).toHaveBeenCalled());
   expect(mocks.save).not.toHaveBeenCalled();
+});
+
+it("allows lessons on the user's own provider, saying when the model has not been tested", async () => {
+  const untested = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5" } } } });
+  render(<LlmTab profile={untested} onProfileUpdated={vi.fn()} />);
+  expect(screen.getByText(tr("可用于课程生成"))).toBeTruthy();
+  expect(screen.getByText(tr("该模型尚未经过课程测试，课程可能生成失败或质量较差"))).toBeTruthy();
+  await waitFor(() => expect(mocks.models).toHaveBeenCalled());
+  cleanup();
+  const tested = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "dashscope", model_id: "qwen3.8-flash" } } } });
+  render(<LlmTab profile={tested} onProfileUpdated={vi.fn()} />);
+  expect(screen.getByText(tr("可用于课程生成"))).toBeTruthy();
+  expect(screen.queryByText(tr("该模型尚未经过课程测试，课程可能生成失败或质量较差"))).toBeNull();
 });
 
 it("recommends the tuned model without replacing an older saved Gemini model", async () => {

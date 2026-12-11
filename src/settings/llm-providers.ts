@@ -165,11 +165,29 @@ export function buildCredentialEnvPatch(
   return { ...existing, [provider!.envKey]: value };
 }
 
-/** Course generation adapters, independent of general chat provider support. */
-export const LESSON_CAPABLE_FAMILIES = ["google", "vertex"] as const;
+/**
+ * Lessons use the profile's own model and key. Learning Coach calls Gemini and
+ * Vertex natively and every other provider through its OpenAI-compatible
+ * route; these families speak neither.
+ */
+export const LESSON_UNSUPPORTED_FAMILIES = ["anthropic"] as const;
 export function isLessonCapable(familyId: string, publicLinux: boolean): boolean {
+  const family = familyId.trim().toLowerCase();
+  if (!family) return false;
+  if (family === "vertex") return !publicLinux;
+  return !LESSON_UNSUPPORTED_FAMILIES.some((candidate) => candidate === family);
+}
+
+/**
+ * Models that passed Learning Coach's provider qualification suite
+ * (learning-coach docs/PROVIDER_QUALIFICATION.md). Other models run, untested.
+ */
+export const LESSON_TESTED_MODELS: ReadonlyArray<{ family: string; model: string }> = [
+  { family: "google", model: "gemini-3.6-flash" },
+  { family: "dashscope", model: "qwen3.8-flash" },
+];
+export function isLessonModelTested(familyId: string, modelId: string): boolean {
   const normalized = familyId.trim().toLowerCase();
   const family = normalized === "gemini" ? "google" : normalized;
-  return LESSON_CAPABLE_FAMILIES.some((candidate) => candidate === family)
-    && !(publicLinux && family === "vertex");
+  return LESSON_TESTED_MODELS.some((tested) => tested.family === family && tested.model === modelId.trim());
 }
