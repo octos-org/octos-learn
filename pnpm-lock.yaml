@@ -52,10 +52,10 @@ importers:
         version: 11.15.0
       octos-course-library:
         specifier: github:alan0x/octos-course-library#0781f74f8b31bc56dd013527d45f8379416e70b2
-        version: https://codeload.github.com/alan0x/octos-course-library/tar.gz/0781f74f8b31bc56dd013527d45f8379416e70b2(octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e)
+        version: https://codeload.github.com/alan0x/octos-course-library/tar.gz/0781f74f8b31bc56dd013527d45f8379416e70b2(octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c)
       octos-lesson-language:
-        specifier: github:alan0x/octos-lesson-language#6d3a614314821789d61b7bdbbb9bb70f6b0d424e
-        version: https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e
+        specifier: github:alan0x/octos-lesson-language#07feb171702142440c3df07e3f8107b643f5d95c
+        version: https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c
       onnxruntime-web:
         specifier: ^1.26.0
         version: 1.26.0
@@ -3127,8 +3127,8 @@ packages:
     peerDependencies:
       octos-lesson-language: 0.1.0-rc.1
 
-  octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e:
-    resolution: {gitHosted: true, integrity: sha512-skYgVi3eG6nUD9J5I+WU36QkpCqvkvGloG/PZhPTW9D7AAEDOErSTiy7pnkyMrDycQzv7HpCbN1wgczmsYyDFA==, tarball: https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e}
+  octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c:
+    resolution: {gitHosted: true, integrity: sha512-W/NE21z9KHeT7tUtkVCxdYALhR88IdBDsXyM3UEW8hYBnU3t4psjf7wlT8TEk3Y4uAXyyAQYa1OmXf94ZCun5g==, tarball: https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c}
     version: 0.1.0-rc.1
     engines: {node: '>=20'}
 
@@ -7221,13 +7221,13 @@ snapshots:
 
   nwsapi@2.2.23: {}
 
-  octos-course-library@https://codeload.github.com/alan0x/octos-course-library/tar.gz/0781f74f8b31bc56dd013527d45f8379416e70b2(octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e):
+  octos-course-library@https://codeload.github.com/alan0x/octos-course-library/tar.gz/0781f74f8b31bc56dd013527d45f8379416e70b2(octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c):
     dependencies:
       ajv: 8.20.0
       fflate: 0.8.3
-      octos-lesson-language: https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e
+      octos-lesson-language: https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c
 
-  octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/6d3a614314821789d61b7bdbbb9bb70f6b0d424e:
+  octos-lesson-language@https://codeload.github.com/alan0x/octos-lesson-language/tar.gz/07feb171702142440c3df07e3f8107b643f5d95c:
     dependencies:
       ajv: 8.20.0
       js-draw: 1.33.0
