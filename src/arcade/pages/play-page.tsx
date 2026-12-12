@@ -193,7 +193,8 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
         onAnswer: answer => { answers.current.push(answer); void saveAnswer(answer).catch(() => undefined); },
         onEnd: summary => {
           void saveRound(summary).catch(() => undefined);
-          const after = deriveFactStates([...progress.answers, ...answers.current]);
+          // Only this round's answers, on top of the states it started from.
+          const after = deriveFactStates(answers.current, states);
           const newlyQuick = skill.facts.filter(fact => stateOf(states, fact.id).status !== "quick" && stateOf(after, fact.id).status === "quick").length;
           const best = Math.max(0, ...progress.rounds.filter(round => round.skillId === skill.id && round.reason === "finished").map(round => round.inkDrops));
           const finishedBefore = progress.rounds.some(round => round.skillId === skill.id && round.reason === "finished");
@@ -501,7 +502,7 @@ function Round({ skill, game, input, onAgain }: RoundProps) {
       </header>
 
       {snapshot?.item && phase !== "results" && (
-        <div className={`arcade-fact-strip${outcome ? ` is-${outcome.result}` : ""}`}>
+        <div className={`arcade-fact-strip${snapshot.tokens.length > 5 ? " is-long" : ""}${outcome ? ` is-${outcome.result}` : ""}`}>
           <span className="arcade-paperclip" aria-hidden="true" />
           {snapshot.tokens.map((token, i) => token === null ? (
             <span key={i} className="arcade-blank">{outcome ? outcome.expected : mode === "answer" ? typed || "?" : "?"}</span>

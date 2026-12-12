@@ -4,7 +4,7 @@
 
 import { choicesFor, correctSides, type Side } from "./choices";
 import { expectedAnswer, promptTokens, type Item, type Skill } from "./facts";
-import { isQuickAnswer, localDay, type AnswerInput, type AnswerRecord, type AnswerResult } from "./fact-states";
+import { isQuickAnswer, localDay, quickScale, type AnswerInput, type AnswerRecord, type AnswerResult } from "./fact-states";
 import type { Rng } from "./rng";
 import { requeue } from "./schedule";
 
@@ -248,7 +248,7 @@ export class RoundEngine {
     if (!this.canAnswer() || this.inputSeen) return;
     this.shownAt = this.clock.now();
     this.pausedInItem = 0;
-    this.arm("hint", this.timing.hintMs, () => this.offerHint());
+    this.arm("hint", this.hintDelay(), () => this.offerHint());
   }
 
   pause(): void {
@@ -307,10 +307,16 @@ export class RoundEngine {
   private noteInput(): void {
     this.cancel("hint");
     if (this.state.hint) this.update({ hint: false });
-    this.arm("hint", this.timing.hintMs, () => this.offerHint());
+    this.arm("hint", this.hintDelay(), () => this.offerHint());
     if (this.inputSeen) return;
     this.inputSeen = true;
     this.emit({ type: "input_started", index: this.state.index });
+  }
+
+  /** "Show me" waits longer for the facts that get more time to be quick (up to twice as long). */
+  private hintDelay(): number {
+    const item = this.state.item;
+    return this.timing.hintMs * Math.min(2, item ? quickScale(item.fact.id) : 1);
   }
 
   private offerHint(): void {
@@ -341,7 +347,7 @@ export class RoundEngine {
     const tokens = promptTokens(item);
     this.update({ phase: "asking", index, item, tokens, choices, typed: "", hint: false, outcome: null, countdown: 0 });
     this.emit({ type: "item_shown", index, item, tokens, ...(choices ? { choices } : {}) });
-    this.arm("hint", this.timing.hintMs, () => this.offerHint());
+    this.arm("hint", this.hintDelay(), () => this.offerHint());
   }
 
   private judge(result: Exclude<AnswerResult, "unsure">, given?: number, side?: Side): void {

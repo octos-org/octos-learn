@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deriveFactStates, localDay, type AnswerRecord } from "./fact-states";
+import { deriveFactStates, localDay, type AnswerRecord, isQuickAnswer, quickScale } from "./fact-states";
 
 const DAY = 86_400_000;
 let item = 0;
@@ -48,6 +48,25 @@ describe("fact states (arcade-facts-v1)", () => {
     const answers = [answer(1, "correct"), answer(1, "unsure"), answer(2, "correct")];
     expect(deriveFactStates(answers).get("add:3:4")!.attempts).toBe(2);
     expect(deriveFactStates([...answers].reverse())).toEqual(deriveFactStates(answers));
+  });
+
+  it("applies later answers on top of earlier states the same as a full replay", () => {
+    const earlier = [answer(1, "correct"), answer(2, "correct"), answer(3, "wrong")];
+    const later = [answer(5, "correct"), answer(6, "correct", 2700)];
+    expect(deriveFactStates(later, deriveFactStates(earlier))).toEqual(deriveFactStates([...earlier, ...later]));
+  });
+
+  it("gives bigger and three-number facts more time to be quick", () => {
+    expect(quickScale("add:3:4")).toBe(1);
+    expect(quickScale("sub:18:9")).toBe(1);
+    expect(quickScale("add:46:7")).toBe(2);
+    expect(quickScale("sub:53:27")).toBe(2);
+    expect(quickScale("mul:6:7")).toBe(1);
+    expect(quickScale("x3:l:23:add:15:sub:8")).toBe(3);
+    const base = { result: "correct", input: "keypad" } as const;
+    expect(isQuickAnswer({ ...base, totalMs: 4000, factId: "add:3:4" })).toBe(false);
+    expect(isQuickAnswer({ ...base, totalMs: 4000, factId: "add:46:7" })).toBe(true);
+    expect(isQuickAnswer({ ...base, totalMs: 7000, factId: "x3:l:23:add:15:sub:8" })).toBe(true);
   });
 
   it("uses the local calendar day", () => {
