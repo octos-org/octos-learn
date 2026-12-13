@@ -401,9 +401,9 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     // model's line; then the number line skips, points and names, decision 0039, less the retired one-move and comparison
     // number lines; then the clock, the time line and the coins, decision 0040; then the ruler, the scale and the
     // protractor, decision 0041; then the area model, the fraction product, algebra tiles and the balance, decision
-    // 0042) and none: 55 lines.
-    expect(Object.keys(questions.component.criteria)).toHaveLength(55);
-    expect(Object.keys(questions.component.criteria).slice(-17)).toEqual(["fraction_parts", "fraction_strips", "hundred_grid", "number_line_skips", "number_line_points", "number_line_names", "clock", "clock_duration", "coins", "ruler", "scale_reading", "protractor", "area_model", "fraction_product", "algebra_tiles", "balance", "none"]);
+    // 0042; then chance, the sample space, the Venn diagram and the two-way table, decision 0043) and none: 59 lines.
+    expect(Object.keys(questions.component.criteria)).toHaveLength(59);
+    expect(Object.keys(questions.component.criteria).slice(-21)).toEqual(["fraction_parts", "fraction_strips", "hundred_grid", "number_line_skips", "number_line_points", "number_line_names", "clock", "clock_duration", "coins", "ruler", "scale_reading", "protractor", "area_model", "fraction_product", "algebra_tiles", "balance", "chance", "sample_space", "venn", "two_way", "none"]);
     expect(Object.keys(questions.component.criteria)).not.toContain("fraction_model");
     expect(Object.keys(questions.component.criteria)).not.toContain("number_line");
     expect(Object.keys(questions.component.criteria)).not.toContain("number_line_compare");
