@@ -48,6 +48,7 @@ import type {
   SkillActionJobUpdatedEvent,
 } from "./ui-protocol-types";
 import * as ProjectionStore from "@/store/projection-store";
+import { tr } from "@/i18n";
 import * as VoiceTranscriptStore from "@/store/voice-transcript-store";
 
 // ---------------------------------------------------------------------------
@@ -204,6 +205,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   ProjectionStore.__resetProjectionForTests();
   VoiceTranscriptStore.__resetVoiceTranscriptStoreForTests();
 });
@@ -1017,6 +1019,57 @@ describe("connection lifecycle", () => {
   });
 
 
+  it("recovers a stalled public upgrade once without a query bearer or repeated actions", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "true");
+    const bridge = createUiProtocolBridge(makeBridgeOpts());
+    const started = bridge.start({ sessionId: "slow-upgrade" });
+    const stale = lastInstance();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(MockWebSocket.instances).toHaveLength(2);
+    const ws = lastInstance();
+    expect(ws.url).not.toContain("test-token");
+    expect(ws.protocols).toEqual(["octos-ui", "octos.bearer.test-token"]);
+    stale.triggerOpen();
+    expect(stale.sent).toEqual([]);
+    ws.triggerOpen();
+    const open = findRequest(ws, METHODS.SESSION_OPEN);
+    ws.triggerMessage({ jsonrpc: "2.0", id: open.id, result: { opened: { session_id: "slow-upgrade" } } });
+    await started;
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(bridge.getConnectionState()).toBe("connected");
+    expect(ws.sent).toHaveLength(1);
+    await bridge.stop();
+  });
+
+  it("allows a slow public session/open without replacing an open socket", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "true");
+    const bridge = createUiProtocolBridge(makeBridgeOpts());
+    const started = bridge.start({ sessionId: "slow-session" });
+    const ws = lastInstance();
+    ws.triggerOpen();
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(MockWebSocket.instances).toHaveLength(1);
+    const open = findRequest(ws, METHODS.SESSION_OPEN);
+    ws.triggerMessage({ jsonrpc: "2.0", id: open.id, result: { opened: { session_id: "slow-session" } } });
+    await started;
+    expect(ws.sent).toHaveLength(1);
+    await bridge.stop();
+  });
+
+  it("caps public startup at 20s even when the replacement stalls", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "true");
+    const bridge = createUiProtocolBridge(makeBridgeOpts());
+    const observed = bridge.start({ sessionId: "offline" }).catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await observed).toMatchObject({ kind: "timeout" });
+    expect(MockWebSocket.instances).toHaveLength(2);
+    expect(bridge.isTerminal()).toBe(true);
+    await bridge.stop();
+  });
+
   it("rejects a never-ready startup with an actionable typed error", async () => {
     vi.useFakeTimers();
     const bridge = createUiProtocolBridge(
@@ -1034,7 +1087,7 @@ describe("connection lifecycle", () => {
     expect(error).toBeInstanceOf(BridgeStartupError);
     expect(error).toMatchObject({
       kind: "timeout",
-      message: expect.stringMatching(/origin is allowed/i),
+      message: tr("白板实时连接失败，请检查网络是否允许 WebSocket 连接后刷新页面。"),
     });
     expect(bridge.getConnectionState()).toBe("error");
     expect(bridge.isTerminal()).toBe(true);
@@ -1068,8 +1121,37 @@ describe("connection lifecycle", () => {
     const error = await observed;
     expect(error).toMatchObject({
       kind: "timeout",
-      message: expect.stringMatching(/origin is allowed/i),
+      message: tr("白板实时连接失败，请检查网络是否允许 WebSocket 连接后刷新页面。"),
     });
+    await bridge.stop();
+  });
+
+  it.each([
+    ["runtime_unavailable", tr("白板运行环境未能启动，请检查课程模型设置后重试。")],
+    ["workspace_not_writable", tr("服务器无法写入白板工作目录，请联系管理员检查权限。")],
+    ["profile_runtime_switching", tr("账号的运行环境正忙，请稍后重新打开白板。")],
+    ["data_dir_locked", tr("账号的运行环境正忙，请稍后重新打开白板。")],
+    ["unknown", tr("服务器未能打开白板会话，请稍后重试。")],
+  ])("keeps a safe session/open error across retries for %s", async (kind, message) => {
+    vi.useFakeTimers();
+    const bridge = createUiProtocolBridge(makeBridgeOpts({ initialConnectTimeoutMs: 1500 }));
+    const warnings: WarningEvent[] = [];
+    bridge.onWarning((event) => warnings.push(event));
+    const observed = bridge.start({ sessionId: "sess-boot" }).catch((err: unknown) => err);
+    const ws = lastInstance();
+    ws.triggerOpen();
+    const open = findRequest(ws, METHODS.SESSION_OPEN);
+    ws.triggerMessage({
+      jsonrpc: "2.0",
+      id: open.id,
+      error: { code: -32603, message: "private-path", data: { kind, message: "private-config" } },
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(MockWebSocket.instances).toHaveLength(2);
+    lastInstance().triggerOpen();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await observed).toMatchObject({ kind: "timeout", message });
+    expect(JSON.stringify(warnings)).not.toContain("private-");
     await bridge.stop();
   });
 
@@ -1089,7 +1171,10 @@ describe("connection lifecycle", () => {
 
     await vi.advanceTimersByTimeAsync(250);
     const error = await observed;
-    expect(error).toMatchObject({ kind: "timeout" });
+    expect(error).toMatchObject({
+      kind: "timeout",
+      message: tr("已连接服务器，但打开白板会话超时，请稍后重试。"),
+    });
 
     // Rejecting the pending session/open reaches its catch path. Advancing
     // beyond the first reconnect backoff must still leave the bridge dead.
