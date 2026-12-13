@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   evaluateAdmissionFastGate,
   gateImageFromFile,
@@ -457,6 +458,41 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     expect(http.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
     const network = await gate(vi.fn().mockRejectedValue(new Error("Network connection lost")));
     expect(network.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
+  });
+
+  it("keeps a slow circle-area score in the public build and still bounds a stalled Jev call", async () => {
+    const budget = readFileSync(".env.public", "utf8")
+      .match(/^VITE_TYPESAFE_ADMISSION_TIMEOUT_MS=(\d+)$/m)?.[1];
+    expect(budget).toBe("8000");
+    vi.stubEnv("VITE_TYPESAFE_ADMISSION_TIMEOUT_MS", budget);
+    vi.useFakeTimers();
+    try {
+      const component = {
+        choice: "circle_area_rearrangement",
+        probabilities: { circle_area_rearrangement: 0.98, none: 0.02 },
+        confidence: 0.98,
+      };
+      const slow = vi.fn((_url: string, init: RequestInit) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(reply(answers({ component }))), 3500);
+        init.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+        });
+      }));
+      const input = { text: "圆的面积为什么是 πr²？" };
+      const pending = gate(slow, input);
+      await vi.advanceTimersByTimeAsync(3500);
+      expect((await pending).componentSignal).toEqual({ component_scores: component.probabilities });
+      expect(slow).toHaveBeenCalledTimes(1);
+      const stalled = gate((_url: string, init: RequestInit) => new Promise((_, reject) => {
+        init.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+      }), input);
+      await vi.advanceTimersByTimeAsync(8000);
+      expect((await stalled).componentSignal).toEqual({ component_scores_unavailable: "jev_timeout" });
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("says the request timed out when it is aborted on the gate's timeout", async () => {

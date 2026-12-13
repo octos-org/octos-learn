@@ -14,6 +14,7 @@
  */
 
 import { getToken, getSelectedProfileId } from "@/api/client";
+import { tr } from "@/i18n";
 import { TOKEN_KEY, ADMIN_TOKEN_KEY } from "@/lib/constants";
 import {
   parseProjectionEnvelopeV2,
@@ -445,6 +446,23 @@ export class BridgeRpcError extends Error {
   }
 }
 
+// Only show known categories. Core's raw RPC message can include a private
+// filesystem path, a profile identifier or details from a provider.
+function sessionOpenFailure(error: BridgeRpcError): string {
+  const kind = isPlainObject(error.data) ? error.data.kind : null;
+  switch (kind) {
+    case "workspace_not_writable":
+      return tr("服务器无法写入白板工作目录，请联系管理员检查权限。");
+    case "data_dir_locked":
+    case "profile_runtime_switching":
+      return tr("账号的运行环境正忙，请稍后重新打开白板。");
+    case "runtime_unavailable":
+      return tr("白板运行环境未能启动，请检查课程模型设置后重试。");
+    default:
+      return tr("服务器未能打开白板会话，请稍后重试。");
+  }
+}
+
 export class BridgeTimeoutError extends Error {
   constructor(method: string, timeoutMs: number) {
     super(`rpc timeout: ${method} after ${timeoutMs}ms`);
@@ -721,7 +739,8 @@ export interface BridgeConfig {
   /**
    * Maximum time for the initial socket plus session/open handshake.
    * Reconnects after a previously healthy connection keep their existing
-   * bounded backoff policy. Default 10s.
+   * bounded backoff policy. Default 10s, or 20s for a public whiteboard
+   * including one opportunity to replace a stalled first upgrade.
    */
   initialConnectTimeoutMs?: number;
   /** Keepalive interval in `'connected'` state. Default 30s. */
@@ -1933,7 +1952,9 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
    * they render optimistic state or cache this bridge in the runtime. */
   private startupResolve: (() => void) | null = null;
   private startupReject: ((error: Error) => void) | null = null;
+  private readonly publicStartupGrace: boolean;
   private startupTimer: unknown = null;
+  private startupSessionError: string | null = null;
   private keepaliveTimer: unknown = null;
   private lastInboundAt = 0;
   /** True once the bridge has reached `connected` at least once in this
@@ -2210,6 +2231,7 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
 
   constructor(config: BridgeConfig | undefined) {
     const cfg = config ?? {};
+    this.publicStartupGrace = import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true" && cfg.initialConnectTimeoutMs == null;
     this.cfg = {
       origin: cfg.origin ?? null,
       getToken: cfg.getToken ?? getToken,
@@ -2271,6 +2293,7 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
       );
     }
     this.stopped = false;
+    this.startupSessionError = null;
     this.sessionId = opts.sessionId ?? null;
     this.profileId = opts.profileId ?? this.cfg.getProfileId();
     // Codex BLOCK E: stash the topic scope for the client-side
@@ -2322,15 +2345,34 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
       this.startupResolve = resolve;
       this.startupReject = reject;
     });
-    this.startupTimer = this.cfg.setTimeout(() => {
-      this.failStartup(
-        new BridgeStartupError(
-          "timeout",
-          "Unable to establish the UI Protocol connection. Check that Octos Core is running and that this page origin is allowed, then retry.",
-        ),
-      );
-    }, this.cfg.initialConnectTimeoutMs);
+    this.armStartupDeadline(this.publicStartupGrace && !!this.sessionId);
+    await this.openStartupSocket();
+    return startup;
+  }
 
+  private armStartupDeadline(allowGrace: boolean): void {
+    this.startupTimer = this.cfg.setTimeout(() => {
+      if (allowGrace) {
+        // Bound the whole lifecycle even if the first socket never emits
+        // close. Leave a pending session/open alone: only replace an upgrade
+        // that has never opened, and never replay a user action here.
+        this.armStartupDeadline(false);
+        if (this.reconnectAttempts === 0 && this.cfg.maxReconnectAttempts > 0 &&
+            this.ws?.readyState === 0 && !this.startupSessionError) {
+          this.reconnectAttempts++;
+          void this.openStartupSocket();
+        }
+        return;
+      }
+      this.failStartup(new BridgeStartupError("timeout", this.startupFailureMessage()));
+    }, this.cfg.initialConnectTimeoutMs);
+  }
+
+  private startupFailureMessage(): string {
+    return this.startupSessionError ?? tr("白板实时连接失败，请检查网络是否允许 WebSocket 连接后刷新页面。");
+  }
+
+  private async openStartupSocket(): Promise<void> {
     try {
       await this.openSocket();
     } catch (err) {
@@ -2343,7 +2385,6 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
             ),
       );
     }
-    return startup;
   }
 
   isTerminal(): boolean {
@@ -2886,7 +2927,7 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
     this.rejectStartup(error);
   }
 
-  private buildUrl(): string {
+  private socketOptions(): { url: string; protocols?: string[] } {
     const origin =
       this.cfg.origin ??
       (typeof window !== "undefined" && window.location
@@ -2919,14 +2960,19 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
           `WS will fail to connect. Please re-login.`,
       );
     }
-    // ?token= falls back into Caddy access logs but is the only path that
-    // works in browsers (which forbid setting Authorization on WS).
-    if (token) params.append("token", token);
+    // Current Core can negotiate octos-ui. On a failed public upgrade,
+    // retry without the credential in the URL. Older builds and token
+    // formats outside the WebSocket protocol grammar keep the query path.
+    const protocols = import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true" &&
+      !this.hasEverOpened && !this.startupSessionError && this.reconnectAttempts > 0 &&
+      token && /^[A-Za-z0-9._-]+$/.test(token)
+      ? ["octos-ui", "octos.bearer." + token] : undefined;
+    if (token && !protocols) params.append("token", token);
     for (const feature of this.cfg.features) {
       params.append("ui_feature", feature);
     }
     const qs = params.toString();
-    return `${base}${UI_PROTOCOL_WS_PATH}${qs ? `?${qs}` : ""}`;
+    return { url: `${base}${UI_PROTOCOL_WS_PATH}${qs ? `?${qs}` : ""}`, protocols };
   }
 
   private async openSocket(): Promise<void> {
@@ -2939,12 +2985,8 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
 
     let ws: WebSocket;
     try {
-      // Auth flows via `?token=` query param (set by buildUrl). We do NOT
-      // pass a Sec-WebSocket-Protocol subprotocol: Chrome aborts the
-      // handshake when the client requests one and the server does not
-      // echo a chosen protocol in the response, and the axum handler at
-      // /api/ui-protocol/ws does not currently negotiate subprotocols.
-      ws = new this.cfg.webSocketImpl(this.buildUrl());
+      const { url, protocols } = this.socketOptions();
+      ws = protocols ? new this.cfg.webSocketImpl(url, protocols) : new this.cfg.webSocketImpl(url);
     } catch (err) {
       this.setState("error");
       throw err instanceof Error ? err : new Error(String(err));
@@ -3027,6 +3069,9 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
     // A reconnect must obtain a fresh capability acknowledgement before its
     // replay can mutate the canonical ledger. Retain the current projection
     // while the handshake is in flight.
+    if (this.startupReject) {
+      this.startupSessionError ??= tr("已连接服务器，但打开白板会话超时，请稍后重试。");
+    }
     this.projectionHandshake = "pending";
     this.pendingProjectionFrames = [];
     try {
@@ -3111,9 +3156,11 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
       }
     } catch (err) {
       if (this.stopped) return;
+      const reason = err instanceof BridgeRpcError ? sessionOpenFailure(err) : null;
+      if (this.startupReject && reason) this.startupSessionError = reason;
       this.subWarning.emit({
         reason: "session_open_failed",
-        context: err instanceof Error ? err.message : err,
+        context: reason ?? "session/open interrupted",
       });
       // Codex BLOCK A: an RPC `permission_denied` (-32120) on
       // `session/open` means the server accepted the WS upgrade
@@ -3516,7 +3563,7 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
         this.failStartup(
           new BridgeStartupError(
             "connection",
-            "Unable to establish the UI Protocol connection. Check that Octos Core is running and that this page origin is allowed, then retry.",
+            this.startupFailureMessage(),
           ),
         );
         return;
