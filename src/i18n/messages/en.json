@@ -3650,5 +3650,12 @@
   "当前模型平台暂不支持生成课程，请在设置中选择其他模型平台": "This model provider does not support lesson generation yet. Select another provider in settings",
   "请在设置中填写当前模型平台的 API Key": "Enter the API key for your model provider in settings",
   "API Key 无效，或没有访问该模型的权限": "The API key is invalid or cannot access this model",
-  "你的模型平台额度已用尽或请求过快，请稍后再试": "Your model provider's quota is used up or requests are too frequent. Try again later"
+  "你的模型平台额度已用尽或请求过快，请稍后再试": "Your model provider's quota is used up or requests are too frequent. Try again later",
+  "模型平台拒绝了课程请求，这个模型可能不支持课程所需的结构化输出，请在设置中换一个模型": "The model provider rejected the lesson request. This model may not support the structured output lessons need; choose another model in Settings",
+  "模型平台响应超时，请稍后再试": "The model provider took too long to respond. Try again later",
+  "无法连接到模型平台，请检查设置中的接口地址和网络后再试": "Couldn't reach the model provider. Check the API base URL in Settings and your network, then try again",
+  "模型的回答在课程写完前被截断，请重试，或换一个输出上限更高的模型": "The model's reply was cut off before the lesson was complete. Try again, or choose a model with a higher output limit",
+  "模型平台返回了错误，请稍后再试": "The model provider returned an error. Try again later",
+  "模型没有返回内容，请重试或换一个模型": "The model returned no content. Try again or choose another model",
+  "此服务器只能连接公网 https 模型接口，不能使用本机或内网地址（如 Ollama、vLLM），请在设置中换一个模型平台": "This server can only reach public https model endpoints, not local or private addresses (such as Ollama or vLLM). Choose another model provider in Settings"
 }

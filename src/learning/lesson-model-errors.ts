@@ -9,6 +9,13 @@ const messages: Record<string, string> = localizedCatalog({
   OPENAI_COMPATIBLE_AUTH_FAILED: "API Key 无效，或没有访问该模型的权限",
   OPENAI_COMPATIBLE_MODEL_NOT_FOUND: "所选模型不存在或你的 Key 无权使用，请在设置中更换",
   OPENAI_COMPATIBLE_RATE_LIMITED: "你的模型平台额度已用尽或请求过快，请稍后再试",
+  OPENAI_COMPATIBLE_SCHEMA_REJECTED: "模型平台拒绝了课程请求，这个模型可能不支持课程所需的结构化输出，请在设置中换一个模型",
+  OPENAI_COMPATIBLE_REQUEST_TIMEOUT: "模型平台响应超时，请稍后再试",
+  OPENAI_COMPATIBLE_TRANSPORT_FAILED: "无法连接到模型平台，请检查设置中的接口地址和网络后再试",
+  OPENAI_COMPATIBLE_RESPONSE_TRUNCATED: "模型的回答在课程写完前被截断，请重试，或换一个输出上限更高的模型",
+  OPENAI_COMPATIBLE_REQUEST_FAILED: "模型平台返回了错误，请稍后再试",
+  OPENAI_COMPATIBLE_RESPONSE_EMPTY: "模型没有返回内容，请重试或换一个模型",
+  LESSON_ENDPOINT_NOT_ALLOWED: "此服务器只能连接公网 https 模型接口，不能使用本机或内网地址（如 Ollama、vLLM），请在设置中换一个模型平台",
 });
 
 export function lessonModelErrorMessage(code?: string): string | undefined {

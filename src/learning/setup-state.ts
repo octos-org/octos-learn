@@ -1,5 +1,5 @@
 import { tr } from "@/i18n";
-import { findProvider, isLessonCapable } from "@/settings/llm-providers";
+import { findProvider, isLessonCapable, isLocalModelFamily } from "@/settings/llm-providers";
 import { createContext } from "react";
 import type { Profile } from "@/settings/settings-api";
 
@@ -14,6 +14,8 @@ export const setupSkipKey = (id: string) => `octos-learn:setup-skipped:${id}`;
  */
 export function learningModelCredentialMissing(profile: Profile): boolean {
   const primary = profile.config.llm.primary;
+  // Ollama, vLLM and local servers run without a key.
+  if (isLocalModelFamily(primary.family_id)) return false;
   const envName = primary.route?.api_key_env?.trim() || findProvider(primary.family_id)?.envKey;
   return Boolean(envName && !profile.config.env_vars?.[envName]?.trim());
 }

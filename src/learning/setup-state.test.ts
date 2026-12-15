@@ -5,14 +5,29 @@ import { hasLearningModel, learningModelIssue } from "./setup-state";
 import { findProvider, isLessonCapable, isLessonModelTested } from "@/settings/llm-providers";
 
 afterEach(() => vi.unstubAllEnvs());
-it("permits every provider Learning Coach can call, and limits Vertex to local deployments", () => {
-  for (const family of ["google", "gemini", "openai", "dashscope", "deepseek", "openrouter", "ollama", "my-gateway"]) {
+it("permits every provider Learning Coach can call, and limits Vertex and local servers to local deployments", () => {
+  for (const family of ["google", "gemini", "openai", "dashscope", "deepseek", "openrouter", "my-gateway"]) {
     expect(isLessonCapable(family, true)).toBe(true);
   }
-  expect(isLessonCapable("vertex", true)).toBe(false);
-  expect(isLessonCapable("vertex", false)).toBe(true);
+  for (const family of ["vertex", "ollama", "vllm", "local", " Ollama "]) {
+    expect(isLessonCapable(family, true)).toBe(false);
+    expect(isLessonCapable(family, false)).toBe(true);
+  }
   for (const family of ["anthropic", ""]) expect(isLessonCapable(family, false)).toBe(false);
   expect(findProvider("google")?.models[0].id).toBe("gemini-3.6-flash");
+  // Octos and Learning Coach append /chat/completions to the base URL.
+  expect(findProvider("ollama")?.defaultBaseUrl).toBe("http://localhost:11434/v1");
+  expect(findProvider("vllm")?.defaultBaseUrl).toBe("http://localhost:8000/v1");
+});
+it("a local server needs no key on a local deployment, and is no lesson model on a public one", () => {
+  for (const family of ["vllm", "ollama", "local"]) {
+    const p = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: family, model_id: "qwen3" } } } });
+    vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "false");
+    expect(hasLearningModel(p)).toBe(true);
+    expect(learningModelIssue(p)).toBeNull();
+    vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "true");
+    expect(hasLearningModel(p)).toBe(false);
+  }
 });
 it("knows which models passed the lesson suite", () => {
   expect(isLessonModelTested("google", "gemini-3.6-flash")).toBe(true);

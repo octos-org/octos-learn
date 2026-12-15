@@ -76,7 +76,7 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
     id: "ollama",
     name: "Ollama (Local)",
     envKey: "",
-    defaultBaseUrl: "http://localhost:11434",
+    defaultBaseUrl: "http://localhost:11434/v1",
     models: [],
   },
   { id: "dashscope", name: "DashScope", envKey: "DASHSCOPE_API_KEY", models: [] },
@@ -111,7 +111,7 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
     id: "vllm",
     name: "vLLM",
     envKey: "VLLM_API_KEY",
-    defaultBaseUrl: "http://localhost:8000",
+    defaultBaseUrl: "http://localhost:8000/v1",
     models: [],
   },
   { id: "__custom_family__", name: "Custom Provider", envKey: "", models: [] },
@@ -171,10 +171,19 @@ export function buildCredentialEnvPatch(
  * route; these families speak neither.
  */
 export const LESSON_UNSUPPORTED_FAMILIES = ["anthropic"] as const;
+/**
+ * Model servers on the user's own machine. They run without a key; a public
+ * server cannot reach them (Learning Coach refuses them there).
+ */
+export const LOCAL_MODEL_FAMILIES = ["ollama", "vllm", "local"] as const;
+export function isLocalModelFamily(familyId: string): boolean {
+  const family = familyId.trim().toLowerCase();
+  return LOCAL_MODEL_FAMILIES.some((candidate) => candidate === family);
+}
 export function isLessonCapable(familyId: string, publicLinux: boolean): boolean {
   const family = familyId.trim().toLowerCase();
   if (!family) return false;
-  if (family === "vertex") return !publicLinux;
+  if (family === "vertex" || isLocalModelFamily(family)) return !publicLinux;
   return !LESSON_UNSUPPORTED_FAMILIES.some((candidate) => candidate === family);
 }
 
