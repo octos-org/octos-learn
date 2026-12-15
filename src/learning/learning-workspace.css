@@ -2066,6 +2066,22 @@
   font-size: 13px;
 }
 
+/* What a held-back answer asks, in the card component's own words, beside the box (OLL 0044; owner ruling 5). A long
+   English label wraps within its share of the row rather than squeezing the box. */
+.learning-answer-label {
+  flex: 0 1 auto;
+  max-width: 48%;
+  color: #2f3532;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* A held-back answer's feedback row (OLL decision 0044): kept from the start and two lines high in every state, so
+   the box never changes height and the board does not re-frame under the learner's answer. */
+.learning-answer-card .learning-student-task-feedback.is-reserved { visibility: hidden; }
+.learning-answer-card:has(.learning-answer-label) .learning-student-task-feedback { min-height: 2.9em; align-items: flex-start; }
+
 .learning-answer-entry > button {
   flex: none;
   min-height: 34px;
