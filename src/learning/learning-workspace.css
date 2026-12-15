@@ -2077,6 +2077,11 @@
   line-height: 1.25;
 }
 
+/* A held-back answer's feedback row (OLL decision 0044): kept from the start and two lines high in every state, so
+   the box never changes height and the board does not re-frame under the learner's answer. */
+.learning-answer-card .learning-student-task-feedback.is-reserved { visibility: hidden; }
+.learning-answer-card:has(.learning-answer-label) .learning-student-task-feedback { min-height: 2.9em; align-items: flex-start; }
+
 .learning-answer-entry > button {
   flex: none;
   min-height: 34px;

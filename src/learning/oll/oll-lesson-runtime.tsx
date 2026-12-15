@@ -4488,6 +4488,7 @@ export function LearningWhiteboard({
                 // The answers to a card task with no "done" (OLL 0026), typed or a row, show from the start, disabled,
                 // where they go; the tap that completes the card opens the first (the owner's accepted sketch, 35P-07).
                 const waiting = locked && answerWaitsOnCardTask(card.task_id, runtimeStudentTasks ?? [], studentTaskDefinitions ?? []);
+                const answered = Boolean(heldBack) && card.status === "succeeded";
                 return (
                   <section
                     key={card.attachmentId}
@@ -4514,7 +4515,7 @@ export function LearningWhiteboard({
                           <span>{lockedTaskMessage}</span>
                           {attempts > 0 ? <small>{tr("已尝试") + " "}{attempts} {tr("次")}</small> : null}
                         </div>
-                      ) : card.status === "succeeded" ? (
+                      ) : card.status === "succeeded" && !heldBack ? (
                         <div className="learning-student-task-feedback is-success">
                           <CheckCircle2 size={17} />
                           <span>
@@ -4570,7 +4571,7 @@ export function LearningWhiteboard({
                           className="learning-answer-entry"
                           onSubmit={(event) => {
                             event.preventDefault();
-                            if (!waiting) submitAnswer(card.task_id, draft);
+                            if (!waiting && !answered) submitAnswer(card.task_id, draft);
                           }}
                         >
                           {heldBackLabel ? <span className="learning-answer-label" data-testid="oll-answer-label">{heldBackLabel}</span> : null}
@@ -4579,10 +4580,10 @@ export function LearningWhiteboard({
                             inputMode="text"
                             autoComplete="off"
                             enterKeyHint="done"
-                            disabled={waiting}
+                            disabled={waiting || answered}
                             aria-label={heldBackLabel ?? tr("你的答案")}
                             placeholder={tr("如 12、0.5、3/4、2 3/4")}
-                            value={draft}
+                            value={answered ? card.attempts.at(-1)?.answer ?? draft : draft}
                             maxLength={32}
                             onChange={(event) => {
                               const value = event.target.value;
@@ -4591,9 +4592,21 @@ export function LearningWhiteboard({
                             }}
                           />
                           {unit ? <span className="learning-answer-unit">{unit}</span> : null}
-                          <button type="submit" disabled={waiting || !draft.trim()}>{tr("提交")}</button>
+                          <button type="submit" disabled={waiting || answered || !draft.trim()}>{tr("提交")}</button>
                         </form>
                       )}
+                      {answered ? (
+                        // A held-back answer answered: the success line in the feedback row, the form kept (disabled)
+                        // above it, so the box keeps its height and the board does not re-frame (OLL decision 0044).
+                        <div className="learning-student-task-feedback is-success">
+                          <CheckCircle2 size={17} />
+                          <span>
+                            {taskReactions === NEUTRAL_REACTIONS
+                              ? card.success_message ? <LessonText text={card.success_message} /> : NEUTRAL_REACTIONS.taskSucceeded
+                              : taskReactions.taskSucceeded}
+                          </span>
+                        </div>
+                      ) : null}
                       {!locked && card.status !== "succeeded" ? (
                         missingBlanks.length > 0 ? (
                           <div className="learning-student-task-feedback">
@@ -4614,7 +4627,13 @@ export function LearningWhiteboard({
                             </span>
                             <small>{tr("已尝试") + " "}{attempts} {tr("次")}</small>
                           </div>
+                        ) : heldBack ? (
+                          // The held-back answer's feedback row is kept from the start, empty, so the first answer
+                          // does not grow the box (OLL decision 0044).
+                          <div className="learning-student-task-feedback is-reserved" aria-hidden="true"><span>&nbsp;</span></div>
                         ) : null
+                      ) : heldBack && waiting ? (
+                        <div className="learning-student-task-feedback is-reserved" aria-hidden="true"><span>&nbsp;</span></div>
                       ) : null}
                       {card.current_hint ? (
                         <div className="learning-student-task-hint" role="status">

@@ -3148,7 +3148,11 @@ describe("OLL lesson Runtime integration", () => {
     await waitFor(() => expect(screen.getByText(tr("数值对了，照卡片上画的样子写成分数。"))).toBeTruthy());
     fireEvent.change(input, { target: { value: "12/3" } });
     fireEvent.click(submit);
-    await waitFor(() => expect(card.textContent).toContain("12/3"));
+    // Answered: the box keeps its form, disabled, showing the answer, and the success line in its feedback row (the
+    // box keeps its height, so the board does not re-frame).
+    await waitFor(() => expect(card.querySelector(".learning-student-task-feedback.is-success")).toBeTruthy());
+    expect((input as HTMLInputElement).value).toBe("12/3");
+    expect((input as HTMLInputElement).disabled).toBe(true);
     expect(card.querySelector(".learning-student-task.is-succeeded")).toBeTruthy();
   });
 
