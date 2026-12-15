@@ -4,7 +4,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LlmTab } from "./llm-tab";
 import { normalizeProfile } from "./settings-api";
 
-const mocks = vi.hoisted(() => ({ save: vi.fn(), models: vi.fn(async () => []) }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), models: vi.fn(async () => []), request: vi.fn(async () => ({ ok: true })) }));
+vi.mock("@/api/client", async (original) => ({ ...await original<typeof import("@/api/client")>(), request: mocks.request }));
 vi.mock("./settings-api", async (original) => ({
   ...await original<typeof import("./settings-api")>(),
   updateMyProfileConfig: mocks.save,
@@ -46,6 +47,17 @@ it("recommends the tuned model without replacing an older saved Gemini model", a
   fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
   expect(await screen.findByText(tr("已保存，下一次生成课程时生效"))).toBeTruthy();
   expect(mocks.save.mock.calls[0][1].llm.primary.model_id).toBe("gemini-3.6-flash");
+});
+
+it("tests a custom provider with its saved CUSTOM_API_KEY, not a placeholder key", async () => {
+  const route = { base_url: "https://models.example.com/v1" };
+  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "custom", model_id: "m1", route } }, env_vars: { CUSTOM_API_KEY: "sk***xy" } } });
+  render(<LlmTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: tr("Test Connection") }));
+  await waitFor(() => expect(mocks.request).toHaveBeenCalled());
+  const [path, init] = mocks.request.mock.calls[0] as unknown as [string, { body: string }];
+  expect(path).toBe("/api/my/test-provider");
+  expect(JSON.parse(init.body)).toEqual({ provider: "custom", model: "m1", api_key_env: "CUSTOM_API_KEY", base_url: route.base_url, profile_id: "p" });
 });
 
 for (const [runtime_disposition, message] of [

@@ -326,7 +326,8 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
     setTestStatus("testing");
     setTestMessage(null);
     try {
-      const envKey = selectedProvider?.envKey || "";
+      // A custom provider tests with the key it runs with, Octos's default name for it (CUSTOM_API_KEY).
+      const envKey = selectedProvider?.envKey || (isCustom && effectiveFamilyId === "custom" ? "CUSTOM_API_KEY" : "");
       const baseUrl = needsBaseUrl
         ? form.base_url.trim()
         : selectedProvider?.defaultBaseUrl;

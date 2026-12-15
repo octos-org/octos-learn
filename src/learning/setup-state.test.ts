@@ -66,23 +66,32 @@ it("treats a saved Gemini model without its key as unavailable and says why", ()
   const openAiWithoutKey = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5" } } } });
   expect(learningModelIssue(openAiWithoutKey)).toBe(tr("请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。", { v0: "OpenAI", v1: "API Key" }));
 });
-it("a saved family this page does not list needs its base URL and its key", () => {
+it("an unlisted family runs lessons only as custom, with its base URL and CUSTOM_API_KEY", () => {
   vi.stubEnv("VITE_PUBLIC_DEPLOYMENT", "true");
   const saved = (family_id: string, route: Record<string, string> | undefined, env_vars: Record<string, string>) =>
     normalizeProfile({ id: "p", config: { llm: { primary: { family_id, model_id: "saved-model", ...(route ? { route } : {}) } }, env_vars } });
-  // Saved before Mistral left the list: its key name, no base URL.
-  const mistral = saved("mistral", { api_key_env: "MISTRAL_API_KEY" }, { MISTRAL_API_KEY: "sk***xy" });
-  expect(hasLearningModel(mistral)).toBe(false);
-  expect(learningModelIssue(mistral)).toBe(tr("请在设置中填写 {{v0}} 的 Base URL，笔迹和已有课程仍可使用。", { v0: "mistral" }));
+  const unrunnable = (family: string) => tr("{{v0}} 无法用于课程。请在设置中选择列出的模型服务，或选择 Custom Provider 并将自定义供应商 ID 填为 custom，再在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。笔迹和已有课程仍可使用。", { v0: family });
+  // Mistral and Perplexity saved before they left the list: Octos does not run either name, URL and key or not.
   const mistralUrl = { api_key_env: "MISTRAL_API_KEY", base_url: "https://api.mistral.ai/v1" };
-  expect(hasLearningModel(saved("mistral", mistralUrl, { MISTRAL_API_KEY: "sk***xy" }))).toBe(true);
-  expect(hasLearningModel(saved("mistral", mistralUrl, {}))).toBe(false);
-  // No key name saved: Octos's default for the family, PERPLEXITY_API_KEY.
-  const perplexityUrl = { base_url: "https://api.perplexity.ai" };
-  expect(hasLearningModel(saved("perplexity", undefined, { PERPLEXITY_API_KEY: "pp***xy" }))).toBe(false);
-  expect(hasLearningModel(saved("perplexity", perplexityUrl, {}))).toBe(false);
-  expect(learningModelIssue(saved("perplexity", perplexityUrl, {}))).toBe(tr("请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。", { v0: "perplexity", v1: "API Key" }));
-  expect(hasLearningModel(saved("perplexity", perplexityUrl, { PERPLEXITY_API_KEY: "pp***xy" }))).toBe(true);
+  for (const mistral of [saved("mistral", { api_key_env: "MISTRAL_API_KEY" }, { MISTRAL_API_KEY: "sk***xy" }), saved("mistral", mistralUrl, { MISTRAL_API_KEY: "sk***xy" })]) {
+    expect(hasLearningModel(mistral)).toBe(false);
+    expect(learningModelIssue(mistral)).toBe(unrunnable("mistral"));
+  }
+  const perplexity = saved("perplexity", { base_url: "https://api.perplexity.ai" }, { PERPLEXITY_API_KEY: "pp***xy" });
+  expect(hasLearningModel(perplexity)).toBe(false);
+  expect(learningModelIssue(perplexity)).toBe(unrunnable("perplexity"));
+  // A name typed into Custom Provider other than custom, and a family only Octos lists: no exemption.
+  expect(learningModelIssue(saved("my-gateway", { base_url: "https://gw.example.com/v1" }, { MY_GATEWAY_API_KEY: "k***y" }))).toBe(unrunnable("my-gateway"));
+  expect(hasLearningModel(saved("qwen", undefined, { DASHSCOPE_API_KEY: "sk***xy" }))).toBe(false);
+  // custom: the base URL and Octos's default key name for it.
+  const customUrl = { base_url: "https://models.example.com/v1" };
+  expect(hasLearningModel(saved("custom", customUrl, { CUSTOM_API_KEY: "sk***xy" }))).toBe(true);
+  expect(hasLearningModel(saved("custom", undefined, { CUSTOM_API_KEY: "sk***xy" }))).toBe(false);
+  expect(learningModelIssue(saved("custom", undefined, { CUSTOM_API_KEY: "sk***xy" }))).toBe(tr("请在设置中填写 {{v0}} 的 Base URL，笔迹和已有课程仍可使用。", { v0: "custom" }));
+  expect(hasLearningModel(saved("custom", customUrl, {}))).toBe(false);
+  expect(learningModelIssue(saved("custom", customUrl, {}))).toBe(tr("请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。", { v0: "custom", v1: "API Key" }));
+  // A custom route that names its own key (Volcengine Ark) uses that name.
+  expect(hasLearningModel(saved("custom", { ...customUrl, api_key_env: "ARK_API_KEY" }, { ARK_API_KEY: "ak***xy" }))).toBe(true);
   // Gemini under Octos's name is the listed Google entry: its default endpoint, its key.
   expect(hasLearningModel(saved("gemini", undefined, { GEMINI_API_KEY: "AI***xy" }))).toBe(true);
   expect(hasLearningModel(saved("gemini", undefined, {}))).toBe(false);

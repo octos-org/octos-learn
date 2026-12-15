@@ -16,8 +16,7 @@ export function learningModelCredentialMissing(profile: Profile): boolean {
   const primary = profile.config.llm.primary;
   // Ollama, vLLM and local servers run without a key.
   if (isLocalModelFamily(primary.family_id)) return false;
-  // A family this page does not list (a custom one, or Mistral and Perplexity saved before they were
-  // removed) takes Octos's default key name for it, {FAMILY}_API_KEY.
+  // A custom provider's key is Octos's default name for it, CUSTOM_API_KEY, unless its route names one.
   const envName = primary.route?.api_key_env?.trim() || listedProvider(primary.family_id)?.envKey
     || `${primary.family_id.trim().toUpperCase()}_API_KEY`;
   return !profile.config.env_vars?.[envName]?.trim();
@@ -28,17 +27,24 @@ function listedProvider(familyId: string) {
   return findProvider(family === "gemini" ? "google" : isVertexFamily(family) ? "vertex" : family);
 }
 /**
- * A family this page does not list has no default endpoint here: Octos sends its requests only to the
- * profile's own base URL (it no longer falls back to OpenAI's).
+ * Octos runs a family it does not register only under the name `custom` (as an OpenAI-compatible endpoint); any
+ * other unlisted name (Mistral or Perplexity saved before they left this page, a name typed into Custom Provider)
+ * fails to start the profile's model.
  */
+export function learningModelFamilyUnrunnable(profile: Profile): boolean {
+  const family = profile.config.llm.primary.family_id;
+  return !isLocalModelFamily(family) && !listedProvider(family) && family !== "custom";
+}
+/** A custom provider has no default endpoint: Octos sends its requests only to the profile's own base URL. */
 export function learningModelBaseUrlMissing(profile: Profile): boolean {
   const primary = profile.config.llm.primary;
-  return !isLocalModelFamily(primary.family_id) && !listedProvider(primary.family_id) && !primary.route?.base_url?.trim();
+  return primary.family_id === "custom" && !primary.route?.base_url?.trim();
 }
 export function hasLearningModel(profile: Profile): boolean {
   return Boolean(
     isLessonCapable(profile.config.llm.primary.family_id, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") &&
       profile.config.llm.primary.model_id.trim() &&
+      !learningModelFamilyUnrunnable(profile) &&
       !learningModelBaseUrlMissing(profile) &&
       !learningModelCredentialMissing(profile),
   );
@@ -47,6 +53,9 @@ export function learningModelIssue(profile: Profile): string | null {
   if (hasLearningModel(profile)) return null;
   const primary = profile.config.llm.primary;
   const capable = isLessonCapable(primary.family_id, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true");
+  if (capable && primary.model_id.trim() && learningModelFamilyUnrunnable(profile)) {
+    return tr("{{v0}} 无法用于课程。请在设置中选择列出的模型服务，或选择 Custom Provider 并将自定义供应商 ID 填为 custom，再在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。笔迹和已有课程仍可使用。", { v0: primary.family_id });
+  }
   if (capable && primary.model_id.trim() && learningModelBaseUrlMissing(profile)) {
     return tr("请在设置中填写 {{v0}} 的 Base URL，笔迹和已有课程仍可使用。", { v0: primary.family_id });
   }
