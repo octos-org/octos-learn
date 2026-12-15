@@ -3647,6 +3647,7 @@
   "音效": "Sound effects",
   "页边快跑": "Margin Run",
   "当前模型平台暂不支持生成课程，请选择其他模型平台。原设置会保留，直到你保存新的选择。": "This model provider does not support lesson generation yet. Select another provider. Your existing settings are kept until you save a new choice.",
+  "自定义服务商的 ID 须为 custom 才能使用，并在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。": "A custom provider's ID must be custom, with CUSTOM_API_KEY added under Profile → Environment Variables.",
   "该模型尚未经过课程测试，课程可能生成失败或质量较差": "This model has not been tested for lessons. Lessons may fail or be of lower quality",
   "课程使用你在设置中保存的模型平台、主模型和 API Key。推荐使用 Gemini 3.6 Flash。": "Lessons use the provider, primary model and API key saved in your settings. Gemini 3.6 Flash is recommended.",
   "当前模型平台暂不支持生成课程，请选择其他模型平台。原设置尚未更改。": "This model provider does not support lesson generation yet. Select another provider. Your existing settings have not changed.",

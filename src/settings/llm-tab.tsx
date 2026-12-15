@@ -20,6 +20,7 @@ import {
   Info,
 } from "lucide-react";
 import { request } from "@/api/client";
+import { isUnrunnableFamily } from "@/learning/setup-state";
 import {
   fetchProviderModels,
   formatSettingsError,
@@ -249,6 +250,10 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       ? form.custom_model_id
       : form.model_id;
 
+  // Octos runs a family it does not register only under the name custom (see isUnrunnableFamily).
+  const unrunnableName = isUnrunnableFamily(effectiveFamilyId);
+  const lessonCapable = isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") && !unrunnableName;
+
   useEffect(() => {
     if (!selectedProvider) {
       setModelCatalogLoading(false);
@@ -462,16 +467,17 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
           </div>
 
           <div role="status" className="text-xs text-muted">
-            <p>{isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true")
-              ? tr("可用于课程生成") : tr("暂不支持课程生成")}</p>
-            {effectiveFamilyId && !isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") && (
+            <p>{lessonCapable ? tr("可用于课程生成") : tr("暂不支持课程生成")}</p>
+            {unrunnableName ? (
+              <p>{tr("自定义服务商的 ID 须为 custom 才能使用，并在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。")}</p>
+            ) : effectiveFamilyId && !lessonCapable && (
               <p>{tr("当前模型平台暂不支持生成课程，请选择其他模型平台。原设置会保留，直到你保存新的选择。")}</p>
             )}
             {["google", "gemini"].includes(effectiveFamilyId) && effectiveModelId !== "gemini-3.6-flash" && (
               <p>{tr("课程已针对 Gemini 3.6 Flash 调优，推荐选择该模型")}</p>
             )}
             {!["google", "gemini"].includes(effectiveFamilyId) && effectiveModelId
-              && isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true")
+              && lessonCapable
               && !isLessonModelTested(effectiveFamilyId, effectiveModelId) && (
               <p>{tr("该模型尚未经过课程测试，课程可能生成失败或质量较差")}</p>
             )}

@@ -49,6 +49,17 @@ it("recommends the tuned model without replacing an older saved Gemini model", a
   expect(mocks.save.mock.calls[0][1].llm.primary.model_id).toBe("gemini-3.6-flash");
 });
 
+it("a Custom Provider ID other than custom is not offered for lessons; custom is", async () => {
+  const route = { base_url: "https://api.mistral.ai/v1" };
+  const mistral = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "mistral", model_id: "m1", route } }, env_vars: { MISTRAL_API_KEY: "sk***xy" } } });
+  render(<LlmTab profile={mistral} onProfileUpdated={vi.fn()} />);
+  expect(screen.getByText(tr("暂不支持课程生成"))).toBeTruthy();
+  expect(screen.getByText(tr("自定义服务商的 ID 须为 custom 才能使用，并在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。"))).toBeTruthy();
+  fireEvent.change(screen.getByDisplayValue("mistral"), { target: { value: "custom" } });
+  expect(screen.getByText(tr("可用于课程生成"))).toBeTruthy();
+  expect(screen.queryByText(tr("自定义服务商的 ID 须为 custom 才能使用，并在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。"))).toBeNull();
+});
+
 it("tests a custom provider with its saved CUSTOM_API_KEY, not a placeholder key", async () => {
   const route = { base_url: "https://models.example.com/v1" };
   const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "custom", model_id: "m1", route } }, env_vars: { CUSTOM_API_KEY: "sk***xy" } } });

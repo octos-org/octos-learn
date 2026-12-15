@@ -31,9 +31,11 @@ function listedProvider(familyId: string) {
  * other unlisted name (Mistral or Perplexity saved before they left this page, a name typed into Custom Provider)
  * fails to start the profile's model.
  */
+export function isUnrunnableFamily(familyId: string): boolean {
+  return Boolean(familyId.trim()) && !isLocalModelFamily(familyId) && !listedProvider(familyId) && familyId !== "custom";
+}
 export function learningModelFamilyUnrunnable(profile: Profile): boolean {
-  const family = profile.config.llm.primary.family_id;
-  return !isLocalModelFamily(family) && !listedProvider(family) && family !== "custom";
+  return isUnrunnableFamily(profile.config.llm.primary.family_id);
 }
 /** A custom provider has no default endpoint: Octos sends its requests only to the profile's own base URL. */
 export function learningModelBaseUrlMissing(profile: Profile): boolean {
