@@ -36,6 +36,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  componentControlWords,
   mountInfiniteBoard,
   studentInputMethod,
   type BoardTargetCandidate,
@@ -52,8 +53,6 @@ import { componentControlPlans } from "./component-control-plans";
 import { OllComponentControls } from "./component-controls";
 import {
   evaluateMathExpression,
-  type AuthoringAnswerStudentTask,
-  type AuthoringRowStudentTask,
   type AuthoringVariableStudentTask,
 } from "octos-lesson-language";
 import {
@@ -70,7 +69,7 @@ import {
   type InkCameraBoard,
   type InkCameraGate,
 } from "./ink-camera-gate";
-import { answerWaitsOnCardTask, lastAnswerMistake, visibleAnswerTasks } from "./visible-answer-tasks";
+import { answerWaitsOnCardTask, isAnswerTask, lastAnswerMistake, visibleAnswerTasks } from "./visible-answer-tasks";
 import { cardTaskHowTo } from "./card-task-how-to";
 import { cardTaskHintFromStart } from "./card-task-hint";
 import { keepBoardUnscrolled } from "./board-scroll-lock";
@@ -1227,9 +1226,9 @@ export function LearningWhiteboard({
       ? [{ taskId: definition.as, nodeId: definition.completion.node, parameter: definition.completion.parameter, fresh: task.status === "not_started" }]
       : [];
   });
+  // Typed answers, rows, and values a component card holds back (OLL decision 0044): each in a box beside its card.
   const answerDefinitions = useMemo(() => new Map((studentTaskDefinitions ?? [])
-    .flatMap((definition) => definition.completion.kind === "numeric_answer" || definition.completion.kind === "numeric_row"
-      ? [[definition.as, definition as AuthoringAnswerStudentTask | AuthoringRowStudentTask] as const] : [])), [studentTaskDefinitions]);
+    .flatMap((definition) => isAnswerTask(definition) ? [[definition.as, definition] as const] : [])), [studentTaskDefinitions]);
   const lockedComponentCards = runtime?.lockedComponentCards;
   const interactionPlans = presentationTopics.flatMap((topic) => {
     // Each component card's controls dock under that card (OLL decision 0032), apart from variable sliders.
@@ -3469,8 +3468,8 @@ export function LearningWhiteboard({
     : undefined;
   const naturalSizeNodeId = naturalSizeTask?.completion.kind === "card_fact"
     ? naturalSizeTask.completion.node
-    : naturalSizeTask?.completion.kind === "numeric_answer" || naturalSizeTask?.completion.kind === "numeric_row"
-      ? (naturalSizeTask as AuthoringAnswerStudentTask | AuthoringRowStudentTask).anchor
+    : isAnswerTask(naturalSizeTask)
+      ? naturalSizeTask.anchor
       : undefined;
   const naturalSizeCardId = naturalSizeNodeId
     && NATURAL_SIZE_CARD_KINDS.has(runtime?.board?.nodes?.[naturalSizeNodeId]?.kind ?? "")
@@ -4477,6 +4476,10 @@ export function LearningWhiteboard({
                 const mistake = lastAnswerMistake(card);
                 const rowCompletion = card.definition.completion.kind === "numeric_row" ? card.definition.completion : undefined;
                 const unit = card.definition.completion.kind === "numeric_answer" ? card.definition.completion.unit : undefined;
+                // A value the card holds back (OLL decision 0044): the component's own words name exactly what to type,
+                // localized as its control words are; and how its form is judged (a fraction as drawn).
+                const heldBack = card.definition.completion.kind === "component_answer" ? card.definition.completion : undefined;
+                const heldBackLabel = heldBack?.label ? componentControlWords(heldBack.label, {}, getLocale()) : undefined;
                 const draft = answerDrafts[card.task_id] ?? "";
                 const rowDraft = rowDrafts[card.task_id] ?? {};
                 const rowBlanks = rowCompletion ? rowCompletion.parts.flatMap((part) => ("blank" in part ? [part.blank] : [])) : [];
@@ -4570,13 +4573,14 @@ export function LearningWhiteboard({
                             if (!waiting) submitAnswer(card.task_id, draft);
                           }}
                         >
+                          {heldBackLabel ? <span className="learning-answer-label" data-testid="oll-answer-label">{heldBackLabel}</span> : null}
                           <input
                             type="text"
                             inputMode="text"
                             autoComplete="off"
                             enterKeyHint="done"
                             disabled={waiting}
-                            aria-label={tr("你的答案")}
+                            aria-label={heldBackLabel ?? tr("你的答案")}
                             placeholder={tr("如 12、0.5、3/4、2 3/4")}
                             value={draft}
                             maxLength={32}
@@ -4603,7 +4607,7 @@ export function LearningWhiteboard({
                           <div className="learning-student-task-feedback">
                             <span>
                               {mistake === "form"
-                                ? tr("数值对了，再写成最简分数。")
+                                ? heldBack?.form === "as_drawn" ? tr("数值对了，照卡片上画的样子写成分数。") : tr("数值对了，再写成最简分数。")
                                 : card.status === "needs_hint"
                                   ? taskReactions.taskNeedsHint
                                   : taskReactions.answerRetry}

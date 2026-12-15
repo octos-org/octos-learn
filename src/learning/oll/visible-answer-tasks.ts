@@ -1,11 +1,14 @@
-import { checkNumericAnswer, type AuthoringAnswerStudentTask, type AuthoringRowStudentTask, type AuthoringStudentTask } from "octos-lesson-language";
+import { checkComponentAnswer, checkNumericAnswer, type AuthoringAnswerStudentTask, type AuthoringComponentAnswerStudentTask, type AuthoringRowStudentTask, type AuthoringStudentTask } from "octos-lesson-language";
 import type { StudentTaskSnapshot } from "octos-lesson-language/web-runtime";
 
 import type { OllLessonOutlineTopic } from "./use-oll-lesson-runtime";
 
+/** A task answered in a box beside its card. */
+export type AnswerTaskDefinition = AuthoringAnswerStudentTask | AuthoringRowStudentTask | AuthoringComponentAnswerStudentTask;
+
 export type AnswerTaskCard = StudentTaskSnapshot & {
-  /** A typed answer, or a row of blanks (decision 0023 amendment 1). */
-  definition: AuthoringAnswerStudentTask | AuthoringRowStudentTask;
+  /** A typed answer, a row of blanks (decision 0023 amendment 1), or a value a component card holds back (decision 0044). */
+  definition: AnswerTaskDefinition;
   topic: OllLessonOutlineTopic;
 };
 
@@ -15,7 +18,7 @@ export type AnswerTaskCard = StudentTaskSnapshot & {
  * delivery has settled); one that is not open yet shows as locked. */
 export function visibleAnswerTasks(
   tasks: readonly StudentTaskSnapshot[],
-  definitions: ReadonlyMap<string, AuthoringAnswerStudentTask | AuthoringRowStudentTask>,
+  definitions: ReadonlyMap<string, AnswerTaskDefinition>,
   outline: readonly OllLessonOutlineTopic[],
   cursor: number,
   settled: boolean,
@@ -34,8 +37,8 @@ export function visibleAnswerTasks(
   });
 }
 
-const isAnswerTask = (definition: AuthoringStudentTask | undefined): definition is AuthoringAnswerStudentTask | AuthoringRowStudentTask =>
-  definition?.completion.kind === "numeric_answer" || definition?.completion.kind === "numeric_row";
+export const isAnswerTask = (definition: AuthoringStudentTask | undefined): definition is AnswerTaskDefinition =>
+  definition?.completion.kind === "numeric_answer" || definition?.completion.kind === "numeric_row" || definition?.completion.kind === "component_answer";
 
 /**
  * Whether a typed answer or a row of blanks waits on the card task before it (OLL decision 0026). The card task has
@@ -43,6 +46,9 @@ const isAnswerTask = (definition: AuthoringStudentTask | undefined): definition 
  * to; between them there may be only other answers and rows anchored to the same card (two typed answers in a row,
  * a row then an answer). The answer then shows from the start, disabled, where it goes (the owner's accepted sketch
  * for 35P-07: seeing where the answer goes mattered).
+ *
+ * A value a component card holds back (OLL decision 0044) waits the same way on the target before it on the same card
+ * (`component_target`, met by the card's control or a tap, with no "done").
  *
  * It waits while that card task is open, and then while one of the answers before it on the same card is open:
  * OLL opens one task at a time, so after the completing tap the first answer opens and the next ones stay greyed
@@ -67,9 +73,9 @@ export function answerWaitsOnCardTask(
       between.push(before.as);
       continue;
     }
-    if (before.completion.kind !== "card_fact" || before.completion.node !== answer.anchor) return false;
+    if ((before.completion.kind !== "card_fact" && before.completion.kind !== "component_target") || before.completion.node !== answer.anchor) return false;
     const card = snapshot(before.as);
-    if (card?.auto_submit !== true) return false;
+    if (!card || (before.completion.kind === "card_fact" && card.auto_submit !== true)) return false;
     const open = (task: StudentTaskSnapshot | undefined) => task?.available === true && task.status !== "succeeded";
     return open(card) || (card.status === "succeeded" && between.some((id) => open(snapshot(id))));
   }
@@ -79,7 +85,11 @@ export function answerWaitsOnCardTask(
 /** What the last typed answer got wrong: its value, or only its written form. */
 export function lastAnswerMistake(card: AnswerTaskCard): "value" | "form" | undefined {
   const last = card.attempts.at(-1);
-  if (!last || last.succeeded || last.answer === undefined || card.definition.completion.kind !== "numeric_answer") return undefined;
-  const check = checkNumericAnswer(card.definition.completion, last.answer);
-  return check.readable && !check.succeeded ? check.reason : undefined;
+  if (!last || last.succeeded || last.answer === undefined) return undefined;
+  const completion = card.definition.completion;
+  // A held-back value is judged in its component's form (decision 0044: 12/3 as drawn, not 4).
+  const check = completion.kind === "numeric_answer" ? checkNumericAnswer(completion, last.answer)
+    : completion.kind === "component_answer" && completion.answer ? checkComponentAnswer({ answer: completion.answer, form: completion.form ?? "number" }, last.answer)
+      : undefined;
+  return check?.readable && !check.succeeded ? check.reason : undefined;
 }

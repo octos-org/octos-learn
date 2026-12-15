@@ -200,3 +200,45 @@ describe("answerWaitsOnCardTask (OLL decision 0026)", () => {
     });
   });
 });
+
+// A value a component card holds back (OLL decision 0044): its box waits on the target before it on the same card, and
+// a fraction typed in another form than the card draws is a mistake of form.
+describe("held-back answers (OLL 0044)", () => {
+  const node = "lesson:node:ten-frame";
+  const target = {
+    as: "cross", prompt: "Cross out 4.", availability: { kind: "after_lesson" }, hints: [],
+    opens_with: [{ parameter: "first", value: 9 }],
+    allowed_operations: [{ kind: "parameter_change", node, parameter: "crossed" }],
+    completion: { kind: "component_target", node, parameter: "crossed", value: 4 },
+  } as unknown as AuthoringStudentTask;
+  const left = {
+    as: "left", prompt: "How many are left?", availability: { kind: "after_lesson" }, hints: [], anchor: node,
+    allowed_operations: [{ kind: "answer_entry" }],
+    completion: { kind: "component_answer", node, fact: "left", answer: "5", form: "number", label: "剩下几个" },
+  } as unknown as AuthoringStudentTask;
+  const snapshot = (task_id: string, patch: Partial<StudentTaskSnapshot> = {}): StudentTaskSnapshot =>
+    ({ task_id, status: "not_started", hints_revealed: 0, attempts: [], available: false, prompt: "", hints: [], ...patch });
+
+  it("waits on the card target before it while that target is open, then opens", () => {
+    expect(answerWaitsOnCardTask("left", [snapshot("cross", { available: true }), snapshot("left")], [target, left])).toBe(true);
+    expect(answerWaitsOnCardTask("left", [snapshot("cross", { status: "succeeded", available: true }), snapshot("left", { available: true })], [target, left])).toBe(false);
+    // A target on another card is not the one it waits on.
+    const other = { ...target, completion: { ...(target.completion as object), node: "lesson:node:other" } } as AuthoringStudentTask;
+    expect(answerWaitsOnCardTask("left", [snapshot("cross", { available: true }), snapshot("left")], [other, left])).toBe(false);
+  });
+
+  it("is shown beside its card like a typed answer", () => {
+    const outline = [topic("first", 10, [node])];
+    const [card] = visibleAnswerTasks([snapshot("left", { available: true })], new Map([["left", left as never]]), outline, 10, true);
+    expect(card?.definition.completion.kind).toBe("component_answer");
+  });
+
+  it("judges a fraction as the card draws it: 4 for 12/3 is a mistake of form, 13/3 of value", () => {
+    const shaded = { ...left, completion: { kind: "component_answer", node, fact: "fraction", answer: "12/3", form: "as_drawn", label: "涂色部分是几分之几" } } as never;
+    const card = (answer: string) => ({ ...snapshot("left", { status: "in_progress", available: true,
+      attempts: [{ sequence: 1, operation_id: "a", actual: 0, target: 4, succeeded: false, answer }] }), definition: shaded, topic: topic("first", 10, []) });
+    expect(lastAnswerMistake(card("4"))).toBe("form");
+    expect(lastAnswerMistake(card("24/6"))).toBe("form");
+    expect(lastAnswerMistake(card("13/3"))).toBe("value");
+  });
+});

@@ -805,6 +805,50 @@ const answerTaskLessonSource = (() => {
   return events.map((event) => JSON.stringify(event)).join("\n");
 })();
 
+// A value a component card holds back (OLL decision 0044, FR-05): the card opens on 12/3, the box asks for the fraction
+// shaded in the component's own words, and judges it as drawn.
+const heldBackLessonSource = normalizeAuthoringLesson({
+  dsl: "octos.lesson",
+  version: "0.1",
+  profile: "authoring",
+  lesson: {
+    mode: "explain",
+    language: "zh-CN",
+    title: "分数",
+    goals: ["读出涂色部分"],
+    tasks: [{
+      as: "shaded",
+      prompt: "涂色部分是几分之几？",
+      availability: { kind: "after_lesson" },
+      opens_with: [{ parameter: "numerator", value: 12 }, { parameter: "denominator", value: 3 }],
+      anchor: "parts",
+      allowed_operations: [{ kind: "answer_entry" }],
+      completion: { kind: "component_answer", node: "parts", fact: "fraction" },
+    }],
+  },
+  steps: [{ key: "s", purpose: "看", beats: [{ key: "b", say: "这是四分之三。", actions: [{
+    do: "write", as: "parts", kind: "component", role: "main_visual",
+    content: { component: "math/fraction_parts@1", args: { numerator: 3, denominator: 4 } },
+    place: { relation: "new_region" },
+  }] }] }],
+  close: { summary: "完成。", focus: ["parts"] },
+} as unknown as AuthoringLesson, { lessonId: "held-back-test", boardId: "held-back-board", baseRevision: 0 })
+  .map((event) => JSON.stringify(event)).join("\n");
+
+function HeldBackAnswerRuntimeProbe() {
+  const runtime = useOllLessonRuntime({
+    source: heldBackLessonSource,
+    storageKey: "oll-held-back-answer-runtime-test",
+    startAtEnd: true,
+  });
+  if (!runtime) return null;
+  return (
+    <div style={{ width: 1200, height: 800 }}>
+      <OllLessonBoard runtime={runtime} />
+    </div>
+  );
+}
+
 function AnswerTaskRuntimeProbe() {
   const runtime = useOllLessonRuntime({
     source: answerTaskLessonSource,
@@ -3091,6 +3135,21 @@ describe("OLL lesson Runtime integration", () => {
     await renderLearning(<StudentTaskRuntimeProbe />);
     expect(await screen.findByText("正确，圆周点在最高点时 sin θ = 1。")).toBeTruthy();
     expect(screen.queryByRole("button", { name: tr("重新开始") })).toBeNull();
+  });
+
+  it("takes a held-back answer beside its card in the component's words, judges the fraction as drawn (OLL 0044)", async () => {
+    await renderLearning(<HeldBackAnswerRuntimeProbe />);
+    const card = await screen.findByTestId("oll-answer-task");
+    expect(screen.getByTestId("oll-answer-label").textContent).toBe("涂色部分是几分之几");
+    const input = screen.getByRole("textbox", { name: "涂色部分是几分之几" });
+    const submit = screen.getByRole("button", { name: tr("提交") });
+    fireEvent.change(input, { target: { value: "4" } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.getByText(tr("数值对了，照卡片上画的样子写成分数。"))).toBeTruthy());
+    fireEvent.change(input, { target: { value: "12/3" } });
+    fireEvent.click(submit);
+    await waitFor(() => expect(card.textContent).toContain("12/3"));
+    expect(card.querySelector(".learning-student-task.is-succeeded")).toBeTruthy();
   });
 
   it("takes a typed answer by its card, explains unreadable text and the wrong form, then restores success", async () => {

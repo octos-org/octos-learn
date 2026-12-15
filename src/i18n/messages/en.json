@@ -1103,6 +1103,7 @@
   "如 12、0.5、3/4、2 3/4": "For example: 12, 0.5, 3/4, 2 3/4",
   "请写一个数：整数、小数、分数（3/4）或带分数（2 3/4）。": "Enter a number: an integer, decimal, fraction (3/4), or mixed number (2 3/4).",
   "数值对了，再写成最简分数。": "The value is correct. Now write it as a fraction in simplest form.",
+  "数值对了，照卡片上画的样子写成分数。": "The value is correct. Now write the fraction as the card draws it.",
   "OLL Runtime 尚未初始化": "OLL Runtime is not initialized yet",
   "本节课程": "This lesson",
   "OLL 课程": "OLL lesson",
