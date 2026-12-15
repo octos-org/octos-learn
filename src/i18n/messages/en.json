@@ -263,6 +263,7 @@
   "星图学院的三位老师。选一位陪你上课，讲课风格和朗读音色从下一节新课开始生效；使用自定义语音资源或账号无权使用该音色时，仍用 Voice 设置里保存的音色。": "The three teachers of Star Atlas Academy. Choose one for future lessons; their teaching style and narration voice apply from the next new lesson. Custom speech resources, or accounts without access to a teacher's voice, keep the voice saved in Voice settings.",
   "高级选项": "Advanced options",
   "API key for {{v0}} models": "API key for {{v0}} models",
+  "API key for Perplexity web search": "API key for Perplexity web search",
   "LLM Providers": "LLM Providers",
   "API keys for model providers. The LLM tab binds the selected model to one of these keys.": "API keys for model providers. The LLM tab binds the selected model to one of these keys.",
   "Channels": "Channels",

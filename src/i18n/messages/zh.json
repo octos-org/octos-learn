@@ -263,6 +263,7 @@
   "星图学院的三位老师。选一位陪你上课，讲课风格和朗读音色从下一节新课开始生效；使用自定义语音资源或账号无权使用该音色时，仍用 Voice 设置里保存的音色。": "星图学院的三位老师。选一位陪你上课，讲课风格和朗读音色从下一节新课开始生效；使用自定义语音资源或账号无权使用该音色时，仍用 Voice 设置里保存的音色。",
   "高级选项": "高级选项",
   "API key for {{v0}} models": "{{v0}} 模型的 API Key",
+  "API key for Perplexity web search": "Perplexity 网页搜索的 API Key",
   "LLM Providers": "模型供应商",
   "API keys for model providers. The LLM tab binds the selected model to one of these keys.": "模型供应商的 API Key。模型设置页会将所选模型绑定到其中一个 Key。",
   "Channels": "消息渠道",

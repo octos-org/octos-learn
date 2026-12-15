@@ -99,13 +99,6 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
     defaultBaseUrl: "https://api.moonshot.cn/v1",
     models: [],
   },
-  { id: "perplexity", name: "Perplexity", envKey: "PERPLEXITY_API_KEY", models: [] },
-  {
-    id: "mistral",
-    name: "Mistral",
-    envKey: "MISTRAL_API_KEY",
-    models: [{ id: "mistral-large-2512", name: "Mistral Large" }],
-  },
   { id: "openrouter", name: "OpenRouter", envKey: "OPENROUTER_API_KEY", models: [] },
   {
     id: "vllm",
@@ -124,7 +117,7 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
  */
 export function providersForDeployment(publicLinux: boolean): LlmProvider[] {
   return publicLinux
-    ? LLM_PROVIDERS.filter((provider) => provider.id !== "vertex")
+    ? LLM_PROVIDERS.filter((provider) => !isVertexFamily(provider.id))
     : LLM_PROVIDERS;
 }
 
@@ -180,10 +173,16 @@ export function isLocalModelFamily(familyId: string): boolean {
   const family = familyId.trim().toLowerCase();
   return LOCAL_MODEL_FAMILIES.some((candidate) => candidate === family);
 }
+/** Vertex under any name Octos and Learning Coach accept for it. */
+export const VERTEX_FAMILY_NAMES = ["vertex", "vertex-ai", "vertexai"] as const;
+export function isVertexFamily(familyId: string): boolean {
+  const family = familyId.trim().toLowerCase();
+  return VERTEX_FAMILY_NAMES.some((candidate) => candidate === family);
+}
 export function isLessonCapable(familyId: string, publicLinux: boolean): boolean {
   const family = familyId.trim().toLowerCase();
   if (!family) return false;
-  if (family === "vertex" || isLocalModelFamily(family)) return !publicLinux;
+  if (isVertexFamily(family) || isLocalModelFamily(family)) return !publicLinux;
   return !LESSON_UNSUPPORTED_FAMILIES.some((candidate) => candidate === family);
 }
 

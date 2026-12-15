@@ -9,12 +9,15 @@ it("permits every provider Learning Coach can call, and limits Vertex and local 
   for (const family of ["google", "gemini", "openai", "dashscope", "deepseek", "openrouter", "my-gateway"]) {
     expect(isLessonCapable(family, true)).toBe(true);
   }
-  for (const family of ["vertex", "ollama", "vllm", "local", " Ollama "]) {
+  for (const family of ["vertex", "vertex-ai", "VertexAI", "ollama", "vllm", "local", " Ollama "]) {
     expect(isLessonCapable(family, true)).toBe(false);
     expect(isLessonCapable(family, false)).toBe(true);
   }
   for (const family of ["anthropic", ""]) expect(isLessonCapable(family, false)).toBe(false);
   expect(findProvider("google")?.models[0].id).toBe("gemini-3.6-flash");
+  // Octos registers no Mistral or Perplexity chat provider; a saved one opens as a custom family with its base URL.
+  expect(findProvider("mistral")).toBeUndefined();
+  expect(findProvider("perplexity")).toBeUndefined();
   // Octos and Learning Coach append /chat/completions to the base URL.
   expect(findProvider("ollama")?.defaultBaseUrl).toBe("http://localhost:11434/v1");
   expect(findProvider("vllm")?.defaultBaseUrl).toBe("http://localhost:8000/v1");
