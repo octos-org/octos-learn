@@ -1170,6 +1170,7 @@
   "生成函数图像": "Generate function graph",
   "请按我选中的公式生成函数图像。": "Please generate a function graph from the formula I selected.",
   "凭据": "credentials",
+  "请在设置中填写 {{v0}} 的 Base URL，笔迹和已有课程仍可使用。": "Enter the base URL for {{v0}} in settings. Handwriting and existing courses remain available.",
   "请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。": "Enter your {{v0}} {{v1}} in settings. Handwriting and existing courses remain available.",
   "正在打开白板…": "Opening board…",
   "OCTOS LEARN · 第一块白板": "OCTOS LEARN · YOUR FIRST BOARD",
