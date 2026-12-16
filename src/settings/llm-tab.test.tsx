@@ -87,6 +87,23 @@ it("keeps a custom provider's own key name (ARK_API_KEY) when testing and saving
   expect(config.llm.primary).toMatchObject({ family_id: "custom", model_id: "m2", route });
 });
 
+it("a legacy Mistral profile switched to custom drops MISTRAL_API_KEY: CUSTOM_API_KEY on Test Connection, no key name saved", async () => {
+  const route = { base_url: "https://api.mistral.ai/v1", api_key_env: "MISTRAL_API_KEY" };
+  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "mistral", model_id: "m1", route } }, env_vars: { MISTRAL_API_KEY: "mk***yz" } } });
+  mocks.save.mockImplementation(async (p, config) => normalizeProfile({ ...p, config: { ...p.config, ...config } }));
+  render(<LlmTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.change(screen.getByDisplayValue("mistral"), { target: { value: "custom" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Test Connection") }));
+  await waitFor(() => expect(mocks.request).toHaveBeenCalled());
+  const [, init] = mocks.request.mock.calls[0] as unknown as [string, { body: string }];
+  expect(JSON.parse(init.body)).toEqual({ provider: "custom", model: "m1", api_key_env: "CUSTOM_API_KEY", base_url: route.base_url, profile_id: "p" });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalled());
+  const config = mocks.save.mock.calls[0][1] as { llm: { primary: { family_id: string; route: { api_key_env?: unknown; base_url?: unknown } | null } } };
+  expect(config.llm.primary.family_id).toBe("custom");
+  expect(config.llm.primary.route).toEqual({ api_key_env: null, base_url: route.base_url });
+});
+
 it("a listed provider's key name is not carried over to a custom provider", async () => {
   const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5-mini", route: { api_key_env: "OPENAI_API_KEY" } } } } });
   mocks.save.mockImplementation(async (p, config) => normalizeProfile({ ...p, config: { ...p.config, ...config } }));

@@ -224,10 +224,11 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
     ? showsBaseUrl(selectedProvider)
     : isCustom;
   const isJsonCredential = usesJsonCredential(selectedProvider);
-  // The key name a custom provider runs with: its saved route's own (a custom Ark route's ARK_API_KEY), else Octos's
-  // default for `custom`, CUSTOM_API_KEY. A listed provider's key name is never carried over to a custom one.
+  // The key name a custom provider runs with: an already-`custom` profile's own (a custom Ark route's ARK_API_KEY),
+  // else Octos's default for `custom`, CUSTOM_API_KEY. Another family's saved key name (a listed provider's, or a legacy
+  // Mistral profile's MISTRAL_API_KEY) is not carried over, so an old key is not sent to the new endpoint.
   const savedPrimary = profile.config.llm.primary;
-  const savedCustomKeyEnv = isCustom && !resolveProviderFromProfile(savedPrimary.family_id ?? "")
+  const savedCustomKeyEnv = isCustom && savedPrimary.family_id === "custom"
     ? savedPrimary.route?.api_key_env?.trim() || ""
     : "";
   // env_vars values come back masked; a non-empty entry means it's already set.
