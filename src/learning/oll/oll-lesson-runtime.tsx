@@ -3113,14 +3113,13 @@ export function LearningWhiteboard({
     view?.setScene3dViews(activeRuntime.scene3dViews);
     view?.setActiveRegion(teachingRegionId);
     view?.setBeatTargets(activeRuntime.compositionTargets, activeRuntime.stepContextTargets);
-    // The spotlight (stage presentation, North Star M1a) is the session's. Once the course has ended and the
-    // overview shows it whole (the same test as the overview's), nothing is dimmed.
+    // The spotlight (stage presentation, North Star M1a) is the session's. Once the playing lesson's last Step has
+    // committed, nothing is dimmed: the lesson is finished (the overview then shows it whole), and when the learner
+    // plays on, the next lesson starts from an undimmed board instead of re-dimming the finished one.
     const teachingTopicEnd = teachingTopic?.steps.at(-1)?.end_cursor;
-    const courseShownWhole = Boolean(activeRuntime.deliverySettled && (
-      activeRuntime.waiting
-      || activeRuntime.completed
-      || (typeof teachingTopicEnd === "number" && activeRuntime.cursor >= teachingTopicEnd && !activeRuntime.playing)));
-    view?.setSpotlight?.(courseShownWhole ? [] : activeRuntime.spotlightTargets ?? []);
+    const lessonFinished = (typeof teachingTopicEnd === "number" && activeRuntime.cursor >= teachingTopicEnd)
+      || Boolean(activeRuntime.deliverySettled && (activeRuntime.waiting || activeRuntime.completed));
+    view?.setSpotlight?.(lessonFinished ? [] : activeRuntime.spotlightTargets ?? []);
     view?.render(activeRuntime.board, activeRuntime.currentOperation);
     const renderedCourseNodeIds = new Set(Array.from(
       mounted?.elements.nodes.querySelectorAll<HTMLElement>(
