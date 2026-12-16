@@ -1528,18 +1528,8 @@ export function LearningWhiteboard({
     return () => { window.cancelAnimationFrame(frame); observer.disconnect(); };
   }, [enhancementLayer, reflectionCards, answerCards, runtimeAttachmentBounds]);
 
-  // The lesson playing: the Step's lesson, and between two Steps of a lesson, still that lesson (so its zone does not
-  // blink); none once its last Step has ended.
-  const activeTopicId = (() => {
-    const outline = runtime?.outline ?? [];
-    const playing = outline.find((topic) => topic.steps.some((step) => step.id === runtime?.currentStepId));
-    if (playing || !runtime) return playing?.id;
-    const cursor = runtime.cursor;
-    const begun = outline.filter((topic) => topic.steps.some((step) => step.start_cursor < cursor));
-    const latest = begun.at(-1);
-    const end = latest?.steps.at(-1)?.end_cursor;
-    return latest && typeof end === "number" && cursor < end ? latest.id : undefined;
-  })();
+  const activeTopicId = runtime?.outline.find((topic) =>
+    topic.steps.some((step) => step.id === runtime.currentStepId))?.id;
   // A few rects per lesson: cheap enough to work out on every render.
   const zoneTopics = runtime?.outline ?? [];
   const zoneOwnerOf = lessonOwnerOf({

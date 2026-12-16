@@ -169,6 +169,22 @@ describe("lessonZones (North Star M1a)", () => {
       expect(Object.keys(zoneItemsByLesson([item("a1", ["a1"]), item("b1", ["b1"])], alone).q1!).sort()).toEqual(["a1", "b1"]);
     });
 
+    it("gives the cards without a region to the one lesson without its own region, on a mixed board", () => {
+      // Lesson q1 has its region; lesson q2 is from before regions and lists no cards.
+      const nodes = { a1: { region_id: "q1" }, old1: {}, old2: { region_id: "__legacy__" } };
+      const ownerOf = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "q1" },
+        { id: "q2", regionId: "__legacy__" },
+      ] });
+      expect(["a1", "old1", "old2"].map(ownerOf)).toEqual(["q1", "q2", "q2"]);
+      // Two lessons from before regions that list nothing: neither can claim the unlisted cards.
+      const two = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "__legacy__" },
+        { id: "q2", regionId: "__legacy__" },
+      ] });
+      expect(two("old1")).toBeUndefined();
+    });
+
     it("goes by region where cards have one", () => {
       const nodes = { a1: { region_id: "q1" }, b1: { region_id: "q2" }, old: { region_id: "elsewhere" } };
       const ownerOf = lessonOwnerOf({ nodes, lessons: [

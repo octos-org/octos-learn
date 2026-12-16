@@ -134,9 +134,9 @@ export interface ZoneItem {
 }
 
 /**
- * The lesson each card belongs to: the lesson whose region it is in, else (a board from before regions, where every
- * card is in `__legacy__`) the lesson that lists it, else the only lesson. A card in a region no lesson has, or an
- * unlisted card on a board of several lessons from before regions, belongs to none.
+ * The lesson each card belongs to: the lesson whose region it is in, else (a card from before regions, in `__legacy__`)
+ * the lesson that lists it, else the one lesson without its own region. A card in a region no lesson has, or an
+ * unlisted one when several lessons are without their own region, belongs to none.
  */
 export function lessonOwnerOf(input: {
   nodes: Readonly<Record<string, object | undefined>>;
@@ -146,6 +146,7 @@ export function lessonOwnerOf(input: {
   for (const lesson of input.lessons) {
     if (lesson.regionId !== "__legacy__" && !byRegion.has(lesson.regionId)) byRegion.set(lesson.regionId, lesson.id);
   }
+  const unregioned = input.lessons.filter((lesson) => lesson.regionId === "__legacy__");
   return (nodeId) => {
     const node = input.nodes[nodeId] as { region_id?: unknown } | undefined;
     if (!node) return undefined;
@@ -153,7 +154,7 @@ export function lessonOwnerOf(input: {
     if (region !== "__legacy__") return byRegion.get(region);
     const listing = input.lessons.find((lesson) => lesson.nodeIds?.includes(nodeId));
     if (listing) return listing.id;
-    return input.lessons.length === 1 ? input.lessons[0]!.id : undefined;
+    return unregioned.length === 1 ? unregioned[0]!.id : undefined;
   };
 }
 
