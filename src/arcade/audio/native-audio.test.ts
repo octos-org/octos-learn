@@ -73,9 +73,12 @@ describe("the Android app's round audio", () => {
     expect(commands.some(command => command.op === "play" && String(command.id).startsWith("rain-d1.4"))).toBe(true);
   });
 
-  it("plays a kept clip only once the app has loaded it for the round", async () => {
+  it.each([
+    { loadMs: 100, expected: ["tick"] },
+    { loadMs: 1000, expected: [] },
+  ])("waits for a kept clip to load and skips late effects ($loadMs ms)", async ({ loadMs, expected }) => {
     vi.stubEnv("VITE_BUILD_REVISION", "29e74a0");
-    const { api, commands } = fakeApp(["tick", "stem-0"], 1000);
+    const { api, commands } = fakeApp(["tick", "stem-0"], loadMs);
     window.OctosNativeSound = api;
     try {
       // The menu learned that the app keeps these clips on disk.
@@ -86,9 +89,9 @@ describe("the Android app's round audio", () => {
       audio.startMusic();
       expect(commands.filter(command => command.op === "play" || command.op === "music")).toEqual([]);
       // Once loaded, the tune starts and the waiting tick plays (or is dropped when later than 250 ms).
-      await flush(1100);
+      await flush(loadMs + 100);
       expect(commands.find(command => command.op === "music")?.stems).toEqual(["stem-0", null, null, null]);
-      expect(commands.filter(command => command.op === "play").map(command => command.id)).toEqual(["tick"]);
+      expect(commands.filter(command => command.op === "play").map(command => command.id)).toEqual(expected);
       audio.play("tick");
       expect(commands.at(-1)).toMatchObject({ op: "play", id: "tick" });
       expect(rendered).not.toContain("tick");
