@@ -37,7 +37,7 @@ Run the normal development server:
 pnpm dev
 ```
 
-For microphone and camera testing on another device, create the local HTTPS certificate once and start the HTTPS server:
+For microphone and camera testing, create the local certificate once and start the HTTPS server at `https://127.0.0.1:5173/`. Both development modes bind to loopback by default. For another device, use an authenticated tunnel.
 
 ```bash
 pnpm setup:https
