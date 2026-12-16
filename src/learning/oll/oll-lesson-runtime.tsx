@@ -396,13 +396,12 @@ function measureVisualRegionBounds(
 }
 
 /**
- * Each region's rendered cards and groups by id, for the stage's lesson zones. A group counts for a region when all
- * its member cards are in it.
+ * Each region's rendered cards, groups and connections (route and label badge) by id, for the stage's lesson zones.
+ * A group or connection counts for a region when all the cards it joins are in it.
  */
 function measureRegionCards(
   board: OllLessonRuntimeController["board"],
-  nodeLayer: HTMLElement,
-  groupLayer: HTMLElement | undefined,
+  elements: Pick<MountedInfiniteBoard["elements"], "nodes"> & Partial<Pick<MountedInfiniteBoard["elements"], "groups" | "connections" | "connectionLabels">>,
 ): Record<string, Record<string, WhiteboardRect>> {
   if (!board) return {};
   const byRegion: Record<string, Record<string, WhiteboardRect>> = {};
@@ -414,18 +413,43 @@ function measureRegionCards(
   const add = (regionId: string, id: string, rect: WhiteboardRect) => {
     (byRegion[regionId] ??= {})[id] = rect;
   };
-  for (const element of nodeLayer.querySelectorAll<HTMLElement>(".board-node[data-id]")) {
+  for (const element of elements.nodes.querySelectorAll<HTMLElement>(".board-node[data-id]")) {
     const id = element.dataset.id!;
     const regionId = regionOf(id);
     const rect = regionId ? renderedWorldRect(element) : null;
     if (regionId && rect) add(regionId, id, rect);
   }
-  for (const element of groupLayer?.querySelectorAll<HTMLElement>(".board-group[data-id]") ?? []) {
+  const groupRegions = (id: string) => new Set((board.groups[id]?.members ?? []).map(regionOf));
+  for (const element of elements.groups?.querySelectorAll<HTMLElement>(".board-group[data-id]") ?? []) {
     const id = element.dataset.id!;
-    const regions = new Set((board.groups[id]?.members ?? []).map(regionOf));
+    const regions = groupRegions(id);
     const rect = renderedWorldRect(element);
     const [regionId] = [...regions];
     if (regions.size === 1 && regionId && rect) add(regionId, id, rect);
+  }
+  // Connection routes and label badges are SVG in world units; a route can run outside the cards it joins.
+  const connectionParts = [
+    ...(elements.connections?.querySelectorAll<SVGGraphicsElement>(".connection-line[data-id]") ?? []),
+    ...(elements.connectionLabels?.querySelectorAll<SVGGraphicsElement>(".connection-label-badge[data-id]") ?? []),
+    ...(elements.connections?.querySelectorAll<SVGGraphicsElement>(".connection-label-badge[data-id]") ?? []),
+  ];
+  for (const element of connectionParts) {
+    const id = element.dataset.id!;
+    const connection = board.connections[id];
+    if (!connection) continue;
+    const regions = new Set([connection.from, connection.to].flatMap((end) => {
+      if (end?.node_id) return [regionOf(end.node_id)];
+      if (end?.group_id) return [...groupRegions(end.group_id)];
+      return [undefined];
+    }));
+    const [regionId] = [...regions];
+    if (regions.size !== 1 || !regionId) continue;
+    let box: DOMRect | undefined;
+    try { box = element.getBBox(); } catch { box = undefined; }
+    if (!box || !(box.width > 0 || box.height > 0)) continue;
+    // A route is a line: give it the stroke's width so a straight route still has an area.
+    const rect = { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 };
+    add(regionId, `${id}:${element.classList.contains("connection-line") ? "route" : "label"}`, rect);
   }
   return byRegion;
 }
@@ -2948,7 +2972,7 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
-    const nextRegionCards = measureRegionCards(runtimeRef.current?.board ?? null, mounted.elements.nodes, mounted.elements.groups);
+    const nextRegionCards = measureRegionCards(runtimeRef.current?.board ?? null, mounted.elements);
     setRuntimeRegionCards((current) =>
       JSON.stringify(current) === JSON.stringify(nextRegionCards) ? current : nextRegionCards);
     const nextNodeBounds = measureBoardNodeBounds(mounted.elements.nodes);
@@ -3140,7 +3164,7 @@ export function LearningWhiteboard({
         ? current
         : nextVisualBounds);
     const nextRegionCards = mounted
-      ? measureRegionCards(activeRuntime.board, mounted.elements.nodes, mounted.elements.groups)
+      ? measureRegionCards(activeRuntime.board, mounted.elements)
       : {};
     setRuntimeRegionCards((current) =>
       JSON.stringify(current) === JSON.stringify(nextRegionCards) ? current : nextRegionCards);
