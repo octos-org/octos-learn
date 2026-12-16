@@ -419,12 +419,12 @@ function measureRegionCards(
     const rect = regionId ? renderedWorldRect(element) : null;
     if (regionId && rect) add(regionId, id, rect);
   }
-  const groupRegions = (id: string) => new Set((board.groups[id]?.members ?? []).map(regionOf));
+  const groupRegions = (id: string): Set<string | undefined> => new Set((board.groups[id]?.members ?? []).map(regionOf));
   for (const element of elements.groups?.querySelectorAll<HTMLElement>(".board-group[data-id]") ?? []) {
     const id = element.dataset.id!;
     const regions = groupRegions(id);
     const rect = renderedWorldRect(element);
-    const [regionId] = [...regions];
+    const regionId: string | undefined = [...regions][0];
     if (regions.size === 1 && regionId && rect) add(regionId, id, rect);
   }
   // Connection routes and label badges are SVG in world units; a route can run outside the cards it joins.
@@ -437,12 +437,12 @@ function measureRegionCards(
     const id = element.dataset.id!;
     const connection = board.connections[id];
     if (!connection) continue;
-    const regions = new Set([connection.from, connection.to].flatMap((end) => {
+    const regions = new Set<string | undefined>([connection.from, connection.to].flatMap((end): (string | undefined)[] => {
       if (end?.node_id) return [regionOf(end.node_id)];
       if (end?.group_id) return [...groupRegions(end.group_id)];
       return [undefined];
     }));
-    const [regionId] = [...regions];
+    const regionId: string | undefined = [...regions][0];
     if (regions.size !== 1 || !regionId) continue;
     let box: DOMRect | undefined;
     try { box = element.getBBox(); } catch { box = undefined; }
