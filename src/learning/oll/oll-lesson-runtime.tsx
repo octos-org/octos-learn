@@ -38,6 +38,7 @@ import {
 import {
   componentControlWords,
   mountInfiniteBoard,
+  type BoardPresentation,
   studentInputMethod,
   type BoardTargetCandidate,
   type ImageAssetResolver,
@@ -76,6 +77,7 @@ import { keepBoardUnscrolled } from "./board-scroll-lock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
 import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
+import { lessonZonePath, lessonZones, unionRect, type LessonZone } from "./lesson-zones";
 import {
   BOARD_OCCLUSION_SELECTOR,
   mutationsTouchBoardOcclusion,
@@ -391,6 +393,41 @@ function measureVisualRegionBounds(
     const bounds = unionWhiteboardRects(rects);
     return bounds ? [[regionId, bounds]] : [];
   }));
+}
+
+/**
+ * Each region's rendered cards and groups by id, for the stage's lesson zones. A group counts for a region when all
+ * its member cards are in it.
+ */
+function measureRegionCards(
+  board: OllLessonRuntimeController["board"],
+  nodeLayer: HTMLElement,
+  groupLayer: HTMLElement | undefined,
+): Record<string, Record<string, WhiteboardRect>> {
+  if (!board) return {};
+  const byRegion: Record<string, Record<string, WhiteboardRect>> = {};
+  const regionOf = (nodeId: string) => {
+    const node = board.nodes[nodeId];
+    if (!node) return undefined;
+    return typeof node.region_id === "string" && node.region_id ? node.region_id : "__legacy__";
+  };
+  const add = (regionId: string, id: string, rect: WhiteboardRect) => {
+    (byRegion[regionId] ??= {})[id] = rect;
+  };
+  for (const element of nodeLayer.querySelectorAll<HTMLElement>(".board-node[data-id]")) {
+    const id = element.dataset.id!;
+    const regionId = regionOf(id);
+    const rect = regionId ? renderedWorldRect(element) : null;
+    if (regionId && rect) add(regionId, id, rect);
+  }
+  for (const element of groupLayer?.querySelectorAll<HTMLElement>(".board-group[data-id]") ?? []) {
+    const id = element.dataset.id!;
+    const regions = new Set((board.groups[id]?.members ?? []).map(regionOf));
+    const rect = renderedWorldRect(element);
+    const [regionId] = [...regions];
+    if (regions.size === 1 && regionId && rect) add(regionId, id, rect);
+  }
+  return byRegion;
 }
 
 function measureBoardNodeBounds(nodeLayer: HTMLElement): WhiteboardRect[] {
@@ -726,7 +763,14 @@ export function LearningWhiteboard({
   onRetryDegradedVisual,
   taskReactions = NEUTRAL_REACTIONS,
   overlay,
+  presentation = "stage",
 }: {
+  /**
+   * How the lesson's cards are drawn (North Star M1a). A played lesson is a "stage": one open board, each lesson in
+   * a light zone, and the cards the lesson is not about dimmed. "card" draws every card in its frame, as an editor
+   * does. Only paint changes, so every box, the layout and the camera are the same in both.
+   */
+  presentation?: BoardPresentation;
   /** Host beside the workspace's other input-mode toggles. */
   gestureToggleHost?: HTMLElement | null;
   /**
@@ -1009,6 +1053,9 @@ export function LearningWhiteboard({
   const [unreadableAnswerTask, setUnreadableAnswerTask] = useState<string | null>(null);
   const [enhancementLayer, setEnhancementLayer] =
     useState<HTMLDivElement | null>(null);
+  /** The world layer behind the cards where each lesson's zone is drawn (stage presentation). */
+  const [zoneLayer, setZoneLayer] = useState<HTMLDivElement | null>(null);
+  const [questionCardRects, setQuestionCardRects] = useState<Record<string, WhiteboardRect>>({});
   const [visibleBoardBounds, setVisibleBoardBounds] =
     useState<WhiteboardRect | undefined>();
   const [lessonLoadingPosition, setLessonLoadingPosition] = useState({
@@ -1030,6 +1077,9 @@ export function LearningWhiteboard({
   >({});
   const [runtimeNodeBounds, setRuntimeNodeBounds] =
     useState<WhiteboardRect[]>([]);
+  const [runtimeRegionCards, setRuntimeRegionCards] = useState<
+    Record<string, Record<string, WhiteboardRect>>
+  >({});
   const [runtimeAttachmentBounds, setRuntimeAttachmentBounds] = useState<
     Record<string, WhiteboardRect>
   >({});
@@ -1464,6 +1514,30 @@ export function LearningWhiteboard({
     });
     return () => { window.cancelAnimationFrame(frame); observer.disconnect(); };
   }, [enhancementLayer, reflectionCards, answerCards, runtimeAttachmentBounds]);
+
+  const activeTopicId = runtime?.outline.find((topic) =>
+    topic.steps.some((step) => step.id === runtime.currentStepId))?.id;
+  // A few rects per lesson: cheap enough to work out on every render.
+  const zoneTopics = runtime?.outline ?? [];
+  const zones: LessonZone[] = presentation !== "stage" ? [] : lessonZones({
+    lessons: zoneTopics.map((topic) => {
+      let regionId = runtimeRegionIdForTopic(topic.id);
+      if (!runtimeRegionCards[regionId] && zoneTopics.length === 1) regionId = "__legacy__";
+      const cards = runtimeRegionCards[regionId] ?? {};
+      const attachments = (regionLayoutConstraints[runtimeRegionIdForTopic(topic.id)]?.attachments ?? [])
+        .flatMap((attachment) => {
+          const rect = runtimeAttachmentBounds[attachment.id];
+          if (!rect) return [];
+          const anchorRects = (attachment.anchorNodeIds?.length ? attachment.anchorNodeIds : [attachment.anchorNodeId])
+            .flatMap((id) => cards[id] ? [cards[id]!] : []);
+          const anchor = unionRect(anchorRects);
+          return [{ rect, ...(anchor ? { anchor } : {}) }];
+        });
+      const question = topic.questionId ? questionCardRects[topic.questionId] : undefined;
+      return { id: topic.id, cards: Object.values(cards), attachments, ...(question ? { question } : {}) };
+    }),
+    ...(activeTopicId ? { activeTopicId } : {}),
+  });
 
   const coursePresentations = interactionPlans.flatMap((plan) => {
     const { topic } = plan;
@@ -2597,6 +2671,12 @@ export function LearningWhiteboard({
     const unmountEnhancementLayer =
       mounted.view.mountWorldLayer(enhancementHost);
     setEnhancementLayer(enhancementHost);
+    // Lesson zones sit behind every card and take no pointer or ink input; nothing measures or stores them.
+    const zoneHost = viewport.ownerDocument.createElement("div");
+    zoneHost.className = "learning-lesson-zone-layer";
+    zoneHost.setAttribute("aria-hidden", "true");
+    const unmountZoneLayer = mounted.view.mountWorldLayer(zoneHost, { behind: true });
+    setZoneLayer(zoneHost);
     const sliderOperations = sliderOperationsRef.current;
     const pendingSliderUpdates = pendingSliderUpdatesRef.current;
     const pendingBoardVariableUpdates = pendingBoardVariableUpdatesRef.current;
@@ -2809,6 +2889,8 @@ export function LearningWhiteboard({
       }
       setEnhancementLayer(null);
       unmountEnhancementLayer();
+      setZoneLayer(null);
+      unmountZoneLayer();
       mountedRef.current = null;
       if (sliderUpdateFrameRef.current !== null) {
         window.cancelAnimationFrame(sliderUpdateFrameRef.current);
@@ -2866,12 +2948,33 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
+    const nextRegionCards = measureRegionCards(runtimeRef.current?.board ?? null, mounted.elements.nodes, mounted.elements.groups);
+    setRuntimeRegionCards((current) =>
+      JSON.stringify(current) === JSON.stringify(nextRegionCards) ? current : nextRegionCards);
     const nextNodeBounds = measureBoardNodeBounds(mounted.elements.nodes);
     setRuntimeNodeBounds((current) =>
       JSON.stringify(current) === JSON.stringify(nextNodeBounds)
         ? current
         : nextNodeBounds);
   }, [enhancementLayer, regionLayoutConstraints]);
+
+  useEffect(() => {
+    mountedRef.current?.view.setPresentation?.(presentation);
+  }, [enhancementLayer, presentation]);
+
+  // The question cards a lesson zone takes in, where they are drawn now.
+  useLayoutEffect(() => {
+    if (!enhancementLayer || presentation !== "stage") return;
+    const next: Record<string, WhiteboardRect> = {};
+    for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) {
+      const x = Number.parseFloat(element.style.left);
+      const y = Number.parseFloat(element.style.top);
+      const id = element.dataset.questionId;
+      if (!id || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+      next[id] = { x, y, width: element.offsetWidth || WHITEBOARD_QUESTION_CARD_WIDTH, height: element.offsetHeight || 130 };
+    }
+    setQuestionCardRects((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+  }, [enhancementLayer, presentation, questions, runtimeRegionBounds]);
 
   useEffect(() => {
     if (!inkMergeSourceSessionId) {
@@ -2974,6 +3077,14 @@ export function LearningWhiteboard({
     view?.setScene3dViews(activeRuntime.scene3dViews);
     view?.setActiveRegion(teachingRegionId);
     view?.setBeatTargets(activeRuntime.compositionTargets, activeRuntime.stepContextTargets);
+    // The spotlight (stage presentation, North Star M1a) is the session's. Once the course has ended and the
+    // overview shows it whole (the same test as the overview's), nothing is dimmed.
+    const teachingTopicEnd = teachingTopic?.steps.at(-1)?.end_cursor;
+    const courseShownWhole = Boolean(activeRuntime.deliverySettled && (
+      activeRuntime.waiting
+      || activeRuntime.completed
+      || (typeof teachingTopicEnd === "number" && activeRuntime.cursor >= teachingTopicEnd && !activeRuntime.playing)));
+    view?.setSpotlight?.(courseShownWhole ? [] : activeRuntime.spotlightTargets ?? []);
     view?.render(activeRuntime.board, activeRuntime.currentOperation);
     const renderedCourseNodeIds = new Set(Array.from(
       mounted?.elements.nodes.querySelectorAll<HTMLElement>(
@@ -3028,6 +3139,11 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
+    const nextRegionCards = mounted
+      ? measureRegionCards(activeRuntime.board, mounted.elements.nodes, mounted.elements.groups)
+      : {};
+    setRuntimeRegionCards((current) =>
+      JSON.stringify(current) === JSON.stringify(nextRegionCards) ? current : nextRegionCards);
     const nextNodeBounds = mounted
       ? measureBoardNodeBounds(mounted.elements.nodes)
       : [];
@@ -4041,6 +4157,29 @@ export function LearningWhiteboard({
           {tr("笔迹功能：")}{translateStatus(inkError)}
         </div>
       ) : null}
+      {zoneLayer && zones.length > 0
+        ? createPortal(
+            <>
+              {zones.map((zone) => (
+                <svg
+                  key={zone.id}
+                  className={zone.active ? "learning-lesson-zone is-active" : "learning-lesson-zone"}
+                  data-lesson-zone={zone.id}
+                  width={zone.bounds.width}
+                  height={zone.bounds.height}
+                  style={{ left: zone.bounds.x, top: zone.bounds.y }}
+                >
+                  {/* The edge, then the fill over it, so overlapping parts show one outer outline. */}
+                  <g className="learning-lesson-zone-paint">
+                    <path className="learning-lesson-zone-edge" d={lessonZonePath(zone)} />
+                    <path className="learning-lesson-zone-fill" d={lessonZonePath(zone)} />
+                  </g>
+                </svg>
+              ))}
+            </>,
+            zoneLayer,
+          )
+        : null}
       {enhancementLayer
         ? createPortal(
             <>

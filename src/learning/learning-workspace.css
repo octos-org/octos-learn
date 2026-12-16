@@ -4441,3 +4441,44 @@
     overflow-y: visible;
   }
 }
+
+/* North Star M1a: each lesson's light zone on a stage board, behind its cards (drawn from what the lesson has on the
+   board now). It takes no pointer, wheel or ink input. Its fill covers the board's dot grid, so the open cards read on
+   plain paper. */
+.learning-lesson-zone-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.learning-lesson-zone {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  transition: left 0.35s ease, top 0.35s ease;
+}
+/* Opaque paint inside one translucent group: the fill covers the inner half of every edge, so where a lesson's parts
+   overlap only the outer outline shows. The edge colour is the old 10% hairline already mixed onto the fill. */
+.learning-lesson-zone-paint {
+  opacity: 0.86;
+  transition: opacity 0.35s ease;
+}
+.learning-lesson-zone-edge {
+  fill: none;
+  stroke: rgb(242, 238, 231);
+  stroke-width: 2px;
+}
+.learning-lesson-zone-fill {
+  fill: rgb(255, 253, 248);
+}
+.learning-lesson-zone.is-active .learning-lesson-zone-paint {
+  opacity: 0.95;
+}
+.learning-lesson-zone.is-active .learning-lesson-zone-edge {
+  stroke: rgb(232, 229, 222);
+}
+.learning-lesson-zone.is-active .learning-lesson-zone-fill {
+  fill: rgb(255, 254, 251);
+}
+@media (prefers-reduced-motion: reduce) {
+  .learning-lesson-zone, .learning-lesson-zone-paint { transition: none; }
+}
