@@ -13,8 +13,10 @@ import type { WhiteboardRect } from "../whiteboard-placement";
  * - the cards' box (with the question card);
  * - each attachment joined to the card it is docked on.
  *
- * A join that would cross another lesson's content is replaced by the attachment alone. Each zone keeps
- * `LESSON_ZONE_PADDING` around its parts, or under half the gap to the nearest other lesson, so zones never overlap.
+ * Where a part would overlap a part of another lesson it is split, step by step, until nothing of two lessons
+ * overlaps: the cards' box into the cards' box and the question card, then into each card; a join into the attachment
+ * alone. Each zone then keeps `LESSON_ZONE_PADDING` around its parts, or under half the gap to the nearest part of
+ * another lesson (down to none when they touch). So two zones never overlap unless two lessons' cards themselves do.
  * A zone has no title: the workspace, the lesson page or the question card already names each lesson.
  */
 export interface LessonZoneInput {
@@ -38,8 +40,15 @@ export interface LessonZone {
 
 /** The margin a zone keeps around its lesson, in board units, when nothing else is that close. */
 export const LESSON_ZONE_PADDING = 28;
-/** The least margin kept when two lessons sit closer than twice the padding. */
-const LESSON_ZONE_MIN_PADDING = 6;
+
+/** A part of a zone, and what it splits into when it would overlap another lesson (nothing for a single card). */
+interface ZonePart {
+  rect: WhiteboardRect;
+  splits: ZonePart[];
+}
+const single = (rect: WhiteboardRect): ZonePart => ({ rect, splits: [] });
+const joined = (splits: ZonePart[]): ZonePart =>
+  splits.length === 1 ? splits[0]! : { rect: unionRect(splits.map((part) => part.rect))!, splits };
 
 export function unionRect(rects: readonly WhiteboardRect[]): WhiteboardRect | undefined {
   if (!rects.length) return undefined;
@@ -75,32 +84,39 @@ export function lessonZones(input: {
     const attachments = lesson.attachments.filter((attachment) => usable(attachment.rect));
     const question = usable(lesson.question) ? lesson.question : undefined;
     if (!cards.length && !attachments.length) return [];
-    // What the lesson itself occupies: the rects no other zone may cover.
-    const items = [...cards, ...attachments.map((attachment) => attachment.rect), ...(question ? [question] : [])];
-    return [{ lesson, cards, attachments, question, items }];
+    return [{ lesson, cards, attachments, question }];
   });
   const shaped = lessons.map((entry) => {
-    const others = lessons.filter((other) => other !== entry).flatMap((other) => other.items);
-    const clear = (rect: WhiteboardRect) => !others.some((other) => overlaps(rect, other));
-    const core = unionRect(entry.cards);
-    const coreWithQuestion = core && entry.question ? unionRect([core, entry.question])! : core;
-    const parts: WhiteboardRect[] = [];
-    if (coreWithQuestion && clear(coreWithQuestion)) parts.push(coreWithQuestion);
-    else {
-      if (core) parts.push(core);
-      if (entry.question) parts.push(entry.question);
-    }
-    for (const attachment of entry.attachments) {
-      const joined = attachment.anchor && usable(attachment.anchor) ? unionRect([attachment.rect, attachment.anchor])! : attachment.rect;
-      parts.push(clear(joined) ? joined : attachment.rect);
-    }
+    const body: ZonePart[] = [
+      ...(entry.cards.length ? [joined(entry.cards.map(single))] : []),
+      ...(entry.question ? [single(entry.question)] : []),
+    ];
+    const parts: ZonePart[] = [
+      ...(body.length ? [joined(body)] : []),
+      // An attachment is joined to the card it is docked on; split, it keeps itself (the card is in the body).
+      ...entry.attachments.map((attachment) => attachment.anchor && usable(attachment.anchor)
+        ? { rect: unionRect([attachment.rect, attachment.anchor])!, splits: [single(attachment.rect)] }
+        : single(attachment.rect)),
+    ];
     return { entry, parts };
   });
+  // Split any part that overlaps a part of another lesson, until none does (or only single cards are left).
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const lesson of shaped) {
+      const others = shaped.filter((other) => other !== lesson).flatMap((other) => other.parts.map((part) => part.rect));
+      lesson.parts = lesson.parts.flatMap((part) => {
+        if (!part.splits.length || !others.some((other) => overlaps(part.rect, other))) return [part];
+        changed = true;
+        return part.splits;
+      });
+    }
+  }
   return shaped.map(({ entry, parts }) => {
-    const otherParts = shaped.filter((other) => other.entry !== entry).flatMap((other) => other.parts);
-    const nearest = Math.min(Infinity, ...parts.flatMap((part) => otherParts.map((other) => gapBetween(part, other))));
-    const padding = Math.max(LESSON_ZONE_MIN_PADDING, Math.min(LESSON_ZONE_PADDING, Math.floor(nearest / 2) - 1));
-    const rects = parts.map((part) => ({
+    const otherParts = shaped.filter((other) => other.entry !== entry).flatMap((other) => other.parts.map((part) => part.rect));
+    const nearest = Math.min(Infinity, ...parts.flatMap((part) => otherParts.map((other) => gapBetween(part.rect, other))));
+    const padding = Math.max(0, Math.min(LESSON_ZONE_PADDING, Math.floor(nearest / 2) - 1));
+    const rects = parts.map(({ rect: part }) => ({
       x: part.x - padding,
       y: part.y - padding,
       width: part.width + 2 * padding,
@@ -108,6 +124,51 @@ export function lessonZones(input: {
     }));
     return { id: entry.lesson.id, rects, bounds: unionRect(rects)!, active: entry.lesson.id === input.activeTopicId };
   });
+}
+
+/** A rendered thing a zone may take in (a card, a group frame, a connection's route or label), with the cards it joins. */
+export interface ZoneItem {
+  id: string;
+  nodeIds: readonly string[];
+  rect: WhiteboardRect;
+}
+
+/**
+ * The lesson each card belongs to: the lesson whose region it is in, else (a board from before regions, where every
+ * card is in `__legacy__`) the lesson that lists it, else the only lesson. A card in a region no lesson has, or an
+ * unlisted card on a board of several lessons from before regions, belongs to none.
+ */
+export function lessonOwnerOf(input: {
+  nodes: Readonly<Record<string, object | undefined>>;
+  lessons: ReadonlyArray<{ id: string; regionId: string; nodeIds?: readonly string[] }>;
+}): (nodeId: string) => string | undefined {
+  const byRegion = new Map<string, string>();
+  for (const lesson of input.lessons) {
+    if (lesson.regionId !== "__legacy__" && !byRegion.has(lesson.regionId)) byRegion.set(lesson.regionId, lesson.id);
+  }
+  return (nodeId) => {
+    const node = input.nodes[nodeId] as { region_id?: unknown } | undefined;
+    if (!node) return undefined;
+    const region = typeof node.region_id === "string" && node.region_id ? node.region_id : "__legacy__";
+    if (region !== "__legacy__") return byRegion.get(region);
+    const listing = input.lessons.find((lesson) => lesson.nodeIds?.includes(nodeId));
+    if (listing) return listing.id;
+    return input.lessons.length === 1 ? input.lessons[0]!.id : undefined;
+  };
+}
+
+/** Each lesson's items by id: an item counts for a lesson when every card it joins belongs to that lesson. */
+export function zoneItemsByLesson(
+  items: readonly ZoneItem[],
+  ownerOf: (nodeId: string) => string | undefined,
+): Record<string, Record<string, WhiteboardRect>> {
+  const byLesson: Record<string, Record<string, WhiteboardRect>> = {};
+  for (const item of items) {
+    const owners = new Set(item.nodeIds.map(ownerOf));
+    const [owner] = [...owners];
+    if (owners.size === 1 && owner) (byLesson[owner] ??= {})[item.id] = item.rect;
+  }
+  return byLesson;
 }
 
 /**

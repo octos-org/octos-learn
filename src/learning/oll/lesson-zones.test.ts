@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { LESSON_ZONE_PADDING, lessonZonePath, lessonZones, type LessonZone } from "./lesson-zones";
+import { LESSON_ZONE_PADDING, lessonOwnerOf, lessonZonePath, lessonZones, zoneItemsByLesson, type LessonZone } from "./lesson-zones";
 
 const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
 const pad = (r: ReturnType<typeof rect>, p = LESSON_ZONE_PADDING) => rect(r.x - p, r.y - p, r.width + 2 * p, r.height + 2 * p);
 const overlaps = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) =>
   Math.min(a.x + a.width, b.x + b.width) > Math.max(a.x, b.x) && Math.min(a.y + a.height, b.y + b.height) > Math.max(a.y, b.y);
 const zonesOverlap = (a: LessonZone, b: LessonZone) => a.rects.some((x) => b.rects.some((y) => overlaps(x, y)));
+const contains = (outer: ReturnType<typeof rect>, inner: ReturnType<typeof rect>) =>
+  outer.x <= inner.x && outer.y <= inner.y && outer.x + outer.width >= inner.x + inner.width && outer.y + outer.height >= inner.y + inner.height;
 
 describe("lessonZones (North Star M1a)", () => {
   it("draws one padded part round a lesson's cards", () => {
@@ -59,10 +61,121 @@ describe("lessonZones (North Star M1a)", () => {
     expect(zonesOverlap(a!, b!)).toBe(false);
   });
 
+  it("shrinks the margin to under half a tight gap, so a 10 px gap is never crossed", () => {
+    const [a, b] = lessonZones({ lessons: [
+      { id: "a", cards: [rect(0, 0, 300, 200)], attachments: [] },
+      { id: "b", cards: [rect(310, 0, 300, 200)], attachments: [] },
+    ] });
+    expect(zonesOverlap(a!, b!)).toBe(false);
+    expect(a!.rects).toEqual([pad(rect(0, 0, 300, 200), 4)]);
+    // Touching lessons keep no margin at all.
+    const [c, d] = lessonZones({ lessons: [
+      { id: "c", cards: [rect(0, 0, 300, 200)], attachments: [] },
+      { id: "d", cards: [rect(300, 0, 300, 200)], attachments: [] },
+    ] });
+    expect(zonesOverlap(c!, d!)).toBe(false);
+    expect(c!.rects).toEqual([rect(0, 0, 300, 200)]);
+  });
+
+  it("splits a lesson's box into its cards where another lesson's card sits inside it", () => {
+    const aCards = [rect(0, 0, 200, 200), rect(500, 0, 200, 200)];
+    const bCard = rect(250, 50, 200, 100);
+    const [a, b] = lessonZones({ lessons: [
+      { id: "a", cards: aCards, attachments: [] },
+      { id: "b", cards: [bCard], attachments: [] },
+    ] });
+    expect(zonesOverlap(a!, b!)).toBe(false);
+    expect(a!.rects).toHaveLength(2);
+  });
+
+  it("splits two crossing lessons whose boxes overlap though no card touches the other's", () => {
+    // Lesson a above and below, lesson b left and right: each box passes the other's cards but the boxes cross.
+    const aCards = [rect(100, 0, 100, 100), rect(100, 300, 100, 100)];
+    const bCards = [rect(0, 150, 90, 100), rect(210, 150, 90, 100)];
+    const [a, b] = lessonZones({ lessons: [
+      { id: "a", cards: aCards, attachments: [] },
+      { id: "b", cards: bCards, attachments: [] },
+    ] });
+    expect(zonesOverlap(a!, b!)).toBe(false);
+    for (const card of aCards) expect(a!.rects.some((part) => contains(part, card))).toBe(true);
+    for (const card of bCards) expect(b!.rects.some((part) => contains(part, card))).toBe(true);
+  });
+
+  it("never lets two zones overlap and always covers every card, on random layouts", () => {
+    let seed = 7;
+    const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    for (let run = 0; run < 300; run += 1) {
+      // Cards in a jittered grid never overlap one another; each belongs to one of three lessons.
+      const lessons = ["a", "b", "c"].map((id) => ({ id, cards: [] as ReturnType<typeof rect>[], attachments: [] as Array<{ rect: ReturnType<typeof rect>; anchor?: ReturnType<typeof rect> }>, question: undefined as ReturnType<typeof rect> | undefined }));
+      const cell = 120 + Math.floor(random() * 120);
+      for (let row = 0; row < 4; row += 1) {
+        for (let column = 0; column < 4; column += 1) {
+          if (random() < 0.25) continue;
+          const width = 20 + Math.floor(random() * (cell - 20));
+          const height = 20 + Math.floor(random() * (cell - 20));
+          const card = rect(column * cell + Math.floor(random() * (cell - width)), row * cell + Math.floor(random() * (cell - height)), width, height);
+          const lesson = lessons[Math.floor(random() * 3)]!;
+          const roll = random();
+          if (roll < 0.15 && lesson.cards.length) lesson.attachments.push({ rect: card, anchor: lesson.cards[0] });
+          else if (roll < 0.25 && !lesson.question) lesson.question = card;
+          else lesson.cards.push(card);
+        }
+      }
+      const input = lessons.map(({ question, ...lesson }) => ({ ...lesson, ...(question ? { question } : {}) }));
+      const zones = lessonZones({ lessons: input });
+      for (const zone of zones) {
+        for (const other of zones) if (other !== zone) expect(zonesOverlap(zone, other), `run ${run}: ${zone.id} meets ${other.id}`).toBe(false);
+        const lesson = input.find((each) => each.id === zone.id)!;
+        const own = [...lesson.cards, ...lesson.attachments.map((attachment) => attachment.rect), ...(lesson.question ? [lesson.question] : [])];
+        for (const card of own) expect(zone.rects.some((part) => contains(part, card)), `run ${run}: a card of ${zone.id} is outside its zone`).toBe(true);
+      }
+    }
+  });
+
   it("writes one closed rounded rectangle per part, in the zone's own coordinates", () => {
     const [zone] = lessonZones({ lessons: [{ id: "a", cards: [rect(100, 100, 200, 100)], attachments: [] }] });
     const path = lessonZonePath(zone!);
     expect(path.match(/Z/g)).toHaveLength(1);
     expect(path.startsWith("M26 0H")).toBe(true);
+  });
+
+  describe("which lesson owns a card", () => {
+    const item = (id: string, nodeIds: string[], x = 0) => ({ id, nodeIds, rect: rect(x, 0, 10, 10) });
+
+    it("splits a board from before regions among its lessons by the cards each lists", () => {
+      // Every card is in __legacy__; two lessons list their own cards.
+      const nodes = { a1: {}, a2: {}, b1: {}, stray: {} };
+      const ownerOf = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "__legacy__", nodeIds: ["a1", "a2"] },
+        { id: "q2", regionId: "__legacy__", nodeIds: ["b1"] },
+      ] });
+      const byLesson = zoneItemsByLesson([
+        item("a1", ["a1"]), item("a2", ["a2"]), item("b1", ["b1"]), item("stray", ["stray"]),
+        item("k:route", ["a1", "a2"]), item("cross:route", ["a2", "b1"]), item("g", ["a1", "b1"]),
+      ], ownerOf);
+      expect(Object.keys(byLesson).sort()).toEqual(["q1", "q2"]);
+      expect(Object.keys(byLesson.q1!).sort()).toEqual(["a1", "a2", "k:route"]);
+      expect(Object.keys(byLesson.q2!)).toEqual(["b1"]);
+    });
+
+    it("gives a lesson that lists no cards nothing on a board of several lessons, and everything when it is alone", () => {
+      const nodes = { a1: {}, b1: {} };
+      const several = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "__legacy__", nodeIds: ["a1"] },
+        { id: "q2", regionId: "__legacy__" },
+      ] });
+      expect(zoneItemsByLesson([item("a1", ["a1"]), item("b1", ["b1"])], several)).toEqual({ q1: { a1: rect(0, 0, 10, 10) } });
+      const alone = lessonOwnerOf({ nodes, lessons: [{ id: "q1", regionId: "__legacy__" }] });
+      expect(Object.keys(zoneItemsByLesson([item("a1", ["a1"]), item("b1", ["b1"])], alone).q1!).sort()).toEqual(["a1", "b1"]);
+    });
+
+    it("goes by region where cards have one", () => {
+      const nodes = { a1: { region_id: "q1" }, b1: { region_id: "q2" }, old: { region_id: "elsewhere" } };
+      const ownerOf = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "q1", nodeIds: ["b1"] },
+        { id: "q2", regionId: "q2" },
+      ] });
+      expect(["a1", "b1", "old", "missing"].map(ownerOf)).toEqual(["q1", "q2", undefined, undefined]);
+    });
   });
 });

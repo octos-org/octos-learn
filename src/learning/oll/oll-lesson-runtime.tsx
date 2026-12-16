@@ -77,7 +77,7 @@ import { keepBoardUnscrolled } from "./board-scroll-lock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
 import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
-import { lessonZonePath, lessonZones, unionRect, type LessonZone } from "./lesson-zones";
+import { lessonOwnerOf, lessonZonePath, lessonZones, unionRect, zoneItemsByLesson, type LessonZone, type ZoneItem } from "./lesson-zones";
 import {
   BOARD_OCCLUSION_SELECTOR,
   mutationsTouchBoardOcclusion,
@@ -396,36 +396,31 @@ function measureVisualRegionBounds(
 }
 
 /**
- * Each region's rendered cards, groups and connections (route and label badge) by id, for the stage's lesson zones.
- * A group or connection counts for a region when all the cards it joins are in it.
+ * The rendered cards, group frames and connections (route and label badge) a stage's lesson zones take in, each with
+ * the cards it joins (`lesson-zones.ts` decides which lesson owns them).
  */
-function measureRegionCards(
+function measureZoneItems(
   board: OllLessonRuntimeController["board"],
   elements: Pick<MountedInfiniteBoard["elements"], "nodes"> & Partial<Pick<MountedInfiniteBoard["elements"], "groups" | "connections" | "connectionLabels">>,
-): Record<string, Record<string, WhiteboardRect>> {
-  if (!board) return {};
-  const byRegion: Record<string, Record<string, WhiteboardRect>> = {};
-  const regionOf = (nodeId: string) => {
-    const node = board.nodes[nodeId];
-    if (!node) return undefined;
-    return typeof node.region_id === "string" && node.region_id ? node.region_id : "__legacy__";
-  };
-  const add = (regionId: string, id: string, rect: WhiteboardRect) => {
-    (byRegion[regionId] ??= {})[id] = rect;
+): ZoneItem[] {
+  if (!board) return [];
+  const items: ZoneItem[] = [];
+  const membersOf = (id: string, seen = new Set<string>()): string[] => {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    if (board.nodes[id]) return [id];
+    return (board.groups[id]?.members ?? []).flatMap((member: string) => membersOf(member, seen));
   };
   for (const element of elements.nodes.querySelectorAll<HTMLElement>(".board-node[data-id]")) {
     const id = element.dataset.id!;
-    const regionId = regionOf(id);
-    const rect = regionId ? renderedWorldRect(element) : null;
-    if (regionId && rect) add(regionId, id, rect);
+    const rect = board.nodes[id] ? renderedWorldRect(element) : null;
+    if (rect) items.push({ id, nodeIds: [id], rect });
   }
-  const groupRegions = (id: string): Set<string | undefined> => new Set((board.groups[id]?.members ?? []).map(regionOf));
   for (const element of elements.groups?.querySelectorAll<HTMLElement>(".board-group[data-id]") ?? []) {
     const id = element.dataset.id!;
-    const regions = groupRegions(id);
+    const nodeIds = membersOf(id);
     const rect = renderedWorldRect(element);
-    const regionId: string | undefined = [...regions][0];
-    if (regions.size === 1 && regionId && rect) add(regionId, id, rect);
+    if (nodeIds.length && rect) items.push({ id, nodeIds, rect });
   }
   // Connection routes and label badges are SVG in world units; a route can run outside the cards it joins.
   const connectionParts = [
@@ -437,21 +432,17 @@ function measureRegionCards(
     const id = element.dataset.id!;
     const connection = board.connections[id];
     if (!connection) continue;
-    const regions = new Set<string | undefined>([connection.from, connection.to].flatMap((end): (string | undefined)[] => {
-      if (end?.node_id) return [regionOf(end.node_id)];
-      if (end?.group_id) return [...groupRegions(end.group_id)];
-      return [undefined];
-    }));
-    const regionId: string | undefined = [...regions][0];
-    if (regions.size !== 1 || !regionId) continue;
+    const ends = [connection.from, connection.to].map((end) => end?.node_id ?? end?.group_id);
+    if (ends.some((end) => !end)) continue;
+    const nodeIds = ends.flatMap((end) => membersOf(end!));
     let box: DOMRect | undefined;
     try { box = element.getBBox(); } catch { box = undefined; }
-    if (!box || !(box.width > 0 || box.height > 0)) continue;
+    if (!nodeIds.length || !box || !(box.width > 0 || box.height > 0)) continue;
     // A route is a line: give it the stroke's width so a straight route still has an area.
     const rect = { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 };
-    add(regionId, `${id}:${element.classList.contains("connection-line") ? "route" : "label"}`, rect);
+    items.push({ id: `${id}:${element.classList.contains("connection-line") ? "route" : "label"}`, nodeIds, rect });
   }
-  return byRegion;
+  return items;
 }
 
 function measureBoardNodeBounds(nodeLayer: HTMLElement): WhiteboardRect[] {
@@ -1101,9 +1092,7 @@ export function LearningWhiteboard({
   >({});
   const [runtimeNodeBounds, setRuntimeNodeBounds] =
     useState<WhiteboardRect[]>([]);
-  const [runtimeRegionCards, setRuntimeRegionCards] = useState<
-    Record<string, Record<string, WhiteboardRect>>
-  >({});
+  const [runtimeZoneItems, setRuntimeZoneItems] = useState<ZoneItem[]>([]);
   const [runtimeAttachmentBounds, setRuntimeAttachmentBounds] = useState<
     Record<string, WhiteboardRect>
   >({});
@@ -1539,24 +1528,50 @@ export function LearningWhiteboard({
     return () => { window.cancelAnimationFrame(frame); observer.disconnect(); };
   }, [enhancementLayer, reflectionCards, answerCards, runtimeAttachmentBounds]);
 
-  const activeTopicId = runtime?.outline.find((topic) =>
-    topic.steps.some((step) => step.id === runtime.currentStepId))?.id;
+  // The lesson playing: the Step's lesson, and between two Steps of a lesson, still that lesson (so its zone does not
+  // blink); none once its last Step has ended.
+  const activeTopicId = (() => {
+    const outline = runtime?.outline ?? [];
+    const playing = outline.find((topic) => topic.steps.some((step) => step.id === runtime?.currentStepId));
+    if (playing || !runtime) return playing?.id;
+    const cursor = runtime.cursor;
+    const begun = outline.filter((topic) => topic.steps.some((step) => step.start_cursor < cursor));
+    const latest = begun.at(-1);
+    const end = latest?.steps.at(-1)?.end_cursor;
+    return latest && typeof end === "number" && cursor < end ? latest.id : undefined;
+  })();
   // A few rects per lesson: cheap enough to work out on every render.
   const zoneTopics = runtime?.outline ?? [];
+  const zoneOwnerOf = lessonOwnerOf({
+    nodes: runtime?.board?.nodes ?? {},
+    lessons: zoneTopics.map((topic) => ({
+      id: topic.id,
+      regionId: runtimeRegionIdForTopic(topic.id),
+      ...(topic.nodeIds ? { nodeIds: topic.nodeIds } : {}),
+    })),
+  });
+  const zoneCards = zoneItemsByLesson(runtimeZoneItems, zoneOwnerOf);
+  // Each lesson's attachments (docked controls, tasks, thinking and answer cards) with the cards they are docked on.
+  const zoneAttachments = [
+    ...interactionPlans.flatMap((plan) => {
+      const anchors = plan.anchorNodeIds?.length ? plan.anchorNodeIds : [plan.anchorNodeId];
+      return [
+        ...(plan.controlsShown ? [{ topicId: plan.topic.id, id: plan.id, anchors }] : []),
+        ...(plan.tasks.length ? [{ topicId: plan.topic.id, id: `${plan.id}:tasks`, anchors }] : []),
+      ];
+    }),
+    ...reflectionCards.map((card) => ({ topicId: card.topic.id, id: card.attachmentId, anchors: [card.anchor] })),
+    ...answerCards.map((card) => ({ topicId: card.topic.id, id: card.attachmentId, anchors: [card.definition.anchor] })),
+  ];
   const zones: LessonZone[] = presentation !== "stage" ? [] : lessonZones({
     lessons: zoneTopics.map((topic) => {
-      let regionId = runtimeRegionIdForTopic(topic.id);
-      if (!runtimeRegionCards[regionId] && zoneTopics.length === 1) regionId = "__legacy__";
-      const cards = runtimeRegionCards[regionId] ?? {};
-      const attachments = (regionLayoutConstraints[runtimeRegionIdForTopic(topic.id)]?.attachments ?? [])
-        .flatMap((attachment) => {
-          const rect = runtimeAttachmentBounds[attachment.id];
-          if (!rect) return [];
-          const anchorRects = (attachment.anchorNodeIds?.length ? attachment.anchorNodeIds : [attachment.anchorNodeId])
-            .flatMap((id) => cards[id] ? [cards[id]!] : []);
-          const anchor = unionRect(anchorRects);
-          return [{ rect, ...(anchor ? { anchor } : {}) }];
-        });
+      const cards = zoneCards[topic.id] ?? {};
+      const attachments = zoneAttachments.filter((attachment) => attachment.topicId === topic.id).flatMap((attachment) => {
+        const rect = runtimeAttachmentBounds[attachment.id];
+        if (!rect) return [];
+        const anchor = unionRect(attachment.anchors.flatMap((id) => id && cards[id] ? [cards[id]!] : []));
+        return [{ rect, ...(anchor ? { anchor } : {}) }];
+      });
       const question = topic.questionId ? questionCardRects[topic.questionId] : undefined;
       return { id: topic.id, cards: Object.values(cards), attachments, ...(question ? { question } : {}) };
     }),
@@ -2972,9 +2987,9 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
-    const nextRegionCards = measureRegionCards(runtimeRef.current?.board ?? null, mounted.elements);
-    setRuntimeRegionCards((current) =>
-      JSON.stringify(current) === JSON.stringify(nextRegionCards) ? current : nextRegionCards);
+    const nextZoneItems = measureZoneItems(runtimeRef.current?.board ?? null, mounted.elements);
+    setRuntimeZoneItems((current) =>
+      JSON.stringify(current) === JSON.stringify(nextZoneItems) ? current : nextZoneItems);
     const nextNodeBounds = measureBoardNodeBounds(mounted.elements.nodes);
     setRuntimeNodeBounds((current) =>
       JSON.stringify(current) === JSON.stringify(nextNodeBounds)
@@ -2986,18 +3001,25 @@ export function LearningWhiteboard({
     mountedRef.current?.view.setPresentation?.(presentation);
   }, [enhancementLayer, presentation]);
 
-  // The question cards a lesson zone takes in, where they are drawn now.
-  useLayoutEffect(() => {
+  // The question cards a lesson zone takes in, where they are drawn now: measured once they are laid out, and again
+  // whenever one changes size (a question card that opens or closes).
+  useEffect(() => {
     if (!enhancementLayer || presentation !== "stage") return;
-    const next: Record<string, WhiteboardRect> = {};
-    for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) {
-      const x = Number.parseFloat(element.style.left);
-      const y = Number.parseFloat(element.style.top);
-      const id = element.dataset.questionId;
-      if (!id || !Number.isFinite(x) || !Number.isFinite(y)) continue;
-      next[id] = { x, y, width: element.offsetWidth || WHITEBOARD_QUESTION_CARD_WIDTH, height: element.offsetHeight || 130 };
-    }
-    setQuestionCardRects((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+    const measure = () => {
+      const next: Record<string, WhiteboardRect> = {};
+      for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) {
+        const x = Number.parseFloat(element.style.left);
+        const y = Number.parseFloat(element.style.top);
+        const id = element.dataset.questionId;
+        if (!id || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+        next[id] = { x, y, width: element.offsetWidth || WHITEBOARD_QUESTION_CARD_WIDTH, height: element.offsetHeight || 130 };
+      }
+      setQuestionCardRects((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+    };
+    const frame = window.requestAnimationFrame(measure);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) observer?.observe(element);
+    return () => { window.cancelAnimationFrame(frame); observer?.disconnect(); };
   }, [enhancementLayer, presentation, questions, runtimeRegionBounds]);
 
   useEffect(() => {
@@ -3163,11 +3185,11 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
-    const nextRegionCards = mounted
-      ? measureRegionCards(activeRuntime.board, mounted.elements)
-      : {};
-    setRuntimeRegionCards((current) =>
-      JSON.stringify(current) === JSON.stringify(nextRegionCards) ? current : nextRegionCards);
+    const nextZoneItems = mounted
+      ? measureZoneItems(activeRuntime.board, mounted.elements)
+      : [];
+    setRuntimeZoneItems((current) =>
+      JSON.stringify(current) === JSON.stringify(nextZoneItems) ? current : nextZoneItems);
     const nextNodeBounds = mounted
       ? measureBoardNodeBounds(mounted.elements.nodes)
       : [];
