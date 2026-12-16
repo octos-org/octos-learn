@@ -1554,7 +1554,7 @@ export function LearningWhiteboard({
   const spotlightDeliverySettled = runtime?.deliverySettled ?? false;
   const spotlightWaiting = runtime?.waiting ?? false;
   const spotlightCompleted = runtime?.completed ?? false;
-  const spotlightNarrating = Boolean(runtime?.activeSpeech.trim());
+  const spotlightSpeechActionsPlayed = runtime?.beatSpeechActionsPlayed ?? false;
   const stageSpotlightIds = useMemo(() => {
     if (!spotlightTargets || !spotlightComposition || !spotlightOutline) return [];
     const teachingTopicId = spotlightOutline.find((topic) =>
@@ -1569,12 +1569,12 @@ export function LearningWhiteboard({
       deliverySettled: spotlightDeliverySettled,
       waiting: spotlightWaiting,
       completed: spotlightCompleted,
-      narrating: spotlightNarrating,
+      speechActionsPlayed: spotlightSpeechActionsPlayed,
       ownerOf: zoneOwnerOf,
     });
   }, [
     spotlightTargets, spotlightComposition, spotlightBoard, spotlightCursor, spotlightOutline, spotlightStepId,
-    spotlightDeliverySettled, spotlightWaiting, spotlightCompleted, spotlightNarrating, zoneOwnerOf,
+    spotlightDeliverySettled, spotlightWaiting, spotlightCompleted, spotlightSpeechActionsPlayed, zoneOwnerOf,
   ]);
   // Read by the board effect below, which runs after this layout effect in the same commit.
   const stageSpotlightRef = useRef<string[]>([]);

@@ -3,7 +3,7 @@ import type { CanonicalEvent, SemanticBoardState } from "octos-lesson-language";
 import { BrowserLessonSession, parseCanonicalJsonl, type PlaybackStore } from "octos-lesson-language/web-runtime";
 import geometryLessonSource from "./fixtures/geometry-auxiliary-line-v2.canonical.jsonl?raw";
 import { lessonOwnerOf } from "./lesson-zones";
-import { stageSpotlight } from "./stage-spotlight";
+import { beatSpeechActionsPlayed, stageSpotlight } from "./stage-spotlight";
 
 const memoryStore = {
   load: () => undefined,
@@ -42,8 +42,13 @@ const spotlightOf = (
     deliverySettled: host.deliverySettled,
     waiting: lesson.projection.status === "waiting",
     completed: lesson.projection.status === "completed",
-    narrating: Boolean(lesson.projection.current_narration?.text.trim()),
+    speechActionsPlayed: beatSpeechActionsPlayed(lesson.operations, lesson.projection.cursor, lesson.projection.current_beat_id),
   });
+};
+const disjointFromCamera = (lesson: BrowserLessonSession) => {
+  const shown = Object.keys(lesson.projection.board?.nodes ?? {});
+  return lesson.compositionTargets.some((id) => shown.includes(id))
+    && !lesson.compositionTargets.some((id) => lesson.spotlightTargets.includes(id));
 };
 
 describe("the stage spotlight in Learn's classroom", () => {
@@ -81,37 +86,75 @@ describe("the stage spotlight in Learn's classroom", () => {
     expect(spotlightOf(lesson, { deliverySettled: false })).toEqual(lesson.spotlightTargets);
   });
 
-  it("suspends dimming while a Beat speaks with the camera on a shown card the spotlight does not hold", () => {
+  it("suspends dimming only once a Beat's speech actions have played, with the camera on a shown card not spotlit", () => {
     const lesson = session(geometryEvents);
-    let suspended = 0;
     let keptBeforeSpeech = 0;
-    const suspendedBeats = new Set<string>();
     let guard = 0;
     while (lesson.projection.status !== "completed" && lesson.projection.cursor < lesson.operations.length && guard++ < 5000) {
       lesson.step();
       const result = spotlightOf(lesson, { deliverySettled: false });
-      const narrating = Boolean(lesson.projection.current_narration?.text.trim());
-      if (!narrating) {
-        // Outside speech (a Beat's opening actions, the pause between Steps) the spotlight is never suspended.
+      const spoken = beatSpeechActionsPlayed(lesson.operations, lesson.projection.cursor, lesson.projection.current_beat_id);
+      if (!spoken) {
+        // Before a Beat's speech actions have all played, and between Beats, the spotlight is never suspended.
         expect(result).toEqual(lesson.spotlightTargets);
         if (lesson.projection.current_beat_id && lesson.spotlightTargets.length) keptBeforeSpeech += 1;
-        continue;
-      }
-      if (result.length === 0 && lesson.spotlightTargets.length) {
-        suspended += 1;
-        suspendedBeats.add(lesson.projection.current_beat_id!);
-        // Suspended only while the camera is on a card already on the board and none of it is spotlit.
-        const shown = Object.keys(lesson.projection.board!.nodes);
-        expect(lesson.compositionTargets.some((id) => shown.includes(id))).toBe(true);
-        expect(lesson.compositionTargets.some((id) => lesson.spotlightTargets.includes(id))).toBe(false);
+      } else if (lesson.spotlightTargets.length && disjointFromCamera(lesson)) {
+        expect(result).toEqual([]);
       } else {
         expect(result).toEqual(lesson.spotlightTargets);
       }
     }
-    // This lesson's "conclude SSS" Beat speaks over the SSS table while the spotlight is still on the diagram.
-    expect([...suspendedBeats].some((id) => id.endsWith(":beat:conclude-sss"))).toBe(true);
-    expect(suspended).toBeGreaterThan(0);
     expect(keptBeforeSpeech).toBeGreaterThan(0);
+  });
+
+  it("switches the spotlight directly when a focus lands early in the speech, never undimming the board", () => {
+    // "Conclude SSS" focusing the SSS table early in its speech: until that focus the camera is on the table and the
+    // spotlight on the diagram. The board keeps that spotlight until the focus lands.
+    const events = structuredClone(geometryEvents);
+    const beat = events.flatMap((event) => event.event === "lesson.step" ? event.step!.beats : [])
+      .find((candidate) => candidate.id.endsWith(":beat:conclude-sss"))!;
+    const focus = structuredClone(beat.stage.after_speech[0]!);
+    focus.action_id = `${focus.action_id}:early`;
+    if (focus.op === "board.focus") focus.focus.targets = ["lesson-geometry-v2-001:node:sss-table"];
+    // After the speech's first action (which spotlights the diagram), before the rest.
+    beat.stage.during_speech = [beat.stage.during_speech[0]!, focus, ...beat.stage.during_speech.slice(1)];
+    const lesson = session(events);
+    let disjointInSpeech = 0;
+    let guard = 0;
+    while (lesson.projection.status !== "completed" && lesson.projection.cursor < lesson.operations.length && guard++ < 5000) {
+      lesson.step();
+      if (lesson.projection.current_beat_id !== beat.id || !lesson.projection.current_narration) continue;
+      if (lesson.projection.current_phase !== "during_speech" && lesson.currentOperation?.type !== "narration.begin") continue;
+      if (lesson.spotlightTargets.length && disjointFromCamera(lesson)) disjointInSpeech += 1;
+      expect(spotlightOf(lesson, { deliverySettled: false })).toEqual(lesson.spotlightTargets);
+    }
+    expect(disjointInSpeech).toBeGreaterThan(0);
+  });
+
+  it("suspends dimming through the rest of the speech and after it, until the focus that follows lands", () => {
+    // The same lesson with "conclude SSS" writing and focusing only after its speech: through the rest of the speech and
+    // until its focus, the camera's card (the SSS table) is not spotlit. Nothing dims in that time.
+    const events = structuredClone(geometryEvents);
+    const beat = events.flatMap((event) => event.event === "lesson.step" ? event.step!.beats : [])
+      .find((candidate) => candidate.id.endsWith(":beat:conclude-sss"))!;
+    // Its speech only emphasises the diagram's auxiliary line; it writes the result and focuses after the speech.
+    beat.stage.after_speech = [...beat.stage.during_speech.slice(1), ...beat.stage.after_speech];
+    beat.stage.during_speech = beat.stage.during_speech.slice(0, 1);
+    const lesson = session(events);
+    let restOfSpeech = 0;
+    let afterSpeech = 0;
+    let guard = 0;
+    while (lesson.projection.status !== "completed" && lesson.projection.cursor < lesson.operations.length && guard++ < 5000) {
+      lesson.step();
+      if (lesson.projection.current_beat_id !== beat.id) continue;
+      if (!beatSpeechActionsPlayed(lesson.operations, lesson.projection.cursor, beat.id) || !disjointFromCamera(lesson)) continue;
+      // The rest of the speech (its actions played, the voice still on) and the moment after it, before the focus.
+      if (lesson.projection.current_narration) restOfSpeech += 1;
+      else afterSpeech += 1;
+      expect(spotlightOf(lesson, { deliverySettled: false })).toEqual([]);
+    }
+    expect(restOfSpeech).toBeGreaterThan(0);
+    expect(afterSpeech).toBeGreaterThan(0);
   });
 
   it("never lights another lesson's cards: a new lesson opening with speech only dims nothing", () => {
@@ -123,7 +166,7 @@ describe("the stage spotlight in Learn's classroom", () => {
     ];
     const ownerOf = lessonOwnerOf({ nodes: board.nodes, lessons });
     const base = {
-      composition: [], board, cursor: 10, deliverySettled: false, waiting: false, completed: false, narrating: true, ownerOf,
+      composition: [], board, cursor: 10, deliverySettled: false, waiting: false, completed: false, speechActionsPlayed: true, ownerOf,
       outline: [{ id: "one", steps: [{ end_cursor: 5 }] }, { id: "two", steps: [{ end_cursor: 20 }] }],
     };
     // Lesson two speaks before writing; OLL's spotlight has walked back to lesson one's last Beat.

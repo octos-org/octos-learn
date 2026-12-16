@@ -1,4 +1,5 @@
 import { tr } from "@/i18n";
+import { beatSpeechActionsPlayed } from "./stage-spotlight";
 import { PlaybackHistoryCapture, type PlaybackHistoryBinding } from "../history/playback-recorder";
 import { createIndexedPlaybackStore } from "../learning-document-store";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -95,6 +96,8 @@ export interface OllLessonRuntimeController {
   /** Cards the current Step wrote before the current Beat (camera context). */
   stepContextTargets: string[];
   activeSpeech: string;
+  /** Whether the current Beat speaks and has played every action timed with its speech, until the Beat ends. */
+  beatSpeechActionsPlayed: boolean;
   nextNarration?: OllLessonNarration;
   playing: boolean;
   completed: boolean;
@@ -761,6 +764,7 @@ export function useOllLessonRuntime({
     spotlightTargets: snapshot.spotlightTargets,
     stepContextTargets: snapshot.stepContextTargets,
     activeSpeech: session.activePhaseTransition ? "" : projection.current_narration?.text ?? "",
+    beatSpeechActionsPlayed: beatSpeechActionsPlayed(session.operations, projection.cursor, projection.current_beat_id),
     nextNarration,
     playing: session.isPlaying,
     completed: projection.status === "completed",

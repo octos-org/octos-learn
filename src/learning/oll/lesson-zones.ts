@@ -164,8 +164,9 @@ export interface ZoneItem {
  * the lesson that lists it, else the one lesson without its own region. A card in a region no lesson has, or an
  * unlisted one when several lessons are without their own region, belongs to none.
  *
- * A lesson whose region no card on the board carries counts as without its own region (a live lesson given a region
- * id before its cards were written with one, or a legacy lesson on a board that has regions).
+ * A lesson whose region no card on the board carries counts as without its own region (a legacy lesson the host names
+ * a region for, on a board that has regions). Such a lesson takes unlisted cards only if it lists none itself: a lesson
+ * that has just arrived lists the cards it will write, and must not take a legacy lesson's cards before writing them.
  */
 export function lessonOwnerOf(input: {
   nodes: Readonly<Record<string, object | undefined>>;
@@ -181,7 +182,9 @@ export function lessonOwnerOf(input: {
   for (const lesson of lessons) {
     if (lesson.regionId !== "__legacy__" && !byRegion.has(lesson.regionId)) byRegion.set(lesson.regionId, lesson.id);
   }
-  const unregioned = lessons.filter((lesson) => lesson.regionId === "__legacy__");
+  // The lessons without their own region that may take unlisted cards.
+  const unregioned = input.lessons.filter((lesson) => lesson.regionId === "__legacy__"
+    || (!carried.has(lesson.regionId) && !lesson.nodeIds?.length));
   return (nodeId) => {
     const node = input.nodes[nodeId];
     if (!node) return undefined;

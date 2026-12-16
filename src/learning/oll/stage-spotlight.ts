@@ -1,4 +1,5 @@
 import type { SemanticBoardState } from "octos-lesson-language";
+import type { PlaybackOperation } from "octos-lesson-language/player";
 import { resolveShownNodes } from "octos-lesson-language/web-runtime";
 
 /**
@@ -15,8 +16,10 @@ import { resolveShownNodes } from "octos-lesson-language/web-runtime";
  * - **The camera's cards are never left dimmed while the lesson speaks about them.** The camera frames the Beat's
  *   declared cards (`compositionTargets`) as soon as it begins, while the spotlight takes a card only once the lesson
  *   acts on it. When a Beat speaks before it focuses a card already on the board, the camera is on that card and the
- *   spotlight elsewhere. Until they share a card, nothing is dimmed during the speech. Before the speech starts (the
- *   Beat's opening actions), the spotlight is kept.
+ *   spotlight elsewhere. Once the actions timed with the speech have all played (the end of its `during_speech`
+ *   phase) and the two still share no card, nothing is dimmed until they do or the Beat ends: through the rest of the
+ *   speech and the moment before an `after_speech` focus lands. Before that the spotlight is kept, so a focus that
+ *   lands early in the speech switches the spotlight directly, with no undimmed moment.
  */
 export function stageSpotlight(input: {
   /** OLL's spotlight (`spotlightTargets`). */
@@ -32,8 +35,8 @@ export function stageSpotlight(input: {
   deliverySettled: boolean;
   waiting: boolean;
   completed: boolean;
-  /** Whether the lesson is speaking now (a narration has begun and not ended). */
-  narrating: boolean;
+  /** Whether the current Beat has spoken and played every action timed with its speech (`beatSpeechActionsPlayed`). */
+  speechActionsPlayed: boolean;
   /** The lesson each card belongs to (`lessonOwnerOf`). */
   ownerOf?: (nodeId: string) => string | undefined;
 }): string[] {
@@ -48,7 +51,23 @@ export function stageSpotlight(input: {
   const lit = topicIndex >= 0 && input.ownerOf
     ? input.spotlight.filter((nodeId) => input.ownerOf!(nodeId) === input.teachingTopicId)
     : [...input.spotlight];
-  if (!lit.length || !input.narrating || !input.board) return lit;
+  if (!lit.length || !input.speechActionsPlayed || !input.board) return lit;
   const framed = resolveShownNodes(input.board, [...input.composition]);
   return framed.length && !framed.some((nodeId) => lit.includes(nodeId)) ? [] : lit;
+}
+
+/**
+ * Whether the Beat playing at `cursor` speaks and has played every action timed with its speech: its `during_speech`
+ * phase has ended (true until the Beat ends). Read from the operations, so seek and play agree.
+ */
+export function beatSpeechActionsPlayed(operations: readonly PlaybackOperation[], cursor: number, beatId: string | undefined): boolean {
+  if (!beatId) return false;
+  let phaseEnded = false;
+  for (let index = Math.min(cursor, operations.length) - 1; index >= 0; index -= 1) {
+    const operation = operations[index]!;
+    if (operation.beat_id !== beatId || operation.type === "beat.begin") return false;
+    if (operation.type === "phase.end" && operation.phase === "during_speech") phaseEnded = true;
+    if (operation.type === "narration.begin" && operation.narration?.text.trim()) return phaseEnded;
+  }
+  return false;
 }

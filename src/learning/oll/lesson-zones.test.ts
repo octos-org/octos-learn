@@ -232,6 +232,18 @@ describe("lessonZones (North Star M1a)", () => {
       expect(["a1", "old1", "old2"].map(ownerOf)).toEqual(["q1", "q2", "q2"]);
     });
 
+    it("keeps a legacy lesson's cards while a new lesson has not written its first card", () => {
+      // Lesson q1 has its region on the board. Legacy lesson q2 has cards without a region and lists none. Lesson q3 has
+      // just arrived: it lists its cards, but none is written yet, so no card carries its region.
+      const nodes = { a1: { region_id: "q1" }, old1: {}, old2: {} };
+      const ownerOf = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "q1" },
+        { id: "q2", regionId: "q2" },
+        { id: "q3", regionId: "q3", nodeIds: ["n1"] },
+      ] });
+      expect(["a1", "old1", "old2", "n1"].map(ownerOf)).toEqual(["q1", "q2", "q2", undefined]);
+    });
+
     it("goes by region where cards have one", () => {
       const nodes = { a1: { region_id: "q1" }, b1: { region_id: "q2" }, old: { region_id: "elsewhere" } };
       const ownerOf = lessonOwnerOf({ nodes, lessons: [
