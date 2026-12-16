@@ -10,13 +10,15 @@ import type { WhiteboardRect } from "../whiteboard-placement";
  *
  * A lesson is not always a rectangle: a thinking card docked beside a card can hang down beside the next lesson. So a
  * zone is a union of rectangles:
- * - the cards' box (with the question card);
+ * - the cards' box (with the question card), the connection routes between its cards included;
  * - each attachment joined to the card it is docked on.
  *
  * Where a part would overlap a part of another lesson it is split, step by step, until nothing of two lessons
- * overlaps: the cards' box into the cards' box and the question card, then into each card; a join into the attachment
- * alone. Each zone then keeps `LESSON_ZONE_PADDING` around its parts, or under half the gap to the nearest part of
- * another lesson (down to none when they touch). So two zones never overlap unless two lessons' cards themselves do.
+ * overlaps: the cards' box into the cards' box and the question card, then into each card and route; a join into the
+ * attachment alone. A route's box is dropped when it still overlaps another lesson's card (an L-shaped route round
+ * another lesson would otherwise cover it); its cards and label stay covered. Each zone then keeps
+ * `LESSON_ZONE_PADDING` around its parts, or under half the gap to the nearest part of another lesson (down to none
+ * when they touch). So two zones never overlap unless two lessons' cards themselves do.
  * A zone has no title: the workspace, the lesson page or the question card already names each lesson.
  */
 export interface LessonZoneInput {
@@ -27,6 +29,8 @@ export interface LessonZoneInput {
   attachments: ReadonlyArray<{ rect: WhiteboardRect; anchor?: WhiteboardRect }>;
   /** The lesson's question card, where it is drawn now. */
   question?: WhiteboardRect;
+  /** The box of each connection route between the lesson's cards. */
+  routes?: readonly WhiteboardRect[];
 }
 
 export interface LessonZone {
@@ -41,10 +45,14 @@ export interface LessonZone {
 /** The margin a zone keeps around its lesson, in board units, when nothing else is that close. */
 export const LESSON_ZONE_PADDING = 28;
 
-/** A part of a zone, and what it splits into when it would overlap another lesson (nothing for a single card). */
+/**
+ * A part of a zone, and what it splits into when it would overlap another lesson (nothing for a single card). A
+ * droppable part (a route's box) goes when it overlaps a part of another lesson that cannot split.
+ */
 interface ZonePart {
   rect: WhiteboardRect;
   splits: ZonePart[];
+  droppable?: boolean;
 }
 const single = (rect: WhiteboardRect): ZonePart => ({ rect, splits: [] });
 const joined = (splits: ZonePart[]): ZonePart =>
@@ -52,10 +60,13 @@ const joined = (splits: ZonePart[]): ZonePart =>
 
 export function unionRect(rects: readonly WhiteboardRect[]): WhiteboardRect | undefined {
   if (!rects.length) return undefined;
-  const left = Math.min(...rects.map((rect) => rect.x));
-  const top = Math.min(...rects.map((rect) => rect.y));
-  const right = Math.max(...rects.map((rect) => rect.x + rect.width));
-  const bottom = Math.max(...rects.map((rect) => rect.y + rect.height));
+  let left = Infinity; let top = Infinity; let right = -Infinity; let bottom = -Infinity;
+  for (const rect of rects) {
+    left = Math.min(left, rect.x);
+    top = Math.min(top, rect.y);
+    right = Math.max(right, rect.x + rect.width);
+    bottom = Math.max(bottom, rect.y + rect.height);
+  }
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
@@ -83,12 +94,17 @@ export function lessonZones(input: {
     const cards = lesson.cards.filter(usable);
     const attachments = lesson.attachments.filter((attachment) => usable(attachment.rect));
     const question = usable(lesson.question) ? lesson.question : undefined;
+    const routes = (lesson.routes ?? []).filter(usable);
     if (!cards.length && !attachments.length) return [];
-    return [{ lesson, cards, attachments, question }];
+    return [{ lesson, cards, attachments, question, routes }];
   });
   const shaped = lessons.map((entry) => {
+    const drawn: ZonePart[] = [
+      ...entry.cards.map(single),
+      ...entry.routes.map((rect): ZonePart => ({ rect, splits: [], droppable: true })),
+    ];
     const body: ZonePart[] = [
-      ...(entry.cards.length ? [joined(entry.cards.map(single))] : []),
+      ...(drawn.length ? [joined(drawn)] : []),
       ...(entry.question ? [single(entry.question)] : []),
     ];
     const parts: ZonePart[] = [
@@ -100,13 +116,19 @@ export function lessonZones(input: {
     ];
     return { entry, parts };
   });
-  // Split any part that overlaps a part of another lesson, until none does (or only single cards are left).
+  // Split any part that overlaps a part of another lesson, until none does (or only single cards are left). A route's
+  // box goes once it overlaps another lesson's part that cannot split (a card, an attachment, a route).
   for (let changed = true; changed;) {
     changed = false;
     for (const lesson of shaped) {
-      const others = shaped.filter((other) => other !== lesson).flatMap((other) => other.parts.map((part) => part.rect));
+      const others = shaped.filter((other) => other !== lesson).flatMap((other) => other.parts);
       lesson.parts = lesson.parts.flatMap((part) => {
-        if (!part.splits.length || !others.some((other) => overlaps(part.rect, other))) return [part];
+        if (part.droppable) {
+          if (!others.some((other) => !other.splits.length && overlaps(part.rect, other.rect))) return [part];
+          changed = true;
+          return [];
+        }
+        if (!part.splits.length || !others.some((other) => overlaps(part.rect, other.rect))) return [part];
         changed = true;
         return part.splits;
       });
@@ -114,7 +136,11 @@ export function lessonZones(input: {
   }
   return shaped.map(({ entry, parts }) => {
     const otherParts = shaped.filter((other) => other.entry !== entry).flatMap((other) => other.parts.map((part) => part.rect));
-    const nearest = Math.min(Infinity, ...parts.flatMap((part) => otherParts.map((other) => gapBetween(part.rect, other))));
+    // A loop, not Math.min(...): a large board has more pairs than a call can take arguments.
+    let nearest = Infinity;
+    for (const part of parts) {
+      for (const other of otherParts) nearest = Math.min(nearest, gapBetween(part.rect, other));
+    }
     const padding = Math.max(0, Math.min(LESSON_ZONE_PADDING, Math.floor(nearest / 2) - 1));
     const rects = parts.map(({ rect: part }) => ({
       x: part.x - padding,
@@ -137,22 +163,31 @@ export interface ZoneItem {
  * The lesson each card belongs to: the lesson whose region it is in, else (a card from before regions, in `__legacy__`)
  * the lesson that lists it, else the one lesson without its own region. A card in a region no lesson has, or an
  * unlisted one when several lessons are without their own region, belongs to none.
+ *
+ * A lesson whose region no card on the board carries counts as without its own region (a live lesson given a region
+ * id before its cards were written with one, or a legacy lesson on a board that has regions).
  */
 export function lessonOwnerOf(input: {
   nodes: Readonly<Record<string, object | undefined>>;
   lessons: ReadonlyArray<{ id: string; regionId: string; nodeIds?: readonly string[] }>;
 }): (nodeId: string) => string | undefined {
+  const regionOf = (node: object | undefined) => {
+    const region = (node as { region_id?: unknown } | undefined)?.region_id;
+    return typeof region === "string" && region ? region : "__legacy__";
+  };
+  const carried = new Set(Object.values(input.nodes).map(regionOf));
+  const lessons = input.lessons.map((lesson) => carried.has(lesson.regionId) ? lesson : { ...lesson, regionId: "__legacy__" });
   const byRegion = new Map<string, string>();
-  for (const lesson of input.lessons) {
+  for (const lesson of lessons) {
     if (lesson.regionId !== "__legacy__" && !byRegion.has(lesson.regionId)) byRegion.set(lesson.regionId, lesson.id);
   }
-  const unregioned = input.lessons.filter((lesson) => lesson.regionId === "__legacy__");
+  const unregioned = lessons.filter((lesson) => lesson.regionId === "__legacy__");
   return (nodeId) => {
-    const node = input.nodes[nodeId] as { region_id?: unknown } | undefined;
+    const node = input.nodes[nodeId];
     if (!node) return undefined;
-    const region = typeof node.region_id === "string" && node.region_id ? node.region_id : "__legacy__";
+    const region = regionOf(node);
     if (region !== "__legacy__") return byRegion.get(region);
-    const listing = input.lessons.find((lesson) => lesson.nodeIds?.includes(nodeId));
+    const listing = lessons.find((lesson) => lesson.nodeIds?.includes(nodeId));
     if (listing) return listing.id;
     return unregioned.length === 1 ? unregioned[0]!.id : undefined;
   };

@@ -132,6 +132,42 @@ describe("lessonZones (North Star M1a)", () => {
     }
   });
 
+  it("drops a route's box that would cover another lesson, keeping that lesson's cards and label covered", () => {
+    // Lesson a's connection runs from its top card down round lesson b to its bottom card: an L-shaped route whose box
+    // covers b. The route's box goes; a's cards and the label badge keep their zone.
+    const a1 = rect(0, 0, 100, 50);
+    const a2 = rect(300, 300, 100, 50);
+    const label = rect(40, 160, 30, 20);
+    const route = rect(48, 48, 254, 254);
+    const b1 = rect(150, 100, 100, 50);
+    const [a, b] = lessonZones({ lessons: [
+      { id: "a", cards: [a1, a2, label], attachments: [], routes: [route] },
+      { id: "b", cards: [b1], attachments: [] },
+    ] });
+    expect(zonesOverlap(a!, b!)).toBe(false);
+    for (const card of [a1, a2, label]) expect(a!.rects.some((part) => contains(part, card))).toBe(true);
+    expect(b!.rects.some((part) => contains(part, b1))).toBe(true);
+    expect(a!.rects.some((part) => contains(part, route))).toBe(false);
+    // Taken in as a card, as before, the route's box could not split and covered lesson b.
+    const [asCardA, asCardB] = lessonZones({ lessons: [
+      { id: "a", cards: [a1, a2, label, route], attachments: [] },
+      { id: "b", cards: [b1], attachments: [] },
+    ] });
+    expect(zonesOverlap(asCardA!, asCardB!)).toBe(true);
+    // With nothing of another lesson under it, the route stays in its lesson's zone.
+    const [alone] = lessonZones({ lessons: [{ id: "a", cards: [a1, a2], attachments: [], routes: [route] }] });
+    expect(alone!.rects.some((part) => contains(part, route))).toBe(true);
+  });
+
+  it("works out zones for a large board without running out of stack", () => {
+    // Two lessons of 1200 cards interleaved column by column: both split into single cards, 1,440,000 pairs to
+    // measure (spread into Math.min, as before, this threw from 800 cards each).
+    const cards = (offset: number) => Array.from({ length: 1200 }, (_, i) => rect((i % 40) * 40 + offset, Math.floor(i / 40) * 40, 15, 15));
+    const [a, b] = lessonZones({ lessons: [{ id: "a", cards: cards(0), attachments: [] }, { id: "b", cards: cards(20), attachments: [] }] });
+    expect(a!.rects).toHaveLength(1200);
+    expect(zonesOverlap(a!, b!)).toBe(false);
+  });
+
   it("writes one closed rounded rectangle per part, in the zone's own coordinates", () => {
     const [zone] = lessonZones({ lessons: [{ id: "a", cards: [rect(100, 100, 200, 100)], attachments: [] }] });
     const path = lessonZonePath(zone!);
@@ -183,6 +219,17 @@ describe("lessonZones (North Star M1a)", () => {
         { id: "q2", regionId: "__legacy__" },
       ] });
       expect(two("old1")).toBeUndefined();
+    });
+
+    it("counts a lesson's region that no card carries as no region, so its cards without a region are its own", () => {
+      // Lesson q1's cards carry its region. Lesson q2 is from before regions: its cards have none, it lists none, and
+      // the host names a region for it (from its question) that no card carries.
+      const nodes = { a1: { region_id: "q1" }, old1: {}, old2: {} };
+      const ownerOf = lessonOwnerOf({ nodes, lessons: [
+        { id: "q1", regionId: "q1" },
+        { id: "q2", regionId: "q2" },
+      ] });
+      expect(["a1", "old1", "old2"].map(ownerOf)).toEqual(["q1", "q2", "q2"]);
     });
 
     it("goes by region where cards have one", () => {

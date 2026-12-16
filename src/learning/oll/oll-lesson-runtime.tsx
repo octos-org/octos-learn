@@ -77,6 +77,7 @@ import { keepBoardUnscrolled } from "./board-scroll-lock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
 import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
+import { stageSpotlight } from "./stage-spotlight";
 import { lessonOwnerOf, lessonZonePath, lessonZones, unionRect, zoneItemsByLesson, type LessonZone, type ZoneItem } from "./lesson-zones";
 import {
   BOARD_OCCLUSION_SELECTOR,
@@ -1532,15 +1533,52 @@ export function LearningWhiteboard({
     topic.steps.some((step) => step.id === runtime.currentStepId))?.id;
   // A few rects per lesson: cheap enough to work out on every render.
   const zoneTopics = runtime?.outline ?? [];
-  const zoneOwnerOf = lessonOwnerOf({
+  // The lesson each card belongs to, for the zones and the spotlight.
+  const zoneOwnerOf = useMemo(() => lessonOwnerOf({
     nodes: runtime?.board?.nodes ?? {},
-    lessons: zoneTopics.map((topic) => ({
+    lessons: (runtime?.outline ?? []).map((topic) => ({
       id: topic.id,
       regionId: runtimeRegionIdForTopic(topic.id),
       ...(topic.nodeIds ? { nodeIds: topic.nodeIds } : {}),
     })),
-  });
+  }), [runtime?.board?.nodes, runtime?.outline, runtimeRegionIdForTopic]);
   const zoneCards = zoneItemsByLesson(runtimeZoneItems, zoneOwnerOf);
+  // What the stage spotlights now (stage-spotlight.ts), set on the board when playback moves and whenever only the
+  // delivery state changes (a lesson that settles at its end).
+  const spotlightTargets = runtime?.spotlightTargets;
+  const spotlightComposition = runtime?.compositionTargets;
+  const spotlightBoard = runtime?.board;
+  const spotlightCursor = runtime?.cursor ?? 0;
+  const spotlightOutline = runtime?.outline;
+  const spotlightStepId = runtime?.currentStepId;
+  const spotlightDeliverySettled = runtime?.deliverySettled ?? false;
+  const spotlightWaiting = runtime?.waiting ?? false;
+  const spotlightCompleted = runtime?.completed ?? false;
+  const spotlightNarrating = Boolean(runtime?.activeSpeech.trim());
+  const stageSpotlightIds = useMemo(() => {
+    if (!spotlightTargets || !spotlightComposition || !spotlightOutline) return [];
+    const teachingTopicId = spotlightOutline.find((topic) =>
+      topic.steps.some((step) => step.id === spotlightStepId))?.id;
+    return stageSpotlight({
+      spotlight: spotlightTargets,
+      composition: spotlightComposition,
+      board: spotlightBoard,
+      cursor: spotlightCursor,
+      outline: spotlightOutline,
+      ...(teachingTopicId ? { teachingTopicId } : {}),
+      deliverySettled: spotlightDeliverySettled,
+      waiting: spotlightWaiting,
+      completed: spotlightCompleted,
+      narrating: spotlightNarrating,
+      ownerOf: zoneOwnerOf,
+    });
+  }, [
+    spotlightTargets, spotlightComposition, spotlightBoard, spotlightCursor, spotlightOutline, spotlightStepId,
+    spotlightDeliverySettled, spotlightWaiting, spotlightCompleted, spotlightNarrating, zoneOwnerOf,
+  ]);
+  // Read by the board effect below, which runs after this layout effect in the same commit.
+  const stageSpotlightRef = useRef<string[]>([]);
+  useLayoutEffect(() => { stageSpotlightRef.current = stageSpotlightIds; }, [stageSpotlightIds]);
   // Each lesson's attachments (docked controls, tasks, thinking and answer cards) with the cards they are docked on.
   const zoneAttachments = [
     ...interactionPlans.flatMap((plan) => {
@@ -1563,7 +1601,16 @@ export function LearningWhiteboard({
         return [{ rect, ...(anchor ? { anchor } : {}) }];
       });
       const question = topic.questionId ? questionCardRects[topic.questionId] : undefined;
-      return { id: topic.id, cards: Object.values(cards), attachments, ...(question ? { question } : {}) };
+      // A connection's route stays in the cards' box unless the box splits; then it may be dropped (lesson-zones.ts).
+      const items = Object.entries(cards);
+      const routes = items.flatMap(([id, rect]) => id.endsWith(":route") ? [rect] : []);
+      return {
+        id: topic.id,
+        cards: items.flatMap(([id, rect]) => id.endsWith(":route") ? [] : [rect]),
+        attachments,
+        ...(question ? { question } : {}),
+        ...(routes.length ? { routes } : {}),
+      };
     }),
     ...(activeTopicId ? { activeTopicId } : {}),
   });
@@ -3010,7 +3057,7 @@ export function LearningWhiteboard({
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) observer?.observe(element);
     return () => { window.cancelAnimationFrame(frame); observer?.disconnect(); };
-  }, [enhancementLayer, presentation, questions, runtimeRegionBounds]);
+  }, [enhancementLayer, presentation, questions, runtimeRegionBounds, lessonLoadingPosition]);
 
   useEffect(() => {
     if (!inkMergeSourceSessionId) {
@@ -3113,13 +3160,8 @@ export function LearningWhiteboard({
     view?.setScene3dViews(activeRuntime.scene3dViews);
     view?.setActiveRegion(teachingRegionId);
     view?.setBeatTargets(activeRuntime.compositionTargets, activeRuntime.stepContextTargets);
-    // The spotlight (stage presentation, North Star M1a) is the session's. Once the playing lesson's last Step has
-    // committed, nothing is dimmed: the lesson is finished (the overview then shows it whole), and when the learner
-    // plays on, the next lesson starts from an undimmed board instead of re-dimming the finished one.
-    const teachingTopicEnd = teachingTopic?.steps.at(-1)?.end_cursor;
-    const lessonFinished = (typeof teachingTopicEnd === "number" && activeRuntime.cursor >= teachingTopicEnd)
-      || Boolean(activeRuntime.deliverySettled && (activeRuntime.waiting || activeRuntime.completed));
-    view?.setSpotlight?.(lessonFinished ? [] : activeRuntime.spotlightTargets ?? []);
+    // The spotlight (stage presentation, North Star M1a): see stage-spotlight.ts.
+    view?.setSpotlight?.(stageSpotlightRef.current);
     view?.render(activeRuntime.board, activeRuntime.currentOperation);
     const renderedCourseNodeIds = new Set(Array.from(
       mounted?.elements.nodes.querySelectorAll<HTMLElement>(
@@ -3230,6 +3272,12 @@ export function LearningWhiteboard({
     onCourseRendered,
     runtimeRegionIdForTopic,
   ]);
+
+  // The spotlight can change with no new operation (delivery settling at a lesson's end); the effect above sets it
+  // as playback moves.
+  useEffect(() => {
+    mountedRef.current?.view.setSpotlight?.(stageSpotlightIds);
+  }, [stageSpotlightIds]);
 
   useEffect(() => {
     if (!enhancementLayer || !onUpdateCourseRegion || courseRegions.length === 0) {
