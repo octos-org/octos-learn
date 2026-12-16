@@ -53,6 +53,12 @@ const LLM_KEY_FIELDS: KeyField[] = LLM_PROVIDERS.filter(
   name: p.name,
   description: tr("API key for {{v0}} models", { v0: p.name }),
 }));
+// Octos's web search uses Perplexity; Octos has no Perplexity model provider.
+LLM_KEY_FIELDS.push({
+  key: "PERPLEXITY_API_KEY",
+  name: "Perplexity",
+  description: tr("API key for Perplexity web search"),
+});
 
 const GROUPS: KeyGroup[] = localizedCatalog([
   {

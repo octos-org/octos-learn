@@ -76,7 +76,7 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
     id: "ollama",
     name: "Ollama (Local)",
     envKey: "",
-    defaultBaseUrl: "http://localhost:11434",
+    defaultBaseUrl: "http://localhost:11434/v1",
     models: [],
   },
   { id: "dashscope", name: "DashScope", envKey: "DASHSCOPE_API_KEY", models: [] },
@@ -99,19 +99,12 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
     defaultBaseUrl: "https://api.moonshot.cn/v1",
     models: [],
   },
-  { id: "perplexity", name: "Perplexity", envKey: "PERPLEXITY_API_KEY", models: [] },
-  {
-    id: "mistral",
-    name: "Mistral",
-    envKey: "MISTRAL_API_KEY",
-    models: [{ id: "mistral-large-2512", name: "Mistral Large" }],
-  },
   { id: "openrouter", name: "OpenRouter", envKey: "OPENROUTER_API_KEY", models: [] },
   {
     id: "vllm",
     name: "vLLM",
     envKey: "VLLM_API_KEY",
-    defaultBaseUrl: "http://localhost:8000",
+    defaultBaseUrl: "http://localhost:8000/v1",
     models: [],
   },
   { id: "__custom_family__", name: "Custom Provider", envKey: "", models: [] },
@@ -124,7 +117,7 @@ export const LLM_PROVIDERS: LlmProvider[] = localizedCatalog([
  */
 export function providersForDeployment(publicLinux: boolean): LlmProvider[] {
   return publicLinux
-    ? LLM_PROVIDERS.filter((provider) => provider.id !== "vertex")
+    ? LLM_PROVIDERS.filter((provider) => !isVertexFamily(provider.id))
     : LLM_PROVIDERS;
 }
 
@@ -165,11 +158,44 @@ export function buildCredentialEnvPatch(
   return { ...existing, [provider!.envKey]: value };
 }
 
-/** Course generation adapters, independent of general chat provider support. */
-export const LESSON_CAPABLE_FAMILIES = ["google", "vertex"] as const;
+/**
+ * Lessons use the profile's own model and key. Learning Coach calls Gemini and
+ * Vertex natively and every other provider through its OpenAI-compatible
+ * route; these families speak neither.
+ */
+export const LESSON_UNSUPPORTED_FAMILIES = ["anthropic"] as const;
+/**
+ * Model servers on the user's own machine. They run without a key; a public
+ * server cannot reach them (Learning Coach refuses them there).
+ */
+export const LOCAL_MODEL_FAMILIES = ["ollama", "vllm", "local"] as const;
+export function isLocalModelFamily(familyId: string): boolean {
+  const family = familyId.trim().toLowerCase();
+  return LOCAL_MODEL_FAMILIES.some((candidate) => candidate === family);
+}
+/** Vertex under any name Octos and Learning Coach accept for it. */
+export const VERTEX_FAMILY_NAMES = ["vertex", "vertex-ai", "vertexai"] as const;
+export function isVertexFamily(familyId: string): boolean {
+  const family = familyId.trim().toLowerCase();
+  return VERTEX_FAMILY_NAMES.some((candidate) => candidate === family);
+}
 export function isLessonCapable(familyId: string, publicLinux: boolean): boolean {
+  const family = familyId.trim().toLowerCase();
+  if (!family) return false;
+  if (isVertexFamily(family) || isLocalModelFamily(family)) return !publicLinux;
+  return !LESSON_UNSUPPORTED_FAMILIES.some((candidate) => candidate === family);
+}
+
+/**
+ * Models that passed Learning Coach's provider qualification suite
+ * (learning-coach docs/PROVIDER_QUALIFICATION.md). Other models run, untested.
+ */
+export const LESSON_TESTED_MODELS: ReadonlyArray<{ family: string; model: string }> = [
+  { family: "google", model: "gemini-3.6-flash" },
+  { family: "dashscope", model: "qwen3.8-flash" },
+];
+export function isLessonModelTested(familyId: string, modelId: string): boolean {
   const normalized = familyId.trim().toLowerCase();
   const family = normalized === "gemini" ? "google" : normalized;
-  return LESSON_CAPABLE_FAMILIES.some((candidate) => candidate === family)
-    && !(publicLinux && family === "vertex");
+  return LESSON_TESTED_MODELS.some((tested) => tested.family === family && tested.model === modelId.trim());
 }

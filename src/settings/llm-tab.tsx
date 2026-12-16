@@ -20,6 +20,7 @@ import {
   Info,
 } from "lucide-react";
 import { request } from "@/api/client";
+import { isUnrunnableFamily } from "@/learning/setup-state";
 import {
   fetchProviderModels,
   formatSettingsError,
@@ -32,6 +33,7 @@ import {
   buildCredentialEnvPatch,
   findProvider,
   isLessonCapable,
+  isLessonModelTested,
   providersForDeployment,
   showsBaseUrl,
   usesJsonCredential,
@@ -222,6 +224,13 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
     ? showsBaseUrl(selectedProvider)
     : isCustom;
   const isJsonCredential = usesJsonCredential(selectedProvider);
+  // The key name a custom provider runs with: an already-`custom` profile's own (a custom Ark route's ARK_API_KEY),
+  // else Octos's default for `custom`, CUSTOM_API_KEY. Another family's saved key name (a listed provider's, or a legacy
+  // Mistral profile's MISTRAL_API_KEY) is not carried over, so an old key is not sent to the new endpoint.
+  const savedPrimary = profile.config.llm.primary;
+  const savedCustomKeyEnv = isCustom && savedPrimary.family_id === "custom"
+    ? savedPrimary.route?.api_key_env?.trim() || ""
+    : "";
   // env_vars values come back masked; a non-empty entry means it's already set.
   const credentialAlreadyConfigured = Boolean(
     selectedProvider?.envKey &&
@@ -247,6 +256,10 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
         (selectedProvider && providerModels.length === 0)
       ? form.custom_model_id
       : form.model_id;
+
+  // Octos runs a family it does not register only under the name custom (see isUnrunnableFamily).
+  const unrunnableName = isUnrunnableFamily(effectiveFamilyId);
+  const lessonCapable = isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") && !unrunnableName;
 
   useEffect(() => {
     if (!selectedProvider) {
@@ -325,7 +338,9 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
     setTestStatus("testing");
     setTestMessage(null);
     try {
-      const envKey = selectedProvider?.envKey || "";
+      // A custom provider tests with the key it runs with.
+      const envKey = selectedProvider?.envKey || savedCustomKeyEnv
+        || (isCustom && effectiveFamilyId === "custom" ? "CUSTOM_API_KEY" : "");
       const baseUrl = needsBaseUrl
         ? form.base_url.trim()
         : selectedProvider?.defaultBaseUrl;
@@ -373,7 +388,7 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       .filter((f) => f.family_id.trim())
       .map((f) => ({ family_id: f.family_id.trim(), model_id: f.model_id.trim() }));
     const primaryRoute = {
-      api_key_env: selectedProvider?.envKey || null,
+      api_key_env: selectedProvider?.envKey || savedCustomKeyEnv || null,
       base_url: needsBaseUrl ? form.base_url.trim() || null : null,
     };
 
@@ -460,13 +475,19 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
           </div>
 
           <div role="status" className="text-xs text-muted">
-            <p>{isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true")
-              ? tr("可用于课程生成") : tr("暂不支持课程生成")}</p>
-            {effectiveFamilyId && !isLessonCapable(effectiveFamilyId, import.meta.env.VITE_PUBLIC_DEPLOYMENT === "true") && (
-              <p>{tr("当前模型平台暂不支持生成课程，请选择 Gemini。原设置会保留，直到你保存新的选择。")}</p>
+            <p>{lessonCapable ? tr("可用于课程生成") : tr("暂不支持课程生成")}</p>
+            {unrunnableName ? (
+              <p>{tr("自定义服务商的 ID 须为 custom 才能使用，并在“个人资料 → 环境变量”中添加 CUSTOM_API_KEY。")}</p>
+            ) : effectiveFamilyId && !lessonCapable && (
+              <p>{tr("当前模型平台暂不支持生成课程，请选择其他模型平台。原设置会保留，直到你保存新的选择。")}</p>
             )}
             {["google", "gemini"].includes(effectiveFamilyId) && effectiveModelId !== "gemini-3.6-flash" && (
               <p>{tr("课程已针对 Gemini 3.6 Flash 调优，推荐选择该模型")}</p>
+            )}
+            {!["google", "gemini"].includes(effectiveFamilyId) && effectiveModelId
+              && lessonCapable
+              && !isLessonModelTested(effectiveFamilyId, effectiveModelId) && (
+              <p>{tr("该模型尚未经过课程测试，课程可能生成失败或质量较差")}</p>
             )}
           </div>
 
