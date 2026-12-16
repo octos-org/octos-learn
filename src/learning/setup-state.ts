@@ -16,10 +16,13 @@ export function learningModelCredentialMissing(profile: Profile): boolean {
   const primary = profile.config.llm.primary;
   // Ollama, vLLM and local servers run without a key.
   if (isLocalModelFamily(primary.family_id)) return false;
-  // A custom provider's key is Octos's default name for it, CUSTOM_API_KEY, unless its route names one.
-  const envName = primary.route?.api_key_env?.trim() || listedProvider(primary.family_id)?.envKey
+  return !profile.config.env_vars?.[learningModelKeyName(profile)]?.trim();
+}
+/** The variable a profile's model key is read from: its route's own name, else the provider's (`custom`: CUSTOM_API_KEY). */
+function learningModelKeyName(profile: Profile): string {
+  const primary = profile.config.llm.primary;
+  return primary.route?.api_key_env?.trim() || listedProvider(primary.family_id)?.envKey
     || `${primary.family_id.trim().toUpperCase()}_API_KEY`;
-  return !profile.config.env_vars?.[envName]?.trim();
 }
 /** The settings entry for a family, under any name Octos also accepts for Gemini or Vertex. */
 function listedProvider(familyId: string) {
@@ -62,6 +65,9 @@ export function learningModelIssue(profile: Profile): string | null {
     return tr("请在设置中填写 {{v0}} 的 Base URL，笔迹和已有课程仍可使用。", { v0: primary.family_id });
   }
   if (capable && primary.model_id.trim() && learningModelCredentialMissing(profile)) {
+    if (primary.family_id === "custom") {
+      return tr("请在“个人资料 → 环境变量”中添加 {{v0}}（custom 模型服务的 API Key），笔迹和已有课程仍可使用。", { v0: learningModelKeyName(profile) });
+    }
     const provider = listedProvider(primary.family_id);
     const credential = provider?.credentialKind === "json" ? tr("凭据") : "API Key";
     return tr("请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。", { v0: provider?.name ?? primary.family_id, v1: credential });

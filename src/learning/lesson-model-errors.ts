@@ -15,7 +15,7 @@ const messages: Record<string, string> = localizedCatalog({
   OPENAI_COMPATIBLE_RESPONSE_TRUNCATED: "模型的回答在课程写完前被截断，请重试，或换一个输出上限更高的模型",
   OPENAI_COMPATIBLE_REQUEST_FAILED: "模型平台返回了错误，请稍后再试",
   OPENAI_COMPATIBLE_RESPONSE_EMPTY: "模型没有返回内容，请重试或换一个模型",
-  LESSON_ENDPOINT_NOT_ALLOWED: "此服务器只能连接公网 https 模型接口，不能使用本机或内网地址（如 Ollama、vLLM），请在设置中换一个模型平台",
+  LESSON_ENDPOINT_NOT_ALLOWED: "此服务器只把课程请求发往公网 https 模型接口，当前模型接口不符合（不是 https、是本机或内网地址，或域名被解析到非公网地址，例如经过代理的 DNS）。请检查设置中的接口地址，或请服务器管理员查看日志",
 });
 
 export function lessonModelErrorMessage(code?: string): string | undefined {

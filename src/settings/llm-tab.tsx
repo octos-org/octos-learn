@@ -224,6 +224,12 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
     ? showsBaseUrl(selectedProvider)
     : isCustom;
   const isJsonCredential = usesJsonCredential(selectedProvider);
+  // The key name a custom provider runs with: its saved route's own (a custom Ark route's ARK_API_KEY), else Octos's
+  // default for `custom`, CUSTOM_API_KEY. A listed provider's key name is never carried over to a custom one.
+  const savedPrimary = profile.config.llm.primary;
+  const savedCustomKeyEnv = isCustom && !resolveProviderFromProfile(savedPrimary.family_id ?? "")
+    ? savedPrimary.route?.api_key_env?.trim() || ""
+    : "";
   // env_vars values come back masked; a non-empty entry means it's already set.
   const credentialAlreadyConfigured = Boolean(
     selectedProvider?.envKey &&
@@ -331,8 +337,9 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
     setTestStatus("testing");
     setTestMessage(null);
     try {
-      // A custom provider tests with the key it runs with, Octos's default name for it (CUSTOM_API_KEY).
-      const envKey = selectedProvider?.envKey || (isCustom && effectiveFamilyId === "custom" ? "CUSTOM_API_KEY" : "");
+      // A custom provider tests with the key it runs with.
+      const envKey = selectedProvider?.envKey || savedCustomKeyEnv
+        || (isCustom && effectiveFamilyId === "custom" ? "CUSTOM_API_KEY" : "");
       const baseUrl = needsBaseUrl
         ? form.base_url.trim()
         : selectedProvider?.defaultBaseUrl;
@@ -380,7 +387,7 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       .filter((f) => f.family_id.trim())
       .map((f) => ({ family_id: f.family_id.trim(), model_id: f.model_id.trim() }));
     const primaryRoute = {
-      api_key_env: selectedProvider?.envKey || null,
+      api_key_env: selectedProvider?.envKey || savedCustomKeyEnv || null,
       base_url: needsBaseUrl ? form.base_url.trim() || null : null,
     };
 

@@ -88,8 +88,12 @@ it("an unlisted family runs lessons only as custom, with its base URL and CUSTOM
   expect(hasLearningModel(saved("custom", customUrl, { CUSTOM_API_KEY: "sk***xy" }))).toBe(true);
   expect(hasLearningModel(saved("custom", undefined, { CUSTOM_API_KEY: "sk***xy" }))).toBe(false);
   expect(learningModelIssue(saved("custom", undefined, { CUSTOM_API_KEY: "sk***xy" }))).toBe(tr("请在设置中填写 {{v0}} 的 Base URL，笔迹和已有课程仍可使用。", { v0: "custom" }));
+  // A custom profile with no key is told the variable and where it goes: CUSTOM_API_KEY, or its route's own name.
+  const missingKey = (name: string) => tr("请在“个人资料 → 环境变量”中添加 {{v0}}（custom 模型服务的 API Key），笔迹和已有课程仍可使用。", { v0: name });
+  expect(learningModelIssue(saved("custom", customUrl, {}))).toBe(missingKey("CUSTOM_API_KEY"));
+  expect(learningModelIssue(saved("custom", { ...customUrl, api_key_env: "ARK_API_KEY" }, { CUSTOM_API_KEY: "sk***xy" }))).toBe(missingKey("ARK_API_KEY"));
+  expect(hasLearningModel(saved("custom", { ...customUrl, api_key_env: "ARK_API_KEY" }, { ARK_API_KEY: "ak***yz" }))).toBe(true);
   expect(hasLearningModel(saved("custom", customUrl, {}))).toBe(false);
-  expect(learningModelIssue(saved("custom", customUrl, {}))).toBe(tr("请在设置中填写你的 {{v0}} {{v1}}，笔迹和已有课程仍可使用。", { v0: "custom", v1: "API Key" }));
   // A custom route that names its own key (Volcengine Ark) uses that name.
   expect(hasLearningModel(saved("custom", { ...customUrl, api_key_env: "ARK_API_KEY" }, { ARK_API_KEY: "ak***xy" }))).toBe(true);
   // Gemini under Octos's name is the listed Google entry: its default endpoint, its key.

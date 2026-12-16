@@ -71,6 +71,33 @@ it("tests a custom provider with its saved CUSTOM_API_KEY, not a placeholder key
   expect(JSON.parse(init.body)).toEqual({ provider: "custom", model: "m1", api_key_env: "CUSTOM_API_KEY", base_url: route.base_url, profile_id: "p" });
 });
 
+it("keeps a custom provider's own key name (ARK_API_KEY) when testing and saving", async () => {
+  const route = { base_url: "https://ark.example.com/api/v3", api_key_env: "ARK_API_KEY" };
+  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "custom", model_id: "m1", route } }, env_vars: { ARK_API_KEY: "ak***yz" } } });
+  mocks.save.mockImplementation(async (p, config) => normalizeProfile({ ...p, config: { ...p.config, ...config } }));
+  render(<LlmTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: tr("Test Connection") }));
+  await waitFor(() => expect(mocks.request).toHaveBeenCalled());
+  const [, init] = mocks.request.mock.calls[0] as unknown as [string, { body: string }];
+  expect(JSON.parse(init.body)).toEqual({ provider: "custom", model: "m1", api_key_env: "ARK_API_KEY", base_url: route.base_url, profile_id: "p" });
+  fireEvent.change(screen.getByDisplayValue("m1"), { target: { value: "m2" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalled());
+  const config = mocks.save.mock.calls[0][1] as { llm: { primary: { model_id: string; route: unknown } } };
+  expect(config.llm.primary).toMatchObject({ family_id: "custom", model_id: "m2", route });
+});
+
+it("a listed provider's key name is not carried over to a custom provider", async () => {
+  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5-mini", route: { api_key_env: "OPENAI_API_KEY" } } } } });
+  mocks.save.mockImplementation(async (p, config) => normalizeProfile({ ...p, config: { ...p.config, ...config } }));
+  render(<LlmTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.change(screen.getByDisplayValue("OpenAI"), { target: { value: "__custom_family__" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalled());
+  const config = mocks.save.mock.calls[0][1] as { llm: { primary: { route: { api_key_env?: unknown } | null } } };
+  expect(config.llm.primary.route?.api_key_env ?? null).toBeNull();
+});
+
 for (const [runtime_disposition, message] of [
   ["reloaded", "已生效，下一次生成使用新模型"],
   ["restart_required", "已保存，服务重启后生效"],
