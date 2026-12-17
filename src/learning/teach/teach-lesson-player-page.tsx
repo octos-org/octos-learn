@@ -102,7 +102,8 @@ export function TeachLessonPlayerPage() {
     onStageClock: stage.onStageClock,
     ...(hasMouthTracks ? { onMediaClock } : {}),
   });
-  const speaking = Boolean(runtime?.playing && speech.trim()) && sound;
+  // The presenter speaks while the clip does: not after it has ended, while an animation runs on (North Star M2).
+  const speaking = Boolean(runtime?.playing && speech.trim() && !stage.speechDone) && sound;
   const playing = Boolean(runtime?.playing);
   useEffect(() => {
     holdAwards("teach-lesson-player", playing);

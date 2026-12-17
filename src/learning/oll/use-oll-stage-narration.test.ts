@@ -1,4 +1,6 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { normalizeAuthoringLesson, type AuthoringLesson } from "octos-lesson-language";
+import { useOllLessonRuntime } from "./use-oll-lesson-runtime";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useOllNarrationTts } from "./use-oll-narration-tts";
 import { useOllStageNarration } from "./use-oll-stage-narration";
@@ -74,4 +76,44 @@ describe("useOllStageNarration (North Star M2: one adapter for every lesson page
     expect(mocks.playAudioBlob).not.toHaveBeenCalled();
     expect(runtime.startNarration).not.toHaveBeenCalled();
   });
+});
+
+/** A lesson whose first Beat writes a long note while it speaks (its slot leaves time to pause part way). */
+const lessonSource = () => normalizeAuthoringLesson({
+  dsl: "octos.lesson", version: "0.1", profile: "authoring",
+  lesson: { mode: "explain", language: "en-US", title: "Stage clock", goals: ["Look"] },
+  steps: [{ key: "s", purpose: "Look", beats: [
+    { key: "b", say: "Here is a note.", actions: [{ do: "write", as: "note", kind: "text", role: "problem", place: { relation: "new_region" },
+      content: { text: "A note long enough that writing it takes a while on the board." } }] },
+    { key: "after", say: "That is all.", actions: [{ do: "emphasize", target: "note", emphasis: "focus" }] },
+  ] }],
+  close: { summary: "Done.", focus: ["note"] },
+} as unknown as AuthoringLesson, { lessonId: "adapter", boardId: "b", baseRevision: 0, regionIntent: "new_topic" }).map((event) => JSON.stringify(event)).join("\n");
+
+describe("useOllStageNarration with the real lesson runtime", () => {
+  it("a pause is a new playback request: the adapter's key follows it, the old key's start is refused, the new one plays on", async () => {
+    const source = lessonSource();
+    const { result } = renderHook(() => {
+      const runtime = useOllLessonRuntime({ source, storageKey: "stage-adapter-generation", narrationTiming: "external" });
+      return { runtime, stage: useOllStageNarration(runtime) };
+    });
+    await waitFor(() => expect(result.current.runtime).not.toBeNull());
+    act(() => result.current.runtime!.play());
+    await waitFor(() => expect(result.current.runtime!.currentOperation?.type).toBe("narration.begin"));
+    const beatId = result.current.runtime!.currentBeatId!;
+    act(() => result.current.stage.onPlaybackStart(beatId, { offsetMs: 0, playbackKey: result.current.stage.playbackKey }));
+    await waitFor(() => expect(result.current.runtime!.currentOperation?.action?.op).toBe("board.create"));
+    const before = result.current.stage.playbackKey;
+    act(() => result.current.runtime!.pause());
+    await waitFor(() => expect(result.current.stage.playbackKey).not.toBe(before));
+    const cursor = result.current.runtime!.cursor;
+    act(() => result.current.runtime!.play());
+    // The clip of the request from before the pause starts late: refused, the stage holds for the new clip.
+    act(() => result.current.stage.onPlaybackStart(beatId, { offsetMs: 0, playbackKey: before }));
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    expect(result.current.runtime!.cursor).toBe(cursor);
+    // The new request's clip, from where the stage stands: the lesson plays on.
+    act(() => result.current.stage.onPlaybackStart(beatId, { offsetMs: result.current.stage.readStartOffsetMs(), playbackKey: result.current.stage.playbackKey }));
+    await waitFor(() => expect(result.current.runtime!.cursor).toBeGreaterThan(cursor), { timeout: 4_000 });
+  }, 15_000);
 });
