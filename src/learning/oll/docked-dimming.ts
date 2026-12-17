@@ -3,7 +3,9 @@
  * beside other lessons' cards (question cards, task panels, thinking and answer cards) recede with those lessons.
  * Paint only: their size, place, hit targets and controls are unchanged. A card the learner is using stays at full
  * strength: one holding focus (typing, a pressed control), an expanded one (an open answer or question text), a
- * question still waiting for its lesson, and a task in progress. A loading block is never dimmed.
+ * question still waiting for its lesson, and a task in progress. A loading block is never dimmed. Cards asked from a
+ * selection on the board (`.learning-selection-enhancement`) are not docked to a lesson and are left as they are:
+ * nothing on them marks a question still waiting or a card being dragged, so dimming them could fade one in use.
  */
 
 export type SpotlightState = "lit" | "dimmed" | "receded" | undefined;
@@ -40,11 +42,15 @@ function cssString(value: string): string {
   return `"${value.replace(/\\/gu, "\\\\").replace(/"/gu, "\\\"").replace(/\n/gu, "\\a ")}"`;
 }
 
+/** Cards that carry a docked card's attribute but are not docked to a lesson. */
+const NOT_DOCKED = ".learning-selection-enhancement";
+
 /** Other courses' docked cards inside `scope` that are not in use: the ones `dockedDimmingCss` dims. */
 export function dockedDimmedSelector(scope: string, courseId: string): string {
   const value = cssString(courseId);
   return DOCKED_CARD_ATTRIBUTES
-    .map((attribute) => `${scope} [${attribute}]:not([${attribute}=${value}]):not(:focus-within):not(:has(${IN_USE}))`)
+    .map((attribute) =>
+      `${scope} [${attribute}]:not([${attribute}=${value}]):not(${NOT_DOCKED}):not(:focus-within):not(:has(${IN_USE}))`)
     .join(", ");
 }
 

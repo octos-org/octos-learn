@@ -27,6 +27,7 @@ describe("docked-card dimming (North Star M1b)", () => {
         <section id="open" data-course-reflection-id="q2"><button aria-expanded="true"></button></section>
         <article id="waiting" data-question-id="q3"><span class="is-pending"></span></article>
         <div id="loading" data-loading-id="q4"></div>
+        <article id="selection" class="learning-selection-enhancement" data-question-id="q5"></article>
       </div>`;
     const dimmed = [...document.querySelectorAll<HTMLElement>(".shell > *")]
       .filter((element) => element.matches(dockedDimmedSelector(".shell", 'q:1')))
