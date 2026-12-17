@@ -266,6 +266,32 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
       expect(probe.controller.request(request("course-end", "end-2b"))).toBe(false);
     });
 
+    it("does not apply a replayed frame of a course that is no longer active when its animation frame comes", () => {
+      const probe = controllerProbe();
+      probe.controller.markCourseActive("course-2", true);
+      probe.hold.held = true;
+      probe.controller.request(request("course-end", "end-2"));
+      probe.hold.held = false;
+      probe.controller.learnerHoldReleased(true);
+      // The next course starts before the replay's animation frame.
+      probe.controller.markCourseActive("course-3", true);
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+      expect(probe.decisions).toContainEqual(expect.objectContaining({
+        action: "ignored", reason: "inactive-course", request: expect.objectContaining({ key: "end-2" }),
+      }));
+    });
+
+    it("re-checks the course when applying a waiting frame, even one that was not dropped", () => {
+      const probe = controllerProbe();
+      probe.controller.markCourseActive("course-2", true);
+      probe.controller.request(request("course-end", "end-2"));
+      // Defence in depth: the active course changed by a path that did not drop the waiting frame.
+      (probe.controller as unknown as { activeCourseId: string }).activeCourseId = "course-3";
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+    });
+
     it("holds back a question or card frame queued before the learner moved the board; back to the lesson shows it while its course plays", () => {
       for (const source of ["question-loading", "card-task"] as const) {
         const probe = controllerProbe();

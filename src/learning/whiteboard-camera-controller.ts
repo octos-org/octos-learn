@@ -173,6 +173,12 @@ export class WhiteboardCameraController {
       this.heldBack = null;
       this.heldBackAt = null;
     }
+    // So is one of another course still waiting for the next animation frame: it would take the camera from this one.
+    for (const stale of [this.pending, this.followUp]) {
+      if (stale && stale.courseId !== courseId) this.report?.({ action: "ignored", request: stale, reason: "inactive-course" });
+    }
+    if (this.pending && this.pending.courseId !== courseId) this.pending = null;
+    if (this.followUp && this.followUp.courseId !== courseId) this.followUp = null;
     this.activeCourseId = courseId;
     if (enteredLoadingCourse || force) this.loadingCourseId = null;
     if (this.settledCourseId === courseId) this.settledCourseId = null;
@@ -269,7 +275,10 @@ export class WhiteboardCameraController {
       this.followUp = null;
       // Checked again when applied: the learner may have taken the camera since it was asked for (a request the learner
       // made after that ended the hold when it was made, so a hold now is a newer move of theirs).
-      if (next && this.held()) {
+      if (next && this.activeCourseId !== null && next.courseId !== this.activeCourseId) {
+        // Another course became active after it was asked for (a replay of "back to the lesson" among them).
+        this.report?.({ action: "ignored", request: next, reason: "inactive-course" });
+      } else if (next && this.held()) {
         this.holdBack(next);
         this.report?.({ action: "ignored", request: next, reason: "learner-hold" });
       } else if (next && !this.appliedKeys.has(next.key)) {
