@@ -26,7 +26,7 @@ export interface WhiteboardCameraRequest {
 export interface WhiteboardCameraDecision {
   action: "queued" | "replaced" | "ignored" | "applied";
   request: WhiteboardCameraRequest;
-  reason?: "duplicate" | "course-settled" | "inactive-course" | "lower-priority" | "card-held";
+  reason?: "duplicate" | "course-settled" | "inactive-course" | "lower-priority" | "card-held" | "learner-hold";
 }
 
 type ScheduleFrame = (callback: () => void) => number;
@@ -43,6 +43,13 @@ const requestPriority: Record<WhiteboardCameraRequestSource, number> = {
 
 const isCourseFrame = (request: WhiteboardCameraRequest) =>
   request.source === "course-end" || request.source === "course-restore";
+
+/**
+ * Moves the learner asked for (a new question, a card task they opened) take the camera even while the learner holds
+ * it (North Star M1b, owner 2026-12-16), and end the hold. The others wait for "back to the lesson".
+ */
+const learnerInitiated = (request: WhiteboardCameraRequest) =>
+  request.source === "question-loading" || request.source === "card-task";
 
 function validRect(rect: WhiteboardRect): boolean {
   return [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite)
@@ -77,17 +84,81 @@ export class WhiteboardCameraController {
   private readonly scheduleFrame: ScheduleFrame;
   private readonly cancelFrame: CancelFrame;
   private readonly report?: (decision: WhiteboardCameraDecision) => void;
+  private readonly learnerHold?: LearnerHoldPort;
+  /** The latest automatic frame held back while the learner held the camera; "back to the lesson" asks for it. */
+  private heldBack: WhiteboardCameraRequest | null = null;
+  private heldBackAt: number | null = null;
 
   constructor(
     apply: (request: WhiteboardCameraRequest) => void,
     scheduleFrame: ScheduleFrame,
     cancelFrame: CancelFrame,
     report?: (decision: WhiteboardCameraDecision) => void,
+    learnerHold?: LearnerHoldPort,
   ) {
     this.apply = apply;
     this.scheduleFrame = scheduleFrame;
     this.cancelFrame = cancelFrame;
     this.report = report;
+    this.learnerHold = learnerHold;
+  }
+
+  private held(): boolean {
+    return this.learnerHold?.isHeld() ?? false;
+  }
+
+  private holdBack(request: WhiteboardCameraRequest): void {
+    // The highest priority wins, as it would have when asked for: the course overview over the task panel after it.
+    if (!this.heldBack || requestPriority[request.source] >= requestPriority[this.heldBack.source]) {
+      this.heldBack = request;
+      this.heldBackAt = performance.now();
+    }
+  }
+
+  /** A held-back frame "back to the lesson" may show: a course overview, or one the learner asked for, of the course playing. */
+  private replayable(request: WhiteboardCameraRequest | null): request is WhiteboardCameraRequest {
+    return request !== null
+      && (isCourseFrame(request) || learnerInitiated(request))
+      && (this.activeCourseId === null || request.courseId === this.activeCourseId);
+  }
+
+  /**
+   * When (`performance.now()`) a frame "back to the lesson" may replay was held back, or null when none is: it is
+   * replayed only when newer than the latest framing the board itself held back.
+   */
+  heldBackFrameTime(): number | null {
+    return this.replayable(this.heldBack) ? this.heldBackAt : null;
+  }
+
+  /**
+   * The learner took the camera: a frame of the host's own waiting for the next animation frame is held back, so it
+   * cannot move the camera after the learner did.
+   */
+  learnerTookCamera(): void {
+    // Whatever its source: one the learner asked for before moving the board is older than that move. Only a request
+    // made after it ends the hold (`request`).
+    if (this.pending) this.holdBack(this.pending);
+    if (this.followUp) this.holdBack(this.followUp);
+    this.pending = null;
+    this.followUp = null;
+  }
+
+  /**
+   * The learner's hold ended. From "back to the lesson" (`replay`), a course overview held back meanwhile (the course
+   * ended while the learner looked elsewhere) is asked for again: it is what the lesson shows now. A task panel's frame
+   * is not: by then the lesson may have moved on, and the control frames the lesson's current target. From a seek or a
+   * new question, everything held back is dropped.
+   */
+  learnerHoldReleased(replay: boolean): void {
+    const heldBack = this.heldBack;
+    const replayable = this.replayable(heldBack);
+    this.heldBack = null;
+    this.heldBackAt = null;
+    // Never another course's: once a newer course is active, an older overview would hold the camera from it.
+    if (!replay || !replayable) return;
+    // A course frame held back when applied had already settled its course; asked again, it must not refuse itself.
+    if (isCourseFrame(heldBack) && this.settledCourseId === heldBack.courseId) this.settledCourseId = null;
+    this.request(heldBack);
   }
 
   markCourseActive(courseId: string, force = false): boolean {
@@ -97,6 +168,17 @@ export class WhiteboardCameraController {
       && this.loadingCourseId !== courseId
     ) return false;
     const enteredLoadingCourse = this.loadingCourseId === courseId;
+    // A newer course: a frame held back for another one is discarded, never replayed (owner ruling, M1b review).
+    if (this.heldBack && this.heldBack.courseId !== courseId) {
+      this.heldBack = null;
+      this.heldBackAt = null;
+    }
+    // So is one of another course still waiting for the next animation frame: it would take the camera from this one.
+    for (const stale of [this.pending, this.followUp]) {
+      if (stale && stale.courseId !== courseId) this.report?.({ action: "ignored", request: stale, reason: "inactive-course" });
+    }
+    if (this.pending && this.pending.courseId !== courseId) this.pending = null;
+    if (this.followUp && this.followUp.courseId !== courseId) this.followUp = null;
     this.activeCourseId = courseId;
     if (enteredLoadingCourse || force) this.loadingCourseId = null;
     if (this.settledCourseId === courseId) this.settledCourseId = null;
@@ -126,6 +208,17 @@ export class WhiteboardCameraController {
     ) {
       this.report?.({ action: "ignored", request, reason: "inactive-course" });
       return false;
+    }
+
+    // Checked before anything below records the request, so a held-back frame leaves no trace and is asked for whole.
+    if (!learnerInitiated(request) && this.held()) {
+      this.holdBack(request);
+      this.report?.({ action: "ignored", request, reason: "learner-hold" });
+      return false;
+    }
+    if (learnerInitiated(request) && this.held()) {
+      this.heldBack = null;
+      this.learnerHold?.release();
     }
 
     if ((request.source === "student-task" || request.source === "course-restore")
@@ -180,14 +273,24 @@ export class WhiteboardCameraController {
       this.pending = null;
       const followUp = this.followUp;
       this.followUp = null;
-      if (next && !this.appliedKeys.has(next.key)) {
+      // Checked again when applied: the learner may have taken the camera since it was asked for (a request the learner
+      // made after that ended the hold when it was made, so a hold now is a newer move of theirs).
+      if (next && this.activeCourseId !== null && next.courseId !== this.activeCourseId) {
+        // Another course became active after it was asked for (a replay of "back to the lesson" among them).
+        this.report?.({ action: "ignored", request: next, reason: "inactive-course" });
+      } else if (next && this.held()) {
+        this.holdBack(next);
+        this.report?.({ action: "ignored", request: next, reason: "learner-hold" });
+      } else if (next && !this.appliedKeys.has(next.key)) {
         this.appliedKeys.add(next.key);
         this.apply(next);
         if (next.source === "card-task") this.cardHeldCourseId = next.courseId;
         this.report?.({ action: "applied", request: next });
       }
-      // Asked again, so it passes the same checks (still the active course, not applied yet) on the next frame.
-      if (followUp) this.request(followUp);
+      // Asked again, so it passes the same checks (still the active course, not applied yet) on the next frame. While
+      // held it is held back: asked again, a card frame would read as a new request of the learner's and end the hold.
+      if (followUp && this.held()) this.holdBack(followUp);
+      else if (followUp) this.request(followUp);
     });
     return true;
   }
@@ -203,6 +306,7 @@ export class WhiteboardCameraController {
     // A card frame still waiting would take the hold again with nothing left to release it.
     if (this.pending?.source === "card-task") this.pending = null;
     if (this.followUp?.source === "card-task") this.followUp = null;
+    if (this.heldBack?.source === "card-task") this.heldBack = null;
   }
 
   destroy(): void {
@@ -210,5 +314,13 @@ export class WhiteboardCameraController {
     this.frame = null;
     this.pending = null;
     this.followUp = null;
+    this.heldBack = null;
   }
+}
+
+/** The board's learner hold (OLL `setLearnerHold`, North Star M1b), as the controller sees it. */
+export interface LearnerHoldPort {
+  isHeld(): boolean;
+  /** Ends the hold for a move the learner asked for; the controller then applies it. */
+  release(): void;
 }

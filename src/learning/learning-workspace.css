@@ -4482,3 +4482,82 @@
 @media (prefers-reduced-motion: reduce) {
   .learning-lesson-zone, .learning-lesson-zone-paint { transition: none; }
 }
+
+/* North Star M1b: "back to the lesson", shown while the learner holds the camera. In the board's bottom dock band
+   (the camera never frames teaching there), always visible (no hover), large enough to tap on a touch screen or TV.
+   It is not board chrome for the insets, so showing it moves no card and no camera. */
+.learning-follow-lesson {
+  position: absolute;
+  z-index: 6;
+  bottom: 28px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgb(41, 133, 106);
+  border-radius: 22px;
+  color: rgb(255, 255, 255);
+  background: rgb(41, 133, 106);
+  box-shadow: 0 4px 14px rgba(28, 52, 44, 0.18);
+  font-size: 15px;
+  font-weight: 600;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.learning-follow-lesson:focus-visible {
+  outline: 3px solid rgb(36, 92, 72);
+  outline-offset: 3px;
+}
+
+/* North Star M1b: docked cards recede with their lesson (the rule is written by docked-dimming.ts); paint only. */
+/* No specificity, so a card's own transition, if any, is kept. */
+:where(.learning-oll-board-shell) :where([data-question-id], [data-course-tasks-id], [data-course-reflection-id]) {
+  transition: opacity 0.35s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.learning-oll-board-shell) :where([data-question-id], [data-course-tasks-id], [data-course-reflection-id]) {
+    transition: none;
+  }
+}
+
+/* North Star M1b: the workspace's "回到讲解" sits in the top bar's playback row (chrome, never over the board), as tall as
+   its buttons; always visible while the learner holds the camera. */
+.learning-demo-controls > .learning-follow-lesson-chip {
+  display: inline-flex;
+  width: auto;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 0 12px;
+  border: 1px solid rgb(41, 133, 106);
+  border-radius: 17px;
+  color: rgb(255, 255, 255);
+  background: rgb(41, 133, 106);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.learning-demo-controls > .learning-follow-lesson-chip:hover {
+  color: rgb(255, 255, 255);
+  background: rgb(36, 112, 90);
+}
+.learning-demo-controls > .learning-follow-lesson-chip:focus-visible {
+  outline: 3px solid rgb(36, 92, 72);
+  outline-offset: 2px;
+}
+/* Above the top bar's small-label rule (9px grey capitals), which would otherwise reach the chip's label. */
+.learning-workspace-topbar .learning-follow-lesson-chip > span {
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Above Android's square 25px playback buttons: the chip keeps its label's width and a comfortable tap height. */
+[data-runtime-platform="android"] .learning-demo-controls > .learning-follow-lesson-chip {
+  width: auto;
+  height: 32px;
+  padding: 0 10px;
+}
