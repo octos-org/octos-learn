@@ -38,6 +38,7 @@ import {
 import {
   componentControlWords,
   mountInfiniteBoard,
+  type BoardPresentation,
   studentInputMethod,
   type BoardTargetCandidate,
   type ImageAssetResolver,
@@ -76,6 +77,8 @@ import { keepBoardUnscrolled } from "./board-scroll-lock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
 import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
+import { stageSpotlight } from "./stage-spotlight";
+import { lessonOwnerOf, lessonZonePath, lessonZones, unionRect, zoneItemsByLesson, type LessonZone, type ZoneItem } from "./lesson-zones";
 import {
   BOARD_OCCLUSION_SELECTOR,
   mutationsTouchBoardOcclusion,
@@ -391,6 +394,56 @@ function measureVisualRegionBounds(
     const bounds = unionWhiteboardRects(rects);
     return bounds ? [[regionId, bounds]] : [];
   }));
+}
+
+/**
+ * The rendered cards, group frames and connections (route and label badge) a stage's lesson zones take in, each with
+ * the cards it joins (`lesson-zones.ts` decides which lesson owns them).
+ */
+function measureZoneItems(
+  board: OllLessonRuntimeController["board"],
+  elements: Pick<MountedInfiniteBoard["elements"], "nodes"> & Partial<Pick<MountedInfiniteBoard["elements"], "groups" | "connections" | "connectionLabels">>,
+): ZoneItem[] {
+  if (!board) return [];
+  const items: ZoneItem[] = [];
+  const membersOf = (id: string, seen = new Set<string>()): string[] => {
+    if (seen.has(id)) return [];
+    seen.add(id);
+    if (board.nodes[id]) return [id];
+    return (board.groups[id]?.members ?? []).flatMap((member: string) => membersOf(member, seen));
+  };
+  for (const element of elements.nodes.querySelectorAll<HTMLElement>(".board-node[data-id]")) {
+    const id = element.dataset.id!;
+    const rect = board.nodes[id] ? renderedWorldRect(element) : null;
+    if (rect) items.push({ id, nodeIds: [id], rect });
+  }
+  for (const element of elements.groups?.querySelectorAll<HTMLElement>(".board-group[data-id]") ?? []) {
+    const id = element.dataset.id!;
+    const nodeIds = membersOf(id);
+    const rect = renderedWorldRect(element);
+    if (nodeIds.length && rect) items.push({ id, nodeIds, rect });
+  }
+  // Connection routes and label badges are SVG in world units; a route can run outside the cards it joins.
+  const connectionParts = [
+    ...(elements.connections?.querySelectorAll<SVGGraphicsElement>(".connection-line[data-id]") ?? []),
+    ...(elements.connectionLabels?.querySelectorAll<SVGGraphicsElement>(".connection-label-badge[data-id]") ?? []),
+    ...(elements.connections?.querySelectorAll<SVGGraphicsElement>(".connection-label-badge[data-id]") ?? []),
+  ];
+  for (const element of connectionParts) {
+    const id = element.dataset.id!;
+    const connection = board.connections[id];
+    if (!connection) continue;
+    const ends = [connection.from, connection.to].map((end) => end?.node_id ?? end?.group_id);
+    if (ends.some((end) => !end)) continue;
+    const nodeIds = ends.flatMap((end) => membersOf(end!));
+    let box: DOMRect | undefined;
+    try { box = element.getBBox(); } catch { box = undefined; }
+    if (!nodeIds.length || !box || !(box.width > 0 || box.height > 0)) continue;
+    // A route is a line: give it the stroke's width so a straight route still has an area.
+    const rect = { x: box.x - 2, y: box.y - 2, width: box.width + 4, height: box.height + 4 };
+    items.push({ id: `${id}:${element.classList.contains("connection-line") ? "route" : "label"}`, nodeIds, rect });
+  }
+  return items;
 }
 
 function measureBoardNodeBounds(nodeLayer: HTMLElement): WhiteboardRect[] {
@@ -726,7 +779,14 @@ export function LearningWhiteboard({
   onRetryDegradedVisual,
   taskReactions = NEUTRAL_REACTIONS,
   overlay,
+  presentation = "stage",
 }: {
+  /**
+   * How the lesson's cards are drawn (North Star M1a). A played lesson is a "stage": one open board, each lesson in
+   * a light zone, and the cards the lesson is not about dimmed. "card" draws every card in its frame, as an editor
+   * does. Only paint changes, so every box, the layout and the camera are the same in both.
+   */
+  presentation?: BoardPresentation;
   /** Host beside the workspace's other input-mode toggles. */
   gestureToggleHost?: HTMLElement | null;
   /**
@@ -1009,6 +1069,9 @@ export function LearningWhiteboard({
   const [unreadableAnswerTask, setUnreadableAnswerTask] = useState<string | null>(null);
   const [enhancementLayer, setEnhancementLayer] =
     useState<HTMLDivElement | null>(null);
+  /** The world layer behind the cards where each lesson's zone is drawn (stage presentation). */
+  const [zoneLayer, setZoneLayer] = useState<HTMLDivElement | null>(null);
+  const [questionCardRects, setQuestionCardRects] = useState<Record<string, WhiteboardRect>>({});
   const [visibleBoardBounds, setVisibleBoardBounds] =
     useState<WhiteboardRect | undefined>();
   const [lessonLoadingPosition, setLessonLoadingPosition] = useState({
@@ -1030,6 +1093,7 @@ export function LearningWhiteboard({
   >({});
   const [runtimeNodeBounds, setRuntimeNodeBounds] =
     useState<WhiteboardRect[]>([]);
+  const [runtimeZoneItems, setRuntimeZoneItems] = useState<ZoneItem[]>([]);
   const [runtimeAttachmentBounds, setRuntimeAttachmentBounds] = useState<
     Record<string, WhiteboardRect>
   >({});
@@ -1464,6 +1528,92 @@ export function LearningWhiteboard({
     });
     return () => { window.cancelAnimationFrame(frame); observer.disconnect(); };
   }, [enhancementLayer, reflectionCards, answerCards, runtimeAttachmentBounds]);
+
+  const activeTopicId = runtime?.outline.find((topic) =>
+    topic.steps.some((step) => step.id === runtime.currentStepId))?.id;
+  // A few rects per lesson: cheap enough to work out on every render.
+  const zoneTopics = runtime?.outline ?? [];
+  // The lesson each card belongs to, for the zones and the spotlight.
+  const zoneOwnerOf = useMemo(() => lessonOwnerOf({
+    nodes: runtime?.board?.nodes ?? {},
+    lessons: (runtime?.outline ?? []).map((topic) => ({
+      id: topic.id,
+      regionId: runtimeRegionIdForTopic(topic.id),
+      ...(topic.nodeIds ? { nodeIds: topic.nodeIds } : {}),
+    })),
+  }), [runtime?.board?.nodes, runtime?.outline, runtimeRegionIdForTopic]);
+  const zoneCards = zoneItemsByLesson(runtimeZoneItems, zoneOwnerOf);
+  // What the stage spotlights now (stage-spotlight.ts), set on the board when playback moves and whenever only the
+  // delivery state changes (a lesson that settles at its end).
+  const spotlightTargets = runtime?.spotlightTargets;
+  const spotlightComposition = runtime?.compositionTargets;
+  const spotlightBoard = runtime?.board;
+  const spotlightCursor = runtime?.cursor ?? 0;
+  const spotlightOutline = runtime?.outline;
+  const spotlightStepId = runtime?.currentStepId;
+  const spotlightDeliverySettled = runtime?.deliverySettled ?? false;
+  const spotlightWaiting = runtime?.waiting ?? false;
+  const spotlightCompleted = runtime?.completed ?? false;
+  const spotlightSpeechActionsPlayed = runtime?.beatSpeechActionsPlayed ?? false;
+  const stageSpotlightIds = useMemo(() => {
+    if (!spotlightTargets || !spotlightComposition || !spotlightOutline) return [];
+    const teachingTopicId = spotlightOutline.find((topic) =>
+      topic.steps.some((step) => step.id === spotlightStepId))?.id;
+    return stageSpotlight({
+      spotlight: spotlightTargets,
+      composition: spotlightComposition,
+      board: spotlightBoard,
+      cursor: spotlightCursor,
+      outline: spotlightOutline,
+      ...(teachingTopicId ? { teachingTopicId } : {}),
+      deliverySettled: spotlightDeliverySettled,
+      waiting: spotlightWaiting,
+      completed: spotlightCompleted,
+      speechActionsPlayed: spotlightSpeechActionsPlayed,
+      ownerOf: zoneOwnerOf,
+    });
+  }, [
+    spotlightTargets, spotlightComposition, spotlightBoard, spotlightCursor, spotlightOutline, spotlightStepId,
+    spotlightDeliverySettled, spotlightWaiting, spotlightCompleted, spotlightSpeechActionsPlayed, zoneOwnerOf,
+  ]);
+  // Read by the board effect below, which runs after this layout effect in the same commit.
+  const stageSpotlightRef = useRef<string[]>([]);
+  useLayoutEffect(() => { stageSpotlightRef.current = stageSpotlightIds; }, [stageSpotlightIds]);
+  // Each lesson's attachments (docked controls, tasks, thinking and answer cards) with the cards they are docked on.
+  const zoneAttachments = [
+    ...interactionPlans.flatMap((plan) => {
+      const anchors = plan.anchorNodeIds?.length ? plan.anchorNodeIds : [plan.anchorNodeId];
+      return [
+        ...(plan.controlsShown ? [{ topicId: plan.topic.id, id: plan.id, anchors }] : []),
+        ...(plan.tasks.length ? [{ topicId: plan.topic.id, id: `${plan.id}:tasks`, anchors }] : []),
+      ];
+    }),
+    ...reflectionCards.map((card) => ({ topicId: card.topic.id, id: card.attachmentId, anchors: [card.anchor] })),
+    ...answerCards.map((card) => ({ topicId: card.topic.id, id: card.attachmentId, anchors: [card.definition.anchor] })),
+  ];
+  const zones: LessonZone[] = presentation !== "stage" ? [] : lessonZones({
+    lessons: zoneTopics.map((topic) => {
+      const cards = zoneCards[topic.id] ?? {};
+      const attachments = zoneAttachments.filter((attachment) => attachment.topicId === topic.id).flatMap((attachment) => {
+        const rect = runtimeAttachmentBounds[attachment.id];
+        if (!rect) return [];
+        const anchor = unionRect(attachment.anchors.flatMap((id) => id && cards[id] ? [cards[id]!] : []));
+        return [{ rect, ...(anchor ? { anchor } : {}) }];
+      });
+      const question = topic.questionId ? questionCardRects[topic.questionId] : undefined;
+      // A connection's route stays in the cards' box unless the box splits; then it may be dropped (lesson-zones.ts).
+      const items = Object.entries(cards);
+      const routes = items.flatMap(([id, rect]) => id.endsWith(":route") ? [rect] : []);
+      return {
+        id: topic.id,
+        cards: items.flatMap(([id, rect]) => id.endsWith(":route") ? [] : [rect]),
+        attachments,
+        ...(question ? { question } : {}),
+        ...(routes.length ? { routes } : {}),
+      };
+    }),
+    ...(activeTopicId ? { activeTopicId } : {}),
+  });
 
   const coursePresentations = interactionPlans.flatMap((plan) => {
     const { topic } = plan;
@@ -2597,6 +2747,12 @@ export function LearningWhiteboard({
     const unmountEnhancementLayer =
       mounted.view.mountWorldLayer(enhancementHost);
     setEnhancementLayer(enhancementHost);
+    // Lesson zones sit behind every card and take no pointer or ink input; nothing measures or stores them.
+    const zoneHost = viewport.ownerDocument.createElement("div");
+    zoneHost.className = "learning-lesson-zone-layer";
+    zoneHost.setAttribute("aria-hidden", "true");
+    const unmountZoneLayer = mounted.view.mountWorldLayer(zoneHost, { behind: true });
+    setZoneLayer(zoneHost);
     const sliderOperations = sliderOperationsRef.current;
     const pendingSliderUpdates = pendingSliderUpdatesRef.current;
     const pendingBoardVariableUpdates = pendingBoardVariableUpdatesRef.current;
@@ -2809,6 +2965,8 @@ export function LearningWhiteboard({
       }
       setEnhancementLayer(null);
       unmountEnhancementLayer();
+      setZoneLayer(null);
+      unmountZoneLayer();
       mountedRef.current = null;
       if (sliderUpdateFrameRef.current !== null) {
         window.cancelAnimationFrame(sliderUpdateFrameRef.current);
@@ -2866,12 +3024,40 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
+    const nextZoneItems = measureZoneItems(runtimeRef.current?.board ?? null, mounted.elements);
+    setRuntimeZoneItems((current) =>
+      JSON.stringify(current) === JSON.stringify(nextZoneItems) ? current : nextZoneItems);
     const nextNodeBounds = measureBoardNodeBounds(mounted.elements.nodes);
     setRuntimeNodeBounds((current) =>
       JSON.stringify(current) === JSON.stringify(nextNodeBounds)
         ? current
         : nextNodeBounds);
   }, [enhancementLayer, regionLayoutConstraints]);
+
+  useEffect(() => {
+    mountedRef.current?.view.setPresentation?.(presentation);
+  }, [enhancementLayer, presentation]);
+
+  // The question cards a lesson zone takes in, where they are drawn now: measured once they are laid out, and again
+  // whenever one changes size (a question card that opens or closes).
+  useEffect(() => {
+    if (!enhancementLayer || presentation !== "stage") return;
+    const measure = () => {
+      const next: Record<string, WhiteboardRect> = {};
+      for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) {
+        const x = Number.parseFloat(element.style.left);
+        const y = Number.parseFloat(element.style.top);
+        const id = element.dataset.questionId;
+        if (!id || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+        next[id] = { x, y, width: element.offsetWidth || WHITEBOARD_QUESTION_CARD_WIDTH, height: element.offsetHeight || 130 };
+      }
+      setQuestionCardRects((current) => JSON.stringify(current) === JSON.stringify(next) ? current : next);
+    };
+    const frame = window.requestAnimationFrame(measure);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    for (const element of enhancementLayer.querySelectorAll<HTMLElement>("[data-question-id]")) observer?.observe(element);
+    return () => { window.cancelAnimationFrame(frame); observer?.disconnect(); };
+  }, [enhancementLayer, presentation, questions, runtimeRegionBounds, lessonLoadingPosition]);
 
   useEffect(() => {
     if (!inkMergeSourceSessionId) {
@@ -2974,6 +3160,8 @@ export function LearningWhiteboard({
     view?.setScene3dViews(activeRuntime.scene3dViews);
     view?.setActiveRegion(teachingRegionId);
     view?.setBeatTargets(activeRuntime.compositionTargets, activeRuntime.stepContextTargets);
+    // The spotlight (stage presentation, North Star M1a): see stage-spotlight.ts.
+    view?.setSpotlight?.(stageSpotlightRef.current);
     view?.render(activeRuntime.board, activeRuntime.currentOperation);
     const renderedCourseNodeIds = new Set(Array.from(
       mounted?.elements.nodes.querySelectorAll<HTMLElement>(
@@ -3028,6 +3216,11 @@ export function LearningWhiteboard({
       JSON.stringify(current) === JSON.stringify(nextVisualBounds)
         ? current
         : nextVisualBounds);
+    const nextZoneItems = mounted
+      ? measureZoneItems(activeRuntime.board, mounted.elements)
+      : [];
+    setRuntimeZoneItems((current) =>
+      JSON.stringify(current) === JSON.stringify(nextZoneItems) ? current : nextZoneItems);
     const nextNodeBounds = mounted
       ? measureBoardNodeBounds(mounted.elements.nodes)
       : [];
@@ -3079,6 +3272,12 @@ export function LearningWhiteboard({
     onCourseRendered,
     runtimeRegionIdForTopic,
   ]);
+
+  // The spotlight can change with no new operation (delivery settling at a lesson's end); the effect above sets it
+  // as playback moves.
+  useEffect(() => {
+    mountedRef.current?.view.setSpotlight?.(stageSpotlightIds);
+  }, [stageSpotlightIds]);
 
   useEffect(() => {
     if (!enhancementLayer || !onUpdateCourseRegion || courseRegions.length === 0) {
@@ -4041,6 +4240,29 @@ export function LearningWhiteboard({
           {tr("笔迹功能：")}{translateStatus(inkError)}
         </div>
       ) : null}
+      {zoneLayer && zones.length > 0
+        ? createPortal(
+            <>
+              {zones.map((zone) => (
+                <svg
+                  key={zone.id}
+                  className={zone.active ? "learning-lesson-zone is-active" : "learning-lesson-zone"}
+                  data-lesson-zone={zone.id}
+                  width={zone.bounds.width}
+                  height={zone.bounds.height}
+                  style={{ left: zone.bounds.x, top: zone.bounds.y }}
+                >
+                  {/* The edge, then the fill over it, so overlapping parts show one outer outline. */}
+                  <g className="learning-lesson-zone-paint">
+                    <path className="learning-lesson-zone-edge" d={lessonZonePath(zone)} />
+                    <path className="learning-lesson-zone-fill" d={lessonZonePath(zone)} />
+                  </g>
+                </svg>
+              ))}
+            </>,
+            zoneLayer,
+          )
+        : null}
       {enhancementLayer
         ? createPortal(
             <>
