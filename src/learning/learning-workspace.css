@@ -4546,3 +4546,18 @@
   outline: 3px solid rgb(36, 92, 72);
   outline-offset: 2px;
 }
+/* Above the top bar's small-label rule (9px grey capitals), which would otherwise reach the chip's label. */
+.learning-workspace-topbar .learning-follow-lesson-chip > span {
+  color: inherit;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Above Android's square 25px playback buttons: the chip keeps its label's width and a comfortable tap height. */
+[data-runtime-platform="android"] .learning-demo-controls > .learning-follow-lesson-chip {
+  width: auto;
+  height: 32px;
+  padding: 0 10px;
+}

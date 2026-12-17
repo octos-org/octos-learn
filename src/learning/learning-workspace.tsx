@@ -3818,7 +3818,7 @@ export function LearningWorkspace({
           courseRegions={courseRegions}
           playbackCourseTarget={playbackCourseTarget}
           cameraFollowSequence={cameraFollowSequence}
-          learnerCameraHold
+          learnerCameraHold={!coursePreview}
           onLearnerHoldChange={setLearnerCameraHeld}
           followLessonRequest={followLessonRequest}
           onPlaceQuestion={placeWhiteboardQuestion}

@@ -932,6 +932,9 @@ export function LearningWhiteboard({
    * skip the Beat already framed), and the course overview held back meanwhile is asked for again. From a seek, the
    * hold ends and the seek's own framing follows.
    */
+  // The frame of the lesson playing now (its cards and docked chrome), for "back to the lesson" when the hold kept
+  // nothing of it (it began while the learner held the camera). Set below, where the parts it reads exist.
+  const activeCourseRectRef = useRef<() => WhiteboardRect | undefined>(() => undefined);
   const followLesson = useCallback((reason: "control" | "seek") => {
     const view = mountedRef.current?.view;
     if (!view || (reason === "seek" && !view.isLearnerHeld())) return;
@@ -939,13 +942,17 @@ export function LearningWhiteboard({
     const targets = !active || active.activeVariableAnimation ? []
       : active.attentionTargets.length ? active.attentionTargets
         : compositionTargetsRendered(active.board, active.compositionTargets) ? active.compositionTargets : [];
-    // From the control, the latest frame held back wins, as it would have on a camera never held: the board's own
-    // (an operation's frame, a teaching focus) or a course overview the host held back (the course ended meanwhile).
+    // From the control, the latest frame held back wins: the board's own (a teaching focus) or one the host held back
+    // for the course playing now (its overview, a question or card the learner asked for just before moving the board).
     const boardHeldAt = view.heldTeachingFrameTime();
-    const courseHeldAt = cameraControllerRef.current?.heldBackCourseFrameTime() ?? null;
+    const courseHeldAt = cameraControllerRef.current?.heldBackFrameTime() ?? null;
     const replayCourse = reason === "control" && courseHeldAt !== null
       && (boardHeldAt === undefined || courseHeldAt > boardHeldAt);
-    view.releaseLearnerHold({ reframe: reason === "control" && !replayCourse, targets });
+    view.releaseLearnerHold({
+      reframe: reason === "control" && !replayCourse,
+      targets,
+      ...(reason === "control" ? { fallbackRect: activeCourseRectRef.current() } : {}),
+    });
     cameraControllerRef.current?.learnerHoldReleased(replayCourse);
   }, []);
   const focusedLoadingTurnRef = useRef<string | null>(null);
@@ -1313,6 +1320,46 @@ export function LearningWhiteboard({
     if (!topic?.questionId || nodeRegionIds.size === 0) return "__legacy__";
     return topicId;
   }, [runtime?.board?.nodes, runtime?.outline]);
+  const runtimeRegionIdForTopicRef = useRef(runtimeRegionIdForTopic);
+  useLayoutEffect(() => { runtimeRegionIdForTopicRef.current = runtimeRegionIdForTopic; }, [runtimeRegionIdForTopic]);
+  const enhancementLayerRef = useRef(enhancementLayer);
+  useLayoutEffect(() => { enhancementLayerRef.current = enhancementLayer; }, [enhancementLayer]);
+  useLayoutEffect(() => {
+    activeCourseRectRef.current = () => {
+      const active = runtimeRef.current;
+      const view = mountedRef.current?.view;
+      const viewport = viewportRef.current;
+      const topic = active?.outline.find((candidate) =>
+        candidate.steps.some((step) => step.id === active.currentStepId));
+      if (!active || !view || !viewport || !topic) return undefined;
+      const courseId = topic.questionId ?? topic.id;
+      const regionId = runtimeRegionIdForTopicRef.current(topic.id);
+      const rects: WhiteboardRect[] = [];
+      for (const element of viewport.querySelectorAll<HTMLElement>(".board-node[data-id]")) {
+        const node = element.dataset.id ? active.board?.nodes[element.dataset.id] : undefined;
+        if (node?.region_id !== regionId) continue;
+        const bounds = renderedWorldRect(element);
+        if (bounds) rects.push(bounds);
+      }
+      for (const element of enhancementLayerRef.current?.querySelectorAll<HTMLElement>(
+        "[data-question-id], [data-loading-id], [data-course-controls-id], [data-course-tasks-id], [data-course-reflection-id]",
+      ) ?? []) {
+        const belongs = (topic.questionId !== undefined
+          && (element.dataset.questionId === topic.questionId || element.dataset.loadingId === topic.questionId))
+          || element.dataset.courseControlsId === courseId
+          || element.dataset.courseTasksId === courseId
+          || element.dataset.courseReflectionId === courseId;
+        if (!belongs) continue;
+        const bounds = renderedWorldRect(element);
+        if (bounds) rects.push(bounds);
+      }
+      if (rects.length === 0) {
+        const regionBounds = view.getRegionBoundsMap()[regionId];
+        if (regionBounds) rects.push(regionBounds);
+      }
+      return unionWhiteboardRects(rects) ?? undefined;
+    };
+  }, []);
   const presentationTopics = (() => {
     const topics = runtime?.outline ?? [];
     if (!runtime || topics.length === 0) return [];

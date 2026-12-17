@@ -36,6 +36,8 @@ describe("docked-card dimming (North Star M1b)", () => {
     // A card holding focus (the learner typing, a pressed control) is kept too. jsdom has no :focus-within, so this is
     // checked in the browser (scratch/m1b); here, every docked kind carries the exemption.
     expect(dockedDimmedSelector(".shell", "q:1").match(/:not\(:focus-within\)/gu)).toHaveLength(3);
+    // So is an answer typed and not submitted (jsdom has no :placeholder-shown either; checked in the browser).
+    expect(dockedDimmedSelector(".shell", "q:1")).toContain("input[placeholder]:not(:disabled):not(:placeholder-shown)");
     // The rule is that selector (jsdom computes no opacity from a style sheet, so the selector is matched directly).
     expect(style.textContent).toBe(`${dockedDimmedSelector(".shell", 'q:1')} { opacity: 0.2; }`);
   });

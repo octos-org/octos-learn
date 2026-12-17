@@ -489,6 +489,36 @@ describe("LearningWorkspace", () => {
     expect(inkRuntimeMock.mountInkRuntime).not.toHaveBeenCalled();
   });
 
+  it("leaves a CoursePack preview's camera as it always was: moving the board does not hold it (North Star M1b)", async () => {
+    await renderLearning(
+      <LearningWorkspace
+        sessionId="learn-pack-preview-camera"
+        voiceEnabled={false}
+        courseAccessMode="preview"
+        coursePack={{
+          id: "grade-3-math",
+          pack: {
+            archiveSha256: "a".repeat(64),
+            events: [{
+              dsl: "octos.lesson", version: "0.1", profile: "canonical", event: "lesson.open",
+              lesson_id: "lesson-preview", sequence: 0,
+              board: { board_id: "board-preview", base_revision: 0, region_intent: "new_topic" },
+              lesson: { mode: "explain", language: "zh-CN", title: "预览课", goals: ["验证预览边界"] },
+            }],
+            manifest: { packId: "grade-3-math", version: "1.0.0", narration: { voiceId: "fixture", segments: [] } },
+          },
+        } as never}
+        onBack={vi.fn()}
+      />,
+    );
+    const board = screen.getByTestId("oll-lesson-board");
+    fireEvent.pointerDown(board, { pointerType: "mouse", clientX: 240, clientY: 180 });
+    fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 360, clientY: 260 });
+    fireEvent.pointerUp(window, { pointerType: "mouse" });
+    await act(async () => Promise.resolve());
+    expect(screen.queryByTestId("follow-lesson")).toBeNull();
+  });
+
   it("keeps the camera independent in text mode and opens settings from its preview", async () => {
     const view = await renderLearning(
       <LearningWorkspace

@@ -3,7 +3,8 @@
  * beside other lessons' cards (question cards, task panels, thinking and answer cards) recede with those lessons.
  * Paint only: their size, place, hit targets and controls are unchanged. A card the learner is using stays at full
  * strength: one holding focus (typing, a pressed control), an expanded one (an open answer or question text), a
- * question still waiting for its lesson, and a task in progress. A loading block is never dimmed. Cards asked from a
+ * question still waiting for its lesson, a task in progress, and one holding an answer typed but not submitted. A
+ * loading block is never dimmed. Cards asked from a
  * selection on the board (`.learning-selection-enhancement`) are not docked to a lesson and are left as they are:
  * nothing on them marks a question still waiting or a card being dragged, so dimming them could fade one in use.
  */
@@ -20,6 +21,8 @@ const IN_USE = [
   ".is-pending",
   ".learning-student-task.is-in_progress",
   ".learning-student-task.is-needs_hint",
+  // An answer typed and not yet submitted (an answered field is disabled; an empty one shows its placeholder).
+  "input[placeholder]:not(:disabled):not(:placeholder-shown)",
 ].join(", ");
 
 /**

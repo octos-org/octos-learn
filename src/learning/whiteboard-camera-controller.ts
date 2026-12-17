@@ -115,12 +115,19 @@ export class WhiteboardCameraController {
     }
   }
 
+  /** A held-back frame "back to the lesson" may show: a course overview, or one the learner asked for, of the course playing. */
+  private replayable(request: WhiteboardCameraRequest | null): request is WhiteboardCameraRequest {
+    return request !== null
+      && (isCourseFrame(request) || learnerInitiated(request))
+      && (this.activeCourseId === null || request.courseId === this.activeCourseId);
+  }
+
   /**
-   * When (`performance.now()`) a course overview was held back, or null when none is: "back to the lesson" replays it
-   * only when it is newer than the latest framing the board itself held back.
+   * When (`performance.now()`) a frame "back to the lesson" may replay was held back, or null when none is: it is
+   * replayed only when newer than the latest framing the board itself held back.
    */
-  heldBackCourseFrameTime(): number | null {
-    return this.heldBack && isCourseFrame(this.heldBack) ? this.heldBackAt : null;
+  heldBackFrameTime(): number | null {
+    return this.replayable(this.heldBack) ? this.heldBackAt : null;
   }
 
   /**
@@ -128,11 +135,12 @@ export class WhiteboardCameraController {
    * cannot move the camera after the learner did.
    */
   learnerTookCamera(): void {
-    if (this.pending && !learnerInitiated(this.pending)) {
-      this.holdBack(this.pending);
-      this.pending = null;
-    }
-    if (this.followUp && !learnerInitiated(this.followUp)) this.followUp = null;
+    // Whatever its source: one the learner asked for before moving the board is older than that move. Only a request
+    // made after it ends the hold (`request`).
+    if (this.pending) this.holdBack(this.pending);
+    if (this.followUp) this.holdBack(this.followUp);
+    this.pending = null;
+    this.followUp = null;
   }
 
   /**
@@ -143,14 +151,14 @@ export class WhiteboardCameraController {
    */
   learnerHoldReleased(replay: boolean): void {
     const heldBack = this.heldBack;
+    const replayable = this.replayable(heldBack);
     this.heldBack = null;
     this.heldBackAt = null;
-    if (!replay || !heldBack || !isCourseFrame(heldBack)) return;
+    // Never another course's: once a newer course is active, an older overview would hold the camera from it.
+    if (!replay || !replayable) return;
     // A course frame held back when applied had already settled its course; asked again, it must not refuse itself.
-    if (this.settledCourseId === heldBack.courseId) this.settledCourseId = null;
-    // Nor because the next lesson has begun meanwhile: it is still what a camera never held shows until that lesson
-    // frames something, which the caller has checked (`heldBackCourseFrameTime`).
-    this.request(heldBack, true);
+    if (isCourseFrame(heldBack) && this.settledCourseId === heldBack.courseId) this.settledCourseId = null;
+    this.request(heldBack);
   }
 
   markCourseActive(courseId: string, force = false): boolean {
@@ -160,6 +168,11 @@ export class WhiteboardCameraController {
       && this.loadingCourseId !== courseId
     ) return false;
     const enteredLoadingCourse = this.loadingCourseId === courseId;
+    // A newer course: a frame held back for another one is discarded, never replayed (owner ruling, M1b review).
+    if (this.heldBack && this.heldBack.courseId !== courseId) {
+      this.heldBack = null;
+      this.heldBackAt = null;
+    }
     this.activeCourseId = courseId;
     if (enteredLoadingCourse || force) this.loadingCourseId = null;
     if (this.settledCourseId === courseId) this.settledCourseId = null;
@@ -174,7 +187,7 @@ export class WhiteboardCameraController {
     return this.loadingCourseId === null || this.loadingCourseId === courseId;
   }
 
-  request(request: WhiteboardCameraRequest, replayingHeldBack = false): boolean {
+  request(request: WhiteboardCameraRequest): boolean {
     if (!validRect(request.rect) || this.appliedKeys.has(request.key)) {
       this.report?.({ action: "ignored", request, reason: "duplicate" });
       return false;
@@ -184,8 +197,7 @@ export class WhiteboardCameraController {
       this.activeCourseId = request.courseId;
       this.loadingCourseId = request.courseId;
     } else if (
-      !replayingHeldBack
-      && this.activeCourseId !== null
+      this.activeCourseId !== null
       && request.courseId !== this.activeCourseId
     ) {
       this.report?.({ action: "ignored", request, reason: "inactive-course" });
@@ -255,8 +267,9 @@ export class WhiteboardCameraController {
       this.pending = null;
       const followUp = this.followUp;
       this.followUp = null;
-      // Checked again when applied: the learner may have taken the camera since it was asked for.
-      if (next && !learnerInitiated(next) && this.held()) {
+      // Checked again when applied: the learner may have taken the camera since it was asked for (a request the learner
+      // made after that ended the hold when it was made, so a hold now is a newer move of theirs).
+      if (next && this.held()) {
         this.holdBack(next);
         this.report?.({ action: "ignored", request: next, reason: "learner-hold" });
       } else if (next && !this.appliedKeys.has(next.key)) {
@@ -265,8 +278,10 @@ export class WhiteboardCameraController {
         if (next.source === "card-task") this.cardHeldCourseId = next.courseId;
         this.report?.({ action: "applied", request: next });
       }
-      // Asked again, so it passes the same checks (still the active course, not applied yet) on the next frame.
-      if (followUp) this.request(followUp);
+      // Asked again, so it passes the same checks (still the active course, not applied yet) on the next frame. While
+      // held it is held back: asked again, a card frame would read as a new request of the learner's and end the hold.
+      if (followUp && this.held()) this.holdBack(followUp);
+      else if (followUp) this.request(followUp);
     });
     return true;
   }
@@ -282,6 +297,7 @@ export class WhiteboardCameraController {
     // A card frame still waiting would take the hold again with nothing left to release it.
     if (this.pending?.source === "card-task") this.pending = null;
     if (this.followUp?.source === "card-task") this.followUp = null;
+    if (this.heldBack?.source === "card-task") this.heldBack = null;
   }
 
   destroy(): void {
