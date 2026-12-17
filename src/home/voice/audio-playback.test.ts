@@ -337,6 +337,22 @@ describe("playAudioBlob / stopAudio", () => {
       } finally { vi.useRealTimers(); }
     });
 
+    it("Android starts from 0, and says so, when the seek lands elsewhere", async () => {
+      androidMedia();
+      const started = vi.fn();
+      const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+      await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+      const media = mediaElements[0]!;
+      media.readyState = 1; media.duration = 5; media.seekable = { length: 1, start: () => 0, end: () => 5 };
+      media.fire("loadedmetadata");
+      await vi.waitFor(() => expect(media.listeners.get("seeked")?.size).toBe(1));
+      media.currentTime = 3.4; // the element lands on another frame
+      media.fire("seeked");
+      await expect(playback).resolves.toBe(true);
+      expect(media.currentTime).toBe(0);
+      expect(started).toHaveBeenCalledWith(0);
+    });
+
     it("Android cancelled while it waits for metadata does not play", async () => {
       androidMedia();
       const controller = new AbortController();

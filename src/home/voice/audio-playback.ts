@@ -86,7 +86,10 @@ async function seekAndroidMedia(media: HTMLAudioElement, offsetMs: number, signa
     try { media.currentTime = 0; } catch { /* starts where it is */ }
     return 0;
   }
-  return Math.abs(media.currentTime - seconds) < 0.25 ? media.currentTime * 1000 : 0;
+  if (Math.abs(media.currentTime - seconds) < 0.25) return media.currentTime * 1000;
+  // Landed elsewhere: the clip starts from 0, where it says it starts.
+  try { media.currentTime = 0; } catch { /* starts where it is */ }
+  return 0;
 }
 
 function publishClock(callback: ((clock: AudioPlaybackClock) => void) | undefined, clock: AudioPlaybackClock): void {

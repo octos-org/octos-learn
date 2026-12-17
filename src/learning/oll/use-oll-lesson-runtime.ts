@@ -34,10 +34,8 @@ import {
   type StudentVariableInputEvent,
   type PlaybackFailure,
   type PhaseTransition,
+  type StageMediaClock,
 } from "octos-lesson-language/web-runtime";
-
-/** The clip's read-only clock, as the session takes it (North Star M2). */
-type StageMediaClock = NonNullable<Parameters<BrowserLessonSession["attachMediaClock"]>[2]>;
 
 export interface OllLessonTopicDefinition {
   language?: string;
