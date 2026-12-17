@@ -51,12 +51,23 @@ export interface OllNarrationTtsOptions {
     text: string,
     signal: AbortSignal,
   ) => Blob | null | Promise<Blob | null>;
+  /**
+   * The stage's playback request (OLL `seekGeneration`, North Star M2): a new one is a new playback of the same
+   * narration, even of the same Beat (a seek back), and every callback carries the one its clip was started for.
+   */
+  playbackKey?: number;
+  /** Where the clip should start, read once as it starts (OLL `speechOffsetMs`); 0 when left out. */
+  readStartOffsetMs?: () => number;
   onSpeakingChange?: (speaking: boolean) => void;
-  onPlaybackStart?: (narrationId: string) => void;
-  onPlaybackComplete?: (narrationId: string) => void;
+  /** The clip started: where it actually started (0 for a clip that cannot start part way), and for which request. */
+  onPlaybackStart?: (narrationId: string, start?: { offsetMs: number; playbackKey?: number }) => void;
+  onPlaybackComplete?: (narrationId: string, playbackKey?: number) => void;
   onPlaybackEnd?: (narrationId: string, reason: "ended" | "disabled" | "failed" | "cancelled") => void;
   /** Verified packaged web/media audio only. Native bridges without a clock remain null. */
   onMediaClock?: (narrationId: string, clock: AudioPlaybackClock | null) => void;
+  /** Every web/media clip's clock, whatever its source, for the stage to keep time by (North Star M2); null when it
+   * stops. Native bridges and LiveKit have none. */
+  onStageClock?: (narrationId: string, clock: AudioPlaybackClock | null, playbackKey?: number) => void;
 }
 
 export interface OllNarrationTtsState {
@@ -120,6 +131,9 @@ export function useOllNarrationTts({
   onPlaybackComplete,
   onPlaybackEnd,
   onMediaClock,
+  onStageClock,
+  playbackKey,
+  readStartOffsetMs,
 }: OllNarrationTtsOptions): OllNarrationTtsState {
   const normalizedText = text.trim();
   const normalizedPrewarmText = prewarmText.trim();
@@ -147,6 +161,8 @@ export function useOllNarrationTts({
     cancel: () => void;
   } | null>(null);
   const callbacksRef = useRef({
+    readStartOffsetMs,
+    onStageClock,
     onSpeakingChange,
     onPlaybackStart,
     onPlaybackComplete,
@@ -167,37 +183,56 @@ export function useOllNarrationTts({
 
   useEffect(() => {
     callbacksRef.current = {
+      readStartOffsetMs,
+      onStageClock,
       onSpeakingChange,
       onPlaybackStart,
       onPlaybackComplete,
       onPlaybackEnd,
       onMediaClock,
     };
-  }, [onPlaybackComplete, onPlaybackEnd, onPlaybackStart, onSpeakingChange, onMediaClock]);
+  }, [onPlaybackComplete, onPlaybackEnd, onPlaybackStart, onSpeakingChange, onMediaClock, onStageClock, readStartOffsetMs]);
 
   // One end per playback of a beat: the effect below reruns when the voice
   // becomes known or changes, and must not end the same playback again. A
-  // beat played again (after a stop or a seek back) is a new playback.
+  // beat played again (after a stop or a seek back, also a seek within the same
+  // beat: a new playback key) is a new playback.
+  const playbackId = narrationId === undefined ? undefined : `${narrationId}\u0000${playbackKey ?? ""}`;
   const endedNarrationRef = useRef<string | null>(null);
+  // Completion has its own once-only guard: a playback cancelled (its end recorded) and then muted must still tell
+  // the lesson it is done, or the lesson waits for it forever (review of Learn #321).
+  const completedNarrationRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!playing || endedNarrationRef.current !== narrationId) endedNarrationRef.current = null;
-  }, [narrationId, playing]);
+    if (!playing || endedNarrationRef.current !== playbackId) endedNarrationRef.current = null;
+    if (!playing || completedNarrationRef.current !== playbackId) completedNarrationRef.current = null;
+  }, [playbackId, playing]);
 
   useEffect(() => {
     const request = new AbortController();
     let current = true;
     let completed = false;
-    if (narrationId) callbacksRef.current.onMediaClock?.(narrationId, null);
-    const reportEnd = (reason: "ended" | "disabled" | "failed" | "cancelled") => {
-      if (!current || completed || !narrationId || endedNarrationRef.current === narrationId) return false;
-      completed = true;
-      endedNarrationRef.current = narrationId;
+    const key = playbackKey;
+    if (narrationId) {
       callbacksRef.current.onMediaClock?.(narrationId, null);
+      callbacksRef.current.onStageClock?.(narrationId, null, key);
+    }
+    const reportEnd = (reason: "ended" | "disabled" | "failed" | "cancelled") => {
+      if (!current || completed || !narrationId || !playbackId || endedNarrationRef.current === playbackId) return false;
+      completed = true;
+      endedNarrationRef.current = playbackId;
+      callbacksRef.current.onMediaClock?.(narrationId, null);
+      callbacksRef.current.onStageClock?.(narrationId, null, key);
       callbacksRef.current.onPlaybackEnd?.(narrationId, reason);
       return true;
     };
+    // A host that passes no playback key (the Teach pages) is called as before.
     const completePlayback = (reason: "ended" | "disabled" | "failed") => {
-      if (reportEnd(reason) && narrationId) callbacksRef.current.onPlaybackComplete?.(narrationId);
+      if (!current || !narrationId || !playbackId || completedNarrationRef.current === playbackId) return;
+      // The end is recorded once per playback (a cancelled one already was); the lesson is told it is done once.
+      reportEnd(reason);
+      completedNarrationRef.current = playbackId;
+      if (key === undefined) callbacksRef.current.onPlaybackComplete?.(narrationId);
+      else callbacksRef.current.onPlaybackComplete?.(narrationId, key);
     };
 
     if (!enabled || !playing || !normalizedText) {
@@ -265,20 +300,50 @@ export function useOllNarrationTts({
       callbacksRef.current.onSpeakingChange?.(false);
       completePlayback("ended");
     };
+    // Where the clip starts is read once, as it starts (North Star M2). A clip that cannot start part way (native
+    // TTS or packaged audio, LiveKit) starts at 0 and says so; the stage starts its speech phase again with it.
+    const requestedOffsetMs = Math.max(0, callbacksRef.current.readStartOffsetMs?.() ?? 0);
+    let startedOffsetMs = 0;
+    let startReported = false;
+    const audioStart = requestedOffsetMs > 0
+      ? { offsetMs: requestedOffsetMs, onStarted: (offsetMs: number) => { startedOffsetMs = offsetMs; } }
+      : undefined;
+    // A fallback after the start was reported (LiveKit speech that started, at 0, then failed) starts where the stage
+    // now stands, not where it stood before the rewind (review of Learn #321).
+    const startFor = () => {
+      if (!startReported) return audioStart;
+      const liveMs = Math.max(0, callbacksRef.current.readStartOffsetMs?.() ?? 0);
+      return liveMs > 0 ? { offsetMs: liveMs, onStarted: () => {} } : undefined;
+    };
+    const stageClock = (clock: AudioPlaybackClock) => {
+      if (current && !audioRequest.signal.aborted && narrationId) callbacksRef.current.onStageClock?.(narrationId, clock, key);
+    };
+    const playWebAudio = (audio: Blob, mouthClock = false) => {
+      const mouth = mouthClock && Boolean(callbacksRef.current.onMediaClock);
+      const observe = mouth || callbacksRef.current.onStageClock
+        ? (clock: AudioPlaybackClock) => {
+            stageClock(clock);
+            if (mouth && current && !audioRequest.signal.aborted && narrationId) callbacksRef.current.onMediaClock?.(narrationId, clock);
+          }
+        : undefined;
+      const start = startFor();
+      if (start) return playAudioBlob(audio, finishAudio, audioRequest.signal, observe, start);
+      return observe ? playAudioBlob(audio, finishAudio, audioRequest.signal, observe) : playAudioBlob(audio, finishAudio, audioRequest.signal);
+    };
     const playCloudTts = (useCache = true) =>
       nativeTtsAvailable()
         ? playNativeTts(normalizedText, finishAudio, audioRequest.signal)
           .catch((error) => {
             if (audioRequest.signal.aborted) throw error;
             return synthesizeCloudSpeech(normalizedText, audioRequest.signal, lessonVoices, language)
-              .then(audio => playAudioBlob(audio, finishAudio, audioRequest.signal));
+              .then(audio => playWebAudio(audio));
           })
         : (useCache && cached ? cached.promise : synthesizeCloudSpeech(normalizedText, audioRequest.signal, lessonVoices, language))
           .then(audio => {
             if (useCache && cached?.failure) throw cached.failure.cause;
             return audio ?? synthesizeCloudSpeech(normalizedText, audioRequest.signal, lessonVoices, language);
           })
-          .then(audio => playAudioBlob(audio, finishAudio, audioRequest.signal));
+          .then(audio => playWebAudio(audio));
     const playFallbackTts = async () => {
       const routing = await getVoiceRouting();
       if (!current || audioRequest.signal.aborted) return false;
@@ -312,11 +377,7 @@ export function useOllNarrationTts({
             if (cached?.failure) throw cached.failure.cause;
             return audio ?? synthesizeSpeech(normalizedText, audioRequest.signal, lessonVoices, language);
           })
-          .then((audio) => playAudioBlob(
-            audio,
-            finishAudio,
-            audioRequest.signal,
-          ));
+          .then((audio) => playWebAudio(audio));
     };
     const playback = packagedAudio
       ? packagedAudio.then((audio) => {
@@ -325,11 +386,7 @@ export function useOllNarrationTts({
           }
           return nativePackagedAudioAvailable()
             ? playNativeAudioBlob(audio, finishAudio, audioRequest.signal)
-            : callbacksRef.current.onMediaClock
-              ? playAudioBlob(audio, finishAudio, audioRequest.signal, (clock) => {
-                  if (current && !audioRequest.signal.aborted && narrationId) callbacksRef.current.onMediaClock?.(narrationId, clock);
-                })
-              : playAudioBlob(audio, finishAudio, audioRequest.signal);
+            : playWebAudio(audio, true);
         })
       : playFallbackTts();
 
@@ -341,7 +398,11 @@ export function useOllNarrationTts({
         if (started) {
           callbacksRef.current.onSpeakingChange?.(true);
           setStartedKey(currentKey);
-          if (narrationId) callbacksRef.current.onPlaybackStart?.(narrationId);
+          if (narrationId) {
+            startReported = true;
+            if (key === undefined && !audioStart) callbacksRef.current.onPlaybackStart?.(narrationId);
+            else callbacksRef.current.onPlaybackStart?.(narrationId, { offsetMs: startedOffsetMs, playbackKey: key });
+          }
           return;
         }
         if (!started && current) {
@@ -380,6 +441,8 @@ export function useOllNarrationTts({
   }, [
     enabled,
     narrationId,
+    playbackId,
+    playbackKey,
     normalizedText,
     currentKey,
     lessonVoices,
