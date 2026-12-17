@@ -7,6 +7,7 @@ import { unlockAudio, type AudioPlaybackClock } from "@/home/voice/audio-playbac
 import { LearningWhiteboard } from "../oll/oll-lesson-runtime";
 import { useOllLessonRuntime } from "../oll/use-oll-lesson-runtime";
 import { useOllNarrationTts } from "../oll/use-oll-narration-tts";
+import { useOllStageNarration } from "../oll/use-oll-stage-narration";
 import { readLearnerPackage, type LoadedLearnerPackage } from "./learner-package";
 import { presenterOfReference } from "./presenters";
 import { nodeSections } from "./teaching-board-setup";
@@ -48,8 +49,8 @@ export default function LearnerPackageViewer() {
   const reaction = usePresenterReaction(runtime?.currentOperation);
   const runtimeRef = useRef(runtime);
   useEffect(() => { runtimeRef.current = runtime; }, [runtime]);
-  const start = useCallback((beatId: string) => runtimeRef.current?.startNarration(beatId), []);
-  const complete = useCallback((beatId: string) => runtimeRef.current?.completeNarration(beatId), []);
+  // The clip and the stage clock, as every lesson page connects them (North Star M2).
+  const stage = useOllStageNarration(runtime);
   const end = useCallback((beatId: string, reason: "ended" | "disabled" | "failed" | "cancelled") => runtimeRef.current?.recordNarrationEnd(beatId, reason), []);
   const resolveAudio = useCallback(async (beatId: string, text: string) => {
     const audio = await pack?.narration(beatId, text);
@@ -59,7 +60,7 @@ export default function LearnerPackageViewer() {
   const clock = useCallback((beatId: string, value: AudioPlaybackClock | null) => {
     setMedia((previous) => value ? { beatId, clock: value, packageHash: pack?.manifest.contentSha256 ?? "" } : previous?.beatId === beatId ? null : previous);
   }, [pack]);
-  const speaking = Boolean(runtime?.playing && runtime.activeSpeech.trim());
+  const speaking = Boolean(runtime?.playing && runtime.activeSpeech.trim() && !stage.speechDone);
   const hasMouth = Boolean(pack?.manifest.lipSync?.length);
   const narrationBeatId = runtime?.currentBeatId, narrationText = runtime?.activeSpeech ?? "";
   const mouth = useMemo(() => pack && narrationBeatId ? pack.mouthTrack(narrationBeatId, narrationText) : null,
@@ -68,7 +69,8 @@ export default function LearnerPackageViewer() {
     [pack, narrationBeatId, narrationText]);
   const narration = useOllNarrationTts({ enabled: Boolean(pack) && sound, playing: speaking,
     language: pack?.manifest.language, narrationId: runtime?.currentBeatId, text: runtime?.activeSpeech ?? "",
-    resolveAudio, onPlaybackStart: start, onPlaybackComplete: complete, onPlaybackEnd: end,
+    resolveAudio, onPlaybackStart: stage.onPlaybackStart, onPlaybackComplete: stage.onPlaybackComplete, onPlaybackEnd: end,
+    playbackKey: stage.playbackKey, readStartOffsetMs: stage.readStartOffsetMs, onStageClock: stage.onStageClock,
     ...(hasMouth ? { onMediaClock: clock } : {}),
   });
   return <main className="teach-page teach-studio teach-watch teach-package-viewer">

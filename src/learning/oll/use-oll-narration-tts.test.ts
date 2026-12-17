@@ -790,5 +790,34 @@ describe("useOllNarrationTts", () => {
       await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("native-resume", { offsetMs: 0, playbackKey: 2 }));
       expect(mocks.playAudioBlob).not.toHaveBeenCalled();
     });
+
+    it("muted mid-clip, the lesson is still told the narration is done (review of #321: it waited forever)", async () => {
+      const onPlaybackEnd = vi.fn();
+      const onPlaybackComplete = vi.fn();
+      const { rerender } = renderHook(({ enabled }) => useOllNarrationTts({
+        enabled, playing: true, text: "Muted part way.", narrationId: "muted", playbackKey: 4, onPlaybackEnd, onPlaybackComplete,
+      }), { initialProps: { enabled: true } });
+      await waitFor(() => expect(mocks.playAudioBlob).toHaveBeenCalledOnce());
+      rerender({ enabled: false });
+      await waitFor(() => expect(onPlaybackComplete).toHaveBeenCalledWith("muted", 4));
+      expect(onPlaybackComplete).toHaveBeenCalledOnce();
+      // History records the playback's end once: the cancel, not a second "disabled".
+      expect(onPlaybackEnd).toHaveBeenCalledOnce();
+      expect(onPlaybackEnd).toHaveBeenCalledWith("muted", "cancelled");
+    });
+
+    it("a cloud fallback after LiveKit speech started at 0 and failed starts where the stage now stands, not the old offset", async () => {
+      mocks.route = "private"; mocks.playPrivateSpeech.mockResolvedValue(true);
+      let offset = 4_000;
+      const onPlaybackStart = vi.fn((_id: string, start?: { offsetMs: number }) => { if (start?.offsetMs === 0) offset = 600; });
+      renderHook(() => useOllNarrationTts({
+        enabled: true, playing: true, text: "Resumed through LiveKit.", narrationId: "livekit-resume", playbackKey: 3,
+        readStartOffsetMs: () => offset, onPlaybackStart,
+      }));
+      await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("livekit-resume", { offsetMs: 0, playbackKey: 3 }));
+      act(() => mocks.playPrivateSpeech.mock.calls[0][3](new Error("disconnected")));
+      await waitFor(() => expect(mocks.playAudioBlob).toHaveBeenCalledOnce());
+      expect(mocks.playAudioBlob.mock.calls[0][4]).toMatchObject({ offsetMs: 600 });
+    });
   });
 });

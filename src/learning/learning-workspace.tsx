@@ -84,6 +84,7 @@ import {
 } from "./degraded-visual-retry";
 import { isLessonDeliverySettled } from "./oll/lesson-delivery";
 import { useOllNarrationTts } from "./oll/use-oll-narration-tts";
+import { useOllStageNarration } from "./oll/use-oll-stage-narration";
 import type { AudioPlaybackClock } from "@/home/voice/audio-playback";
 import {
   buildOllLessonTopics,
@@ -2610,8 +2611,10 @@ export function LearningWorkspace({
   const plainReplyNarrationId = plainReply && !plainReplySpoken && !lessonOwnsNarration
     ? `plain-reply:${plainReply.turnId}`
     : undefined;
-  const startOllNarration = ollLesson?.startNarration;
-  const completeOllNarration = ollLesson?.completeNarration;
+  // The clip and the stage clock, as every lesson page connects them (North Star M2).
+  const stageNarration = useOllStageNarration(ollLesson);
+  const startOllNarration = stageNarration.onPlaybackStart;
+  const completeOllNarration = stageNarration.onPlaybackComplete;
   const recordOllNarrationEnd = ollLesson?.recordNarrationEnd;
   const handleNarrationStart = useCallback((narrationId: string, start?: { offsetMs: number; playbackKey?: number }) => {
     if (!narrationId.startsWith("plain-reply:")) {
@@ -2634,7 +2637,7 @@ export function LearningWorkspace({
           data: { beat_id: narrationId },
         });
       }
-      startOllNarration?.(narrationId, start ? { generation: start.playbackKey, offsetMs: start.offsetMs } : undefined);
+      startOllNarration(narrationId, start);
     }
   }, [courseTopicForBeat, learnTrace, startOllNarration, startupNarration]);
   const handleNarrationComplete = useCallback((narrationId: string, playbackKey?: number) => {
@@ -2642,14 +2645,13 @@ export function LearningWorkspace({
       setPlainReplySpoken(true);
       return;
     }
-    completeOllNarration?.(narrationId, playbackKey);
+    completeOllNarration(narrationId, playbackKey);
   }, [completeOllNarration]);
-  // The clip's clock, attached before its start is reported: while it plays, the stage keeps the voice's time.
-  const attachOllMediaClock = ollLesson?.attachMediaClock;
+  const attachOllStageClock = stageNarration.onStageClock;
   const handleStageClock = useCallback((narrationId: string, clock: AudioPlaybackClock | null, playbackKey?: number) => {
-    if (narrationId.startsWith("plain-reply:") || playbackKey === undefined) return;
-    attachOllMediaClock?.(narrationId, playbackKey, clock);
-  }, [attachOllMediaClock]);
+    if (narrationId.startsWith("plain-reply:")) return;
+    attachOllStageClock(narrationId, clock, playbackKey);
+  }, [attachOllStageClock]);
   const resolvePackagedNarration = useCallback((narrationId: string) =>
     coursePack ? coursePackNarrationBlob(coursePack, narrationId) : null,
   [coursePack]);
@@ -2716,8 +2718,8 @@ export function LearningWorkspace({
     onPlaybackStart: handleNarrationStart,
     onPlaybackComplete: handleNarrationComplete,
     onPlaybackEnd: recordOllNarrationEnd,
-    playbackKey: lessonOwnsNarration ? ollLesson?.seekGeneration : undefined,
-    readStartOffsetMs: lessonOwnsNarration ? ollLesson?.readSpeechOffsetMs : undefined,
+    playbackKey: lessonOwnsNarration ? stageNarration.playbackKey : undefined,
+    readStartOffsetMs: lessonOwnsNarration ? stageNarration.readStartOffsetMs : undefined,
     onStageClock: lessonOwnsNarration ? handleStageClock : undefined,
   });
 

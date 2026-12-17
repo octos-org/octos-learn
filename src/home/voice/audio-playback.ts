@@ -22,6 +22,26 @@ let currentMediaOnEnded: (() => void) | null = null;
 // callback; orphaning it wedges the reply drain loop's `playingRef` latch
 // and permanently silences every later reply.
 let currentOnEnded: (() => void) | null = null;
+// Cancels the current Android clip's metadata and seek waits when it is stopped or replaced.
+let currentMediaCancel: AbortController | null = null;
+// A clip asked to start at or past its end ends on the next turn: `stopAudio` ends it at once (its `onEnded`, once),
+// an abort of its request drops it.
+let pendingEnd: { timer: ReturnType<typeof setTimeout>; onEnded: () => void; signal?: AbortSignal; onAbort: () => void } | null = null;
+
+function endSoon(onEnded: () => void, signal?: AbortSignal): void {
+  const entry = {
+    onEnded, signal,
+    onAbort: () => { if (pendingEnd !== entry) return; clearTimeout(entry.timer); pendingEnd = null; },
+    timer: setTimeout(() => {
+      if (pendingEnd !== entry) return;
+      pendingEnd = null;
+      signal?.removeEventListener("abort", entry.onAbort);
+      onEnded();
+    }, 0),
+  };
+  pendingEnd = entry;
+  signal?.addEventListener("abort", entry.onAbort, { once: true });
+}
 
 /** Read-only media time; null after this particular clip ends, stops or is replaced. */
 export interface AudioPlaybackClock {
@@ -41,22 +61,23 @@ function reportStart(start: AudioStart | undefined, actualOffsetMs: number): voi
   try { start?.onStarted?.(actualOffsetMs); } catch { /* A view observer must never fail audio playback. */ }
 }
 
-function mediaEvent(media: HTMLAudioElement, name: "loadedmetadata" | "seeked", signal?: AbortSignal): Promise<boolean> {
+function mediaEvent(media: HTMLAudioElement, name: "loadedmetadata" | "seeked", ...signals: AbortSignal[]): Promise<boolean> {
   return new Promise((resolve) => {
     const done = (ok: boolean) => {
       clearTimeout(timer);
       media.removeEventListener(name, onEvent);
       media.removeEventListener("error", onError);
-      signal?.removeEventListener("abort", onAbort);
+      for (const signal of signals) signal.removeEventListener("abort", onAbort);
       resolve(ok);
     };
     const onEvent = () => done(true);
     const onError = () => done(false);
     const onAbort = () => done(false);
+    if (signals.some((signal) => signal.aborted)) { resolve(false); return; }
     const timer = setTimeout(() => done(false), MEDIA_SEEK_TIMEOUT_MS);
     media.addEventListener(name, onEvent);
     media.addEventListener("error", onError);
-    signal?.addEventListener("abort", onAbort);
+    for (const signal of signals) signal.addEventListener("abort", onAbort);
   });
 }
 
@@ -65,8 +86,8 @@ function mediaEvent(media: HTMLAudioElement, name: "loadedmetadata" | "seeked", 
  * reached; then it seeks there. Anything else (no metadata in time, no seekable range, a failed or cancelled seek)
  * starts the clip from 0. Returns where it starts, or null when the clip should not play (at or past its end, aborted).
  */
-async function seekAndroidMedia(media: HTMLAudioElement, offsetMs: number, signal?: AbortSignal): Promise<number | null> {
-  if (media.readyState < 1 && !(await mediaEvent(media, "loadedmetadata", signal))) return signal?.aborted ? null : 0;
+async function seekAndroidMedia(media: HTMLAudioElement, offsetMs: number, signal: AbortSignal): Promise<number | null> {
+  if (media.readyState < 1 && !(await mediaEvent(media, "loadedmetadata", signal))) return signal.aborted ? null : 0;
   if (signal?.aborted) return null;
   const durationMs = media.duration * 1000;
   if (Number.isFinite(durationMs) && durationMs > 0 && offsetMs >= durationMs) return null;
@@ -79,8 +100,10 @@ async function seekAndroidMedia(media: HTMLAudioElement, offsetMs: number, signa
     }
   } catch { reachable = false; }
   if (!Number.isFinite(durationMs) || durationMs <= 0 || !reachable) return 0;
-  const seeked = mediaEvent(media, "seeked", signal);
-  try { media.currentTime = seconds; } catch { return 0; }
+  // A seek that cannot be asked for stops waiting for it at once.
+  const refused = new AbortController();
+  const seeked = mediaEvent(media, "seeked", signal, refused.signal);
+  try { media.currentTime = seconds; } catch { refused.abort(); await seeked; return 0; }
   if (!(await seeked)) {
     if (signal?.aborted) return null;
     try { media.currentTime = 0; } catch { /* starts where it is */ }
@@ -111,6 +134,8 @@ function releaseCurrentMedia(invokeEnded: boolean): void {
   currentMediaOnEnded = null;
   media.onended = null;
   media.onerror = null;
+  currentMediaCancel?.abort();
+  currentMediaCancel = null;
   try {
     media.pause();
   } catch {
@@ -136,6 +161,11 @@ async function playWithAndroidMediaPipeline(
   currentMedia = media;
   currentMediaUrl = url;
   currentMediaOnEnded = onEnded;
+  // Stopped, replaced or its request aborted: the metadata and seek waits end at once.
+  const cancel = new AbortController();
+  currentMediaCancel = cancel;
+  const forwardAbort = () => cancel.abort();
+  signal?.addEventListener("abort", forwardAbort, { once: true });
   media.onended = () => {
     if (currentMedia !== media) return;
     releaseCurrentMedia(false);
@@ -149,16 +179,18 @@ async function playWithAndroidMediaPipeline(
 
   let actualOffsetMs = 0;
   if (start && start.offsetMs > 0) {
-    const reached = await seekAndroidMedia(media, start.offsetMs, signal);
+    const reached = await seekAndroidMedia(media, start.offsetMs, cancel.signal);
     if (currentMedia !== media || signal?.aborted) {
+      signal?.removeEventListener("abort", forwardAbort);
       if (currentMedia === media) releaseCurrentMedia(false);
       return false;
     }
     if (reached === null) {
       // Asked to start at or past its end: nothing is left to say.
+      signal?.removeEventListener("abort", forwardAbort);
       releaseCurrentMedia(false);
       reportStart(start, start.offsetMs);
-      setTimeout(onEnded, 0);
+      endSoon(onEnded, signal);
       return true;
     }
     actualOffsetMs = reached;
@@ -169,10 +201,13 @@ async function playWithAndroidMediaPipeline(
     // the former absent) on Chromium-era Android 8 System WebViews.
     await Promise.resolve(media.play());
   } catch (error) {
+    signal?.removeEventListener("abort", forwardAbort);
     if (currentMedia === media) releaseCurrentMedia(false);
     throw error;
   }
-  if (signal?.aborted) {
+  signal?.removeEventListener("abort", forwardAbort);
+  // Stopped or replaced while it was starting: it did not start for this request.
+  if (currentMedia !== media || signal?.aborted) {
     if (currentMedia === media) releaseCurrentMedia(false);
     return false;
   }
@@ -241,6 +276,13 @@ export function unlockAudio(): void {
  *  completion resolve — nulling the handler without invoking it left
  *  `playOne`'s promise pending forever and no later reply ever played. */
 export function stopAudio(): void {
+  if (pendingEnd) {
+    const ending = pendingEnd;
+    pendingEnd = null;
+    clearTimeout(ending.timer);
+    ending.signal?.removeEventListener("abort", ending.onAbort);
+    ending.onEnded();
+  }
   if (currentMedia) {
     releaseCurrentMedia(true);
     return;
@@ -298,7 +340,7 @@ export async function playAudioBlob(
   if (offsetSeconds > 0 && offsetSeconds >= audioBuf.duration) {
     // Asked to start at or past its end: nothing is left to say.
     reportStart(start, start!.offsetMs);
-    setTimeout(onEnded, 0);
+    endSoon(onEnded, signal);
     return true;
   }
   const src = c.createBufferSource();

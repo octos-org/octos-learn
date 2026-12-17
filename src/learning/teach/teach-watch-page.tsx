@@ -18,6 +18,7 @@ import { openHistoryApi } from "../history/history-api";
 import { LearningWhiteboard } from "../oll/oll-lesson-runtime";
 import { useOllLessonRuntime, type OllLessonTopicDefinition } from "../oll/use-oll-lesson-runtime";
 import { useOllNarrationTts } from "../oll/use-oll-narration-tts";
+import { useOllStageNarration } from "../oll/use-oll-stage-narration";
 import { compileRecording, type CompiledLesson } from "./compile-recording";
 import { syncLessonDrafts } from "./draft-sync";
 import { listLessons, saveLessonPackage } from "./learner-lessons-api";
@@ -239,10 +240,10 @@ export function TeachWatchPage() {
   const reaction = usePresenterReaction(runtime?.currentOperation);
   const runtimeRef = useRef(runtime);
   useEffect(() => { runtimeRef.current = runtime; }, [runtime]);
-  const onStart = useCallback((beatId: string) => runtimeRef.current?.startNarration(beatId), []);
-  const onComplete = useCallback((beatId: string) => runtimeRef.current?.completeNarration(beatId), []);
+  // The clip and the stage clock, as every lesson page connects them (North Star M2).
+  const stage = useOllStageNarration(runtime);
   const onEnd = useCallback((beatId: string, reason: "ended" | "disabled" | "failed" | "cancelled") => runtimeRef.current?.recordNarrationEnd(beatId, reason), []);
-  const speaking = Boolean(runtime?.playing && runtime.activeSpeech.trim());
+  const speaking = Boolean(runtime?.playing && runtime.activeSpeech.trim() && !stage.speechDone);
   const narrationBeatId = runtime?.currentBeatId, narrationText = runtime?.activeSpeech ?? "";
   // Before the lesson is saved, its narration is made while it plays, and the presenter follows it the same way.
   const livePerformances = useCallback(async (): Promise<CardPerformances> => (recording && lesson && recording.presenter?.cameraMotion === "on" && cameraTakes.length
@@ -286,9 +287,12 @@ export function TeachWatchPage() {
     prefetchEnabled: true,
     voices,
     ...(packaged ? { resolveAudio: resolvePackagedAudio } : live.resolveAudio ? { resolveAudio: live.resolveAudio } : {}),
-    onPlaybackStart: onStart,
-    onPlaybackComplete: onComplete,
+    onPlaybackStart: stage.onPlaybackStart,
+    onPlaybackComplete: stage.onPlaybackComplete,
     onPlaybackEnd: onEnd,
+    playbackKey: stage.playbackKey,
+    readStartOffsetMs: stage.readStartOffsetMs,
+    onStageClock: stage.onStageClock,
     ...(hasMouthTracks ? { onMediaClock } : {}),
   });
 

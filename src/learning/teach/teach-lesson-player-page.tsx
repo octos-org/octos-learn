@@ -16,6 +16,7 @@ import { holdAwards } from "../academy/award-events";
 import { LearningWhiteboard } from "../oll/oll-lesson-runtime";
 import { useOllLessonRuntime } from "../oll/use-oll-lesson-runtime";
 import { useOllNarrationTts } from "../oll/use-oll-narration-tts";
+import { useOllStageNarration } from "../oll/use-oll-stage-narration";
 import { fetchLessonPackage } from "./learner-lessons-api";
 import { readLearnerPackage, type LoadedLearnerPackage } from "./learner-package";
 import { readStoredLearnerPackage } from "./learner-package-store";
@@ -67,8 +68,8 @@ export function TeachLessonPlayerPage() {
   const reaction = usePresenterReaction(runtime?.currentOperation);
   const runtimeRef = useRef(runtime);
   useEffect(() => { runtimeRef.current = runtime; }, [runtime]);
-  const onStart = useCallback((beatId: string) => runtimeRef.current?.startNarration(beatId), []);
-  const onComplete = useCallback((beatId: string) => runtimeRef.current?.completeNarration(beatId), []);
+  // The clip and the stage clock, as every lesson page connects them (North Star M2).
+  const stage = useOllStageNarration(runtime);
   const onEnd = useCallback((beatId: string, reason: "ended" | "disabled" | "failed" | "cancelled") => runtimeRef.current?.recordNarrationEnd(beatId, reason), []);
   const resolveAudio = useCallback((beatId: string, text: string) => lesson?.narration(beatId, text) ?? null, [lesson]);
   // The presenter moves only with the clip that is actually playing: its own
@@ -85,7 +86,7 @@ export function TeachLessonPlayerPage() {
   const narration = useOllNarrationTts({
     language: lesson?.manifest.language,
     enabled: sound && Boolean(lesson),
-    playing: Boolean(runtime?.playing && runtime.activeSpeech.trim()),
+    playing: Boolean(runtime?.playing && runtime.activeSpeech.trim() && !stage.speechDone),
     text: runtime?.activeSpeech ?? "",
     narrationId: runtime?.currentBeatId,
     upcomingText: runtime?.nextNarration?.text,
@@ -93,9 +94,12 @@ export function TeachLessonPlayerPage() {
     prefetchEnabled: true,
     voices: null,
     resolveAudio,
-    onPlaybackStart: onStart,
-    onPlaybackComplete: onComplete,
+    onPlaybackStart: stage.onPlaybackStart,
+    onPlaybackComplete: stage.onPlaybackComplete,
     onPlaybackEnd: onEnd,
+    playbackKey: stage.playbackKey,
+    readStartOffsetMs: stage.readStartOffsetMs,
+    onStageClock: stage.onStageClock,
     ...(hasMouthTracks ? { onMediaClock } : {}),
   });
   const speaking = Boolean(runtime?.playing && speech.trim()) && sound;

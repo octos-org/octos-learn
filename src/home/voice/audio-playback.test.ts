@@ -364,5 +364,73 @@ describe("playAudioBlob / stopAudio", () => {
       expect(mediaElements[0]!.play).not.toHaveBeenCalled();
       expect(started).not.toHaveBeenCalled();
     });
+
+    it("a clip past its end, stopped before its end runs, ends at once and once; its request aborted, it is dropped (review of #321)", async () => {
+      vi.useFakeTimers();
+      try {
+        const ended = vi.fn();
+        await expect(playAudioBlob(makeBlob(), ended, undefined, undefined, { offsetMs: 4000 })).resolves.toBe(true);
+        stopAudio();
+        expect(ended).toHaveBeenCalledOnce();
+        vi.runAllTimers();
+        expect(ended).toHaveBeenCalledOnce();
+        const dropped = vi.fn();
+        const controller = new AbortController();
+        await expect(playAudioBlob(makeBlob(), dropped, controller.signal, undefined, { offsetMs: 9000 })).resolves.toBe(true);
+        controller.abort();
+        vi.runAllTimers();
+        stopAudio();
+        expect(dropped).not.toHaveBeenCalled();
+      } finally { vi.useRealTimers(); }
+    });
+
+    it("Android stopped while it waits for metadata stops waiting at once: no listener or timeout left (review of #321)", async () => {
+      androidMedia();
+      vi.useFakeTimers();
+      try {
+        const started = vi.fn();
+        const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+        await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+        const media = mediaElements[0]!;
+        stopAudio();
+        await expect(playback).resolves.toBe(false);
+        expect(media.listeners.get("loadedmetadata")?.size).toBe(0);
+        expect(media.listeners.get("error")?.size).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
+        expect(media.play).not.toHaveBeenCalled();
+        expect(started).not.toHaveBeenCalled();
+      } finally { vi.useRealTimers(); }
+    });
+
+    it("Android whose seek cannot be asked for starts from 0 and leaves no seek listener (review of #321)", async () => {
+      androidMedia();
+      const started = vi.fn();
+      const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+      await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+      const media = mediaElements[0]!;
+      media.readyState = 1; media.duration = 5; media.seekable = { length: 1, start: () => 0, end: () => 5 };
+      Object.defineProperty(media, "currentTime", { configurable: true, get: () => 0, set: () => { throw new Error("not seekable now"); } });
+      media.fire("loadedmetadata");
+      await expect(playback).resolves.toBe(true);
+      expect(media.listeners.get("seeked")?.size ?? 0).toBe(0);
+      expect(started).toHaveBeenCalledWith(0);
+    });
+
+    it("Android replaced while it starts does not say it started (review of #321)", async () => {
+      androidMedia();
+      const started = vi.fn();
+      let release: (() => void) | undefined;
+      const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+      await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+      const media = mediaElements[0]!;
+      media.play.mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
+      media.readyState = 1; media.duration = 5;
+      media.fire("loadedmetadata");
+      await vi.waitFor(() => expect(media.play).toHaveBeenCalledOnce());
+      stopAudio();
+      release?.();
+      await expect(playback).resolves.toBe(false);
+      expect(started).not.toHaveBeenCalled();
+    });
   });
 });
