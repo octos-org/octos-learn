@@ -763,6 +763,9 @@ export function LearningWhiteboard({
   courseRegions = [],
   playbackCourseTarget,
   cameraFollowSequence,
+  learnerCameraHold = false,
+  onLearnerHoldChange,
+  followLessonRequest,
   onPlaceQuestion,
   onUpdateCourseRegion,
   onInkActivity,
@@ -827,6 +830,18 @@ export function LearningWhiteboard({
    * Beat, viewing a Step or Beat): the camera follows the lesson again (North Star M1b).
    */
   cameraFollowSequence?: number;
+  /**
+   * North Star M1b, off by default: the learner's pan, wheel, pinch or zoom control holds the camera (OLL
+   * `setLearnerHold`) until the "回到讲解" control, a seek (`playbackCourseTarget`, `cameraFollowSequence`), a new
+   * question or an opened card task. The workspace turns it on; the CoursePack and Studio pages leave it off.
+   */
+  learnerCameraHold?: boolean;
+  /**
+   * A host with its own chrome for the "回到讲解" control (the workspace's top bar) is told when the learner holds the
+   * camera, and bumps `followLessonRequest` when the control is pressed. Without it, the board shows its own control.
+   */
+  onLearnerHoldChange?: (held: boolean) => void;
+  followLessonRequest?: number;
   onPlaceQuestion?: (
     questionId: string,
     position: { x: number; y: number },
@@ -907,6 +922,9 @@ export function LearningWhiteboard({
   // an explicit seek or replay, a new question, or an opened card task. Mirrors the view; the view is the source.
   const learnerHeldRef = useRef(false);
   const [learnerHeld, setLearnerHeld] = useState(false);
+  // Read by the board's mount effect (a later layout effect in the same commit).
+  const learnerCameraHoldRef = useRef(learnerCameraHold);
+  useLayoutEffect(() => { learnerCameraHoldRef.current = learnerCameraHold; }, [learnerCameraHold]);
   /**
    * The camera follows the lesson again. From "back to the lesson" (`control`), it frames now what the lesson is about
    * (the attention targets, else the Beat's composition once shown, else what the current operation is about; during
@@ -1224,6 +1242,18 @@ export function LearningWhiteboard({
   useEffect(() => {
     if (cameraFollowSequence) followLesson("seek");
   }, [cameraFollowSequence, followLesson]);
+  useEffect(() => {
+    mountedRef.current?.view.setLearnerHold(learnerCameraHold);
+  }, [learnerCameraHold]);
+  const onLearnerHoldChangeRef = useRef(onLearnerHoldChange);
+  useLayoutEffect(() => { onLearnerHoldChangeRef.current = onLearnerHoldChange; }, [onLearnerHoldChange]);
+  const hostShowsFollowControl = Boolean(onLearnerHoldChange);
+  useEffect(() => {
+    onLearnerHoldChangeRef.current?.(learnerHeld);
+  }, [learnerHeld]);
+  useEffect(() => {
+    if (followLessonRequest) followLesson("control");
+  }, [followLessonRequest, followLesson]);
   // A card's count slider is live only while its task is open, and its track stops where a trade lands (0023 amendment 4).
   const variableControls = runtime ? variableControlModels(runtime.board, { live: (alias) => runtime.studentVariableLive(alias) }) : [];
   const studentTasks = runtime?.studentTasks ?? [];
@@ -2776,8 +2806,8 @@ export function LearningWhiteboard({
       { isHeld: () => mounted.view.isLearnerHeld(), release: () => { mounted.view.releaseLearnerHold(); } },
     );
     cameraControllerRef.current = cameraController;
-    // North Star M1b: the learner's pan, wheel, pinch or zoom control holds the camera on this board.
-    mounted.view.setLearnerHold(true);
+    // North Star M1b: on a host that asks for it, the learner's pan, wheel, pinch or zoom control holds the camera.
+    mounted.view.setLearnerHold(learnerCameraHoldRef.current);
     const unsubscribeLearnerHold = mounted.view.subscribeLearnerHold((held) => {
       learnerHeldRef.current = held;
       setLearnerHeld(held);
@@ -3936,7 +3966,7 @@ export function LearningWhiteboard({
       />
       {dockedKeptCourse ? <style>{dockedDimmingCss(".learning-oll-board-shell", dockedKeptCourse)}</style> : null}
       {/* North Star M1b: shown while the learner holds the camera; outside the board, so pressing it moves nothing. */}
-      {learnerHeld ? (
+      {learnerHeld && !hostShowsFollowControl ? (
         <button
           type="button"
           className="learning-follow-lesson"

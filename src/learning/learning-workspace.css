@@ -4521,3 +4521,28 @@
     transition: none;
   }
 }
+
+/* North Star M1b: the workspace's "回到讲解" sits in the top bar's playback row (chrome, never over the board), as tall as
+   its buttons; always visible while the learner holds the camera. */
+.learning-demo-controls > .learning-follow-lesson-chip {
+  display: inline-flex;
+  width: auto;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 0 12px;
+  border: 1px solid rgb(41, 133, 106);
+  border-radius: 17px;
+  color: rgb(255, 255, 255);
+  background: rgb(41, 133, 106);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.learning-demo-controls > .learning-follow-lesson-chip:hover {
+  color: rgb(255, 255, 255);
+  background: rgb(36, 112, 90);
+}
+.learning-demo-controls > .learning-follow-lesson-chip:focus-visible {
+  outline: 3px solid rgb(36, 92, 72);
+  outline-offset: 2px;
+}

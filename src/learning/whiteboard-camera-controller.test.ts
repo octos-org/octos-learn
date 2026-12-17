@@ -248,6 +248,16 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
       expect(applied(probe)).toEqual(["end-2"]);
     });
 
+    it("does not replay a held-back task panel frame on back to the lesson: the lesson may have moved on", () => {
+      const probe = controllerProbe();
+      probe.hold.held = true;
+      probe.controller.request(request("student-task", "task-2"));
+      probe.hold.held = false;
+      probe.controller.learnerHoldReleased(true);
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+    });
+
     it("drops what it held back when the hold ends by a seek or a new question", () => {
       const probe = controllerProbe();
       probe.hold.held = true;

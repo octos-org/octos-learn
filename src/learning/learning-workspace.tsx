@@ -31,6 +31,7 @@ import {
   Play,
   RotateCcw,
   Settings2,
+  LocateFixed,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -575,6 +576,9 @@ export function LearningWorkspace({
   // An explicit seek that keeps the playback course (the next Beat, viewing a Step or Beat): the board's camera
   // follows the lesson again (North Star M1b). Replays and played Steps or Beats do so through `playbackCourseTarget`.
   const [cameraFollowSequence, setCameraFollowSequence] = useState(0);
+  // The learner holds the board's camera: the top bar shows "回到讲解", which bumps the request (North Star M1b).
+  const [learnerCameraHeld, setLearnerCameraHeld] = useState(false);
+  const [followLessonRequest, setFollowLessonRequest] = useState(0);
   const [playbackCourseTarget, setPlaybackCourseTarget] = useState<{
     courseId: string;
     sequence: number;
@@ -3710,6 +3714,17 @@ export function LearningWorkspace({
                 ? <Volume2 size={16} />
                 : <VolumeX size={16} />}
             </button>
+            {learnerCameraHeld ? (
+              <button
+                type="button"
+                className="learning-follow-lesson-chip"
+                data-testid="follow-lesson"
+                onClick={() => setFollowLessonRequest((current) => current + 1)}
+              >
+                <LocateFixed size={15} aria-hidden="true" />
+                <span>{tr("回到讲解")}</span>
+              </button>
+            ) : null}
             {lessonGenerationInProgress ? (
               <div
                 className="learning-course-generation-status"
@@ -3803,6 +3818,9 @@ export function LearningWorkspace({
           courseRegions={courseRegions}
           playbackCourseTarget={playbackCourseTarget}
           cameraFollowSequence={cameraFollowSequence}
+          learnerCameraHold
+          onLearnerHoldChange={setLearnerCameraHeld}
+          followLessonRequest={followLessonRequest}
           onPlaceQuestion={placeWhiteboardQuestion}
           onUpdateCourseRegion={updateCourseRegion}
           onInkActivity={onWhiteboardActivity}

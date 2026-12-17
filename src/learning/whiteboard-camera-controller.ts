@@ -124,13 +124,15 @@ export class WhiteboardCameraController {
   }
 
   /**
-   * The learner's hold ended. From "back to the lesson" (`replay`), the frame held back meanwhile (the course's
-   * overview at its end) is asked for again; from a seek or a new question it is dropped, since it no longer applies.
+   * The learner's hold ended. From "back to the lesson" (`replay`), a course overview held back meanwhile (the course
+   * ended while the learner looked elsewhere) is asked for again: it is what the lesson shows now. A task panel's frame
+   * is not: by then the lesson may have moved on, and the control frames the lesson's current target. From a seek or a
+   * new question, everything held back is dropped.
    */
   learnerHoldReleased(replay: boolean): void {
     const heldBack = this.heldBack;
     this.heldBack = null;
-    if (!replay || !heldBack) return;
+    if (!replay || !heldBack || !isCourseFrame(heldBack)) return;
     // A course frame held back when applied had already settled its course; asked again, it must not refuse itself.
     if (isCourseFrame(heldBack) && this.settledCourseId === heldBack.courseId) this.settledCourseId = null;
     this.request(heldBack);
