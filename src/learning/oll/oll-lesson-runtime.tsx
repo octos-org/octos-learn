@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Mic,
   Palette,
+  LocateFixed,
   PenLine,
   RotateCcw,
   Redo2,
@@ -142,6 +143,7 @@ import {
 } from "../course-regions";
 import "octos-lesson-language/web-runtime/styles.css";
 import { withPluginVisualKinds } from "./visual-node-kinds";
+import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
 
 type LearningInkState = InkRuntimeState & {
   pen_color: string;
@@ -760,6 +762,7 @@ export function LearningWhiteboard({
   questions = [],
   courseRegions = [],
   playbackCourseTarget,
+  cameraFollowSequence,
   onPlaceQuestion,
   onUpdateCourseRegion,
   onInkActivity,
@@ -819,6 +822,11 @@ export function LearningWhiteboard({
     courseId: string;
     sequence: number;
   } | null;
+  /**
+   * Bumped by the host on each explicit seek the learner makes that does not change `playbackCourseTarget` (the next
+   * Beat, viewing a Step or Beat): the camera follows the lesson again (North Star M1b).
+   */
+  cameraFollowSequence?: number;
   onPlaceQuestion?: (
     questionId: string,
     position: { x: number; y: number },
@@ -895,6 +903,27 @@ export function LearningWhiteboard({
     if (viewportRef.current) ensureScene3dInteractionHints(viewportRef.current);
   }), []);
   const cameraControllerRef = useRef<WhiteboardCameraController | null>(null);
+  // North Star M1b: the learner moved the board and holds the camera (OLL `setLearnerHold`) until "back to the lesson",
+  // an explicit seek or replay, a new question, or an opened card task. Mirrors the view; the view is the source.
+  const learnerHeldRef = useRef(false);
+  const [learnerHeld, setLearnerHeld] = useState(false);
+  /**
+   * The camera follows the lesson again. From "back to the lesson" (`control`), it frames now what the lesson is about
+   * (the attention targets, else the Beat's composition once shown, else what the current operation is about; during
+   * a variable animation, the animation's own frame), not waiting for the next Beat (Learn's composition cache would
+   * skip the Beat already framed), and the course overview held back meanwhile is asked for again. From a seek, the
+   * hold ends and the seek's own framing follows.
+   */
+  const followLesson = useCallback((reason: "control" | "seek") => {
+    const view = mountedRef.current?.view;
+    if (!view || (reason === "seek" && !view.isLearnerHeld())) return;
+    const active = runtimeRef.current;
+    const targets = !active || active.activeVariableAnimation ? []
+      : active.attentionTargets.length ? active.attentionTargets
+        : compositionTargetsRendered(active.board, active.compositionTargets) ? active.compositionTargets : [];
+    view.releaseLearnerHold({ reframe: reason === "control", targets });
+    cameraControllerRef.current?.learnerHoldReleased(reason === "control");
+  }, []);
   const focusedLoadingTurnRef = useRef<string | null>(null);
   const availableTaskKeysRef = useRef(new Set<string>());
   const availableTaskKeysSeededRef = useRef(false);
@@ -1188,8 +1217,13 @@ export function LearningWhiteboard({
       playbackCourseTarget.courseId,
       true,
     );
+    // A replay or a Step or Beat the learner chose: the camera follows the lesson again (North Star M1b).
+    followLesson("seek");
     mountedRef.current?.view.releaseHostCamera();
-  }, [playbackCourseTarget]);
+  }, [playbackCourseTarget, followLesson]);
+  useEffect(() => {
+    if (cameraFollowSequence) followLesson("seek");
+  }, [cameraFollowSequence, followLesson]);
   // A card's count slider is live only while its task is open, and its track stops where a trade lands (0023 amendment 4).
   const variableControls = runtime ? variableControlModels(runtime.board, { live: (alias) => runtime.studentVariableLive(alias) }) : [];
   const studentTasks = runtime?.studentTasks ?? [];
@@ -2738,8 +2772,17 @@ export function LearningWhiteboard({
       (callback) => window.requestAnimationFrame(callback),
       (frame) => window.cancelAnimationFrame(frame),
       reportCameraDecision,
+      // A new question or an opened card task ends the learner's hold; the controller then frames it.
+      { isHeld: () => mounted.view.isLearnerHeld(), release: () => { mounted.view.releaseLearnerHold(); } },
     );
     cameraControllerRef.current = cameraController;
+    // North Star M1b: the learner's pan, wheel, pinch or zoom control holds the camera on this board.
+    mounted.view.setLearnerHold(true);
+    const unsubscribeLearnerHold = mounted.view.subscribeLearnerHold((held) => {
+      learnerHeldRef.current = held;
+      setLearnerHeld(held);
+      if (held) cameraController.learnerTookCamera();
+    });
     const enhancementHost = viewport.ownerDocument.createElement("div");
     enhancementHost.className = "learning-selection-enhancement-layer";
     // Only actual cards exclude ink; this transparent host spans the world.
@@ -2959,6 +3002,9 @@ export function LearningWhiteboard({
     return () => {
       active = false;
       unsubscribeHandwritingCamera();
+      unsubscribeLearnerHold();
+      learnerHeldRef.current = false;
+      setLearnerHeld(false);
       cameraController.destroy();
       if (cameraControllerRef.current === cameraController) {
         cameraControllerRef.current = null;
@@ -3278,6 +3324,19 @@ export function LearningWhiteboard({
   useEffect(() => {
     mountedRef.current?.view.setSpotlight?.(stageSpotlightIds);
   }, [stageSpotlightIds]);
+  // Other lessons' docked cards recede with their lessons while the spotlight dims something (North Star M1b,
+  // docked-dimming.ts). Read after the board effects above have set the spotlight in this commit.
+  const dockedTeachingTopic = spotlightOutline?.find((topic) => topic.steps.some((step) => step.id === spotlightStepId));
+  const dockedTeachingCourseId = dockedTeachingTopic ? dockedTeachingTopic.questionId ?? dockedTeachingTopic.id : undefined;
+  const [dockedKeptCourse, setDockedKeptCourse] = useState<string | null>(null);
+  useEffect(() => {
+    const view = mountedRef.current?.view;
+    setDockedKeptCourse(dockedCardsKeptCourse({
+      presentation,
+      spotlightStates: view?.getSpotlightStates?.(),
+      teachingCourseId: dockedTeachingCourseId,
+    }));
+  }, [stageSpotlightIds, presentation, dockedTeachingCourseId, spotlightBoard]);
 
   useEffect(() => {
     if (!enhancementLayer || !onUpdateCourseRegion || courseRegions.length === 0) {
@@ -3450,7 +3509,7 @@ export function LearningWhiteboard({
       const view = mountedRef.current?.view;
       const viewport = viewportRef.current;
       if (!view || !viewport) return;
-      if (!observedInProgress && viewport.classList.contains("manual-navigation")) return;
+      if (!observedInProgress && (learnerHeldRef.current || viewport.classList.contains("manual-navigation"))) return;
       // Every slider frame re-runs this effect (`runtime` changes), and
       // measuring all cards reads their size right after the board repainted.
       // When nothing that moves geometry changed since this overview was last
@@ -3522,7 +3581,6 @@ export function LearningWhiteboard({
         lastOverviewInputsRef.current = overviewInputsKey;
         return;
       }
-      viewport.classList.remove("manual-navigation");
       const sequence = ++overviewFrameSequenceRef.current;
       const accepted = cameraControllerRef.current?.request({
         source: restoringLastCourse ? "course-restore" : "course-end",
@@ -3534,7 +3592,11 @@ export function LearningWhiteboard({
         rect: bounds,
         parts: rects,
       });
+      // Held back while the learner holds the camera (North Star M1b): nothing is recorded, so the overview is asked
+      // for whole on "back to the lesson" (the controller keeps it) and the course still counts as seen playing.
+      if (!accepted && learnerHeldRef.current) return;
       if (accepted) {
+        viewport.classList.remove("manual-navigation");
         lastOverviewFrameRef.current = signature;
         automaticOverviewRef.current = courseId;
       }
@@ -3696,7 +3758,8 @@ export function LearningWhiteboard({
       if (!viewport || !enhancementLayer) return;
       const task = `${naturalSizeCourseId}:${naturalSizeTaskId}`;
       // Framed once already: a change of chrome frames it again, unless the learner has moved the board.
-      if (naturalSizeFramedRef.current.has(task) && viewport.classList.contains("manual-navigation")) return;
+      // Framed once already: a change of chrome while the learner holds the camera does not take it back either.
+      if (naturalSizeFramedRef.current.has(task) && (learnerHeldRef.current || viewport.classList.contains("manual-navigation"))) return;
       const element = viewport.querySelector<HTMLElement>(`.board-node[data-id="${CSS.escape(naturalSizeCardId)}"]`);
       const card = element ? renderedWorldRect(element) : null;
       if (!card) return;
@@ -3871,6 +3934,19 @@ export function LearningWhiteboard({
         data-embedded-lesson={embedded ? "" : undefined}
         aria-label={tr("OLL 无限白板")}
       />
+      {dockedKeptCourse ? <style>{dockedDimmingCss(".learning-oll-board-shell", dockedKeptCourse)}</style> : null}
+      {/* North Star M1b: shown while the learner holds the camera; outside the board, so pressing it moves nothing. */}
+      {learnerHeld ? (
+        <button
+          type="button"
+          className="learning-follow-lesson"
+          data-testid="follow-lesson"
+          onClick={() => followLesson("control")}
+        >
+          <LocateFixed size={16} aria-hidden="true" />
+          <span>{tr("回到讲解")}</span>
+        </button>
+      ) : null}
       {overlay}
       {handwritingEnabled && inkSessionId && inkAvailable ? <>
         <HandwritingControls {...handwriting} canResume={!runtime?.playing}>

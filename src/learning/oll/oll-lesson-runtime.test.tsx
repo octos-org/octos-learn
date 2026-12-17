@@ -85,14 +85,17 @@ function CameraRuntimeProbe() {
     topics: [], // The host can recreate equal topic metadata during UI updates.
   });
   const [, rerenderHostUi] = useState(0);
+  // The workspace's explicit seek (its next-Beat control, a Step or Beat viewed): the camera follows again (M1b).
+  const [follow, setFollow] = useState(0);
   if (!runtime) return null;
   return (
     <div style={{ width: 1200, height: 800 }}>
       <button type="button" onClick={runtime.nextBeat}>下一 Beat</button>
+      <button type="button" onClick={() => { setFollow((value) => value + 1); runtime.nextBeat(); }}>跳到下一 Beat</button>
       <button type="button" onClick={() => rerenderHostUi((value) => value + 1)}>
         更新旁边界面
       </button>
-      <OllLessonBoard runtime={runtime} />
+      <OllLessonBoard runtime={runtime} cameraFollowSequence={follow} />
     </div>
   );
 }
@@ -3376,7 +3379,7 @@ describe("OLL lesson Runtime integration", () => {
     ).toBe(true);
   });
 
-  it("ignores ordinary host rerenders but lets a new teaching Beat reclaim the camera", async () => {
+  it("ignores ordinary host rerenders and keeps the learner's camera through a new Beat until back to the lesson", async () => {
     const renderBoard = vi.spyOn(InfiniteBoardView.prototype, "render");
     await renderLearning(<CameraRuntimeProbe />);
     fireEvent.click(screen.getByRole("button", { name: "下一 Beat" }));
@@ -3403,12 +3406,35 @@ describe("OLL lesson Runtime integration", () => {
       "re-rendering the current Beat must preserve the learner's camera",
     ).toBe(true);
 
+    expect(screen.getByRole("button", { name: "回到讲解" }), "the learner's drag holds the camera (North Star M1b)").toBeTruthy();
+
     fireEvent.click(screen.getByRole("button", { name: "下一 Beat" }));
     expect(
       board.classList.contains("manual-navigation"),
-      "a new Beat with an explicit teaching focus may reclaim the camera once",
-    ).toBe(false);
+      "a new Beat no longer takes the camera back while the learner holds it (owner 2026-12-16)",
+    ).toBe(true);
     expect(renderBoard, "real lesson changes must still render").toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "回到讲解" }));
+    expect(board.classList.contains("manual-navigation"), "back to the lesson gives the camera back").toBe(false);
+    expect(screen.queryByRole("button", { name: "回到讲解" })).toBeNull();
+  });
+
+  it("ends the learner's hold at an explicit seek, and never holds for a press without movement", async () => {
+    await renderLearning(<CameraRuntimeProbe />);
+    fireEvent.click(screen.getByRole("button", { name: "下一 Beat" }));
+    const board = screen.getByTestId("oll-lesson-board");
+    fireEvent.pointerDown(board, { pointerType: "mouse", clientX: 240, clientY: 180 });
+    fireEvent.pointerUp(window, { pointerType: "mouse", clientX: 240, clientY: 180 });
+    expect(screen.queryByRole("button", { name: "回到讲解" }), "a press that moved nothing").toBeNull();
+
+    fireEvent.pointerDown(board, { pointerType: "mouse", clientX: 240, clientY: 180 });
+    fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 340, clientY: 240 });
+    fireEvent.pointerUp(window, { pointerType: "mouse" });
+    expect(screen.getByRole("button", { name: "回到讲解" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "跳到下一 Beat" }));
+    expect(screen.queryByRole("button", { name: "回到讲解" }), "the seek gives the camera back").toBeNull();
+    expect(board.classList.contains("manual-navigation")).toBe(false);
   });
 
   it("grows an active /learn board when a validated Canonical Step arrives", async () => {

@@ -19,6 +19,7 @@ function controllerProbe() {
   const apply = vi.fn();
   const decisions: WhiteboardCameraDecision[] = [];
   let scheduled: (() => void) | null = null;
+  const hold = { held: false, releases: 0 };
   const controller = new WhiteboardCameraController(
     apply,
     (callback) => {
@@ -27,11 +28,13 @@ function controllerProbe() {
     },
     vi.fn(),
     (decision) => decisions.push(decision),
+    { isHeld: () => hold.held, release: () => { hold.held = false; hold.releases += 1; } },
   );
   return {
     apply,
     controller,
     decisions,
+    hold,
     flush: () => {
       const callback = scheduled as (() => void) | null;
       scheduled = null;
@@ -227,5 +230,65 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
     probe.flush();
     probe.flush();
     expect(applied(probe)).toEqual(["card-2", "loading-3"]);
+  });
+
+  describe("while the learner holds the camera (North Star M1b)", () => {
+    it("holds back the course overview, leaving no trace, and asks for it again on back to the lesson", () => {
+      const probe = controllerProbe();
+      probe.hold.held = true;
+      expect(probe.controller.request(request("course-end", "end-2"))).toBe(false);
+      expect(probe.controller.request(request("student-task", "task-2"))).toBe(false);
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+      expect(probe.decisions.filter((decision) => decision.reason === "learner-hold")).toHaveLength(2);
+      probe.hold.held = false;
+      probe.controller.learnerHoldReleased(true);
+      probe.flush();
+      // The overview outranks the task panel asked for after it; the course was never settled, so it is asked for whole.
+      expect(applied(probe)).toEqual(["end-2"]);
+    });
+
+    it("drops what it held back when the hold ends by a seek or a new question", () => {
+      const probe = controllerProbe();
+      probe.hold.held = true;
+      probe.controller.request(request("course-end", "end-2"));
+      probe.hold.held = false;
+      probe.controller.learnerHoldReleased(false);
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+    });
+
+    it("checks again when applying: a frame asked for before the learner took the camera waits", () => {
+      const probe = controllerProbe();
+      expect(probe.controller.request(request("course-end", "end-2"))).toBe(true);
+      probe.hold.held = true;
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+      probe.hold.held = false;
+      probe.controller.learnerHoldReleased(true);
+      probe.flush();
+      expect(applied(probe)).toEqual(["end-2"]);
+    });
+
+    it("drops a waiting automatic frame when the learner takes the camera", () => {
+      const probe = controllerProbe();
+      probe.controller.request(request("course-end", "end-2"));
+      probe.hold.held = true;
+      probe.controller.learnerTookCamera();
+      probe.hold.held = false;
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+    });
+
+    it("lets a new question and an opened card task take the camera, ending the hold", () => {
+      for (const source of ["question-loading", "card-task"] as const) {
+        const probe = controllerProbe();
+        probe.hold.held = true;
+        expect(probe.controller.request(request(source, `${source}-2`))).toBe(true);
+        expect(probe.hold.releases).toBe(1);
+        probe.flush();
+        expect(applied(probe)).toEqual([`${source}-2`]);
+      }
+    });
   });
 });

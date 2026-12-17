@@ -572,6 +572,9 @@ export function LearningWorkspace({
   const [inkMergeSourceSessionId, setInkMergeSourceSessionId] = useState(
     () => readInkMergeSourceSessionId(sessionId, readInkPlaybackRun(sessionId)),
   );
+  // An explicit seek that keeps the playback course (the next Beat, viewing a Step or Beat): the board's camera
+  // follows the lesson again (North Star M1b). Replays and played Steps or Beats do so through `playbackCourseTarget`.
+  const [cameraFollowSequence, setCameraFollowSequence] = useState(0);
   const [playbackCourseTarget, setPlaybackCourseTarget] = useState<{
     courseId: string;
     sequence: number;
@@ -1916,7 +1919,16 @@ export function LearningWorkspace({
       },
       nextBeat: () => {
         claim();
+        setCameraFollowSequence((current) => current + 1);
         ollLesson.nextBeat();
+      },
+      viewStep: (stepId: string) => {
+        setCameraFollowSequence((current) => current + 1);
+        ollLesson.viewStep(stepId);
+      },
+      viewBeat: (beatId: string) => {
+        setCameraFollowSequence((current) => current + 1);
+        ollLesson.viewBeat(beatId);
       },
       playStep: (stepId: string) => {
         claim();
@@ -3790,6 +3802,7 @@ export function LearningWorkspace({
             : whiteboardQuestions}
           courseRegions={courseRegions}
           playbackCourseTarget={playbackCourseTarget}
+          cameraFollowSequence={cameraFollowSequence}
           onPlaceQuestion={placeWhiteboardQuestion}
           onUpdateCourseRegion={updateCourseRegion}
           onInkActivity={onWhiteboardActivity}
