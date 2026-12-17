@@ -3449,6 +3449,26 @@ describe("OLL lesson Runtime integration", () => {
     expect(screen.getByText("① 已知与目标")).toBeTruthy();
   });
 
+  it("keeps the learner's camera when a new Step arrives and plays after they panned away (owner 2026-12-16)", async () => {
+    await renderLearning(<IncrementalRuntimeProbe />);
+    fireEvent.click(screen.getByRole("button", { name: "推进增量课程" }));
+    expect(screen.getByTestId("stream-status").textContent).toBe("waiting");
+    const board = screen.getByTestId("oll-lesson-board");
+    fireEvent.pointerDown(board, { pointerType: "mouse", clientX: 240, clientY: 180 });
+    fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 340, clientY: 240 });
+    fireEvent.pointerUp(window, { pointerType: "mouse" });
+    const world = board.querySelector<HTMLElement>("[data-oll-board-runtime-world]")!;
+    const held = world.style.transform;
+    expect(screen.getByRole("button", { name: "回到讲解" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "追加课程步骤" }));
+    fireEvent.click(screen.getByRole("button", { name: "推进增量课程" }));
+    expect(screen.getByText("① 已知与目标"), "the new Step played").toBeTruthy();
+    expect(world.style.transform, "and did not move the camera").toBe(held);
+    expect(board.classList.contains("manual-navigation")).toBe(true);
+    expect(screen.getByRole("button", { name: "回到讲解" })).toBeTruthy();
+  });
+
   it("applies an incrementally restored history directly to its available end", async () => {
     await renderLearning(<IncrementalReviewRuntimeProbe />);
     fireEvent.click(screen.getByRole("button", { name: "恢复历史课程" }));
