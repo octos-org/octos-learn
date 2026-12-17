@@ -3435,6 +3435,18 @@ describe("OLL lesson Runtime integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "宿主回到讲解" }));
     expect(board.classList.contains("manual-navigation")).toBe(false);
     expect(screen.queryByRole("button", { name: "宿主回到讲解" })).toBeNull();
+    // After that press, a new hold is kept through the next Beat: the handled request does not fire again.
+    fireEvent.pointerDown(board, { pointerType: "mouse", clientX: 240, clientY: 180 });
+    fireEvent.pointerMove(window, { pointerType: "mouse", clientX: 360, clientY: 260 });
+    fireEvent.pointerUp(window, { pointerType: "mouse" });
+    const world = board.querySelector<HTMLElement>("[data-oll-board-runtime-world]");
+    const held = world?.style.transform;
+    expect(screen.getByRole("button", { name: "宿主回到讲解" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "下一 Beat" }));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(board.classList.contains("manual-navigation")).toBe(true);
+    expect(world?.style.transform).toBe(held);
+    expect(screen.getByRole("button", { name: "宿主回到讲解" })).toBeTruthy();
   });
 
   it("never holds the camera on a host that does not ask for it (CoursePack, Studio)", async () => {

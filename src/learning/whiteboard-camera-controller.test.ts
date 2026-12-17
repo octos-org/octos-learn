@@ -248,6 +248,21 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
       expect(applied(probe)).toEqual(["end-2"]);
     });
 
+    it("replays a held-back overview after the next lesson has begun, and reports when it was held back", () => {
+      const probe = controllerProbe();
+      probe.hold.held = true;
+      expect(probe.controller.heldBackCourseFrameTime()).toBeNull();
+      probe.controller.request(request("course-end", "end-1"));
+      expect(typeof probe.controller.heldBackCourseFrameTime()).toBe("number");
+      // The next lesson starts while the learner still holds the camera.
+      probe.controller.markCourseActive("course-b", true);
+      probe.hold.held = false;
+      probe.controller.learnerHoldReleased(true);
+      probe.flush();
+      expect(probe.apply).toHaveBeenCalledTimes(1);
+      expect(probe.controller.heldBackCourseFrameTime()).toBeNull();
+    });
+
     it("does not replay a held-back task panel frame on back to the lesson: the lesson may have moved on", () => {
       const probe = controllerProbe();
       probe.hold.held = true;

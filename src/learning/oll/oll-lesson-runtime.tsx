@@ -939,8 +939,14 @@ export function LearningWhiteboard({
     const targets = !active || active.activeVariableAnimation ? []
       : active.attentionTargets.length ? active.attentionTargets
         : compositionTargetsRendered(active.board, active.compositionTargets) ? active.compositionTargets : [];
-    view.releaseLearnerHold({ reframe: reason === "control", targets });
-    cameraControllerRef.current?.learnerHoldReleased(reason === "control");
+    // From the control, the latest frame held back wins, as it would have on a camera never held: the board's own
+    // (an operation's frame, a teaching focus) or a course overview the host held back (the course ended meanwhile).
+    const boardHeldAt = view.heldTeachingFrameTime();
+    const courseHeldAt = cameraControllerRef.current?.heldBackCourseFrameTime() ?? null;
+    const replayCourse = reason === "control" && courseHeldAt !== null
+      && (boardHeldAt === undefined || courseHeldAt > boardHeldAt);
+    view.releaseLearnerHold({ reframe: reason === "control" && !replayCourse, targets });
+    cameraControllerRef.current?.learnerHoldReleased(replayCourse);
   }, []);
   const focusedLoadingTurnRef = useRef<string | null>(null);
   const availableTaskKeysRef = useRef(new Set<string>());
@@ -1251,8 +1257,13 @@ export function LearningWhiteboard({
   useEffect(() => {
     onLearnerHoldChangeRef.current?.(learnerHeld);
   }, [learnerHeld]);
+  // Only a press made while this board is mounted: a board mounted after earlier presses (a lesson switch) starts from
+  // the request as it is.
+  const handledFollowRequestRef = useRef(followLessonRequest);
   useEffect(() => {
-    if (followLessonRequest) followLesson("control");
+    if (followLessonRequest === handledFollowRequestRef.current) return;
+    handledFollowRequestRef.current = followLessonRequest;
+    followLesson("control");
   }, [followLessonRequest, followLesson]);
   // A card's count slider is live only while its task is open, and its track stops where a trade lands (0023 amendment 4).
   const variableControls = runtime ? variableControlModels(runtime.board, { live: (alias) => runtime.studentVariableLive(alias) }) : [];

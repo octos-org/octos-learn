@@ -87,6 +87,7 @@ export class WhiteboardCameraController {
   private readonly learnerHold?: LearnerHoldPort;
   /** The latest automatic frame held back while the learner held the camera; "back to the lesson" asks for it. */
   private heldBack: WhiteboardCameraRequest | null = null;
+  private heldBackAt: number | null = null;
 
   constructor(
     apply: (request: WhiteboardCameraRequest) => void,
@@ -108,7 +109,18 @@ export class WhiteboardCameraController {
 
   private holdBack(request: WhiteboardCameraRequest): void {
     // The highest priority wins, as it would have when asked for: the course overview over the task panel after it.
-    if (!this.heldBack || requestPriority[request.source] >= requestPriority[this.heldBack.source]) this.heldBack = request;
+    if (!this.heldBack || requestPriority[request.source] >= requestPriority[this.heldBack.source]) {
+      this.heldBack = request;
+      this.heldBackAt = performance.now();
+    }
+  }
+
+  /**
+   * When (`performance.now()`) a course overview was held back, or null when none is: "back to the lesson" replays it
+   * only when it is newer than the latest framing the board itself held back.
+   */
+  heldBackCourseFrameTime(): number | null {
+    return this.heldBack && isCourseFrame(this.heldBack) ? this.heldBackAt : null;
   }
 
   /**
@@ -132,10 +144,13 @@ export class WhiteboardCameraController {
   learnerHoldReleased(replay: boolean): void {
     const heldBack = this.heldBack;
     this.heldBack = null;
+    this.heldBackAt = null;
     if (!replay || !heldBack || !isCourseFrame(heldBack)) return;
     // A course frame held back when applied had already settled its course; asked again, it must not refuse itself.
-    if (isCourseFrame(heldBack) && this.settledCourseId === heldBack.courseId) this.settledCourseId = null;
-    this.request(heldBack);
+    if (this.settledCourseId === heldBack.courseId) this.settledCourseId = null;
+    // Nor because the next lesson has begun meanwhile: it is still what a camera never held shows until that lesson
+    // frames something, which the caller has checked (`heldBackCourseFrameTime`).
+    this.request(heldBack, true);
   }
 
   markCourseActive(courseId: string, force = false): boolean {
@@ -159,7 +174,7 @@ export class WhiteboardCameraController {
     return this.loadingCourseId === null || this.loadingCourseId === courseId;
   }
 
-  request(request: WhiteboardCameraRequest): boolean {
+  request(request: WhiteboardCameraRequest, replayingHeldBack = false): boolean {
     if (!validRect(request.rect) || this.appliedKeys.has(request.key)) {
       this.report?.({ action: "ignored", request, reason: "duplicate" });
       return false;
@@ -169,7 +184,8 @@ export class WhiteboardCameraController {
       this.activeCourseId = request.courseId;
       this.loadingCourseId = request.courseId;
     } else if (
-      this.activeCourseId !== null
+      !replayingHeldBack
+      && this.activeCourseId !== null
       && request.courseId !== this.activeCourseId
     ) {
       this.report?.({ action: "ignored", request, reason: "inactive-course" });
