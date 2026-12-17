@@ -290,3 +290,50 @@ it('freezes a task source on first progress when its lesson had no topic at bind
   expect(hints).toHaveLength(2);
   for (const row of hints) expect(row.event.data).toMatchObject({ source_task_id: 'reach-sine-maximum', delivery_sha256: await historySha256(original) });
 });
+it('a clip that cannot start part way rewinds its speech phase without a recorded position, and the checkpoint restores (North Star M2)', async () => {
+  const { DeviceHistoryQueue } = await import('./device-queue');
+  const { LearningHistoryRecorder } = await import('./recorder');
+  const { PlaybackHistoryCapture } = await import('./playback-recorder');
+  const { createIndexedPlaybackStore } = await import('../learning-document-store');
+  const queue = new DeviceHistoryQueue();
+  const recorder = new LearningHistoryRecorder('session-one', Promise.resolve({ owner: 'alice', token: 'credential' }), queue);
+  const context = { runKey: 'course-one', course: { kind: 'generated' as const, id: 'unit-circle', version: 'one' } };
+  const capture = new PlaybackHistoryCapture('rewind', { recorder, forStep: () => context, forTask: () => context });
+  const store = await createIndexedPlaybackStore('rewind', { onWrite: capture.write });
+  const runtime = new BrowserLessonSession(parseCanonicalJsonl(source), store, 'rewind', { narrationTiming: 'external', reducedMotion: true });
+  capture.bind(runtime);
+  // The first Beat whose speech phase has an action: a rewind moves its cursor back.
+  const operations = runtime.operations;
+  const speechStart = operations.findIndex((operation, index) => operation.type === 'phase.begin' && operation.phase === 'during_speech'
+    && operations[index + 1]?.type === 'action.apply');
+  expect(speechStart).toBeGreaterThan(0);
+  const beatId = operations[speechStart]!.beat_id!;
+  vi.useFakeTimers();
+  runtime.play();
+  for (let n = 0; n < 2_000 && runtime.cursor <= speechStart + 1; n++) {
+    const next = operations[runtime.cursor];
+    const stage = runtime.stagePosition;
+    if (stage.beatId && next?.type === 'phase.begin' && next.phase === 'during_speech') runtime.startNarration(stage.beatId, runtime.playbackEpoch, { generation: stage.seekGeneration, offsetMs: 0 });
+    if (next?.type === 'narration.end' && stage.beatId && stage.beatId !== beatId) runtime.completeNarration(stage.beatId, runtime.playbackEpoch, stage.seekGeneration);
+    vi.advanceTimersByTime(16);
+  }
+  expect(runtime.stagePosition.beatId).toBe(beatId);
+  const before = runtime.cursor;
+  expect(before).toBeGreaterThan(speechStart + 1);
+  runtime.pause();
+  vi.useRealTimers();
+  await recorder.flush();
+  const positionsBefore = (await queue.list('alice')).filter(row => row.event.kind === 'playback_position').length;
+  runtime.play();
+  runtime.startNarration(beatId, runtime.playbackEpoch, { generation: runtime.stagePosition.seekGeneration, offsetMs: 0 });
+  expect(runtime.cursor).toBe(speechStart + 1);
+  runtime.pause();
+  await recorder.flush();
+  const positionsAfter = (await queue.list('alice')).filter(row => row.event.kind === 'playback_position').length;
+  expect(positionsAfter).toBe(positionsBefore);
+  const saved = (await createIndexedPlaybackStore('rewind')).load('rewind') as { stage?: { beat_id?: string } } | undefined;
+  expect(saved?.stage?.beat_id).toBe(beatId);
+  const restored = new BrowserLessonSession(parseCanonicalJsonl(source), await createIndexedPlaybackStore('rewind'), 'rewind', { narrationTiming: 'external' });
+  expect(restored.failure).toBeUndefined();
+  expect(restored.cursor).toBe(runtime.cursor);
+});

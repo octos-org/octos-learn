@@ -84,6 +84,7 @@ import {
 } from "./degraded-visual-retry";
 import { isLessonDeliverySettled } from "./oll/lesson-delivery";
 import { useOllNarrationTts } from "./oll/use-oll-narration-tts";
+import type { AudioPlaybackClock } from "@/home/voice/audio-playback";
 import {
   buildOllLessonTopics,
   courseReplayStartStep,
@@ -2601,8 +2602,10 @@ export function LearningWorkspace({
     onBoardContextChange?.({});
   }, [ollLesson, onBoardContextChange]);
 
+  // A narration whose clip has ended is not played again (after a pause, an animation may still be running on past
+  // the voice): the stage keeps its own time then (North Star M2).
   const ollNarrationActive = Boolean(
-    ollLesson?.playing && ollLesson.activeSpeech.trim(),
+    ollLesson?.playing && ollLesson.activeSpeech.trim() && !ollLesson.speechDone,
   );
   const plainReplyNarrationId = plainReply && !plainReplySpoken && !lessonOwnsNarration
     ? `plain-reply:${plainReply.turnId}`
@@ -2610,7 +2613,7 @@ export function LearningWorkspace({
   const startOllNarration = ollLesson?.startNarration;
   const completeOllNarration = ollLesson?.completeNarration;
   const recordOllNarrationEnd = ollLesson?.recordNarrationEnd;
-  const handleNarrationStart = useCallback((narrationId: string) => {
+  const handleNarrationStart = useCallback((narrationId: string, start?: { offsetMs: number; playbackKey?: number }) => {
     if (!narrationId.startsWith("plain-reply:")) {
       const turnId = courseTopicForBeat(narrationId)?.questionId
         ?? (startupNarration?.beatId === narrationId
@@ -2631,16 +2634,22 @@ export function LearningWorkspace({
           data: { beat_id: narrationId },
         });
       }
-      startOllNarration?.(narrationId);
+      startOllNarration?.(narrationId, start ? { generation: start.playbackKey, offsetMs: start.offsetMs } : undefined);
     }
   }, [courseTopicForBeat, learnTrace, startOllNarration, startupNarration]);
-  const handleNarrationComplete = useCallback((narrationId: string) => {
+  const handleNarrationComplete = useCallback((narrationId: string, playbackKey?: number) => {
     if (narrationId.startsWith("plain-reply:")) {
       setPlainReplySpoken(true);
       return;
     }
-    completeOllNarration?.(narrationId);
+    completeOllNarration?.(narrationId, playbackKey);
   }, [completeOllNarration]);
+  // The clip's clock, attached before its start is reported: while it plays, the stage keeps the voice's time.
+  const attachOllMediaClock = ollLesson?.attachMediaClock;
+  const handleStageClock = useCallback((narrationId: string, clock: AudioPlaybackClock | null, playbackKey?: number) => {
+    if (narrationId.startsWith("plain-reply:") || playbackKey === undefined) return;
+    attachOllMediaClock?.(narrationId, playbackKey, clock);
+  }, [attachOllMediaClock]);
   const resolvePackagedNarration = useCallback((narrationId: string) =>
     coursePack ? coursePackNarrationBlob(coursePack, narrationId) : null,
   [coursePack]);
@@ -2707,6 +2716,9 @@ export function LearningWorkspace({
     onPlaybackStart: handleNarrationStart,
     onPlaybackComplete: handleNarrationComplete,
     onPlaybackEnd: recordOllNarrationEnd,
+    playbackKey: lessonOwnsNarration ? ollLesson?.seekGeneration : undefined,
+    readStartOffsetMs: lessonOwnsNarration ? ollLesson?.readSpeechOffsetMs : undefined,
+    onStageClock: lessonOwnsNarration ? handleStageClock : undefined,
   });
 
   const buildTurnText = useCallback(

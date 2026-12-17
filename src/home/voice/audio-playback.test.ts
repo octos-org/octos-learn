@@ -11,7 +11,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { playAudioBlob, stopAudio, unlockAudio, type AudioPlaybackClock } from "./audio-playback";
+import { MEDIA_SEEK_TIMEOUT_MS, playAudioBlob, stopAudio, unlockAudio, type AudioPlaybackClock } from "./audio-playback";
 
 class FakeSource {
   buffer: unknown = null;
@@ -31,12 +31,21 @@ const originalRevokeObjectURL = URL.revokeObjectURL;
 class FakeMediaElement {
   currentTime = 0;
   duration = NaN;
+  readyState = 0;
+  seekable: { length: number; start(index: number): number; end(index: number): number } = { length: 0, start: () => 0, end: () => 0 };
   preload = "";
   src = "";
   onended: (() => void) | null = null;
   onerror: (() => void) | null = null;
   play = vi.fn(async () => {});
   pause = vi.fn();
+  listeners = new Map<string, Set<() => void>>();
+  addEventListener(name: string, listener: () => void) {
+    if (!this.listeners.has(name)) this.listeners.set(name, new Set());
+    this.listeners.get(name)!.add(listener);
+  }
+  removeEventListener(name: string, listener: () => void) { this.listeners.get(name)?.delete(listener); }
+  fire(name: string) { for (const listener of [...(this.listeners.get(name) ?? [])]) listener(); }
   constructor() {
     mediaElements.push(this);
   }
@@ -242,5 +251,102 @@ describe("playAudioBlob / stopAudio", () => {
     mediaElements[0].currentTime = .5;
     expect(clock?.read()?.positionMs).toBe(500);
     mediaElements[0].onended?.(); expect(clock?.read()).toBeNull();
+  });
+
+  describe("starting part way (North Star M2)", () => {
+    it("Web Audio starts at the offset, its clock counts from there, and it says where it started", async () => {
+      unlockAudio(); contexts[0].currentTime = 10;
+      let clock: AudioPlaybackClock | undefined;
+      const started = vi.fn();
+      await expect(playAudioBlob(makeBlob(), vi.fn(), undefined, (value) => { clock = value; }, { offsetMs: 1500, onStarted: started })).resolves.toBe(true);
+      expect(sources[0].start).toHaveBeenCalledWith(0, 1.5);
+      expect(started).toHaveBeenCalledWith(1500);
+      contexts[0].currentTime = 11;
+      expect(clock?.read()).toEqual({ positionMs: 2500, durationMs: 4000 });
+    });
+
+    it("Web Audio asked to start at or past its end plays nothing, says where it was asked, and ends after it started", async () => {
+      vi.useFakeTimers();
+      try {
+        const ended = vi.fn();
+        const started = vi.fn();
+        await expect(playAudioBlob(makeBlob(), ended, undefined, undefined, { offsetMs: 4000, onStarted: started })).resolves.toBe(true);
+        expect(sources).toHaveLength(0);
+        expect(started).toHaveBeenCalledWith(4000);
+        expect(ended).not.toHaveBeenCalled();
+        vi.runAllTimers();
+        expect(ended).toHaveBeenCalledOnce();
+      } finally { vi.useRealTimers(); }
+    });
+
+    afterEach(() => stopAudio()); // before the outer afterEach restores URL
+
+    function androidMedia() {
+      document.documentElement.dataset.runtimePlatform = "android";
+      vi.stubGlobal("Audio", FakeMediaElement);
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:seek-test" });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    }
+
+    it("Android waits for metadata, checks the seekable range, seeks, then plays", async () => {
+      androidMedia();
+      const started = vi.fn();
+      const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+      await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+      const media = mediaElements[0]!;
+      expect(media.play).not.toHaveBeenCalled();
+      media.readyState = 1; media.duration = 5; media.seekable = { length: 1, start: () => 0, end: () => 5 };
+      media.fire("loadedmetadata");
+      await vi.waitFor(() => expect(media.listeners.get("seeked")?.size).toBe(1));
+      expect(media.currentTime).toBe(2);
+      expect(media.play).not.toHaveBeenCalled();
+      media.fire("seeked");
+      await expect(playback).resolves.toBe(true);
+      expect(media.play).toHaveBeenCalledOnce();
+      expect(started).toHaveBeenCalledWith(2000);
+    });
+
+    it("Android starts from 0 when the offset is not seekable", async () => {
+      androidMedia();
+      const started = vi.fn();
+      const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+      await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+      const media = mediaElements[0]!;
+      media.readyState = 1; media.duration = 5;
+      media.fire("loadedmetadata");
+      await expect(playback).resolves.toBe(true);
+      expect(media.currentTime).toBe(0);
+      expect(started).toHaveBeenCalledWith(0);
+    });
+
+    it("Android starts from 0 when the seek does not finish in time", async () => {
+      androidMedia();
+      vi.useFakeTimers();
+      try {
+        const started = vi.fn();
+        const playback = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 2000, onStarted: started });
+        await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+        const media = mediaElements[0]!;
+        media.readyState = 1; media.duration = 5; media.seekable = { length: 1, start: () => 0, end: () => 5 };
+        media.fire("loadedmetadata");
+        await vi.waitFor(() => expect(media.listeners.get("seeked")?.size).toBe(1));
+        await vi.advanceTimersByTimeAsync(MEDIA_SEEK_TIMEOUT_MS + 1);
+        await expect(playback).resolves.toBe(true);
+        expect(media.currentTime).toBe(0);
+        expect(started).toHaveBeenCalledWith(0);
+      } finally { vi.useRealTimers(); }
+    });
+
+    it("Android cancelled while it waits for metadata does not play", async () => {
+      androidMedia();
+      const controller = new AbortController();
+      const started = vi.fn();
+      const playback = playAudioBlob(makeBlob(), vi.fn(), controller.signal, undefined, { offsetMs: 2000, onStarted: started });
+      await vi.waitFor(() => expect(mediaElements[0]?.listeners.get("loadedmetadata")?.size).toBe(1));
+      controller.abort();
+      await expect(playback).resolves.toBe(false);
+      expect(mediaElements[0]!.play).not.toHaveBeenCalled();
+      expect(started).not.toHaveBeenCalled();
+    });
   });
 });

@@ -36,6 +36,9 @@ import {
   type PhaseTransition,
 } from "octos-lesson-language/web-runtime";
 
+/** The clip's read-only clock, as the session takes it (North Star M2). */
+type StageMediaClock = NonNullable<Parameters<BrowserLessonSession["attachMediaClock"]>[2]>;
+
 export interface OllLessonTopicDefinition {
   language?: string;
   id: string;
@@ -128,8 +131,21 @@ export interface OllLessonRuntimeController {
   playStep(stepId: string): void;
   viewBeat(beatId: string): void;
   playBeat(beatId: string): void;
-  startNarration(beatId: string): void;
-  completeNarration(beatId: string): void;
+  /**
+   * The narration's clip started (external timing). `generation` is the stage's `seekGeneration` the clip was
+   * started for (a clip of an earlier request is refused); `offsetMs`, where it actually started: less than asked
+   * (a clip that cannot start part way) starts the speech phase again with it (North Star M2).
+   */
+  startNarration(beatId: string, start?: { generation?: number; offsetMs?: number }): void;
+  completeNarration(beatId: string, generation?: number): void;
+  /** The stage clock's playback request: changes on every seek, so a clip started for an earlier one is stale. */
+  seekGeneration: number;
+  /** The current Beat's narration has ended: nothing is left to say, so no clip is played again on resume. */
+  speechDone: boolean;
+  /** Where the narration's clip should start now (read when a clip starts; not a reactive value). */
+  readSpeechOffsetMs(): number;
+  /** The clip's read-only clock while it plays: its position drives the stage (null detaches it). */
+  attachMediaClock(beatId: string, generation: number, clock: StageMediaClock | null): void;
   recordNarrationEnd(beatId: string, reason: "ended" | "disabled" | "failed" | "cancelled"): void;
   setVariable(alias: string, value: number): void;
   handleStudentVariableInput(
@@ -525,12 +541,17 @@ export function useOllLessonRuntime({
   }, [session, setStopCursorForBeat, capture]);
   const playbackEpoch = session?.playbackEpoch;
   const startNarration = useCallback(
-    (beatId: string) => session?.startNarration(beatId, playbackEpoch),
+    (beatId: string, start?: { generation?: number; offsetMs?: number }) => session?.startNarration(beatId, playbackEpoch, start),
     [playbackEpoch, session],
   );
   const completeNarration = useCallback(
-    (beatId: string) => session?.completeNarration(beatId, playbackEpoch),
+    (beatId: string, generation?: number) => session?.completeNarration(beatId, playbackEpoch, generation),
     [playbackEpoch, session],
+  );
+  const readSpeechOffsetMs = useCallback(() => session?.stagePosition.speechOffsetMs ?? 0, [session]);
+  const attachMediaClock = useCallback(
+    (beatId: string, generation: number, clock: StageMediaClock | null) => session?.attachMediaClock(beatId, generation, clock),
+    [session],
   );
   const setVariable = useCallback(
     (alias: string, value: number) => session?.setVariable(alias, value),
@@ -668,6 +689,7 @@ export function useOllLessonRuntime({
       studentTasks: session.studentTasks,
       reflections: session.reflections,
       lockedComponentCards: session.lockedComponentCards,
+      stage: session.stagePosition,
     };
     // The session is mutable; its subscription revision is the snapshot version.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -794,6 +816,10 @@ export function useOllLessonRuntime({
     playBeat,
     startNarration,
     completeNarration,
+    seekGeneration: snapshot.stage.seekGeneration,
+    speechDone: snapshot.stage.speechDone,
+    readSpeechOffsetMs,
+    attachMediaClock,
     recordNarrationEnd: (beatId, reason) => capture.narrationEnded(beatId, reason),
     setVariable,
     handleStudentVariableInput,

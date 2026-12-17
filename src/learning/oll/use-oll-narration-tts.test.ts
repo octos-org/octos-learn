@@ -702,4 +702,93 @@ describe("useOllNarrationTts", () => {
     expect(complete).not.toHaveBeenCalledWith("cancelled"); expect(end).toHaveBeenCalledTimes(4);
   });
 
+
+  describe("stage clock (North Star M2)", () => {
+    it("a seek within the same Beat (a new playback key) plays the clip again and completes it again, even after it ended", async () => {
+      const onPlaybackStart = vi.fn();
+      const onPlaybackComplete = vi.fn();
+      const { rerender } = renderHook(({ playbackKey }) => useOllNarrationTts({
+        enabled: true, playing: true, text: "Same beat.", narrationId: "same-beat", playbackKey, onPlaybackStart, onPlaybackComplete,
+      }), { initialProps: { playbackKey: 1 } });
+      await waitFor(() => expect(mocks.playAudioBlob).toHaveBeenCalledOnce());
+      await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("same-beat", { offsetMs: 0, playbackKey: 1 }));
+      act(() => (mocks.playAudioBlob.mock.calls[0]![1] as () => void)());
+      expect(onPlaybackComplete).toHaveBeenLastCalledWith("same-beat", 1);
+      // Seek back in the same Beat while playing: before, the ended ref kept this narration id and swallowed it.
+      rerender({ playbackKey: 2 });
+      await waitFor(() => expect(mocks.playAudioBlob).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(onPlaybackStart).toHaveBeenLastCalledWith("same-beat", { offsetMs: 0, playbackKey: 2 }));
+      act(() => (mocks.playAudioBlob.mock.calls[1]![1] as () => void)());
+      expect(onPlaybackComplete).toHaveBeenCalledTimes(2);
+      expect(onPlaybackComplete).toHaveBeenLastCalledWith("same-beat", 2);
+    });
+
+    it("a clip of an earlier playback key ending late completes nothing", async () => {
+      const onPlaybackComplete = vi.fn();
+      const { rerender } = renderHook(({ playbackKey }) => useOllNarrationTts({
+        enabled: true, playing: true, text: "Stale.", narrationId: "stale-beat", playbackKey, onPlaybackComplete,
+      }), { initialProps: { playbackKey: 4 } });
+      await waitFor(() => expect(mocks.playAudioBlob).toHaveBeenCalledOnce());
+      const staleEnd = mocks.playAudioBlob.mock.calls[0]![1] as () => void;
+      rerender({ playbackKey: 5 });
+      await waitFor(() => expect(mocks.playAudioBlob).toHaveBeenCalledTimes(2));
+      act(() => staleEnd());
+      expect(onPlaybackComplete).not.toHaveBeenCalled();
+    });
+
+    it("reads where the clip starts once, as it starts, and reports where it actually started", async () => {
+      let offset = 1_200;
+      const readStartOffsetMs = vi.fn(() => offset);
+      const onPlaybackStart = vi.fn();
+      mocks.playAudioBlob.mockImplementation(async (_audio: Blob, _ended: () => void, _signal: AbortSignal, _clock: unknown, start?: { offsetMs: number; onStarted?: (ms: number) => void }) => {
+        start?.onStarted?.(start.offsetMs);
+        return true;
+      });
+      const { rerender } = renderHook(({ tick }) => useOllNarrationTts({
+        enabled: true, playing: true, text: "Resume.", narrationId: "resume-beat", playbackKey: 3, readStartOffsetMs, onPlaybackStart,
+        upcomingText: `next ${tick}`,
+      }), { initialProps: { tick: 0 } });
+      await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("resume-beat", { offsetMs: 1_200, playbackKey: 3 }));
+      expect(mocks.playAudioBlob.mock.calls[0]![4]).toMatchObject({ offsetMs: 1_200 });
+      // The stage moves on while the clip plays: no restart.
+      offset = 3_000;
+      rerender({ tick: 1 });
+      await act(async () => undefined);
+      expect(mocks.playAudioBlob).toHaveBeenCalledOnce();
+      expect(readStartOffsetMs).toHaveBeenCalledOnce();
+    });
+
+    it("gives the stage every web clip's clock, synthesized ones too, with its playback key, and clears it on pause", async () => {
+      const clock = { read: () => ({ positionMs: 100, durationMs: 3000 }) };
+      mocks.playAudioBlob.mockImplementation(async (_audio: Blob, _ended: () => void, _signal: AbortSignal, observer?: (value: typeof clock) => void) => {
+        observer?.(clock); return true;
+      });
+      const onStageClock = vi.fn();
+      const onMediaClock = vi.fn();
+      const { rerender } = renderHook(({ playing }) => useOllNarrationTts({
+        enabled: true, playing, text: "Synthesized.", narrationId: "clock-synth", playbackKey: 7, onStageClock, onMediaClock,
+      }), { initialProps: { playing: true } });
+      await waitFor(() => expect(onStageClock).toHaveBeenCalledWith("clock-synth", clock, 7));
+      expect(onMediaClock).not.toHaveBeenCalledWith("clock-synth", clock); // mouth tracks stay packaged-only
+      rerender({ playing: false });
+      expect(onStageClock).toHaveBeenLastCalledWith("clock-synth", null, 7);
+    });
+
+    it("a packaged clip on Android's MediaPlayer cannot start part way: it reports 0", async () => {
+      let requestId = "";
+      const playAudio = vi.fn((id: string) => { requestId = id; return JSON.stringify({ ok: true }); });
+      mocks.route = "cloud";
+      window.OctosNativeTts = { playAudio };
+      const onPlaybackStart = vi.fn();
+      renderHook(() => useOllNarrationTts({
+        enabled: true, playing: true, text: "Native.", narrationId: "native-resume", playbackKey: 2,
+        readStartOffsetMs: () => 2_500, onPlaybackStart,
+        resolveAudio: () => new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mpeg" }),
+      }));
+      await waitFor(() => expect(playAudio).toHaveBeenCalledOnce());
+      act(() => window.__octosNativeTtsEvent?.(JSON.stringify({ requestId, type: "started" })));
+      await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("native-resume", { offsetMs: 0, playbackKey: 2 }));
+      expect(mocks.playAudioBlob).not.toHaveBeenCalled();
+    });
+  });
 });

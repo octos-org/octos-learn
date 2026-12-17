@@ -27,6 +27,68 @@ let currentOnEnded: (() => void) | null = null;
 export interface AudioPlaybackClock {
   read(): { positionMs: number; durationMs: number } | null;
 }
+/** Where a clip should start, and where it actually started (milliseconds). A clip that cannot start there starts
+ * at 0 and says so; one asked to start at or past its end says where it was asked, and ends at once. */
+export interface AudioStart {
+  offsetMs: number;
+  onStarted?: (actualOffsetMs: number) => void;
+}
+
+/** How long Android's media element may take to load metadata or seek before the clip starts from 0 instead. */
+export const MEDIA_SEEK_TIMEOUT_MS = 1500;
+
+function reportStart(start: AudioStart | undefined, actualOffsetMs: number): void {
+  try { start?.onStarted?.(actualOffsetMs); } catch { /* A view observer must never fail audio playback. */ }
+}
+
+function mediaEvent(media: HTMLAudioElement, name: "loadedmetadata" | "seeked", signal?: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      media.removeEventListener(name, onEvent);
+      media.removeEventListener("error", onError);
+      signal?.removeEventListener("abort", onAbort);
+      resolve(ok);
+    };
+    const onEvent = () => done(true);
+    const onError = () => done(false);
+    const onAbort = () => done(false);
+    const timer = setTimeout(() => done(false), MEDIA_SEEK_TIMEOUT_MS);
+    media.addEventListener(name, onEvent);
+    media.addEventListener("error", onError);
+    signal?.addEventListener("abort", onAbort);
+  });
+}
+
+/**
+ * Android: before audible playback, the element's metadata must say how long the clip is and that the offset can be
+ * reached; then it seeks there. Anything else (no metadata in time, no seekable range, a failed or cancelled seek)
+ * starts the clip from 0. Returns where it starts, or null when the clip should not play (at or past its end, aborted).
+ */
+async function seekAndroidMedia(media: HTMLAudioElement, offsetMs: number, signal?: AbortSignal): Promise<number | null> {
+  if (media.readyState < 1 && !(await mediaEvent(media, "loadedmetadata", signal))) return signal?.aborted ? null : 0;
+  if (signal?.aborted) return null;
+  const durationMs = media.duration * 1000;
+  if (Number.isFinite(durationMs) && durationMs > 0 && offsetMs >= durationMs) return null;
+  const seconds = offsetMs / 1000;
+  const seekable = media.seekable;
+  let reachable = false;
+  try {
+    for (let index = 0; index < (seekable?.length ?? 0); index += 1) {
+      if (seekable.start(index) <= seconds && seconds <= seekable.end(index)) reachable = true;
+    }
+  } catch { reachable = false; }
+  if (!Number.isFinite(durationMs) || durationMs <= 0 || !reachable) return 0;
+  const seeked = mediaEvent(media, "seeked", signal);
+  try { media.currentTime = seconds; } catch { return 0; }
+  if (!(await seeked)) {
+    if (signal?.aborted) return null;
+    try { media.currentTime = 0; } catch { /* starts where it is */ }
+    return 0;
+  }
+  return Math.abs(media.currentTime - seconds) < 0.25 ? media.currentTime * 1000 : 0;
+}
+
 function publishClock(callback: ((clock: AudioPlaybackClock) => void) | undefined, clock: AudioPlaybackClock): void {
   // A view observer must never fail otherwise valid audio playback.
   try { callback?.(clock); } catch { /* Audio owns its lifecycle independently. */ }
@@ -60,6 +122,7 @@ async function playWithAndroidMediaPipeline(
   onEnded: () => void,
   signal?: AbortSignal,
   onClock?: (clock: AudioPlaybackClock) => void,
+  start?: AudioStart,
 ): Promise<boolean> {
   if (signal?.aborted) return false;
   stopAudio();
@@ -81,6 +144,22 @@ async function playWithAndroidMediaPipeline(
     onEnded();
   };
 
+  let actualOffsetMs = 0;
+  if (start && start.offsetMs > 0) {
+    const reached = await seekAndroidMedia(media, start.offsetMs, signal);
+    if (currentMedia !== media || signal?.aborted) {
+      if (currentMedia === media) releaseCurrentMedia(false);
+      return false;
+    }
+    if (reached === null) {
+      // Asked to start at or past its end: nothing is left to say.
+      releaseCurrentMedia(false);
+      reportStart(start, start.offsetMs);
+      setTimeout(onEnded, 0);
+      return true;
+    }
+    actualOffsetMs = reached;
+  }
   try {
     // Android's native media pipeline can decode the response incrementally.
     // This avoids Blob.arrayBuffer() + decodeAudioData(), both expensive (and
@@ -94,6 +173,7 @@ async function playWithAndroidMediaPipeline(
     if (currentMedia === media) releaseCurrentMedia(false);
     return false;
   }
+  reportStart(start, actualOffsetMs);
   if (onClock) publishClock(onClock, { read: () => {
     if (currentMedia !== media || signal?.aborted || !Number.isFinite(media.duration) || media.duration <= 0 || !Number.isFinite(media.currentTime)) return null;
     return { positionMs: Math.max(0, Math.min(media.duration, media.currentTime)) * 1000, durationMs: media.duration * 1000 };
@@ -189,10 +269,11 @@ export async function playAudioBlob(
   onEnded: () => void,
   signal?: AbortSignal,
   onClock?: (clock: AudioPlaybackClock) => void,
+  start?: AudioStart,
 ): Promise<boolean> {
   if (signal?.aborted) return false;
   if (shouldUseAndroidMediaPipeline()) {
-    return playWithAndroidMediaPipeline(blob, onEnded, signal, onClock);
+    return playWithAndroidMediaPipeline(blob, onEnded, signal, onClock, start);
   }
   const c = getCtx();
   if (!c) return false;
@@ -210,6 +291,13 @@ export async function playAudioBlob(
   const audioBuf = await c.decodeAudioData(arrayBuf);
   if (signal?.aborted) return false;
   stopAudio();
+  const offsetSeconds = start && Number.isFinite(start.offsetMs) && start.offsetMs > 0 ? start.offsetMs / 1000 : 0;
+  if (offsetSeconds > 0 && offsetSeconds >= audioBuf.duration) {
+    // Asked to start at or past its end: nothing is left to say.
+    reportStart(start, start!.offsetMs);
+    setTimeout(onEnded, 0);
+    return true;
+  }
   const src = c.createBufferSource();
   src.buffer = audioBuf;
   src.connect(c.destination);
@@ -222,8 +310,9 @@ export async function playAudioBlob(
   };
   current = src;
   currentOnEnded = onEnded;
-  const startedAt = c.currentTime;
-  src.start();
+  const startedAt = c.currentTime - offsetSeconds;
+  src.start(0, offsetSeconds);
+  reportStart(start, offsetSeconds * 1000);
   if (onClock) publishClock(onClock, { read: () => {
     if (current !== src || signal?.aborted || c.state === "closed" || !Number.isFinite(audioBuf.duration) || !Number.isFinite(c.currentTime)) return null;
     return { positionMs: Math.max(0, Math.min(audioBuf.duration, c.currentTime - startedAt)) * 1000, durationMs: audioBuf.duration * 1000 };
