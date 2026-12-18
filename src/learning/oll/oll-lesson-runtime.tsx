@@ -5017,7 +5017,7 @@ export function LearningWhiteboard({
                           </div>
                         ) : unreadableAnswerTask === card.task_id ? (
                           <div className="learning-student-task-feedback">
-                            <span>{tr("请写一个数：整数、小数、分数（分子/分母）或带分数（整数 分子/分母）。")}</span>
+                            <span>{tr("请写一个数：整数、小数、分数或带分数。")}</span>
                           </div>
                         ) : attempts > 0 ? (
                           <div className="learning-student-task-feedback">

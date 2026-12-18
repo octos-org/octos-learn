@@ -1101,7 +1101,7 @@
   "答案：": "Answer: ",
   "你的答案": "Your answer",
   "整数、小数、分数或带分数": "An integer, decimal, fraction or mixed number",
-  "请写一个数：整数、小数、分数（分子/分母）或带分数（整数 分子/分母）。": "Enter a number: an integer, decimal, fraction (numerator/denominator), or mixed number (whole numerator/denominator).",
+  "请写一个数：整数、小数、分数或带分数。": "Enter a number: an integer, decimal, fraction, or mixed number.",
   "数值对了，再写成最简分数。": "The value is correct. Now write it as a fraction in simplest form.",
   "数值对了，照卡片上画的样子写成分数。": "The value is correct. Now write the fraction as the card draws it.",
   "OLL Runtime 尚未初始化": "OLL Runtime is not initialized yet",

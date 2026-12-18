@@ -3177,7 +3177,7 @@ describe("OLL lesson Runtime integration", () => {
 
     fireEvent.change(input, { target: { value: "四分之三" } });
     fireEvent.click(submit);
-    expect(screen.getByText(new RegExp(tr("请写一个数：整数、小数、分数（分子/分母）或带分数（整数 分子/分母）。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
+    expect(screen.getByText(new RegExp(tr("请写一个数：整数、小数、分数或带分数。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
     expect(screen.queryByText(new RegExp(tr("已尝试").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeNull();
 
     fireEvent.change(input, { target: { value: "6/8" } });
