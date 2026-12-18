@@ -1701,6 +1701,19 @@ export function LearningWhiteboard({
   // Read by the board effect below, which runs after this layout effect in the same commit.
   const stageSpotlightRef = useRef<string[]>([]);
   useLayoutEffect(() => { stageSpotlightRef.current = stageSpotlightIds; }, [stageSpotlightIds]);
+  // B1 (owner 2026-12-17): each lesson's takeaway, the cards its close names, once the lesson has reached its end (its
+  // last Step committed and really its last, as stage-spotlight.ts reads a finished lesson). The board marks its math,
+  // text and note cards on the stage (OLL setTakeaways).
+  const stageTakeawayIds = useMemo(() => {
+    if (!spotlightOutline) return [];
+    return spotlightOutline.flatMap((topic, index) => {
+      const end = topic.steps.at(-1)?.end_cursor;
+      const lastStepArrived = spotlightDeliverySettled || index < spotlightOutline.length - 1;
+      return typeof end === "number" && spotlightCursor >= end && lastStepArrived ? topic.closeFocus ?? [] : [];
+    });
+  }, [spotlightOutline, spotlightCursor, spotlightDeliverySettled]);
+  const stageTakeawayRef = useRef<string[]>([]);
+  useLayoutEffect(() => { stageTakeawayRef.current = stageTakeawayIds; }, [stageTakeawayIds]);
   // Each lesson's attachments (docked controls, tasks, thinking and answer cards) with the cards they are docked on.
   const zoneAttachments = [
     ...interactionPlans.flatMap((plan) => {
@@ -3296,6 +3309,7 @@ export function LearningWhiteboard({
     view?.setBeatTargets(activeRuntime.compositionTargets, activeRuntime.stepContextTargets);
     // The spotlight (stage presentation, North Star M1a): see stage-spotlight.ts.
     view?.setSpotlight?.(stageSpotlightRef.current);
+    view?.setTakeaways?.(stageTakeawayRef.current);
     view?.render(activeRuntime.board, activeRuntime.currentOperation);
     const renderedCourseNodeIds = new Set(Array.from(
       mounted?.elements.nodes.querySelectorAll<HTMLElement>(
@@ -3412,6 +3426,9 @@ export function LearningWhiteboard({
   useEffect(() => {
     mountedRef.current?.view.setSpotlight?.(stageSpotlightIds);
   }, [stageSpotlightIds]);
+  useEffect(() => {
+    mountedRef.current?.view.setTakeaways?.(stageTakeawayIds);
+  }, [stageTakeawayIds]);
   // Other lessons' docked cards recede with their lessons while the spotlight dims something (North Star M1b,
   // docked-dimming.ts). Read after the board effects above have set the spotlight in this commit.
   const dockedTeachingTopic = spotlightOutline?.find((topic) => topic.steps.some((step) => step.id === spotlightStepId));
@@ -4404,7 +4421,9 @@ export function LearningWhiteboard({
           {tr("笔迹功能：")}{translateStatus(inkError)}
         </div>
       ) : null}
-      {zoneLayer && zones.length > 0
+      {/* B1 (owner 2026-12-17): a lesson alone on the board has no zone; with two or more, each is a dashed outline
+          round the outside of its parts (no fill, no seam), so the board shows through. */}
+      {zoneLayer && zones.length >= 2
         ? createPortal(
             <>
               {zones.map((zone) => (
@@ -4416,11 +4435,7 @@ export function LearningWhiteboard({
                   height={zone.bounds.height}
                   style={{ left: zone.bounds.x, top: zone.bounds.y }}
                 >
-                  {/* The edge, then the fill over it, so overlapping parts show one outer outline. */}
-                  <g className="learning-lesson-zone-paint">
-                    <path className="learning-lesson-zone-edge" d={lessonZonePath(zone)} />
-                    <path className="learning-lesson-zone-fill" d={lessonZonePath(zone)} />
-                  </g>
+                  <path className="learning-lesson-zone-edge" d={lessonZonePath(zone)} />
                 </svg>
               ))}
             </>,

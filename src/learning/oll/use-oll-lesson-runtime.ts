@@ -43,6 +43,7 @@ export interface OllLessonTopicDefinition {
   title: string;
   stepIds: string[];
   nodeIds?: string[];
+  closeFocus?: string[];
   nodeSections?: Record<string, string>;
   plannedSteps?: Record<string, { visual?: number; math?: number; text?: number }>;
   variableAliases?: string[];
@@ -60,6 +61,8 @@ export interface OllLessonOutlineTopic {
   title: string;
   steps: PlaybackOutlineStep[];
   nodeIds?: string[];
+  /** The cards the lesson's close names: its takeaway (B1). */
+  closeFocus?: string[];
   nodeSections?: Record<string, string>;
   plannedSteps?: Record<string, { visual?: number; math?: number; text?: number }>;
   variableAliases?: string[];
@@ -714,6 +717,7 @@ export function useOllLessonRuntime({
               language: topic.language,
               steps: topicSteps,
               nodeIds: topic.nodeIds,
+              closeFocus: topic.closeFocus,
               nodeSections: topic.nodeSections,
               plannedSteps: topic.plannedSteps,
               variableAliases: topic.variableAliases,

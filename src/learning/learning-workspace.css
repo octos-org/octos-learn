@@ -4442,9 +4442,10 @@
   }
 }
 
-/* North Star M1a: each lesson's light zone on a stage board, behind its cards (drawn from what the lesson has on the
-   board now). It takes no pointer, wheel or ink input. Its fill covers the board's dot grid, so the open cards read on
-   plain paper. */
+/* North Star M1a, repainted in B1 (owner 2026-12-17): each lesson's zone on a stage board, drawn only when two or more
+   lessons share the board, as a whisper-light dashed outline round the outside of the lesson (lessonZonePath: no seam
+   where its parts meet). No fill: the board's dot grid shows behind every card. It takes no pointer, wheel or ink
+   input. The playing lesson's outline is a little crisper. */
 .learning-lesson-zone-layer {
   position: absolute;
   inset: 0;
@@ -4456,31 +4457,20 @@
   pointer-events: none;
   transition: left 0.35s ease, top 0.35s ease;
 }
-/* Opaque paint inside one translucent group: the fill covers the inner half of every edge, so where a lesson's parts
-   overlap only the outer outline shows. The edge colour is the old 10% hairline already mixed onto the fill. */
-.learning-lesson-zone-paint {
-  opacity: 0.86;
-  transition: opacity 0.35s ease;
-}
 .learning-lesson-zone-edge {
   fill: none;
-  stroke: rgb(242, 238, 231);
-  stroke-width: 2px;
-}
-.learning-lesson-zone-fill {
-  fill: rgb(255, 253, 248);
-}
-.learning-lesson-zone.is-active .learning-lesson-zone-paint {
-  opacity: 0.95;
+  stroke: rgb(120, 108, 92);
+  stroke-width: 1.25px;
+  stroke-dasharray: 5 8;
+  stroke-linecap: round;
+  opacity: 0.3;
+  transition: opacity 0.35s ease;
 }
 .learning-lesson-zone.is-active .learning-lesson-zone-edge {
-  stroke: rgb(232, 229, 222);
-}
-.learning-lesson-zone.is-active .learning-lesson-zone-fill {
-  fill: rgb(255, 254, 251);
+  opacity: 0.55;
 }
 @media (prefers-reduced-motion: reduce) {
-  .learning-lesson-zone, .learning-lesson-zone-paint { transition: none; }
+  .learning-lesson-zone, .learning-lesson-zone-edge { transition: none; }
 }
 
 /* North Star M1b: "back to the lesson", shown while the learner holds the camera. In the board's bottom dock band

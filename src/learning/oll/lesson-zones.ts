@@ -210,18 +210,102 @@ export function zoneItemsByLesson(
   return byLesson;
 }
 
+type Corner = { x: number; y: number };
+
 /**
- * The zone's outline as one SVG path in the zone's own coordinates (its bounds' top-left at 0,0): a rounded rectangle
- * per part. Filled with the nonzero rule, overlapping parts paint once.
+ * The boundary of a union of rectangles (B1, owner 2026-12-17): each loop's corners in order, clockwise round the
+ * covered area (a hole's loop runs the other way). Only the outside of the union is traced: where two parts overlap or
+ * touch, no line runs between them. Exact on a grid made of the rectangles' own edges, so the result does not depend on
+ * the order of the parts. Where two covered areas meet only at a corner, each is traced as its own loop.
+ */
+export function unionOutline(rects: readonly WhiteboardRect[]): Corner[][] {
+  const solid = rects.filter((rect) => rect.width > 0 && rect.height > 0);
+  if (!solid.length) return [];
+  const xs = [...new Set(solid.flatMap((rect) => [rect.x, rect.x + rect.width]))].sort((a, b) => a - b);
+  const ys = [...new Set(solid.flatMap((rect) => [rect.y, rect.y + rect.height]))].sort((a, b) => a - b);
+  const xIndex = new Map(xs.map((value, index) => [value, index]));
+  const yIndex = new Map(ys.map((value, index) => [value, index]));
+  const columns = xs.length - 1, rows = ys.length - 1;
+  const covered = new Uint8Array(columns * rows);
+  for (const rect of solid) {
+    const x0 = xIndex.get(rect.x)!, x1 = xIndex.get(rect.x + rect.width)!, y0 = yIndex.get(rect.y)!, y1 = yIndex.get(rect.y + rect.height)!;
+    for (let j = y0; j < y1; j += 1) covered.fill(1, j * columns + x0, j * columns + x1);
+  }
+  const at = (i: number, j: number) => i >= 0 && j >= 0 && i < columns && j < rows && covered[j * columns + i] === 1;
+  // Each cell side between a covered and an uncovered cell, directed clockwise round the covered cell (y grows down).
+  const outgoing = new Map<number, Array<[number, number]>>();
+  const key = (i: number, j: number) => j * (columns + 1) + i;
+  const add = (i0: number, j0: number, i1: number, j1: number) => {
+    const list = outgoing.get(key(i0, j0));
+    if (list) list.push([i1, j1]); else outgoing.set(key(i0, j0), [[i1, j1]]);
+  };
+  for (let j = 0; j < rows; j += 1) {
+    for (let i = 0; i < columns; i += 1) {
+      if (!at(i, j)) continue;
+      if (!at(i, j - 1)) add(i, j, i + 1, j);
+      if (!at(i + 1, j)) add(i + 1, j, i + 1, j + 1);
+      if (!at(i, j + 1)) add(i + 1, j + 1, i, j + 1);
+      if (!at(i - 1, j)) add(i, j + 1, i, j);
+    }
+  }
+  const loops: Corner[][] = [];
+  // Start each loop at its top-left corner: the smallest key is the top row's leftmost point with a side leaving it.
+  const starts = () => [...outgoing.keys()].sort((a, b) => a - b);
+  for (let pending = starts(); pending.length; pending = starts()) {
+    const first = pending[0]!;
+    let [i, j] = [first % (columns + 1), Math.floor(first / (columns + 1))];
+    let direction: [number, number] = [0, -1];
+    const points: Array<[number, number]> = [];
+    for (let guard = 0; guard <= 4 * columns * rows + 4; guard += 1) {
+      const list = outgoing.get(key(i, j));
+      if (!list?.length) break;
+      // Where two areas meet at a corner, turn right first, so each area closes on its own.
+      const turn = ([ni, nj]: [number, number]) => {
+        const next = [Math.sign(ni - i), Math.sign(nj - j)];
+        const cross = direction[0] * next[1]! - direction[1] * next[0]!;
+        return cross > 0 ? 0 : cross === 0 ? 1 : 2;
+      };
+      list.sort((a, b) => turn(a) - turn(b));
+      const [ni, nj] = list.shift()!;
+      if (!list.length) outgoing.delete(key(i, j));
+      points.push([i, j]);
+      direction = [Math.sign(ni - i), Math.sign(nj - j)];
+      [i, j] = [ni, nj];
+      if (key(i, j) === first && !outgoing.get(first)?.length) break;
+    }
+    // Keep the corners only: a point on a straight run is dropped.
+    const corners = points.filter((point, index) => {
+      const before = points[(index + points.length - 1) % points.length]!, after = points[(index + 1) % points.length]!;
+      return (before[0] - point[0]) * (after[1] - point[1]) - (before[1] - point[1]) * (after[0] - point[0]) !== 0;
+    });
+    if (corners.length >= 4) loops.push(corners.map(([ci, cj]) => ({ x: xs[ci]!, y: ys[cj]! })));
+  }
+  return loops;
+}
+
+/**
+ * A zone's outline as an SVG path in the zone's own coordinates: the union of its parts traced once round the outside
+ * (`unionOutline`), every corner rounded (a convex corner outward, a concave one inward), so a dashed stroke has no seam
+ * where two parts meet (B1, owner 2026-12-17).
  */
 export function lessonZonePath(zone: LessonZone, radius = 26): string {
-  return zone.rects.map((rect) => {
-    const x = rect.x - zone.bounds.x;
-    const y = rect.y - zone.bounds.y;
-    const r = Math.max(0, Math.min(radius, rect.width / 2, rect.height / 2));
-    const right = x + rect.width;
-    const bottom = y + rect.height;
-    return `M${x + r} ${y}H${right - r}A${r} ${r} 0 0 1 ${right} ${y + r}V${bottom - r}A${r} ${r} 0 0 1 ${right - r} ${bottom}`
-      + `H${x + r}A${r} ${r} 0 0 1 ${x} ${bottom - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  const local = zone.rects.map((rect) => ({ ...rect, x: rect.x - zone.bounds.x, y: rect.y - zone.bounds.y }));
+  const round = (value: number) => Math.round(value * 100) / 100;
+  return unionOutline(local).map((corners) => {
+    const n = corners.length;
+    const at = (index: number) => corners[(index + n) % n]!;
+    const shape = corners.map((corner, index) => {
+      const before = at(index - 1), after = at(index + 1);
+      const inLength = Math.hypot(corner.x - before.x, corner.y - before.y), outLength = Math.hypot(after.x - corner.x, after.y - corner.y);
+      const r = Math.max(0, Math.min(radius, inLength / 2, outLength / 2));
+      const din = { x: (corner.x - before.x) / inLength, y: (corner.y - before.y) / inLength };
+      const dout = { x: (after.x - corner.x) / outLength, y: (after.y - corner.y) / outLength };
+      const sweep = din.x * dout.y - din.y * dout.x > 0 ? 1 : 0;
+      return { start: { x: round(corner.x - din.x * r), y: round(corner.y - din.y * r) }, end: { x: round(corner.x + dout.x * r), y: round(corner.y + dout.y * r) }, r: round(r), sweep };
+    });
+    const [head, ...rest] = shape;
+    return `M${head!.end.x} ${head!.end.y}`
+      + [...rest, head!].map((corner) => `L${corner.start.x} ${corner.start.y}A${corner.r} ${corner.r} 0 0 ${corner.sweep} ${corner.end.x} ${corner.end.y}`).join("")
+      + "Z";
   }).join("");
 }
