@@ -4983,7 +4983,9 @@ export function LearningWhiteboard({
                             enterKeyHint="done"
                             disabled={waiting || answered}
                             aria-label={heldBackLabel ?? tr("你的答案")}
-                            placeholder={tr("如 12、0.5、3/4、2 3/4")}
+                            // The forms an answer may take, in words, never an example number: an example could be the
+                            // question's own answer.
+                            placeholder={tr("整数、小数、分数或带分数")}
                             value={answered ? card.attempts.at(-1)?.answer ?? draft : draft}
                             maxLength={32}
                             onChange={(event) => {
@@ -5015,7 +5017,7 @@ export function LearningWhiteboard({
                           </div>
                         ) : unreadableAnswerTask === card.task_id ? (
                           <div className="learning-student-task-feedback">
-                            <span>{tr("请写一个数：整数、小数、分数（3/4）或带分数（2 3/4）。")}</span>
+                            <span>{tr("请写一个数：整数、小数、分数或带分数。")}</span>
                           </div>
                         ) : attempts > 0 ? (
                           <div className="learning-student-task-feedback">
