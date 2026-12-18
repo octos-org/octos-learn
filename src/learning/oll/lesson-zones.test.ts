@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LESSON_ZONE_PADDING, lessonOwnerOf, lessonZonePath, lessonZones, zoneItemsByLesson, type LessonZone } from "./lesson-zones";
+import { LESSON_ZONE_PADDING, lessonOwnerOf, lessonZonePath, lessonZones, unionOutline, zoneItemsByLesson, type LessonZone } from "./lesson-zones";
 
 const rect = (x: number, y: number, width: number, height: number) => ({ x, y, width, height });
 const pad = (r: ReturnType<typeof rect>, p = LESSON_ZONE_PADDING) => rect(r.x - p, r.y - p, r.width + 2 * p, r.height + 2 * p);
@@ -168,11 +168,56 @@ describe("lessonZones (North Star M1a)", () => {
     expect(zonesOverlap(a!, b!)).toBe(false);
   });
 
-  it("writes one closed rounded rectangle per part, in the zone's own coordinates", () => {
+  it("writes one closed rounded outline in the zone's own coordinates", () => {
     const [zone] = lessonZones({ lessons: [{ id: "a", cards: [rect(100, 100, 200, 100)], attachments: [] }] });
     const path = lessonZonePath(zone!);
+    expect(path.match(/M/g)).toHaveLength(1);
     expect(path.match(/Z/g)).toHaveLength(1);
-    expect(path.startsWith("M26 0H")).toBe(true);
+    expect(path.match(/A/g)).toHaveLength(4);
+    expect(path.startsWith("M26 0L")).toBe(true);
+  });
+
+  describe("the outline of a zone's parts (B1: no seam where parts meet)", () => {
+    // A point is on the outline's straight runs when it lies on a segment between consecutive corners.
+    const inside = (rects: ReturnType<typeof rect>[], x: number, y: number) => rects.some((r) => x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height);
+    const segments = (loop: Array<{ x: number; y: number }>) => loop.map((corner, index) => [corner, loop[(index + 1) % loop.length]!] as const);
+
+    it("traces overlapping parts once round the outside, with no line inside the union", () => {
+      // An L: a wide part and a tall part that overlap, plus a third part wholly inside the first.
+      const parts = [rect(0, 0, 300, 100), rect(200, 50, 100, 250), rect(20, 20, 50, 40)];
+      const loops = unionOutline(parts);
+      expect(loops).toHaveLength(1);
+      expect(loops[0]).toEqual([{ x: 0, y: 0 }, { x: 300, y: 0 }, { x: 300, y: 300 }, { x: 200, y: 300 }, { x: 200, y: 100 }, { x: 0, y: 100 }]);
+      // No piece of the outline runs through the union's inside: each segment's midpoint, nudged to either side, has
+      // the union on exactly one side.
+      for (const [a, b] of segments(loops[0]!)) {
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const nx = Math.sign(b.y - a.y), ny = -Math.sign(b.x - a.x);
+        expect(inside(parts, mx + nx, my + ny) !== inside(parts, mx - nx, my - ny)).toBe(true);
+      }
+      const path = lessonZonePath({ id: "z", rects: parts, bounds: rect(0, 0, 300, 300), active: true } as LessonZone);
+      expect(path.match(/M/g)).toHaveLength(1);
+      expect(path.match(/A/g)).toHaveLength(6);
+      // The concave corner (200, 100) turns the other way: one arc with sweep 0, five with sweep 1.
+      expect(path.match(/A[\d.]+ [\d.]+ 0 0 0 /g)).toHaveLength(1);
+    });
+
+    it("gives parts that only touch at a corner their own loops, and keeps a hole as its own loop", () => {
+      expect(unionOutline([rect(0, 0, 10, 10), rect(10, 10, 10, 10)])).toHaveLength(2);
+      const ring = [rect(0, 0, 30, 10), rect(0, 20, 30, 10), rect(0, 0, 10, 30), rect(20, 0, 10, 30)];
+      expect(unionOutline(ring)).toHaveLength(2);
+      expect(unionOutline([])).toEqual([]);
+    });
+
+    it("draws a zone split for a neighbour as one outline: the M1a shapes with many parts", () => {
+      const cards = (offset: number) => Array.from({ length: 1200 }, (_, i) => rect((i % 40) * 40 + offset, Math.floor(i / 40) * 40, 15, 15));
+      const [a] = lessonZones({ lessons: [{ id: "a", cards: cards(0), attachments: [] }, { id: "b", cards: cards(20), attachments: [] }] });
+      const started = performance.now();
+      const path = lessonZonePath(a!);
+      expect(performance.now() - started).toBeLessThan(500);
+      // Each separated part is its own closed loop; none is drawn twice.
+      expect(path.match(/M/g)!.length).toBe(unionOutline(a!.rects).length);
+    });
   });
 
   describe("which lesson owns a card", () => {

@@ -558,6 +558,8 @@ describe("OLL lesson artifacts", () => {
         title: first[0]?.lesson?.title,
         language: first[0]?.lesson?.language,
         stepIds: [first[1]?.step?.id],
+        // B1: the cards the lesson's close names, kept though composing drops the close.
+        closeFocus: [...(first.find((event) => event.event === "lesson.close")?.result?.suggested_focus ?? [])],
         nodeSections: Object.fromEntries(first[1]!.step!.beats.flatMap(beat => Object.values(beat.stage).flatMap(actions => actions.flatMap(action => action.node ? [[action.node.id, first[1]!.step!.id]] : [])))),
         nodeIds: first[1]?.step?.beats.flatMap((beat) =>
           Object.values(beat.stage).flatMap((actions) =>
@@ -582,6 +584,8 @@ describe("OLL lesson artifacts", () => {
         title: second[0]?.lesson?.title,
         language: second[0]?.lesson?.language,
         stepIds: [second[1]?.step?.id],
+        // B1: the cards the lesson's close names, kept though composing drops the close.
+        closeFocus: [...(second.find((event) => event.event === "lesson.close")?.result?.suggested_focus ?? [])],
         nodeSections: Object.fromEntries(second[1]!.step!.beats.flatMap(beat => Object.values(beat.stage).flatMap(actions => actions.flatMap(action => action.node ? [[action.node.id, second[1]!.step!.id]] : [])))),
         nodeIds: second[1]?.step?.beats.flatMap((beat) =>
           Object.values(beat.stage).flatMap((actions) =>
@@ -603,6 +607,7 @@ describe("OLL lesson artifacts", () => {
       },
     ]);
     const topics = buildOllLessonTopics([first, second]);
+    expect(topics[0]!.closeFocus!.length).toBeGreaterThan(0);
     expect(courseReplayStartStep(
       topics,
       second[1]?.step?.id,

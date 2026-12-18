@@ -32,6 +32,8 @@ export interface OllLessonTopic {
   /** Nodes created by this lesson's own Steps. This remains reliable even
    * when an older saved lesson has no per-node region_id metadata. */
   nodeIds: string[];
+  /** The cards this lesson's close names (`lesson.close` → `suggested_focus`): its takeaway (B1). */
+  closeFocus?: string[];
   nodeSections?: Record<string, string>;
   /** Planned per-step card counts by layout column kind, computed from every
    *  currently known lesson event (complete for packaged lessons, growing for
@@ -451,6 +453,8 @@ export function buildOllLessonTopics(
       language: open.lesson?.language,
       stepIds,
       nodeIds: [...new Set(nodeIds)],
+      // The close is dropped when lessons are composed into one classroom, so its focus is kept here (B1).
+      closeFocus: [...(events.find((event) => event.event === "lesson.close")?.result?.suggested_focus ?? [])],
       nodeSections: Object.fromEntries(events.flatMap(event => event.event === "lesson.step" && event.step
         ? event.step.beats.flatMap(beat => Object.values(beat.stage).flatMap(actions => actions.flatMap(action =>
           action.op === "board.create" && action.node ? [[action.node.id, event.step!.id]] : []))) : [])),
