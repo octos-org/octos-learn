@@ -75,6 +75,7 @@ import { answerWaitsOnCardTask, isAnswerTask, lastAnswerMistake, visibleAnswerTa
 import { cardTaskHowTo } from "./card-task-how-to";
 import { cardTaskHintFromStart } from "./card-task-hint";
 import { keepBoardUnscrolled } from "./board-scroll-lock";
+import { dockAnchor } from "./result-dock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
 import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
@@ -1532,11 +1533,20 @@ export function LearningWhiteboard({
     });
   }, []);
 
+  // Where each lesson's result moves the cards docked under its last card (result-dock.ts), as a stable value: it
+  // changes only when a result card arrives, not on every board update.
+  const resultDockKey = JSON.stringify((runtime?.outline ?? []).flatMap((topic) => (topic.closeFocus ?? []).flatMap((id) => {
+    const anchor = (runtime?.board?.nodes[id]?.placement as { anchor?: unknown } | undefined)?.anchor;
+    return typeof anchor === "string" && dockAnchor(runtime?.board, topic.closeFocus, anchor) === id ? [[anchor, id]] : [];
+  })));
+  const resultDocks = useMemo(() => Object.fromEntries(JSON.parse(resultDockKey) as Array<[string, string]>) as Record<string, string>, [resultDockKey]);
   const regionLayoutConstraints = useMemo(() => Object.fromEntries(
     (runtime?.outline ?? []).flatMap((topic) => {
       const region = topic.questionId
         ? courseRegionByQuestion.get(topic.questionId)
         : undefined;
+      // Practice, thinking and answer cards docked on the card the lesson's result is written under go below the result.
+      const dockedUnder = (anchor: string) => resultDocks[anchor] ?? anchor;
       const attachments: NonNullable<RegionLayoutConstraint["attachments"]> = interactionPlans
         .filter(plan => plan.topic.id === topic.id && Boolean(plan.anchorNodeId) && plan.height > 0)
         .flatMap((plan): NonNullable<RegionLayoutConstraint["attachments"]> => [
@@ -1548,8 +1558,8 @@ export function LearningWhiteboard({
           }] : []),
           ...(plan.tasks.length ? [{
             // Practice always renders 330 wide; docked controls may be wider.
-            id: `${plan.id}:tasks`, kind: "task" as const, anchorNodeId: plan.anchorNodeId,
-            ownerNodeId: plan.anchorNodeId,
+            id: `${plan.id}:tasks`, kind: "task" as const, anchorNodeId: dockedUnder(plan.anchorNodeId),
+            ownerNodeId: dockedUnder(plan.anchorNodeId),
             anchorNodeIds: plan.anchorNodeIds, width: 330,
             height: Math.max(1, plan.height - (plan.controlsShown ? plan.controlsHeight + 28 : 0)), gap: 28,
           }] : []),
@@ -1557,13 +1567,13 @@ export function LearningWhiteboard({
         .concat(reflectionCards
           .filter((card) => card.topic.id === topic.id)
           .map((card) => ({
-            id: card.attachmentId, kind: "reflection" as const, anchorNodeId: card.anchor,
+            id: card.attachmentId, kind: "reflection" as const, anchorNodeId: dockedUnder(card.anchor),
             width: 330, height: reflectionHeights[card.attachmentId] ?? REFLECTION_CARD_ESTIMATED_HEIGHT,
           })))
         .concat(answerCards
           .filter((card) => card.topic.id === topic.id)
           .map((card) => ({
-            id: card.attachmentId, kind: "reflection" as const, anchorNodeId: card.definition.anchor,
+            id: card.attachmentId, kind: "reflection" as const, anchorNodeId: dockedUnder(card.definition.anchor),
             width: 330, height: reflectionHeights[card.attachmentId] ?? ANSWER_CARD_ESTIMATED_HEIGHT,
           })));
       // Course composition depends on course content, never learner ink.
@@ -1615,6 +1625,7 @@ export function LearningWhiteboard({
   ), [
     courseRegionByQuestion,
     interactionPlans,
+    resultDocks,
     teachingWidth,
     teachingViewport,
     regionLayoutMode,
