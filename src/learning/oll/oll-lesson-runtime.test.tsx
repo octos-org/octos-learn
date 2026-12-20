@@ -1397,6 +1397,44 @@ describe("OLL lesson Runtime integration", () => {
     expect(answer.textContent).not.toContain("$");
   });
 
+  it("shows a thinking question with no reference answer with nothing to reveal, and asks the teacher only when pressed", async () => {
+    const onAsk = vi.fn<(prompt: string) => Promise<void>>(async () => {});
+    const prompt = "为什么 $a$ 越大，开口越窄？用你自己的话说说。";
+    function Probe({ ask, disabled }: { ask?: (prompt: string) => Promise<void>; disabled?: boolean }) {
+      const runtime = useOllLessonRuntime({ source: unitCircleSineLessonSource,
+        storageKey: "answer-free-reflection", startAtEnd: true });
+      if (!runtime) return null;
+      const anchor = unitCircleSineLessonSource.split(/\r?\n/).filter(Boolean)
+        .map((line) => JSON.parse(line) as CanonicalEvent)
+        .flatMap((event) => event.step?.beats ?? [])
+        .flatMap((beat) => Object.values(beat.stage).flat())
+        .find((action) => action.op === "board.create" && action.node)!.node!.id;
+      return <OllLessonBoard runtime={{ ...runtime, reflections: [{ id: "open", anchor, available: true, prompt }] }}
+        onAskReflection={ask} askReflectionDisabled={disabled} />;
+    }
+    const { rerender } = await renderLearning(<Probe ask={onAsk} />);
+    const card = await screen.findByTestId("oll-reflection-card");
+    expect(card.querySelectorAll(".katex")).toHaveLength(1);
+    // No reveal control, no answer area, no grading: one button, and nothing is asked on display.
+    expect(within(card).queryByRole("button", { name: tr("查看答案") })).toBeNull();
+    expect(card.querySelector(".learning-reflection-answer")).toBeNull();
+    expect(card.querySelector("input")).toBeNull();
+    expect(within(card).getAllByRole("button")).toHaveLength(1);
+    expect(card.textContent).toContain(tr("先自己想一想，想不通可以请老师讲讲"));
+    expect(card.textContent).not.toContain("undefined");
+    expect(onAsk).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole("button", { name: tr("请老师讲讲") }));
+    await waitFor(() => expect(onAsk).toHaveBeenCalledTimes(1));
+    expect(onAsk).toHaveBeenCalledWith(prompt);
+    // While the teacher cannot take a question, the button waits; without a teacher to ask, there is no button.
+    rerender(<Probe ask={onAsk} disabled />);
+    expect(within(await screen.findByTestId("oll-reflection-card")).getByRole<HTMLButtonElement>("button", { name: tr("请老师讲讲") }).disabled).toBe(true);
+    rerender(<Probe />);
+    const alone = await screen.findByTestId("oll-reflection-card");
+    expect(within(alone).queryAllByRole("button")).toHaveLength(0);
+    expect(alone.textContent).toContain(tr("先自己想一想"));
+  });
+
   it("tells a queued task to wait for the active practice, not for playback", async () => {
     function Probe() {
       const runtime = useOllLessonRuntime({ source: unitCircleSineLessonSource,

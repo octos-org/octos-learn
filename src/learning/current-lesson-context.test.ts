@@ -58,3 +58,20 @@ it("sends nothing for an empty board, and drops whole older lessons to stay shor
   expect(text).toContain("最近一节课：课z");
   expect(text).not.toContain("课x");
 });
+
+it("lists a thinking question with no reference answer as having none, and supplies no answer for it", () => {
+  const text = buildCurrentLessonContext({
+    outline,
+    reflections: [
+      { id: "open", prompt: "为什么把除数看作整百数，商会偏大还是偏小？说说你的理由。", anchor: "n2", available: true },
+      { id: "answered", prompt: "如果除数是23，怎样估算商？", answer: "把23看作20", anchor: "n2", available: true },
+    ],
+    studentTasks: [],
+    cursor: 3,
+    settled: true,
+  })!;
+  expect(text).toContain("课后思考题 1：为什么把除数看作整百数，商会偏大还是偏小？说说你的理由。（没有参考答案）");
+  expect(text).toContain("课后思考题 2：如果除数是23，怎样估算商？（参考答案：把23看作20）");
+  expect(text).not.toContain("undefined");
+  expect(text.match(/参考答案：/g)).toHaveLength(1);
+});

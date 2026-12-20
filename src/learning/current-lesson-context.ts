@@ -40,7 +40,10 @@ export function buildCurrentLessonContext({ outline, reflections, studentTasks, 
     const lines = [`${index === 0 ? tr("最近一节课") : tr("更早的课")}：${clip(topic.title, 80)}`];
     // Thinking questions and practice first, so a long step list cannot push them out.
     const own = shown.filter((reflection) => reflection.topic.id === topic.id);
-    own.forEach((reflection, n) => lines.push(tr("课后思考题{{v0}}：{{v1}}（参考答案：{{v2}}）", { v0: own.length > 1 ? ` ${n + 1}` : "", v1: clip(reflection.prompt, 240), v2: clip(reflection.answer, 240) })));
+    // A question with no reference answer is listed as such: no answer is supplied for it.
+    own.forEach((reflection, n) => lines.push(reflection.answer === undefined
+      ? tr("课后思考题{{v0}}：{{v1}}（没有参考答案）", { v0: own.length > 1 ? ` ${n + 1}` : "", v1: clip(reflection.prompt, 240) })
+      : tr("课后思考题{{v0}}：{{v1}}（参考答案：{{v2}}）", { v0: own.length > 1 ? ` ${n + 1}` : "", v1: clip(reflection.prompt, 240), v2: clip(reflection.answer, 240) })));
     // A board with one lesson owns every task; otherwise a task belongs to the
     // lesson that declared it. Practice already begun stays listed.
     const tasks = studentTasks.filter((task) => (task.available || task.status !== "not_started") && task.prompt.trim()

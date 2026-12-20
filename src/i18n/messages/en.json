@@ -3648,5 +3648,11 @@
   "音乐": "Music",
   "音效": "Sound effects",
   "页边快跑": "Margin Run",
-  "回到讲解": "Back to the lesson"
+  "回到讲解": "Back to the lesson",
+  "先自己想一想，想不通可以请老师讲讲": "Think it through first; if you get stuck, ask the teacher",
+  "先自己想一想": "Think it through first",
+  "请老师讲讲": "Ask the teacher",
+  "请老师讲讲这道思考题：{{v0}}": "Please talk me through this reflection question: {{v0}}",
+  "课后思考题{{v0}}：{{v1}}（没有参考答案）": "Reflection question {{v0}}: {{v1}} (no reference answer)",
+  "暂时无法请老师讲讲这道题": "Couldn't ask the teacher about this question right now"
 }

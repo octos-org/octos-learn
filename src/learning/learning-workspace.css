@@ -1920,6 +1920,11 @@
   cursor: pointer;
 }
 
+.learning-reflection-card > button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .learning-reflection-answer {
   padding: 10px 12px;
   border-radius: 12px;

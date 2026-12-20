@@ -6,6 +6,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -101,6 +102,8 @@ const inkRuntimeMock = vi.hoisted(() => ({
   mountInkRuntime: vi.fn(),
 }));
 
+// Thinking questions a test adds to the lesson the runtime opens (the fixtures have none).
+const injectedReflections = vi.hoisted(() => ({ value: null as null | Array<{ id: string; prompt: string; answer?: string; anchor?: string; available: boolean }> }));
 const ollRuntimeOpens = vi.hoisted(() => [] as Array<{
   source: string | null;
   deliveredStepIds: string[];
@@ -115,7 +118,12 @@ vi.mock("./oll/use-oll-lesson-runtime", async (importOriginal) => {
         deliveredStepIds: (options.deliveredProgram ?? []).flatMap((event) =>
           event.step ? [event.step.id] : []),
       });
-      return actual.useOllLessonRuntime(options);
+      const runtime = actual.useOllLessonRuntime(options);
+      const injected = injectedReflections.value;
+      if (!runtime || !injected) return runtime;
+      // The first card the lesson writes poses each injected question.
+      const anchor = runtime.board?.nodes ? Object.keys(runtime.board.nodes)[0] : undefined;
+      return { ...runtime, reflections: injected.map((reflection) => ({ ...reflection, anchor: reflection.anchor ?? anchor ?? "" })) };
     },
   };
 });
@@ -1656,6 +1664,54 @@ describe("LearningWorkspace", () => {
     expect(params.current_lesson).toContain("连接 AD：一步一步看懂 SSS 全等");
     expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(params.current_lesson);
     gateSpy.mockRestore();
+  });
+
+  it("asks the teacher about a thinking question with no reference answer from its card: the composer's lesson path, text only", async () => {
+    historyRecordingMock.enabled = true;
+    const prompt = "为什么 SSS 能保证两个三角形全等？用你自己的话说说。";
+    injectedReflections.value = [{ id: "open", prompt, available: true }];
+    conversationMock.cameraActive = true;
+    try {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
+        input_schema: { properties: { ...action.input_schema.properties, current_lesson: {} } } })));
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      await renderLearning(<LearningWorkspace sessionId="learn-open-reflection" voiceEnabled={false} onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      const card = await screen.findByTestId("oll-reflection-card");
+      await act(async () => {});
+      // Showing the question asks nothing.
+      expect(sessionFilesMock.invokeSkillAction).not.toHaveBeenCalled();
+      expect(gateSpy).not.toHaveBeenCalled();
+      expect(within(card).queryByRole("button", { name: tr("查看答案") })).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: tr("请老师讲讲") }));
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1));
+      const [, actionId, params] = sessionFilesMock.invokeSkillAction.mock.calls[0] as [unknown, string, Record<string, string>];
+      // The typed-text lesson request, though the camera is on: no frame is taken or attached.
+      expect(actionId).toBe("learning.lesson.generate");
+      expect(conversationMock.captureCurrentFrame).not.toHaveBeenCalled();
+      expect(JSON.stringify(params)).toContain(tr("请老师讲讲这道思考题：{{v0}}", { v0: prompt }));
+      // The teacher gets this board's lesson with the question and no answer for it.
+      expect(params.current_lesson).toContain("连接 AD：一步一步看懂 SSS 全等");
+      expect(params.current_lesson).toContain(`课后思考题：${prompt}（没有参考答案）`);
+      expect(params.current_lesson).not.toContain("参考答案：");
+      expect(gateSpy.mock.calls.at(-1)?.[0]).toMatchObject({ hasCameraFrame: false, hasSelection: false, currentLesson: params.current_lesson });
+      // However the gate reads the press, it is never dropped or questioned: an "ignore" or "clarify" still asks.
+      for (const disposition of ["ignore", "clarify"] as const) {
+        gateSpy.mockResolvedValueOnce({ disposition, confidence: 0.9, isSelfContained: true, source: "jev_direct", elapsedMs: 300, latencyMs: 300 });
+        sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+        const calls = sessionFilesMock.invokeSkillAction.mock.calls.length;
+        await act(async () => {});
+        await waitFor(() => expect(within(screen.getByTestId("oll-reflection-card")).getByRole<HTMLButtonElement>("button", { name: tr("请老师讲讲") }).disabled).toBe(false));
+        fireEvent.click(within(screen.getByTestId("oll-reflection-card")).getByRole("button", { name: tr("请老师讲讲") }));
+        await waitFor(() => expect(sessionFilesMock.invokeSkillAction.mock.calls.length).toBe(calls + 1));
+      }
+      gateSpy.mockRestore();
+    } finally {
+      injectedReflections.value = null;
+      conversationMock.cameraActive = false;
+    }
   });
 
   it("sends the subject signal from Jev's answer when the Learning Coach declares plugins (subject plan P2)", async () => {

@@ -1016,6 +1016,63 @@ describe("OLL lesson artifacts", () => {
 });
 
 
+describe("thinking questions with no reference answer", () => {
+  const withReflection = (reflection: Record<string, unknown>) => ({
+    ...structuredClone(authoringLesson),
+    lesson: { ...structuredClone(authoringLesson.lesson),
+      reflections: [{ as: "think", anchor: "answer", availability: { kind: "after_lesson" }, ...reflection }] },
+  });
+  const artifact = (id: string) => ({ id, filename: `${id}.octos-lesson.json`, path: `study/oll/${id}.octos-lesson.json`, threadId: id, turnId: id });
+
+  it("keep no answer through loading, a composed board, saved JSONL and a reopened lesson, beside a legacy question with its answer", async () => {
+    const legacy = withReflection({ prompt: "核心结论说了什么？", answer: "它说了核心结论。" });
+    const open = withReflection({ prompt: "为什么这个结论成立？用你自己的话说说。" });
+    vi.stubGlobal("fetch", vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => legacy })
+      .mockResolvedValueOnce({ ok: true, json: async () => open }));
+    // A legacy lesson alone needs only the player it always needed.
+    expect(materializeOllLessonWithReport(structuredClone(legacy) as never, { lessonId: "legacy", boardId: "board", baseRevision: 0, regionIntent: "new_topic" })
+      .requirements.requiredCapabilities).not.toContain("reflections:no_answer");
+    expect(materializeOllLessonWithReport(structuredClone(open) as never, { lessonId: "open", boardId: "board", baseRevision: 0, regionIntent: "new_topic" })
+      .requirements.requiredCapabilities).toContain("reflections:no_answer");
+
+    const first = await loadOllLessonArtifact(artifact("legacy-turn"), "session-open");
+    const second = await loadOllLessonArtifact(artifact("follow-up-turn"), "session-open");
+    vi.unstubAllGlobals();
+    const classroom = composeOllClassroomEvents([first, second], "session-open");
+    const composed = classroom[0]!.lesson!.reflections!;
+    expect(composed.map((reflection) => reflection.prompt)).toEqual(["核心结论说了什么？", "为什么这个结论成立？用你自己的话说说。"]);
+    expect(composed[0]!.answer).toBe("它说了核心结论。");
+    expect("answer" in composed[1]!).toBe(false);
+
+    // Saved and read back as the history keeps it: still no answer, never an empty one. The workspace's classroom stays
+    // open; this board is finished, so the follow-up lesson's close ends it (as the lesson-watch page does).
+    const close = second.find((event) => event.event === "lesson.close")!;
+    const finished = [...classroom, { ...close, lesson_id: classroom[0]!.lesson_id, sequence: classroom.length }];
+    const saved = parseCanonicalJsonl(finished.map((event) => JSON.stringify(event)).join("\n"));
+    expect(saved[0]!.lesson!.reflections!.map((reflection) => "answer" in reflection)).toEqual([true, false]);
+    expect(JSON.stringify(saved)).not.toMatch(/"answer":\s*(""|null)/u);
+
+    const checkpoints = new Map<string, unknown>();
+    const store: PlaybackStore = {
+      load: (key) => structuredClone(checkpoints.get(key)) as ReturnType<PlaybackStore["load"]>,
+      save: (key, checkpoint) => { checkpoints.set(key, structuredClone(checkpoint)); },
+      remove: (key) => { checkpoints.delete(key); },
+    };
+    const played = new BrowserLessonSession(structuredClone(saved), store, "open-reflection");
+    while (played.advance()) { /* play the whole board */ }
+    const end = played.cursor;
+    played.pause();
+    const reopened = new BrowserLessonSession(structuredClone(saved), store, "open-reflection");
+    expect(reopened.cursor).toBe(end);
+    expect(reopened.reflections.map(({ prompt, answer, available }) => ({ prompt, answer, available }))).toEqual([
+      { prompt: "核心结论说了什么？", answer: "它说了核心结论。", available: true },
+      { prompt: "为什么这个结论成立？用你自己的话说说。", answer: undefined, available: true },
+    ]);
+    expect("answer" in reopened.reflections[1]!).toBe(false);
+  });
+});
+
 describe("explicit construction reproducibility", () => {
   it("keeps source immutable, IDs stable and one traceable transition per declared replay", () => {
     const source = structuredClone(authoringLesson) as unknown as import("octos-lesson-language").AuthoringLesson;
