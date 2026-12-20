@@ -82,6 +82,7 @@ import {
   buildDegradedVisualRetryContext,
   buildDegradedVisualRetryPrompt,
 } from "./degraded-visual-retry";
+import { reflectionQuestionRequest } from "./reflection-question";
 import { isLessonDeliverySettled } from "./oll/lesson-delivery";
 import { useOllNarrationTts } from "./oll/use-oll-narration-tts";
 import { useOllStageNarration } from "./oll/use-oll-stage-narration";
@@ -172,7 +173,7 @@ import { evaluateAdmissionFastGate, gateImageFromFile } from "./admission-fast-g
 import { resolveSubjectSignal, subjectPluginSupport, subjectSignalFields } from "./subject-signal";
 import { componentScoresSupport, componentSignalFields, componentSignalTrace, resolveComponentSignal, type GateComponentOutcome } from "./component-signal";
 import type { ChoiceAnswer } from "@/api/typesafe-client";
-import { buildCurrentLessonContext } from "./current-lesson-context";
+import { buildCurrentLessonContext, type ReflectionFocus } from "./current-lesson-context";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
 import { useDebugSettings } from "@/hooks/use-debug-settings";
 import "./learning-workspace.css";
@@ -1127,12 +1128,14 @@ export function LearningWorkspace({
   // that a follow-up such as "the reflection question" can be resolved.
   const lessonRef = useRef(ollLesson);
   useEffect(() => { lessonRef.current = ollLesson; }, [ollLesson]);
-  const currentLesson = useCallback(() => {
+  // Asked from a thinking question's card, the lesson that posed it comes first (`focus`).
+  const currentLesson = useCallback((focus?: ReflectionFocus) => {
     const lesson = lessonRef.current;
-    return lesson ? buildCurrentLessonContext({
+    if (!lesson) return focus ? buildCurrentLessonContext({ outline: [], reflections: [], studentTasks: [], cursor: 0, settled: true }, focus) : undefined;
+    return buildCurrentLessonContext({
       outline: lesson.outline, reflections: lesson.reflections, studentTasks: lesson.studentTasks,
-      cursor: lesson.cursor, settled: lesson.deliverySettled,
-    }) : undefined;
+      cursor: lesson.cursor, settled: lesson.deliverySettled, board: lesson.board,
+    }, focus);
   }, []);
   // The gate may count "the reflection question" as clear only when the lesson
   // it starts (from text, the camera or a selection) will receive the same context.
@@ -1323,6 +1326,8 @@ export function LearningWorkspace({
     },
     clientTiming?: LearningClientTiming,
     lessonLanguage: Locale = getLocale(),
+    // The context built when a thinking question's card was pressed, as the gate read it.
+    lessonContext?: string,
   ) => {
     // The teacher is fixed when the question is submitted; switching later
     // does not change a lesson already being generated.
@@ -1337,7 +1342,7 @@ export function LearningWorkspace({
     // interface switch made while uploads or admission were pending.
     const { learnerBackgroundText, currentLessonText, teacherProfileText } = withLocale(lessonLanguage, () => ({
       learnerBackgroundText: contextFields?.has("learner_background") ? learnerBackground.current(getToken()) : undefined,
-      currentLessonText: contextFields?.has("current_lesson") ? currentLesson() : undefined,
+      currentLessonText: contextFields?.has("current_lesson") ? lessonContext ?? currentLesson() : undefined,
       teacherProfileText: contextFields?.has("teacher_profile") ? teacherProfile(lessonTeacher) : undefined,
     }));
     // Name the teacher in the record only when the lesson received its settings.
@@ -3128,7 +3133,9 @@ export function LearningWorkspace({
   }, [setComposerBoardReferences]);
 
   const sendText = useCallback(
-    async (text: string, applicationContext?: string) => {
+    // textOnly: a request from a board card (a thinking question), sent as typed text alone: no camera frame and no
+    // board selection is attached, and composer references stay where they are.
+    async (text: string, applicationContext?: string, options?: { textOnly?: boolean; reflection?: ReflectionFocus }) => {
       const requestLanguage = getLocale();
       if (aiUnavailable) { setSendError(aiUnavailableMessage); return; }
       unlockAudio();
@@ -3137,27 +3144,34 @@ export function LearningWorkspace({
       };
       setSendError(null);
       setSendErrorCode(undefined);
-      const references = composerBoardReferences;
-      const hasSelection = references.length > 0 || Boolean(activeVoiceInkSelectionCaptureRef.current);
+      const textOnly = Boolean(options?.textOnly);
+      // A card's question: its lesson's context, built once now, is what the gate and the lesson both receive.
+      const reflectionContext = options?.reflection && lessonContextFields.current.get("learning.lesson.generate")?.has("current_lesson")
+        ? withLocale(requestLanguage, () => currentLesson(options.reflection)) : undefined;
+      const references = textOnly ? [] : composerBoardReferences;
+      const cameraActive = !textOnly && Boolean(conv.cameraActive);
+      const hasSelection = references.length > 0 || (!textOnly && Boolean(activeVoiceInkSelectionCaptureRef.current));
       let subjectAnswer: ChoiceAnswer | undefined;
       let componentSignal: GateComponentOutcome;
       if (!applicationContext?.trim()) {
         const admission = await evaluateAdmissionFastGate({
           text,
           modality: "text",
-          hasCameraFrame: Boolean(conv.cameraActive),
+          hasCameraFrame: cameraActive,
           hasSelection,
-          currentLesson: gateLessonContext(hasSelection ? "selection" : conv.cameraActive ? "camera" : "text"),
-          subjectPlugins: gateSubjectPlugins(hasSelection ? "selection" : conv.cameraActive ? "camera" : "text"),
+          currentLesson: reflectionContext ?? gateLessonContext(hasSelection ? "selection" : cameraActive ? "camera" : "text"),
+          subjectPlugins: gateSubjectPlugins(hasSelection ? "selection" : cameraActive ? "camera" : "text"),
           language: requestLanguage,
           askComponents: componentScoresActions.current.size > 0,
         });
         subjectAnswer = admission.subjectAnswer;
         componentSignal = admission.componentSignal ?? "not_asked";
-        if (admission.disposition === "ignore") {
+        // A question asked from a board card is the program's own clear request: the gate's reading of it (subject,
+        // components) is kept, but no reading of the text drops or questions it.
+        if (admission.disposition === "ignore" && !textOnly) {
           return;
         }
-        if (admission.disposition === "clarify") {
+        if (admission.disposition === "clarify" && !textOnly) {
           setSendError(admission.reason || tr("输入内容不够明确，请描述你想学习的具体知识点或题目。"));
           return;
         }
@@ -3190,6 +3204,7 @@ export function LearningWorkspace({
         // must not depend on voice being enabled: Android meeting displays may
         // have no usable microphone at all.
         const activeSelection = references.length === 0
+          && !textOnly
           && !applicationContext?.trim()
           && activeVoiceInkSelectionCaptureRef.current
           ? await activeVoiceInkSelectionCaptureRef.current()
@@ -3282,7 +3297,7 @@ export function LearningWorkspace({
         );
         if (references.length === 0 && !applicationContext?.trim()) {
           let cameraMediaPath: string | undefined;
-          if (conv.cameraActive) {
+          if (cameraActive) {
             const cameraProfileId = await ensureSelectedProfileId();
             clientTiming.camera_capture_started_at_epoch_ms = Date.now();
             const frame = await conv.captureCurrentFrame();
@@ -3311,6 +3326,7 @@ export function LearningWorkspace({
               : undefined,
             clientTiming,
             requestLanguage,
+            reflectionContext,
           );
           return;
         }
@@ -3355,6 +3371,7 @@ export function LearningWorkspace({
       }
     },
     [
+      currentLesson,
       gateLessonContext,
       gateSubjectPlugins,
       buildTurnText,
@@ -3453,6 +3470,11 @@ export function LearningWorkspace({
       buildDegradedVisualRetryPrompt(degraded),
       buildDegradedVisualRetryContext(degraded),
     );
+  }, [sendText]);
+
+  // The learner asks about a thinking question from its card, as if typed in the composer.
+  const askAboutReflection = useCallback(async (reflection: ReflectionFocus) => {
+    await sendText(reflectionQuestionRequest(reflection.prompt), undefined, { textOnly: true, reflection });
   }, [sendText]);
 
   const handleTeacherClick = () => {
@@ -3863,6 +3885,11 @@ export function LearningWorkspace({
           onDeleteSelectionSources={deleteSelectionSources}
           onSelectionCardLayoutChange={updateSelectionCardLayout}
           onRetryDegradedVisual={retryDegradedVisual}
+          onAskReflection={coursePreview ? undefined : askAboutReflection}
+          // Also while this board's lesson is still being generated: a request accepted as a background job ends
+          // textTurnPending at acceptance, and a second press would ask again.
+          askReflectionDisabled={aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId
+            || (voiceEnabled && (conv.state === "thinking" || conv.state === "speaking"))}
         />
       </main>
 

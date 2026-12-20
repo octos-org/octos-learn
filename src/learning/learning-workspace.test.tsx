@@ -6,6 +6,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -101,6 +102,10 @@ const inkRuntimeMock = vi.hoisted(() => ({
   mountInkRuntime: vi.fn(),
 }));
 
+// Thinking questions a test adds to the lesson the runtime opens (the fixtures have none).
+const injectedReflections = vi.hoisted(() => ({ value: null as null | Array<{ id: string; prompt: string; answer?: string; anchor?: string; available: boolean }> }));
+// Lessons a test adds after the one the runtime opens: each { id, title, steps, nodeIds }, all already played.
+const injectedTopics = vi.hoisted(() => ({ value: null as null | Array<{ id: string; title: string; steps: string[]; nodeIds: string[] }> }));
 const ollRuntimeOpens = vi.hoisted(() => [] as Array<{
   source: string | null;
   deliveredStepIds: string[];
@@ -115,7 +120,15 @@ vi.mock("./oll/use-oll-lesson-runtime", async (importOriginal) => {
         deliveredStepIds: (options.deliveredProgram ?? []).flatMap((event) =>
           event.step ? [event.step.id] : []),
       });
-      return actual.useOllLessonRuntime(options);
+      const runtime = actual.useOllLessonRuntime(options);
+      const injected = injectedReflections.value;
+      if (!runtime || !injected) return runtime;
+      // The first card the lesson writes poses each injected question.
+      const anchor = runtime.board?.nodes ? Object.keys(runtime.board.nodes)[0] : undefined;
+      const added = (injectedTopics.value ?? []).map(({ id, title, steps, nodeIds }) => ({ id, title, nodeIds,
+        steps: steps.map((stepTitle, index) => ({ id: `${id}-${index}`, title: stepTitle, event_index: index, start_cursor: 0, end_cursor: 1, focus_targets: [], beats: [] })) }));
+      return { ...runtime, outline: [...runtime.outline, ...added] as typeof runtime.outline,
+        reflections: injected.map((reflection) => ({ ...reflection, anchor: reflection.anchor ?? anchor ?? "" })) };
     },
   };
 });
@@ -1656,6 +1669,140 @@ describe("LearningWorkspace", () => {
     expect(params.current_lesson).toContain("连接 AD：一步一步看懂 SSS 全等");
     expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(params.current_lesson);
     gateSpy.mockRestore();
+  });
+
+  it("asks the teacher about a thinking question with no reference answer from its card: the composer's lesson path, text only", async () => {
+    historyRecordingMock.enabled = true;
+    const prompt = "为什么 SSS 能保证两个三角形全等？用你自己的话说说。";
+    injectedReflections.value = [{ id: "open", prompt, available: true }];
+    conversationMock.cameraActive = true;
+    try {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
+        input_schema: { properties: { ...action.input_schema.properties, current_lesson: {} } } })));
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      await renderLearning(<LearningWorkspace sessionId="learn-open-reflection" voiceEnabled={false} onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      const card = await screen.findByTestId("oll-reflection-card");
+      await act(async () => {});
+      // Showing the question asks nothing.
+      expect(sessionFilesMock.invokeSkillAction).not.toHaveBeenCalled();
+      expect(gateSpy).not.toHaveBeenCalled();
+      expect(within(card).queryByRole("button", { name: tr("查看答案") })).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: tr("请老师讲讲") }));
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1));
+      const [, actionId, params] = sessionFilesMock.invokeSkillAction.mock.calls[0] as [unknown, string, Record<string, string>];
+      // The typed-text lesson request, though the camera is on: no frame is taken or attached.
+      expect(actionId).toBe("learning.lesson.generate");
+      expect(conversationMock.captureCurrentFrame).not.toHaveBeenCalled();
+      expect(JSON.stringify(params)).toContain(tr("请老师讲讲这道思考题：{{v0}}", { v0: prompt }));
+      // The teacher gets this board's lesson with the question and no answer for it.
+      // The question's own lesson comes first, with the question and no answer for it.
+      expect(params.current_lesson.split("\n")[1]).toBe("学生问的是这节课的思考题：连接 AD：一步一步看懂 SSS 全等");
+      expect(params.current_lesson).toContain(`这道思考题：${prompt}（没有参考答案）`);
+      expect(params.current_lesson).not.toContain("参考答案：");
+      expect(gateSpy.mock.calls.at(-1)?.[0]).toMatchObject({ hasCameraFrame: false, hasSelection: false, currentLesson: params.current_lesson });
+      // However the gate reads the press, it is never dropped or questioned: an "ignore" or "clarify" still asks.
+      for (const disposition of ["ignore", "clarify"] as const) {
+        gateSpy.mockResolvedValueOnce({ disposition, confidence: 0.9, isSelfContained: true, source: "jev_direct", elapsedMs: 300, latencyMs: 300 });
+        sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+        const calls = sessionFilesMock.invokeSkillAction.mock.calls.length;
+        await act(async () => {});
+        await waitFor(() => expect(within(screen.getByTestId("oll-reflection-card")).getByRole<HTMLButtonElement>("button", { name: tr("请老师讲讲") }).disabled).toBe(false));
+        fireEvent.click(within(screen.getByTestId("oll-reflection-card")).getByRole("button", { name: tr("请老师讲讲") }));
+        await waitFor(() => expect(sessionFilesMock.invokeSkillAction.mock.calls.length).toBe(calls + 1));
+      }
+      gateSpy.mockRestore();
+    } finally {
+      injectedReflections.value = null;
+      conversationMock.cameraActive = false;
+    }
+  });
+
+  it("a press accepted as a background job keeps the card's button off until the lesson ends: no second request", async () => {
+    const prompt = "为什么 SSS 能保证两个三角形全等？用你自己的话说说。";
+    injectedReflections.value = [{ id: "open", prompt, available: true }];
+    try {
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
+        input_schema: { properties: { ...action.input_schema.properties, current_lesson: {} } } })));
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, queued: 1, jobs: [{
+        job_id: "reflection-job", batch_id: "reflection-batch", profile_id: "learner", session_id: "learn-reflection-job",
+        action_id: "learning.lesson.generate", skill_id: "learning-coach", status: "queued",
+        created_at: "2026-12-20T00:00:00Z", updated_at: "2026-12-20T00:00:00Z" }] });
+      await renderLearning(<LearningWorkspace sessionId="learn-reflection-job" voiceEnabled={false} onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      const button = () => within(screen.getByTestId("oll-reflection-card")).getByRole<HTMLButtonElement>("button", { name: tr("请老师讲讲") });
+      await screen.findByTestId("oll-reflection-card");
+      await act(async () => {});
+      fireEvent.click(button());
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1));
+      // Accepted: the request is no longer in flight, but its lesson is still being made.
+      await act(async () => {});
+      expect(button().disabled).toBe(true);
+      fireEvent.click(button());
+      await act(async () => {});
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1);
+      // The job fails: the button can be pressed again.
+      act(() => { window.dispatchEvent(new CustomEvent("crew:skill_action_job_updated", { detail: {
+        job_id: "reflection-job", batch_id: "reflection-batch", profile_id: "learner", session_id: "learn-reflection-job",
+        action_id: "learning.lesson.generate", skill_id: "learning-coach", status: "failed",
+        created_at: "2026-12-20T00:00:00Z", updated_at: "2026-12-20T00:00:05Z" } })); });
+      await waitFor(() => expect(button().disabled).toBe(false));
+    } finally {
+      injectedReflections.value = null;
+    }
+  });
+
+  it("asked from the earliest of four lessons, the teacher gets that lesson first; the gate reads the same; a typed request after it does not", async () => {
+    historyRecordingMock.enabled = true;
+    const same = "如果把这个条件去掉，结论还成立吗？";
+    // The fixture's lesson is the first; three more follow, the last posing a question with the same words.
+    injectedTopics.value = [
+      { id: "later-2", title: "一次函数的图像", steps: ["列表描点"], nodeIds: ["n2"] },
+      { id: "later-3", title: "分数的加法", steps: ["通分"], nodeIds: ["n3"] },
+      { id: "later-4", title: "平行四边形的对角线", steps: ["证明对角线互相平分"], nodeIds: ["n4"] },
+    ];
+    injectedReflections.value = [{ id: "first", prompt: same, available: true }, { id: "fourth", prompt: same, anchor: "n4", available: true }];
+    try {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
+        input_schema: { properties: { ...action.input_schema.properties, current_lesson: {} } } })));
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValue({ action_id: "learning.lesson.generate", ok: true, results: [{ success: true, output: "ok" }] });
+      await renderLearning(<LearningWorkspace sessionId="learn-old-reflection" voiceEnabled={false} onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      const card = await screen.findByTestId("oll-reflection-card");
+      await act(async () => {});
+      fireEvent.click(within(card).getByRole("button", { name: tr("请老师讲讲") }));
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1));
+      const pressed = sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2] as Record<string, string>;
+      const lines = pressed.current_lesson.split("\n");
+      expect(lines[1]).toBe("学生问的是这节课的思考题：连接 AD：一步一步看懂 SSS 全等");
+      expect(lines[2]).toBe(`这道思考题：${same}（没有参考答案）`);
+      expect(pressed.current_lesson).toContain("这节课的板书：");
+      // The same words posed by the fourth lesson are not this question's source.
+      expect(pressed.current_lesson.slice(0, pressed.current_lesson.indexOf("白板上其他最近的课："))).not.toContain("平行四边形的对角线");
+      expect(pressed.current_lesson.length).toBeLessThanOrEqual(1800);
+      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(pressed.current_lesson);
+
+      // A typed request afterwards gets the latest lessons, as before: the first lesson, now fourth from the end, is not there.
+      await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(tr("输入学习问题")).disabled).toBe(false));
+      fireEvent.change(screen.getByLabelText(tr("输入学习问题")), { target: { value: "刚才最后那一步我没懂" } });
+      fireEvent.click(screen.getByRole("button", { name: tr("发送问题") }));
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(2));
+      const typed = sessionFilesMock.invokeSkillAction.mock.calls[1]?.[2] as Record<string, string>;
+      expect(typed.current_lesson.split("\n")[1]).toBe("最近一节课：平行四边形的对角线");
+      expect(typed.current_lesson).not.toContain("学生问的是这节课的思考题");
+      expect(typed.current_lesson).not.toContain("连接 AD：一步一步看懂 SSS 全等");
+      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(typed.current_lesson);
+      gateSpy.mockRestore();
+    } finally {
+      injectedReflections.value = null;
+      injectedTopics.value = null;
+      sessionFilesMock.invokeSkillAction.mockReset();
+    }
   });
 
   it("sends the subject signal from Jev's answer when the Learning Coach declares plugins (subject plan P2)", async () => {

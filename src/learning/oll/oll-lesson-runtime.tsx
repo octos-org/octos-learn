@@ -1,4 +1,5 @@
 import { BoardHandwritingInput } from "../handwriting/board-handwriting-input";
+import type { ReflectionFocus } from "../current-lesson-context";
 import { LessonText } from "./lesson-text";
 import { useHandwritingInput } from "../handwriting/use-handwriting-input";
 import { HandwritingControls, HandwritingInputButton } from "../handwriting/handwriting-controls";
@@ -784,6 +785,8 @@ export function LearningWhiteboard({
   onDeleteSelectionSources,
   onSelectionCardLayoutChange,
   onRetryDegradedVisual,
+  onAskReflection,
+  askReflectionDisabled = false,
   taskReactions = NEUTRAL_REACTIONS,
   overlay,
   presentation = "stage",
@@ -903,6 +906,13 @@ export function LearningWhiteboard({
   onRetryDegradedVisual?: (
     request: DegradedVisualRetryRequest,
   ) => Promise<void> | void;
+  /**
+   * Asks the teacher about a thinking question with no reference answer: the question and the lesson that posed it.
+   * Without it the card offers no button.
+   */
+  onAskReflection?: (reflection: ReflectionFocus) => Promise<void> | void;
+  /** The teacher cannot take a question now (the composer is disabled too). */
+  askReflectionDisabled?: boolean;
 }) {
   useLocale();
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -2154,6 +2164,20 @@ export function LearningWhiteboard({
     pendingCourseQuestion?.id,
     pendingCourseQuestion?.position,
   ]);
+
+  // A thinking question with no reference answer is asked about from its card; one request at a time.
+  const [askingReflection, setAskingReflection] = useState<string | null>(null);
+  const askReflection = useCallback(async (key: string, reflection: ReflectionFocus) => {
+    if (!onAskReflection || askingReflection) return;
+    setAskingReflection(key);
+    try {
+      await onAskReflection(reflection);
+    } catch (cause) {
+      setTaskError(cause instanceof Error ? cause.message : tr("暂时无法请老师讲讲这道题"));
+    } finally {
+      setAskingReflection(null);
+    }
+  }, [onAskReflection, askingReflection]);
 
   const retryDegradedVisual = useCallback(async (
     degraded: DegradedVisualStatus,
@@ -4862,21 +4886,44 @@ export function LearningWhiteboard({
                     aria-label={tr("想一想")}
                     data-testid="oll-reflection-card"
                   >
-                    <header>
-                      <span>{tr("想一想")}</span>
-                      <small>{tr("先独立思考，再展开答案核对")}</small>
-                    </header>
-                    <p><LessonText text={card.prompt} /></p>
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      onClick={() => toggleReflection(card.key)}
-                    >
-                      {open ? tr("收起答案") : tr("查看答案")}
-                    </button>
-                    {open ? (
-                      <div className="learning-reflection-answer"><LessonText text={card.answer} /></div>
-                    ) : null}
+                    {card.answer === undefined ? (
+                      // No reference answer: nothing to reveal. The learner thinks it through, or asks the teacher.
+                      <>
+                        <header>
+                          <span>{tr("想一想")}</span>
+                          <small>{onAskReflection ? tr("先自己想一想，想不通可以请老师讲讲") : tr("先自己想一想")}</small>
+                        </header>
+                        <p><LessonText text={card.prompt} /></p>
+                        {onAskReflection ? (
+                          <button
+                            type="button"
+                            data-testid="oll-reflection-ask"
+                            disabled={askReflectionDisabled || askingReflection !== null}
+                            onClick={() => void askReflection(card.key, { topicId: card.topic.id, reflectionId: card.id, prompt: card.prompt })}
+                          >
+                            {tr("请老师讲讲")}
+                          </button>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>
+                        <header>
+                          <span>{tr("想一想")}</span>
+                          <small>{tr("先独立思考，再展开答案核对")}</small>
+                        </header>
+                        <p><LessonText text={card.prompt} /></p>
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          onClick={() => toggleReflection(card.key)}
+                        >
+                          {open ? tr("收起答案") : tr("查看答案")}
+                        </button>
+                        {open ? (
+                          <div className="learning-reflection-answer"><LessonText text={card.answer} /></div>
+                        ) : null}
+                      </>
+                    )}
                   </section>
                 );
               })}
