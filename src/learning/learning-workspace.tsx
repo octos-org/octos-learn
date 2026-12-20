@@ -3886,7 +3886,9 @@ export function LearningWorkspace({
           onSelectionCardLayoutChange={updateSelectionCardLayout}
           onRetryDegradedVisual={retryDegradedVisual}
           onAskReflection={coursePreview ? undefined : askAboutReflection}
-          askReflectionDisabled={aiUnavailable || textTurnPending
+          // Also while this board's lesson is still being generated: a request accepted as a background job ends
+          // textTurnPending at acceptance, and a second press would ask again.
+          askReflectionDisabled={aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId
             || (voiceEnabled && (conv.state === "thinking" || conv.state === "speaking"))}
         />
       </main>

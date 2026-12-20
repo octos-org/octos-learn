@@ -1720,6 +1720,41 @@ describe("LearningWorkspace", () => {
     }
   });
 
+  it("a press accepted as a background job keeps the card's button off until the lesson ends: no second request", async () => {
+    const prompt = "为什么 SSS 能保证两个三角形全等？用你自己的话说说。";
+    injectedReflections.value = [{ id: "open", prompt, available: true }];
+    try {
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action,
+        input_schema: { properties: { ...action.input_schema.properties, current_lesson: {} } } })));
+      backgroundMock.connected.mockReturnValue(true);
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate", ok: true, queued: 1, jobs: [{
+        job_id: "reflection-job", batch_id: "reflection-batch", profile_id: "learner", session_id: "learn-reflection-job",
+        action_id: "learning.lesson.generate", skill_id: "learning-coach", status: "queued",
+        created_at: "2026-12-20T00:00:00Z", updated_at: "2026-12-20T00:00:00Z" }] });
+      await renderLearning(<LearningWorkspace sessionId="learn-reflection-job" voiceEnabled={false} onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      const button = () => within(screen.getByTestId("oll-reflection-card")).getByRole<HTMLButtonElement>("button", { name: tr("请老师讲讲") });
+      await screen.findByTestId("oll-reflection-card");
+      await act(async () => {});
+      fireEvent.click(button());
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1));
+      // Accepted: the request is no longer in flight, but its lesson is still being made.
+      await act(async () => {});
+      expect(button().disabled).toBe(true);
+      fireEvent.click(button());
+      await act(async () => {});
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(1);
+      // The job fails: the button can be pressed again.
+      act(() => { window.dispatchEvent(new CustomEvent("crew:skill_action_job_updated", { detail: {
+        job_id: "reflection-job", batch_id: "reflection-batch", profile_id: "learner", session_id: "learn-reflection-job",
+        action_id: "learning.lesson.generate", skill_id: "learning-coach", status: "failed",
+        created_at: "2026-12-20T00:00:00Z", updated_at: "2026-12-20T00:00:05Z" } })); });
+      await waitFor(() => expect(button().disabled).toBe(false));
+    } finally {
+      injectedReflections.value = null;
+    }
+  });
+
   it("asked from the earliest of four lessons, the teacher gets that lesson first; the gate reads the same; a typed request after it does not", async () => {
     historyRecordingMock.enabled = true;
     const same = "如果把这个条件去掉，结论还成立吗？";
