@@ -1398,9 +1398,9 @@ describe("OLL lesson Runtime integration", () => {
   });
 
   it("shows a thinking question with no reference answer with nothing to reveal, and asks the teacher only when pressed", async () => {
-    const onAsk = vi.fn<(prompt: string) => Promise<void>>(async () => {});
+    const onAsk = vi.fn<(reflection: { topicId: string; reflectionId: string; prompt: string }) => Promise<void>>(async () => {});
     const prompt = "为什么 $a$ 越大，开口越窄？用你自己的话说说。";
-    function Probe({ ask, disabled }: { ask?: (prompt: string) => Promise<void>; disabled?: boolean }) {
+    function Probe({ ask, disabled }: { ask?: (reflection: { topicId: string; reflectionId: string; prompt: string }) => Promise<void>; disabled?: boolean }) {
       const runtime = useOllLessonRuntime({ source: unitCircleSineLessonSource,
         storageKey: "answer-free-reflection", startAtEnd: true });
       if (!runtime) return null;
@@ -1425,7 +1425,9 @@ describe("OLL lesson Runtime integration", () => {
     expect(onAsk).not.toHaveBeenCalled();
     fireEvent.click(within(card).getByRole("button", { name: tr("请老师讲讲") }));
     await waitFor(() => expect(onAsk).toHaveBeenCalledTimes(1));
-    expect(onAsk).toHaveBeenCalledWith(prompt);
+    // The card's own lesson and question go with it, not the prompt alone.
+    expect(onAsk).toHaveBeenCalledWith({ topicId: expect.any(String), reflectionId: "open", prompt });
+    expect(onAsk.mock.calls[0]![0].topicId).toBeTruthy();
     // While the teacher cannot take a question, the button waits; without a teacher to ask, there is no button.
     rerender(<Probe ask={onAsk} disabled />);
     expect(within(await screen.findByTestId("oll-reflection-card")).getByRole<HTMLButtonElement>("button", { name: tr("请老师讲讲") }).disabled).toBe(true);

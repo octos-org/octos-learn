@@ -1,4 +1,5 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { tr } from "@/i18n";
 
 import { buildCurrentLessonContext } from "./current-lesson-context";
 
@@ -74,4 +75,70 @@ it("lists a thinking question with no reference answer as having none, and suppl
   expect(text).toContain("课后思考题 2：如果除数是23，怎样估算商？（参考答案：把23看作20）");
   expect(text).not.toContain("undefined");
   expect(text.match(/参考答案：/g)).toHaveLength(1);
+});
+
+describe("asked from a thinking question's card", () => {
+  // Four finished lessons on one board, each with its own cards; the first and the fourth ask the same question.
+  const same = "如果把这个条件去掉，结论还成立吗？";
+  const four = [
+    topic("t1", "等腰三角形两底角相等", ["c1"], ["已知 AB = AC", "作底边上的中线 AD", "证明 △ABD ≌ △ACD"], 0),
+    topic("t2", "一次函数的图像", ["c2"], ["列表描点", "连线"], 3),
+    topic("t3", "分数的加法", ["c3"], ["通分"], 5),
+    topic("t4", "平行四边形的对角线", ["c4"], ["已知 ABCD 是平行四边形", "证明对角线互相平分"], 6),
+  ];
+  const board = { board_id: "b", revision: 9, connections: {}, groups: {}, nodes: {
+    c1: { id: "c1", kind: "math", content: { latex: "AB = AC \\Rightarrow \\angle B = \\angle C" } },
+    c2: { id: "c2", kind: "math", content: { latex: "y = 2x + 1" } },
+    c3: { id: "c3", kind: "note", content: { title: "通分", items: ["1/2 + 1/3 = 3/6 + 2/6"] } },
+    c4: { id: "c4", kind: "math", content: { latex: "AO = OC,\\ BO = OD" } },
+  } } as never;
+  const reflections = [
+    { id: "r1", prompt: same, anchor: "c1", available: true },
+    { id: "r4", prompt: same, anchor: "c4", available: true },
+    { id: "r2", prompt: "斜率变成负数，图像会怎样？", anchor: "c2", available: true },
+  ];
+  const sources = { outline: four, reflections, studentTasks: [], cursor: 99, settled: true, board };
+
+  it("puts the earliest lesson first, with the question, what it taught and its cards, and keeps recent lessons after it", () => {
+    const text = buildCurrentLessonContext(sources, { topicId: "t1", reflectionId: "r1", prompt: same })!;
+    const head = text.slice(0, text.indexOf(tr("白板上其他最近的课：")));
+    expect(head).toContain("学生问的是这节课的思考题：等腰三角形两底角相等");
+    expect(head).toContain(`这道思考题：${same}（没有参考答案）`);
+    expect(head).toContain("这节课讲过：已知 AB = AC；作底边上的中线 AD；证明 △ABD ≌ △ACD");
+    expect(head).toContain("这节课的板书：AB = AC \\Rightarrow \\angle B = \\angle C");
+    expect(head).not.toContain("平行四边形");
+    // Without the card, the same board lists only the latest three lessons: the first one is not there at all.
+    expect(buildCurrentLessonContext(sources)).not.toContain("等腰三角形两底角相等");
+    expect(text).toContain("平行四边形的对角线");
+    expect(text.length).toBeLessThanOrEqual(1800);
+  });
+
+  it("tells two cards with the same words apart by their lesson", () => {
+    const first = buildCurrentLessonContext(sources, { topicId: "t1", reflectionId: "r1", prompt: same })!;
+    const fourth = buildCurrentLessonContext(sources, { topicId: "t4", reflectionId: "r4", prompt: same })!;
+    expect(first.split("\n")[1]).toBe("学生问的是这节课的思考题：等腰三角形两底角相等");
+    expect(fourth.split("\n")[1]).toBe("学生问的是这节课的思考题：平行四边形的对角线");
+    expect(fourth).toContain("这节课的板书：AO = OC,\\ BO = OD");
+    // The focused lesson is not listed twice.
+    expect(fourth.match(/平行四边形的对角线/g)).toHaveLength(1);
+  });
+
+  it("keeps the focused lesson within its share and the whole within the limit when the board says a lot", () => {
+    const long = (id: string, start: number) => topic(id, `很长的一课 ${id} ${"标题".repeat(40)}`, [`n${id}`], Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 步 ${"讲解".repeat(15)}`), start);
+    const many = [long("a", 0), long("b", 30), long("c", 60), long("d", 90), long("e", 120)];
+    const bigBoard = { board_id: "b", revision: 1, connections: {}, groups: {}, nodes: Object.fromEntries(many.map((each) => [`n${each.id}`, { id: `n${each.id}`, kind: "math", content: { latex: "x^2 + ".repeat(200) } }])) } as never;
+    const text = buildCurrentLessonContext({ outline: many, reflections: [{ id: "q", prompt: "条件改了会怎样？", anchor: "na", available: true }], studentTasks: [], cursor: 999, settled: true, board: bigBoard },
+      { topicId: "a", reflectionId: "q", prompt: "条件改了会怎样？" })!;
+    expect(text.length).toBeLessThanOrEqual(1800);
+    expect(text).toContain("学生问的是这节课的思考题：很长的一课 a");
+    expect(text).toContain("这道思考题：条件改了会怎样？（没有参考答案）");
+  });
+
+  it("keeps the question but ties it to no lesson when its lesson cannot be found", () => {
+    const text = buildCurrentLessonContext(sources, { topicId: "gone", reflectionId: "r9", prompt: "这个结论还对吗？" })!;
+    expect(text.split("\n")[1]).toBe("学生问的思考题：这个结论还对吗？（找不到它出自哪节课，没有那节课的内容）");
+    expect(text).not.toContain("学生问的是这节课的思考题");
+    // The recent lessons follow as context only, not as the question's source.
+    expect(text).toContain(tr("白板上其他最近的课："));
+  });
 });

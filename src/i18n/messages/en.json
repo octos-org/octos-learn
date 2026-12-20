@@ -3654,5 +3654,12 @@
   "请老师讲讲": "Ask the teacher",
   "请老师讲讲这道思考题：{{v0}}": "Please talk me through this reflection question: {{v0}}",
   "课后思考题{{v0}}：{{v1}}（没有参考答案）": "Reflection question {{v0}}: {{v1}} (no reference answer)",
-  "暂时无法请老师讲讲这道题": "Couldn't ask the teacher about this question right now"
+  "暂时无法请老师讲讲这道题": "Couldn't ask the teacher about this question right now",
+  "学生问的是这节课的思考题：{{v0}}": "The learner is asking about a reflection question from this lesson: {{v0}}",
+  "这道思考题：{{v0}}（没有参考答案）": "The question: {{v0}} (no reference answer)",
+  "这道思考题：{{v0}}（参考答案：{{v1}}）": "The question: {{v0}} (reference answer: {{v1}})",
+  "这节课讲过：{{v0}}": "That lesson covered: {{v0}}",
+  "这节课的板书：{{v0}}": "That lesson's board: {{v0}}",
+  "学生问的思考题：{{v0}}（找不到它出自哪节课，没有那节课的内容）": "The learner's reflection question: {{v0}} (its lesson could not be found; that lesson's content is not available)",
+  "白板上其他最近的课：": "Other recent lessons on this whiteboard:"
 }

@@ -1,4 +1,5 @@
 import { BoardHandwritingInput } from "../handwriting/board-handwriting-input";
+import type { ReflectionFocus } from "../current-lesson-context";
 import { LessonText } from "./lesson-text";
 import { useHandwritingInput } from "../handwriting/use-handwriting-input";
 import { HandwritingControls, HandwritingInputButton } from "../handwriting/handwriting-controls";
@@ -905,8 +906,11 @@ export function LearningWhiteboard({
   onRetryDegradedVisual?: (
     request: DegradedVisualRetryRequest,
   ) => Promise<void> | void;
-  /** Asks the teacher about a thinking question with no reference answer. Without it the card offers no button. */
-  onAskReflection?: (prompt: string) => Promise<void> | void;
+  /**
+   * Asks the teacher about a thinking question with no reference answer: the question and the lesson that posed it.
+   * Without it the card offers no button.
+   */
+  onAskReflection?: (reflection: ReflectionFocus) => Promise<void> | void;
   /** The teacher cannot take a question now (the composer is disabled too). */
   askReflectionDisabled?: boolean;
 }) {
@@ -2163,11 +2167,11 @@ export function LearningWhiteboard({
 
   // A thinking question with no reference answer is asked about from its card; one request at a time.
   const [askingReflection, setAskingReflection] = useState<string | null>(null);
-  const askReflection = useCallback(async (key: string, prompt: string) => {
+  const askReflection = useCallback(async (key: string, reflection: ReflectionFocus) => {
     if (!onAskReflection || askingReflection) return;
     setAskingReflection(key);
     try {
-      await onAskReflection(prompt);
+      await onAskReflection(reflection);
     } catch (cause) {
       setTaskError(cause instanceof Error ? cause.message : tr("暂时无法请老师讲讲这道题"));
     } finally {
@@ -4895,7 +4899,7 @@ export function LearningWhiteboard({
                             type="button"
                             data-testid="oll-reflection-ask"
                             disabled={askReflectionDisabled || askingReflection !== null}
-                            onClick={() => void askReflection(card.key, card.prompt)}
+                            onClick={() => void askReflection(card.key, { topicId: card.topic.id, reflectionId: card.id, prompt: card.prompt })}
                           >
                             {tr("请老师讲讲")}
                           </button>

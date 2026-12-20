@@ -19,6 +19,7 @@ import {
   removeRedundantStandaloneMath,
 } from "./oll-artifacts";
 import { materializeOllLessonWithReport } from "./oll-materialization";
+import { buildCurrentLessonContext } from "../current-lesson-context";
 import { buildInteractionClusters } from "./interaction-clusters";
 import mathTwoPointsSource from "./fixtures/math-two-points.canonical.jsonl?raw";
 
@@ -1070,6 +1071,63 @@ describe("thinking questions with no reference answer", () => {
       { prompt: "为什么这个结论成立？用你自己的话说说。", answer: undefined, available: true },
     ]);
     expect("answer" in reopened.reflections[1]!).toBe(false);
+  });
+});
+
+describe("a thinking question asked from its card, on a real composed board", () => {
+  const lesson = (title: string, text: string, latex: string) => ({
+    dsl: "octos.lesson", version: "0.1", profile: "authoring",
+    lesson: { mode: "explain", language: "zh-CN", title, goals: ["g"],
+      reflections: [{ as: "think", anchor: "eq", availability: { kind: "after_lesson" }, prompt: "如果把这个条件去掉，结论还成立吗？" }] },
+    steps: [
+      { key: "s1", purpose: "写出条件", beats: [{ key: "b1", say: "条件。", actions: [{ do: "write", as: "cond", kind: "note", role: "conclusion", content: { text }, place: { relation: "new_region", region_role: "lesson_origin" } }] }] },
+      { key: "s2", purpose: "推出结论", beats: [{ key: "b2", say: "结论。", actions: [{ do: "write", as: "eq", kind: "math", role: "derivation", content: { latex }, place: { relation: "below", anchor: "cond" } }] }] },
+    ],
+    close: { summary: "完成", focus: ["eq"] },
+  });
+
+  it("names the first lesson's own condition and conclusion as the board shows them, and nothing not yet shown", async () => {
+    const sources = [lesson("等腰三角形", "已知 AB = AC", "\\angle B = \\angle C"), lesson("平方是非负数", "已知 x > 0", "x^2 > 0")];
+    const fetched = vi.fn();
+    sources.forEach((source) => fetched.mockResolvedValueOnce({ ok: true, json: async () => source }));
+    vi.stubGlobal("fetch", fetched);
+    const loaded = [];
+    for (const id of ["first", "second"]) loaded.push(await loadOllLessonArtifact({ id, filename: `${id}.octos-lesson.json`, path: `study/oll/${id}.octos-lesson.json`, threadId: id, turnId: id }, "session-card"));
+    vi.unstubAllGlobals();
+    const classroom = composeOllClassroomEvents(loaded, "session-card");
+    const close = loaded[1]!.find((event) => event.event === "lesson.close")!;
+    const events = [...classroom, { ...close, lesson_id: classroom[0]!.lesson_id, sequence: classroom.length }];
+    const store: PlaybackStore = { load: () => undefined, save: () => undefined, remove: () => undefined };
+    const session = new BrowserLessonSession(structuredClone(events), store, "card-context");
+    const topics = buildOllLessonTopics(loaded);
+    const outline = () => topics.map((topic) => ({ id: topic.id, title: topic.title, nodeIds: topic.nodeIds,
+      steps: session.outline.filter((step) => topic.stepIds.includes(step.id)) }));
+    const context = (focus: { topicId: string; reflectionId: string; prompt: string }) => buildCurrentLessonContext({
+      outline: outline(), reflections: session.reflections, studentTasks: [], cursor: session.cursor, settled: true, board: session.projection.board,
+    }, focus);
+    while (session.advance()) { /* play the whole board */ }
+    const [first, second] = session.reflections;
+    expect(first!.prompt).toBe(second!.prompt);
+    const asked = context({ topicId: topics[0]!.id, reflectionId: first!.id, prompt: first!.prompt })!;
+    expect(asked.split("\n").slice(1, 5)).toEqual([
+      "学生问的是这节课的思考题：等腰三角形",
+      "这道思考题：如果把这个条件去掉，结论还成立吗？（没有参考答案）",
+      "这节课讲过：写出条件；推出结论",
+      "这节课的板书：已知 AB = AC；\\angle B = \\angle C",
+    ]);
+    const other = context({ topicId: topics[1]!.id, reflectionId: second!.id, prompt: second!.prompt })!;
+    expect(other.split("\n")[1]).toBe("学生问的是这节课的思考题：平方是非负数");
+    expect(other).toContain("这节课的板书：已知 x > 0；x^2 > 0");
+
+    // Part way through the first lesson (its question shown early, to test this) only its condition is on the board:
+    // the conclusion, not yet shown, is not sent.
+    const early = new BrowserLessonSession(structuredClone(events), store, "card-context-early");
+    while (early.advance() && !Object.values(early.projection.board?.nodes ?? {}).length) { /* until the first card */ }
+    const partial = buildCurrentLessonContext({ outline: topics.map((topic) => ({ id: topic.id, title: topic.title, nodeIds: topic.nodeIds,
+      steps: early.outline.filter((step) => topic.stepIds.includes(step.id)) })), reflections: [{ ...first!, available: true }], studentTasks: [], cursor: early.cursor, settled: false,
+    board: early.projection.board }, { topicId: topics[0]!.id, reflectionId: first!.id, prompt: first!.prompt })!;
+    expect(partial).toContain("已知 AB = AC");
+    expect(partial).not.toContain("\\angle B");
   });
 });
 
