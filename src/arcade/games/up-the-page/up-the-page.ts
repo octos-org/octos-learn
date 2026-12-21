@@ -38,7 +38,7 @@ import { pageDoodles, SUN_REACH, SUN_RISE, SUN_X, sunShapes, type DoodleColor, t
 import { blockFaceTexture } from "./faces";
 import {
   cameraYFor, DEPTH, finaleView, HANG, hopLift, hopPath, hopTime, landingOffset, landingTime, NIB_ASIDE, PLINTH, planLooks,
-  streakScale, SUN_Y, swayAmount, swayAt, swingPath, swingTime, type BlockColor, type BlockLook, type Point, type Size,
+  SHAPES, streakScale, SUN_Y, swayAmount, swayAt, swingPath, swingTime, type BlockColor, type BlockLook, type Point, type Size,
 } from "./tower";
 
 const FOV = 36;
@@ -78,6 +78,8 @@ interface BlockView {
   inner: THREE.Group;
   body: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   glow: THREE.Mesh;
+  /** Let go onto the tower: its glow outline shows while a streak holds the tower steady. */
+  lit: boolean;
   face: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   look: BlockLook | null;
   /** Its size before any streak growth, and now. */
@@ -210,6 +212,7 @@ export class UpThePage implements ArcadeGame {
     const rect = host.getBoundingClientRect();
     this.resize(rect.width || window.innerWidth, rect.height || window.innerHeight);
     this.ensureStarted(20);
+    this.warmUp();
     this.running = true;
     this.lastFrame = performance.now();
     this.frame = requestAnimationFrame(this.loop);
@@ -336,30 +339,18 @@ export class UpThePage implements ArcadeGame {
 
   private buildWorld(): void {
     const kit = this.kit;
+    // Every block shape and its outline hull, made now rather than when the
+    // shape first comes up mid-round.
+    this.geometry("plinth", PLINTH, false);
+    for (const [shape, size] of Object.entries(SHAPES)) this.geometry(shape, size, shape === "drum");
     const paper = kit.createKraftPaper(420, 300);
     paper.position.set(0, 40, -12);
     this.scene.add(paper);
     this.plane = kit.own(new THREE.PlaneGeometry(1, 1));
     this.glowMap = glowTexture(kit);
 
-    // The drawings on the page, from the grass up to the stars: one mesh per
-    // colour, each shape a hair in front of the one before, so they layer as drawn.
-    const lines = new Map<DoodleColor, { points: THREE.Vector2[]; width: number; z: number }[]>();
-    const patches = new Map<string, { color: DoodleColor; fill?: number; shapes: { points: THREE.Vector2[]; z: number }[] }>();
-    pageDoodles().forEach((shape, i) => {
-      const z = DOODLE_Z + i * 0.01;
-      if (shape.kind === "line") {
-        const points = shape.smooth ? smoothCurve(shape.points, shape.closed) : shape.points.map(([x, y]) => new THREE.Vector2(x, y));
-        lines.set(shape.color, [...(lines.get(shape.color) ?? []), { points, width: shape.width, z }]);
-      } else {
-        const key = `${shape.color}:${shape.fill ?? ""}`;
-        const entry = patches.get(key) ?? { color: shape.color, fill: shape.fill, shapes: [] };
-        entry.shapes.push({ points: shape.points.map(([x, y]) => new THREE.Vector2(x, y)), z });
-        patches.set(key, entry);
-      }
-    });
-    for (const [color, list] of lines) this.scene.add(kit.strokeBatch(list, DOODLE_COLORS[color]));
-    for (const entry of patches.values()) this.scene.add(kit.patchBatch(entry.shapes, DOODLE_COLORS[entry.color], entry.fill));
+    // The drawings on the page, from the grass up to the stars.
+    this.scene.add(...this.doodleMeshes(pageDoodles(), DOODLE_Z));
 
     this.buildSun();
 
@@ -379,10 +370,38 @@ export class UpThePage implements ArcadeGame {
       kit.own(new THREE.MeshBasicMaterial({ map: flakeTexture(kit), transparent: true, depthWrite: false })),
       FLAKES_MAX,
     );
+    // The colour buffer up front, so the shader is compiled with it before the round (not at the first puff).
+    this.flakeMesh.setColorAt(0, CRAYON.white);
     this.flakeMesh.count = 0;
     this.flakeMesh.frustumCulled = false;
     this.flakeMesh.renderOrder = 9;
     this.scene.add(this.flakeMesh);
+  }
+
+  /**
+   * Doodle shapes as a few meshes, one per colour (and fill), each shape a
+   * hair in front of the one before, so they layer as drawn.
+   */
+  private doodleMeshes(shapes: readonly DoodleShape[], z: number): THREE.Mesh[] {
+    const kit = this.kit;
+    const lines = new Map<DoodleColor, { points: THREE.Vector2[]; width: number; z: number }[]>();
+    const patches = new Map<string, { color: DoodleColor; fill?: number; shapes: { points: THREE.Vector2[]; z: number }[] }>();
+    shapes.forEach((shape, i) => {
+      const at = z + i * 0.01;
+      if (shape.kind === "line") {
+        const points = shape.smooth ? smoothCurve(shape.points, shape.closed) : shape.points.map(([x, y]) => new THREE.Vector2(x, y));
+        lines.set(shape.color, [...(lines.get(shape.color) ?? []), { points, width: shape.width, z: at }]);
+      } else {
+        const key = `${shape.color}:${shape.fill ?? ""}`;
+        const entry = patches.get(key) ?? { color: shape.color, fill: shape.fill, shapes: [] };
+        entry.shapes.push({ points: shape.points.map(([x, y]) => new THREE.Vector2(x, y)), z: at });
+        patches.set(key, entry);
+      }
+    });
+    return [
+      ...[...lines].map(([color, list]) => kit.strokeBatch(list, DOODLE_COLORS[color])),
+      ...[...patches.values()].map(entry => kit.patchBatch(entry.shapes, DOODLE_COLORS[entry.color], entry.fill)),
+    ];
   }
 
   /** The round goal (plan §5.8): a dashed crayon line across the page at the height of 18 floors, and a sun beside it. */
@@ -397,19 +416,16 @@ export class UpThePage implements ArcadeGame {
     gold.mesh.position.z = DOODLE_Z + 0.45;
     this.scene.add(gold.mesh);
 
-    const build = (shapes: DoodleShape[], into: THREE.Group) => shapes.forEach((shape, i) => {
-      const points = shape.kind === "line" && shape.smooth ? smoothCurve(shape.points, shape.closed) : shape.points.map(([x, y]) => new THREE.Vector2(x, y));
-      const mesh = shape.kind === "line" ? kit.stroke(points, { width: shape.width, color: DOODLE_COLORS[shape.color] }).mesh : kit.patch(points, DOODLE_COLORS[shape.color], shape.fill);
-      mesh.position.z = i * 0.01;
-      into.add(mesh);
-    });
+    // Batched like the page's doodles: 6 draws instead of 16.
     const { face, rays } = sunShapes();
     const group = new THREE.Group();
     const rayGroup = new THREE.Group();
-    build(rays, rayGroup);
+    // Unlike the page's doodles, the sun is culled while it is off screen.
+    const culled = (meshes: THREE.Mesh[]) => meshes.map(mesh => Object.assign(mesh, { frustumCulled: true }));
+    rayGroup.add(...culled(this.doodleMeshes(rays, 0)));
     group.add(rayGroup);
     const faceGroup = new THREE.Group();
-    build(face, faceGroup);
+    faceGroup.add(...culled(this.doodleMeshes(face, 0)));
     faceGroup.position.z = 0.05;
     group.add(faceGroup);
     const glow = new THREE.Mesh(this.plane, kit.own(new THREE.MeshBasicMaterial({ map: glowTexture(kit), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.15 })));
@@ -463,9 +479,40 @@ export class UpThePage implements ArcadeGame {
       geometry = drum
         ? new THREE.CylinderGeometry(size.width / 2, size.width / 2, size.height, 32, 1)
         : new RoundedBoxGeometry(size.width, size.height, DEPTH, 3, 0.16);
+      smoothedForOutline(geometry);
       this.geometries.set(key, geometry);
     }
     return geometry;
+  }
+
+  /**
+   * Before the countdown: draws one block face (so the wax-gap mask and the
+   * label font are ready) and compiles every shader the round will use, with
+   * the glow outline and a string showing. Otherwise each was made the first
+   * time it came up mid-round, as a stall on the TV.
+   */
+  private warmUp(): void {
+    const renderer = this.renderer;
+    const look = this.looks[0]?.[0];
+    if (!renderer || !look) return;
+    const block = this.makeBlock(look, "0", RING.left);
+    block.glow.visible = true;
+    const string = this.kit.stroke([new THREE.Vector2(0, 0), new THREE.Vector2(0, 1)], { width: 0.09, color: CRAYON.outline });
+    this.scene.add(string.mesh);
+    const halo = new THREE.Mesh(this.plane, new THREE.MeshBasicMaterial({ map: this.glowMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.scene.add(halo);
+    renderer.compile(this.scene, this.camera);
+    if (block.face.material.map) renderer.initTexture(block.face.material.map);
+    this.scene.remove(block.group, halo);
+    this.kit.free(block.face.material.map);
+    block.face.material.dispose();
+    halo.material.dispose();
+    this.disposeStroke(string);
+  }
+
+  /** Face textures at half size on the TV and other weak screens: a block there is only about 110 pixels wide. */
+  private faceScale(): number {
+    return this.context.quality === "tv" || this.context.quality === "low" ? 0.5 : 1;
   }
 
   /** A crayon block (or the plinth), with its face drawn on the front. */
@@ -493,7 +540,7 @@ export class UpThePage implements ArcadeGame {
     inner.add(body, hull, glow, face);
     group.add(inner);
     this.scene.add(group);
-    const block: BlockView = { group, inner, body, glow, face, look, base, size: { ...base } };
+    const block: BlockView = { group, inner, body, glow, lit: false, face, look, base, size: { ...base } };
     if (kind === "plinth") face.visible = false;
     else this.drawFace(block, text, ring);
     return block;
@@ -502,8 +549,8 @@ export class UpThePage implements ArcadeGame {
   private drawFace(block: BlockView, text: string | null, ring: THREE.Color | null): void {
     if (!block.look) return;
     const material = block.face.material;
-    material.map?.dispose();
-    material.map = blockFaceTexture(this.kit, block.look.style.deco, COLORS[block.look.color], block.face.userData.size as Size, text, ring, Math.floor(Math.random() * 10000));
+    this.kit.free(material.map);
+    material.map = blockFaceTexture(this.kit, block.look.style.deco, COLORS[block.look.color], block.face.userData.size as Size, text, ring, Math.floor(Math.random() * 10000), this.faceScale());
     material.needsUpdate = true;
   }
 
@@ -537,7 +584,7 @@ export class UpThePage implements ArcadeGame {
     const landAt = landingTime(this.time, swingTime(from, to), this.lastLanding);
     this.lastLanding = landAt;
     block.size = size;
-    block.glow.visible = true;
+    block.lit = true;
     this.drops.push({
       placed, string, from, to,
       start: this.time,
@@ -599,6 +646,9 @@ export class UpThePage implements ArcadeGame {
     const steadyTarget = this.streak >= 3 ? 1 : 0;
     this.steady = reduced ? steadyTarget : THREE.MathUtils.lerp(this.steady, steadyTarget, 1 - Math.exp(-delta * 4));
     this.kit.uniforms.uGlow.value = this.steady;
+    // The glow outlines are only drawn while they show: a draw per block saved the rest of the time.
+    const glowing = this.steady > 0.01;
+    for (const placed of this.stack) placed.block.glow.visible = glowing && placed.block.lit;
     this.wobble = Math.max(0, this.wobble - delta * 0.7);
     const top = this.landedTop();
     const calm = swayAmount(top, this.steady) + SHAKY * this.shaky * (1 - this.steady);
@@ -867,13 +917,13 @@ export class UpThePage implements ArcadeGame {
 
   private disposeStroke(stroke: CrayonStroke): void {
     this.scene.remove(stroke.mesh);
-    stroke.mesh.geometry.dispose();
-    (stroke.mesh.material as THREE.Material).dispose();
+    this.kit.free(stroke.mesh.geometry);
+    this.kit.free(stroke.mesh.material as THREE.Material);
   }
 
   private removeHanger(hanger: Hanger): void {
     this.scene.remove(hanger.block.group, hanger.halo);
-    hanger.block.face.material.map?.dispose();
+    this.kit.free(hanger.block.face.material.map);
     hanger.block.face.material.dispose();
     hanger.halo.material.dispose();
     if (hanger.string) this.disposeStroke(hanger.string);
@@ -1057,8 +1107,8 @@ export class UpThePage implements ArcadeGame {
         this.scene.remove(flyer.group);
         flyer.group.traverse(object => {
           if (object instanceof THREE.Mesh) {
-            object.geometry.dispose();
-            (object.material as THREE.Material).dispose();
+            this.kit.free(object.geometry);
+            this.kit.free(object.material as THREE.Material);
           }
         });
         this.flyers.splice(i, 1);

@@ -85,12 +85,17 @@ export function circlePoints(x: number, y: number, radius: number, steps = 18): 
   });
 }
 
-/** A texture drawn on a 2D canvas (`size` wide, `height` tall, square by default). */
-export function canvasTexture(kit: Pick<StyleKit, "own">, size: number, draw: (context: CanvasRenderingContext2D) => void, height = size): THREE.CanvasTexture {
+/**
+ * A texture drawn on a 2D canvas (`size` wide, `height` tall, square by
+ * default). `scale` shrinks the canvas while `draw` keeps drawing in the full
+ * size's coordinates.
+ */
+export function canvasTexture(kit: Pick<StyleKit, "own">, size: number, draw: (context: CanvasRenderingContext2D) => void, height = size, scale = 1): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = height;
+  canvas.width = Math.max(1, Math.round(size * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
   const context = canvas.getContext("2d")!;
+  if (scale !== 1) context.scale(scale, scale);
   draw(context);
   const texture = kit.own(new THREE.CanvasTexture(canvas));
   texture.colorSpace = THREE.SRGBColorSpace;

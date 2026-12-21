@@ -383,6 +383,11 @@
   white-space: nowrap;
   transition: background-color 0.2s ease;
 }
+/* Three numbers (and brackets): a smaller strip, so it still fits a phone held upright. */
+.arcade-fact-strip.is-long {
+  gap: 0.35em;
+  font-size: clamp(1.4rem, min(7vh, 6.4vw), 3.8rem);
+}
 .arcade-paperclip {
   position: absolute;
   top: -0.35em;
