@@ -2,6 +2,21 @@ plugins {
     id "com.android.application"
 }
 
+// Release signing is opt-in and comes only from the environment, so no keystore,
+// password or path is ever committed. With none of the four variables set, a
+// release build stays unsigned, as before; with only some set, the build stops.
+def releaseSigningEnv = [
+    "OCTOS_ANDROID_KEYSTORE",
+    "OCTOS_ANDROID_KEYSTORE_PASSWORD",
+    "OCTOS_ANDROID_KEY_ALIAS",
+    "OCTOS_ANDROID_KEY_PASSWORD",
+].collectEntries { [(it): System.getenv(it) ?: ""] }
+def releaseSigningSet = releaseSigningEnv.findAll { it.value }.keySet()
+if (!releaseSigningSet.isEmpty() && releaseSigningSet.size() != releaseSigningEnv.size()) {
+    throw new GradleException("Release signing needs all of ${releaseSigningEnv.keySet().join(", ")}; missing ${(releaseSigningEnv.keySet() - releaseSigningSet).join(", ")}")
+}
+def releaseSigningConfigured = releaseSigningSet.size() == releaseSigningEnv.size()
+
 android {
     namespace "cc.pitun.learn"
     compileSdk 35
@@ -14,13 +29,24 @@ android {
         testInstrumentationRunner "android.test.InstrumentationTestRunner"
         minSdk 26
         targetSdk 35
-        versionCode 36
-        versionName "0.1.5"
+        versionCode 37
+        versionName "0.1.6"
         // The meeting display is ARM. Keep both 32-bit and 64-bit ARM because
         // vendor Android 8 firmware can run a 32-bit userspace on 64-bit CPUs,
         // but do not ship the two emulator-only x86 Agora runtimes.
         ndk {
             abiFilters "armeabi-v7a", "arm64-v8a"
+        }
+    }
+
+    signingConfigs {
+        if (releaseSigningConfigured) {
+            release {
+                storeFile file(releaseSigningEnv.OCTOS_ANDROID_KEYSTORE)
+                storePassword releaseSigningEnv.OCTOS_ANDROID_KEYSTORE_PASSWORD
+                keyAlias releaseSigningEnv.OCTOS_ANDROID_KEY_ALIAS
+                keyPassword releaseSigningEnv.OCTOS_ANDROID_KEY_PASSWORD
+            }
         }
     }
 
@@ -31,6 +57,9 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            if (releaseSigningConfigured) {
+                signingConfig signingConfigs.release
+            }
         }
         // A side-by-side test app for the TV (android/README.md): its own
         // package and name, so it installs beside the released app, never

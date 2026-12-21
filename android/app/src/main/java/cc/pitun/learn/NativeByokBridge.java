@@ -118,8 +118,10 @@ final class NativeByokBridge {
             HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
             request.connection = connection;
             connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout("admission".equals(capability) ? 2000 : 10000);
-            connection.setReadTimeout("admission".equals(capability) ? 2000 : 30000);
+            // Jev (admission) gets 10 s, matching VITE_TYPESAFE_ADMISSION_TIMEOUT_MS in
+            // .env.android: a timeout means no component scores and a board-only lesson.
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout("admission".equals(capability) ? 10000 : 30000);
             connection.setRequestMethod("POST"); connection.setDoOutput(true);
             for (Iterator<String> it = headers.keys(); it.hasNext();) {
                 String key = it.next(); connection.setRequestProperty(key, headers.getString(key));
