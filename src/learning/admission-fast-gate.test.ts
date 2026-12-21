@@ -460,6 +460,15 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     expect(network.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
   });
 
+  it("gives the TV's Jev call the same 10 s budget in the web gate and the native bridge", () => {
+    const budget = readFileSync(".env.android", "utf8")
+      .match(/^VITE_TYPESAFE_ADMISSION_TIMEOUT_MS=(\d+)$/m)?.[1];
+    expect(budget).toBe("10000");
+    const bridge = readFileSync("android/app/src/main/java/cc/pitun/learn/NativeByokBridge.java", "utf8");
+    expect(bridge).toContain('connection.setReadTimeout("admission".equals(capability) ? 10000 : 30000);');
+    expect(bridge).toContain("connection.setConnectTimeout(10000);");
+  });
+
   it("keeps a slow circle-area score in the public build and still bounds a stalled Jev call", async () => {
     const budget = readFileSync(".env.public", "utf8")
       .match(/^VITE_TYPESAFE_ADMISSION_TIMEOUT_MS=(\d+)$/m)?.[1];
