@@ -10,6 +10,7 @@ import { createProductHandler } from "./services/product-server.mjs";
 import {
   addLegacySupportsForSrgbColorMixes,
   downlevelOklchColors,
+  downlevelOllBoardScope,
 } from "./build/android-legacy-css";
 
 const localCertificate = path.resolve(__dirname, ".cert/octos-learn.pem");
@@ -32,52 +33,6 @@ function appBuildRevision(): string {
     // Source archives can be built without Git metadata.
     return "";
   }
-}
-
-/**
- * OLL scopes its board internals with CSS `@scope`, which is only available in
- * recent Chromium/WebView releases. Android 8 devices frequently cannot update
- * that far and would discard the whole block — including every node/layer
- * position. The scoped source is intentionally flat, so prefixing its selectors
- * produces equivalent CSS for the packaged legacy build.
- */
-function downlevelOllBoardScope(source: string): string {
-  const scopeMarker = "@scope (.oll-board-runtime)";
-  const scopeStart = source.indexOf(scopeMarker);
-  if (scopeStart < 0) return source;
-  const openingBrace = source.indexOf("{", scopeStart + scopeMarker.length);
-  if (openingBrace < 0) return source;
-
-  let depth = 1;
-  let closingBrace = openingBrace + 1;
-  for (; closingBrace < source.length && depth > 0; closingBrace += 1) {
-    if (source[closingBrace] === "{") depth += 1;
-    else if (source[closingBrace] === "}") depth -= 1;
-  }
-  if (depth !== 0) return source;
-
-  const body = source.slice(openingBrace + 1, closingBrace - 1);
-  const prefixed = body.replace(
-    /([^{}]+)\{([^{}]*)\}/g,
-    (_rule, selectorSource: string, declarations: string) => {
-      const selector = selectorSource
-        .split(",")
-        .map((part) => {
-          const trimmed = part.trim();
-          return trimmed.startsWith(":scope")
-            ? trimmed.replace(/:scope/g, ".oll-board-runtime")
-            : `.oll-board-runtime ${trimmed}`;
-        })
-        .join(", ");
-      const legacyDeclarations = declarations.replace(
-        /(^|;)\s*inset\s*:\s*0\s*;/g,
-        "$1 top: 0; right: 0; bottom: 0; left: 0;",
-      );
-      return `${selector} {${legacyDeclarations}}`;
-    },
-  );
-
-  return source.slice(0, scopeStart) + prefixed + source.slice(closingBrace);
 }
 
 function androidLegacyColorPlugin(): Plugin {

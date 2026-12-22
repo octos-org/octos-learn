@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 import {
   addLegacySupportsForSrgbColorMixes,
   downlevelOklchColors,
+  downlevelOllBoardScope,
   downlevelSrgbColorMixes,
 } from "../../build/android-legacy-css";
 
@@ -42,5 +45,45 @@ describe("Android legacy CSS colors", () => {
       "@supports not (color:color-mix(in lab,red,red)){"
       + ".card{background:var(--color-surface-elevated)}}",
     );
+  });
+});
+
+describe("Android board scope", () => {
+  it("anchors each selector once and preserves nested selector lists", () => {
+    const css = downlevelOllBoardScope(`
+      @scope (.oll-board-runtime) {
+        :scope.dragging, .plain, :is(:scope.ready, :scope.busy) { inset: 0; }
+        :where(:scope.stage) .card:is(.a, .b):not([class*="emphasis-"]) { color: teal; }
+      }
+    `);
+    expect(css).toContain(".oll-board-runtime.dragging, .oll-board-runtime .plain, :is(.oll-board-runtime.ready, .oll-board-runtime.busy)");
+    expect(css).toContain('.oll-board-runtime.stage .card:is(.a, .b):not([class*="emphasis-"])');
+    expect(css).toContain("top: 0; right: 0; bottom: 0; left: 0;");
+    expect(css).not.toContain(":scope");
+  });
+
+  it("keeps stage paint, marks and reduced motion in the installed board stylesheet", () => {
+    const path = createRequire(import.meta.url).resolve("octos-lesson-language/web-runtime/styles.css");
+    const css = downlevelOllBoardScope(readFileSync(path, "utf8")).replace(/\s+/g, " ");
+    const stage = ".oll-board-runtime.presentation-stage";
+    const unmarked = ':not([class*="emphasis-"])';
+
+    expect(css).not.toMatch(/:scope|@scope/);
+    expect(css).toContain(".oll-board-runtime .board-node { position: absolute;");
+    expect(css).toContain(`${stage} .board-node { border-color: transparent; background: transparent;`);
+    expect(css).toContain(`${stage} .board-continued { border-color: transparent; background: transparent;`);
+    expect(css).toContain(`${stage} .board-node:is(.active, .focused)${unmarked}`);
+    expect(css).toContain(`${stage} .board-node.kind-note${unmarked} { background: transparent;`);
+    expect(css).toContain(`${stage} .board-node.spot-lit${unmarked} { box-shadow: -9px 0 0 -6px #168398;`);
+    expect(css).toContain(`${stage} .board-node.kind-note.spot-lit${unmarked}`);
+    expect(css).toContain(`${stage} .spot-dimmed { opacity: .38;`);
+    expect(css).toContain(`${stage} .spot-receded { opacity: .2;`);
+    expect(css).toContain(`${stage} .board-node.takeaway${unmarked} { background-image: linear-gradient(#916700`);
+    for (const mark of ["focus", "supporting", "warning", "resolved"]) {
+      expect(css).toContain(`${stage} .board-node.emphasis-${mark} {`);
+    }
+    expect(css).toContain("@media (prefers-reduced-motion: reduce) { .oll-board-runtime .base-ten-unit { transition: none;");
+    expect(css).toContain(`${stage} :is(.board-node, .board-group, .connection-line, .connection-label-badge, .math-annotation-layer [data-nodes]) { transition: none;`);
+    expect(css).toContain("@keyframes place-value-pop { from {");
   });
 });
