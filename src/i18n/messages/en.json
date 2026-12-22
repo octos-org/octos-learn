@@ -3663,5 +3663,20 @@
   "这节课讲过：{{v0}}": "That lesson covered: {{v0}}",
   "这节课的板书：{{v0}}": "That lesson's board: {{v0}}",
   "学生问的思考题：{{v0}}（找不到它出自哪节课，没有那节课的内容）": "The learner's reflection question: {{v0}} (its lesson could not be found; that lesson's content is not available)",
-  "白板上其他最近的课：": "Other recent lessons on this whiteboard:"
+  "白板上其他最近的课：": "Other recent lessons on this whiteboard:",
+  "填过 {{v0}}，不对": "Entered {{v0}}: not correct",
+  "填错的空填过 {{v0}}": "Entered {{v0}} in the blanks that were wrong",
+  "有一次数值对，写法不合要求": "Once the value was right but not in the form asked for",
+  "试过 {{v0}} 次": "Tried {{v0}} time(s)",
+  "现在调到 {{v0}}": "now set to {{v0}}",
+  "还没做对": "Not correct yet",
+  "看过 {{v0}} 条提示，最近一条：{{v1}}": "Opened {{v0}} hint(s), the latest: {{v1}}",
+  "学生当时问的：{{v0}}": "What the student asked then: {{v0}}",
+  "学生选中的内容：{{v0}}": "What the student selected: {{v0}}",
+  "学生的练习作答（没有附正确答案）：": "The student's practice answers (the right answers are not included):",
+  "这节课的结论：{{v0}}": "That lesson's takeaway: {{v0}}",
+  "画面此刻：{{v0}}": "The figures now: {{v0}}",
+  "第 {{v0}} 步": "Step {{v0}}",
+  "这节课的板书，按步骤：": "That lesson's board, step by step:",
+  "学生接着问的这节课：{{v0}}": "The lesson the student is following up on: {{v0}}"
 }

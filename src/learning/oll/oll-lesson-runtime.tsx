@@ -108,6 +108,7 @@ import type {
   SelectionEnhancementArtifact,
   SelectionEnhancementCardLayout,
 } from "../selection-enhancements";
+import { withoutPracticeAnswers } from "../lesson-context-detail";
 import {
   selectionArtifactTargetsExist,
   selectionContextToPngFile,
@@ -181,6 +182,7 @@ export interface VoiceInkSelectionRequest {
   boardContext: SelectionBoardContext;
   contextImage: File;
   recordSelection: () => void;
+  handwritingOnly?: boolean;
 }
 
 export type VoiceInkSelectionCapture = () => Promise<VoiceInkSelectionRequest>;
@@ -880,12 +882,16 @@ export function LearningWhiteboard({
     toolId: SelectionToolId;
     boardContext: SelectionBoardContext;
     contextImage: File;
+    /** The learner chose "Only my handwriting" in the question panel: nothing of the lesson goes with the request. */
+    handwritingOnly?: boolean;
   }) => Promise<void> | void;
   onVoiceInkSelection?: (request: {
     snapshot: InkSelectionSnapshot;
     contentKind: SelectionContentKind;
     boardContext: SelectionBoardContext;
     contextImage: File;
+    /** The learner chose "Only my handwriting" in the question panel: nothing of the lesson goes with the request. */
+    handwritingOnly?: boolean;
   }) => Promise<void> | void;
   onVoiceInkSelectionCaptureChange?: (
     capture: VoiceInkSelectionCapture | null,
@@ -2520,11 +2526,12 @@ export function LearningWhiteboard({
     const captureContext = (selection: Pick<InkSelectionSnapshot, "bounds" | "region">) => {
       const mounted = mountedRef.current;
       captured = {
-        candidates: mounted ? structuredClone(visibleBoardTargetCandidates(mounted.view.queryBoardTargets({
+        // Every request about a selection takes its targets from here, so no practice answer leaves with one.
+        candidates: mounted ? structuredClone(withoutPracticeAnswers(visibleBoardTargetCandidates(mounted.view.queryBoardTargets({
           bounds: selection.bounds,
           ...(selection.region?.points ? { path: selection.region.points } : {}),
           limit: 12,
-        }))) : [],
+        })), { board: runtimeRef.current?.board, taskDefinitions: runtimeRef.current?.studentTaskDefinitions })) : [],
         boardId: runtimeRef.current?.board?.board_id ?? `learning-whiteboard:${inkSessionId ?? "unsaved"}`,
         boardRevision: runtimeRef.current?.board?.revision ?? 0,
       };
@@ -2643,7 +2650,9 @@ export function LearningWhiteboard({
           boardContext: {
             boardId: prepared.boardId,
             boardRevision: prepared.boardRevision,
-            targets: prepared.candidates,
+            // This runs before the learner says what the question is about, and "Only my handwriting" is one of the
+            // answers: it reads the ink alone, and no part of the lesson goes with it.
+            targets: [],
           },
           selectionImage,
         });
@@ -2740,6 +2749,8 @@ export function LearningWhiteboard({
           targets,
         },
         contextImage,
+        // The panel says so whenever no part of the board is picked in it; a toolbar tool used without it makes no such choice.
+        ...(targets.length === 0 && (boardTargetIds === undefined || selectionQuestionOpen) ? { handwritingOnly: true } : {}),
       });
       setSelectionQuestion("");
       setSelectionQuestionOpen(false);
@@ -2759,6 +2770,7 @@ export function LearningWhiteboard({
     selectedBoardTargetIds,
     selectionContentKind,
     selectionClassification,
+    selectionQuestionOpen,
     selectionRequestPending,
   ]);
 
@@ -2787,6 +2799,7 @@ export function LearningWhiteboard({
           targets,
         },
         contextImage,
+        ...(targets.length === 0 ? { handwritingOnly: true } : {}),
       });
       setSelectionQuestionOpen(false);
       setPreparedSelection(null);
@@ -4353,7 +4366,7 @@ export function LearningWhiteboard({
                     checked={selectedBoardTargetIds.includes(candidate.target_id)}
                     onChange={() => setSelectedBoardTargetIds([candidate.target_id])}
                   />
-                  <span>{candidate.label ?? candidate.target_id}</span>
+                  <span>{candidate.label ?? boardTargetKindLabels[candidate.kind] ?? tr("局部内容")}</span>
                   <small>{boardTargetKindLabels[candidate.kind] ?? tr("局部内容")}</small>
                 </label>
               ))}

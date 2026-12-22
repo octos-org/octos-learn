@@ -239,6 +239,21 @@ describe("selection enhancement persistence", () => {
     });
   });
 
+  it("always sends a selected card's value as whole JSON within the skill's 2,000-character limit", async () => {
+    const valueSent = (value: Record<string, unknown>) => async () => {
+      const args = buildSelectionClassificationActionArguments({ sessionId: "s", turnId: "t", mediaPath: "m.png", source: await source(),
+        boardContext: { boardId: "b", boardRevision: 1, targets: [{ target_id: "n", node_id: "n", kind: "node", label: "长公式", value, world_bounds: { x: 0, y: 0, width: 1, height: 1 }, overlap: 1, distance: 0, z_index: 1 }] } } as never);
+      return (args.board as { targets: Array<{ value_json?: string }> }).targets[0]!.value_json;
+    };
+    // Cut at 2,000 characters this was not JSON, and the skill refused the whole question.
+    const long = await valueSent({ latex: "\\frac{1}{2} + ".repeat(300) })();
+    expect(long!.length).toBeLessThanOrEqual(2_000);
+    expect(JSON.parse(long!).latex).toMatch(/^\\frac\{1\}\{2\} \+ .*…$/u);
+    // Too long even with its texts shortened: left out, never cut.
+    expect(await valueSent({ points: Array.from({ length: 900 }, (_, i) => i) })()).toBeUndefined();
+    expect(await valueSent({ latex: "x^2" })()).toBe('{"latex":"x^2"}');
+  });
+
   it("restores a checksummed source snapshot without editor component IDs", async () => {
     const storage = new MemoryStorage();
     const selection = await source();
@@ -616,6 +631,25 @@ describe("inlineComputedStyles", () => {
 });
 
 describe("formatSelectionLessonRequest", () => {
+  it("cuts a formula of any length, so a selection cannot fill the request", () => {
+    const huge = `x${"𝑥^2+".repeat(400_000)}`;
+    const target = (id: string) => ({ target_id: id, node_id: id, kind: "math" as const, label: `${id}${huge}`, value: { latex: `${id}${huge}` },
+      world_bounds: { x: 0, y: 0, width: 1, height: 1 }, overlap: 1, distance: 0, z_index: 1 });
+    const targets = ["a", "b", "c", "d", "e", "f"].map(target);
+    const request = formatSelectionLessonRequest(baseExplainPrompt, targets, huge);
+    expect(request).toContain("…");
+    expect(request.length).toBeLessThan(5_000);
+    expect(request).not.toMatch(/[\ud800-\udfff]/u);
+    expect(request.endsWith("目标是让我理解并会用。")).toBe(true);
+    const args = JSON.stringify(buildSelectionClassificationActionArguments({ mediaPath: "/a.png", turnId: "t",
+      source: { source_id: "s", document_id: "d", document_version: 1, bounds: { x: 0, y: 0, width: 1, height: 1 }, checksum: { algorithm: "sha-256", value: "0" } },
+      boardContext: { boardId: "b", boardRevision: 1, targets } } as never));
+    expect(args.length).toBeLessThan(20_000);
+    expect(args).not.toMatch(/\\ud[89a-f]/iu);
+    // One that fits is sent as written.
+    expect(formatSelectionLessonRequest("再讲讲", [{ ...target("a"), label: "周长", value: { latex: "C = 2(a + b)" } }])).toContain("【周长（C = 2(a + b)）】");
+  });
+
   const baseExplainPrompt =
     "请结合这部分内容给我上一节课。请先判断它是公式、题目、解题过程还是其他学习内容，再围绕其含义、关键知识和解题或应用方法进行讲解，目标是让我理解并会用。";
 
@@ -702,6 +736,14 @@ describe("formatSelectionLessonRequest", () => {
       "请结合我选中的白板内容【长方形周长公式（C = 2(a + b)）】及识别出的内容【手写推导步骤】给我上一节课。请先判断它是公式、题目、解题过程还是其他学习内容，再围绕其含义、关键知识和解题或应用方法进行讲解，目标是让我理解并会用。",
     );
   });
+
+  it("writes a formula into the fixed request as it is, whatever signs it has", () => {
+    // In a replacement string each "$'" would write the rest of the request again.
+    const latex = "f$'(x) $& $` $$ ".repeat(40).trim();
+    const targets = [{ target_id: "n", node_id: "n", kind: "node" as const, value: { latex }, world_bounds: { x: 0, y: 0, width: 1, height: 1 }, overlap: 1, distance: 0, z_index: 0 }];
+    const result = formatSelectionLessonRequest(baseExplainPrompt, targets, latex);
+    expect(result.length).toBeLessThan(baseExplainPrompt.length + 2 * latex.length + 60);
+    expect(result.split("给我上一节课")).toHaveLength(2);
+    expect(result).toContain(`识别出的内容【${latex}】`);
+  });
 });
-
-

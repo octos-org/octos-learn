@@ -173,7 +173,7 @@ import { evaluateAdmissionFastGate, gateImageFromFile } from "./admission-fast-g
 import { resolveSubjectSignal, subjectPluginSupport, subjectSignalFields } from "./subject-signal";
 import { componentScoresSupport, componentSignalFields, componentSignalTrace, resolveComponentSignal, type GateComponentOutcome } from "./component-signal";
 import type { ChoiceAnswer } from "@/api/typesafe-client";
-import { buildCurrentLessonContext, type ReflectionFocus } from "./current-lesson-context";
+import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
 import { useDebugSettings } from "@/hooks/use-debug-settings";
 import "./learning-workspace.css";
@@ -642,6 +642,7 @@ export function LearningWorkspace({
     file: File;
     recordSelection: () => void;
     intent: "question";
+    handwritingOnly?: boolean;
   } | null>(null);
   const activeVoiceInkSelectionCaptureRef =
     useRef<VoiceInkSelectionCapture | null>(null);
@@ -1129,14 +1130,21 @@ export function LearningWorkspace({
   const lessonRef = useRef(ollLesson);
   useEffect(() => { lessonRef.current = ollLesson; }, [ollLesson]);
   // Asked from a thinking question's card, the lesson that posed it comes first (`focus`).
-  const currentLesson = useCallback((focus?: ReflectionFocus) => {
+  const lessonSources = useCallback((): CurrentLessonSources => {
     const lesson = lessonRef.current;
-    if (!lesson) return focus ? buildCurrentLessonContext({ outline: [], reflections: [], studentTasks: [], cursor: 0, settled: true }, focus) : undefined;
-    return buildCurrentLessonContext({
+    if (!lesson) return { outline: [], reflections: [], studentTasks: [], cursor: 0, settled: true };
+    return {
       outline: lesson.outline, reflections: lesson.reflections, studentTasks: lesson.studentTasks,
       cursor: lesson.cursor, settled: lesson.deliverySettled, board: lesson.board,
-    }, focus);
+      taskDefinitions: lesson.studentTaskDefinitions,
+      questions: new Map(whiteboardQuestionsRef.current.map((question) => [question.id, question.text])),
+    };
   }, []);
+  // The short list, for the admission gate.
+  const currentLesson = useCallback((focus?: ReflectionFocus) => buildCurrentLessonContext(lessonSources(), focus), [lessonSources]);
+  // The list and the lesson asked about in detail, for the lesson itself.
+  const followUpLesson = useCallback((focus?: ReflectionFocus, nodeIds?: readonly string[]) =>
+    buildFollowUpLessonContext(lessonSources(), focus, nodeIds), [lessonSources]);
   // The gate may count "the reflection question" as clear only when the lesson
   // it starts (from text, the camera or a selection) will receive the same context.
   const gateSubjectPlugins = useCallback((source: "text" | "camera" | "selection") => subjectPluginFields.current
@@ -1323,10 +1331,14 @@ export function LearningWorkspace({
     visualContext?: {
       kind: "camera" | "ink_selection";
       mediaPath: string;
+      /** The board cards the selection covers: their lesson is the one sent in detail. */
+      nodeIds?: string[];
+      /** The learner chose to send only their handwriting: no lesson goes with it. */
+      handwritingOnly?: boolean;
     },
     clientTiming?: LearningClientTiming,
     lessonLanguage: Locale = getLocale(),
-    // The context built when a thinking question's card was pressed, as the gate read it.
+    // The context built when a thinking question's card was pressed.
     lessonContext?: string,
   ) => {
     // The teacher is fixed when the question is submitted; switching later
@@ -1342,7 +1354,7 @@ export function LearningWorkspace({
     // interface switch made while uploads or admission were pending.
     const { learnerBackgroundText, currentLessonText, teacherProfileText } = withLocale(lessonLanguage, () => ({
       learnerBackgroundText: contextFields?.has("learner_background") ? learnerBackground.current(getToken()) : undefined,
-      currentLessonText: contextFields?.has("current_lesson") ? lessonContext ?? currentLesson() : undefined,
+      currentLessonText: contextFields?.has("current_lesson") && !visualContext?.handwritingOnly ? lessonContext ?? followUpLesson(undefined, visualContext?.nodeIds) : undefined,
       teacherProfileText: contextFields?.has("teacher_profile") ? teacherProfile(lessonTeacher) : undefined,
     }));
     // Name the teacher in the record only when the lesson received its settings.
@@ -1355,9 +1367,10 @@ export function LearningWorkspace({
     const requestSource = visualContext?.kind ?? "self_contained";
     // Subject plan P2 (shadow mode): Jev's answer for this turn, or the board's
     // latest lesson subjects, or none. Sent only when the action declares it.
+    // Only the learner's handwriting: the lesson's subject stays behind with the lesson.
     const subjectPlugins = subjectPluginFields.current.get(actionId);
     const subjectSignal = subjectPlugins
-      ? resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, boardLessonPlugins(), subjectPlugins)
+      ? resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, visualContext?.handwritingOnly ? [] : boardLessonPlugins(), subjectPlugins)
       : undefined;
     subjectAnswers.current.delete(turnId);
     // Exactly one of component_scores and component_scores_unavailable, when
@@ -1456,7 +1469,7 @@ export function LearningWorkspace({
     } finally {
       setTextTurnPending(false);
     }
-  }, [setTextTurnPending, handleTurnComplete, learnTrace, sessionId, setWhiteboardQuestionStatus, recordHistoryRoute, rememberLessonTeacher, learnerBackground, teacher, currentLesson, boardLessonPlugins]);
+  }, [setTextTurnPending, handleTurnComplete, learnTrace, sessionId, setWhiteboardQuestionStatus, recordHistoryRoute, rememberLessonTeacher, learnerBackground, teacher, followUpLesson, boardLessonPlugins]);
   const handleVoiceTurnError = useCallback((turnId: string, error: Error) => {
     const message = error.message.trim() || tr("课程生成失败，请稍后再试");
     const errorCode = error instanceof LessonModelError ? error.code : undefined;
@@ -1532,8 +1545,8 @@ export function LearningWorkspace({
                 mediaPath: selectionPath,
                 source: pending.snapshot,
                 contentKind: pending.contentKind,
-                lessonTitle: ollLesson?.title,
-                boardSummary: ollLesson
+                lessonTitle: pending.handwritingOnly ? undefined : ollLesson?.title,
+                boardSummary: ollLesson && !pending.handwritingOnly
                   ? tr("{{v0}}；进度 {{v1}}/{{v2}}", { v0: ollLesson.title, v1: ollLesson.cursor, v2: ollLesson.totalOperations })
                   : undefined,
                 boardContext: pending.boardContext,
@@ -1597,7 +1610,7 @@ export function LearningWorkspace({
               modality: "voice",
               hasCameraFrame: Boolean(context.currentFramePath),
               hasSelection,
-              currentLesson: gateLessonContext(hasSelection ? "selection" : context.currentFramePath ? "camera" : "text"),
+              currentLesson: hasSelection && pendingSelection?.handwritingOnly ? undefined : gateLessonContext(hasSelection ? "selection" : context.currentFramePath ? "camera" : "text"),
               subjectPlugins: gateSubjectPlugins(hasSelection ? "selection" : context.currentFramePath ? "camera" : "text"),
               language: requestLanguage,
               askComponents: componentScoresActions.current.size > 0,
@@ -1687,7 +1700,7 @@ export function LearningWorkspace({
                   context.turnId,
                   effectiveTranscript,
                   "voice",
-                  { kind: "ink_selection", mediaPath: selectionPath },
+                  { kind: "ink_selection", mediaPath: selectionPath, nodeIds: pendingSelection.boardContext.targets.map((target) => target.node_id), handwritingOnly: pendingSelection.handwritingOnly },
                   clientTiming,
                   requestLanguage,
                 );
@@ -1706,6 +1719,7 @@ export function LearningWorkspace({
                   boardContext: pendingSelection.boardContext,
                   contextImage: pendingSelection.file,
                   recordSelection: pendingSelection.recordSelection,
+                  handwritingOnly: pendingSelection.handwritingOnly,
                 },
                 context.transcript,
                 context.turnId,
@@ -2763,6 +2777,7 @@ export function LearningWorkspace({
       toolId,
       boardContext,
       contextImage,
+      handwritingOnly,
     }: {
       snapshot: InkSelectionSnapshot;
       question: string;
@@ -2772,6 +2787,7 @@ export function LearningWorkspace({
       toolId: SelectionToolId;
       boardContext: SelectionBoardContext;
       contextImage: File;
+      handwritingOnly?: boolean;
     }, delivery?: {
       turnId: string;
       uploadedMediaPath: string;
@@ -2814,7 +2830,7 @@ export function LearningWorkspace({
           text: question,
           modality: "text",
           hasSelection: true,
-          currentLesson: gateLessonContext("selection"),
+          currentLesson: handwritingOnly ? undefined : gateLessonContext("selection"),
           subjectPlugins: gateSubjectPlugins("selection"),
           language: requestLanguage,
           askComponents: componentScoresActions.current.size > 0,
@@ -2858,7 +2874,7 @@ export function LearningWorkspace({
             turnId,
             effectiveQuestion,
             "text",
-            { kind: "ink_selection", mediaPath },
+            { kind: "ink_selection", mediaPath, nodeIds: boardContext.targets.map((target) => target.node_id), handwritingOnly },
             undefined,
             requestLanguage,
           );
@@ -2877,10 +2893,10 @@ export function LearningWorkspace({
           recognizedContent,
           recognitionConfidence,
           learnerRequest: question,
-          lessonTitle: ollLesson?.title,
-          boardSummary: ollLesson
-            ? tr("{{v0}}；进度 {{v1}}/{{v2}}", { v0: ollLesson.title, v1: ollLesson.cursor, v2: ollLesson.totalOperations }, requestLanguage)
-            : undefined,
+          lessonTitle: handwritingOnly ? undefined : ollLesson?.title,
+          // The skill has no lesson field for a selection card, so the lesson around the selection goes in its board summary.
+          // Drawing a selected formula needs only the formula.
+          boardSummary: handwritingOnly ? undefined : toolId === "generate-plot" ? ollLesson?.title : withLocale(requestLanguage, () => followUpLesson(undefined, boardContext.targets.map((target) => target.node_id))),
           boardContext,
           toolId,
           deliveryMode: answerPresentation,
@@ -2958,6 +2974,7 @@ export function LearningWorkspace({
       historyRecorder,
       recordHistoryRoute,
       boardWritingReady,
+      followUpLesson,
       gateLessonContext,
       gateSubjectPlugins,
       startDirectLessonGeneration,
@@ -3029,11 +3046,13 @@ export function LearningWorkspace({
       contentKind,
       boardContext,
       contextImage,
+      handwritingOnly,
     }: {
       snapshot: InkSelectionSnapshot;
       contentKind: SelectionContentKind;
       boardContext: SelectionBoardContext;
       contextImage: File;
+      handwritingOnly?: boolean;
     }) => {
       await rememberSelectionSource(snapshot);
       pendingVoiceSelectionRef.current = {
@@ -3045,6 +3064,7 @@ export function LearningWorkspace({
         // preparing its immutable snapshot.
         recordSelection: () => undefined,
         intent: "question",
+        handwritingOnly,
       };
       if (conv.state === "idle" || conv.state === "error") {
         await conv.start();
@@ -3145,9 +3165,9 @@ export function LearningWorkspace({
       setSendError(null);
       setSendErrorCode(undefined);
       const textOnly = Boolean(options?.textOnly);
-      // A card's question: its lesson's context, built once now, is what the gate and the lesson both receive.
-      const reflectionContext = options?.reflection && lessonContextFields.current.get("learning.lesson.generate")?.has("current_lesson")
-        ? withLocale(requestLanguage, () => currentLesson(options.reflection)) : undefined;
+      // A card's question: its lesson's context, built once now for the gate, and with the lesson's detail for the lesson.
+      const [reflectionContext, reflectionLessonContext] = options?.reflection && lessonContextFields.current.get("learning.lesson.generate")?.has("current_lesson")
+        ? withLocale(requestLanguage, () => [currentLesson(options.reflection), followUpLesson(options.reflection)]) : [];
       const references = textOnly ? [] : composerBoardReferences;
       const cameraActive = !textOnly && Boolean(conv.cameraActive);
       const hasSelection = references.length > 0 || (!textOnly && Boolean(activeVoiceInkSelectionCaptureRef.current));
@@ -3259,7 +3279,7 @@ export function LearningWorkspace({
             turnId,
             effectiveText,
             "text",
-            { kind: "ink_selection", mediaPath: selectionMediaPath },
+            { kind: "ink_selection", mediaPath: selectionMediaPath, nodeIds: lessonSelection.boardContext.targets.map((target) => target.node_id) },
             clientTiming,
             requestLanguage,
           );
@@ -3326,7 +3346,7 @@ export function LearningWorkspace({
               : undefined,
             clientTiming,
             requestLanguage,
-            reflectionContext,
+            reflectionLessonContext,
           );
           return;
         }
@@ -3372,6 +3392,7 @@ export function LearningWorkspace({
     },
     [
       currentLesson,
+      followUpLesson,
       gateLessonContext,
       gateSubjectPlugins,
       buildTurnText,

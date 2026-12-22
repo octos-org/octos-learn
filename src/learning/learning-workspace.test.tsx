@@ -26,7 +26,7 @@ import {
   buildDegradedVisualRetryPrompt,
 } from "./degraded-visual-retry";
 import { LearningWorkspace } from "./learning-workspace";
-import { saveSelectionEnhancementState } from "./selection-enhancements";
+import { saveSelectionEnhancementState, selectionSnapshotToPngFile } from "./selection-enhancements";
 import { BridgeTimeoutError } from "@/runtime/ui-protocol-bridge";
 import { SelectionRequestState } from "./selection-request-state";
 import { loadWhiteboardQuestions, saveWhiteboardQuestions } from "./whiteboard-questions";
@@ -106,6 +106,8 @@ const inkRuntimeMock = vi.hoisted(() => ({
 const injectedReflections = vi.hoisted(() => ({ value: null as null | Array<{ id: string; prompt: string; answer?: string; anchor?: string; available: boolean }> }));
 // Lessons a test adds after the one the runtime opens: each { id, title, steps, nodeIds }, all already played.
 const injectedTopics = vi.hoisted(() => ({ value: null as null | Array<{ id: string; title: string; steps: string[]; nodeIds: string[] }> }));
+// The practice a test adds to the lesson the runtime opens, as authored.
+const injectedPractice = vi.hoisted(() => ({ value: null as null | object[] }));
 const ollRuntimeOpens = vi.hoisted(() => [] as Array<{
   source: string | null;
   deliveredStepIds: string[];
@@ -120,7 +122,8 @@ vi.mock("./oll/use-oll-lesson-runtime", async (importOriginal) => {
         deliveredStepIds: (options.deliveredProgram ?? []).flatMap((event) =>
           event.step ? [event.step.id] : []),
       });
-      const runtime = actual.useOllLessonRuntime(options);
+      const opened = actual.useOllLessonRuntime(options);
+      const runtime = opened && injectedPractice.value ? { ...opened, studentTaskDefinitions: injectedPractice.value as unknown as typeof opened.studentTaskDefinitions } : opened;
       const injected = injectedReflections.value;
       if (!runtime || !injected) return runtime;
       // The first card the lesson writes poses each injected question.
@@ -166,6 +169,8 @@ vi.mock("./oll/oll-ink-runtime", () => ({
 }));
 vi.mock("./selection-enhancements", async (importOriginal) => ({
   ...await importOriginal<typeof import("./selection-enhancements")>(),
+  // jsdom draws no picture, so a selection is classified only in the test that supplies one.
+  selectionSnapshotToPngFile: vi.fn(async () => { throw new Error("no canvas"); }),
   selectionContextToPngFile: vi.fn(async () =>
     new File(["selection"], "selection.png", { type: "image/png" }),
   ),
@@ -1650,6 +1655,142 @@ describe("LearningWorkspace", () => {
     expect(params.learner_background).toContain("“什么是斜率”：提问 2 次");
   });
 
+  describe("what a question about the learner's ink sends", () => {
+    /** Two points on a line, each on its own slider, with everything on the board inside the learner's selection. */
+    const openTwoPoints = async (sessionId: string, fields: Record<string, unknown> = {}) => {
+      const state = { ready: true, mode: "select", pen_color: "black", selection_color: "blue", document_version: 1, component_count: 1, selected_count: 1, selection_revision: 1, saved: true };
+      const bounds = { x: -10_000, y: -10_000, width: 20_000, height: 20_000 };
+      inkRuntimeMock.mountInkRuntime.mockImplementation(() => ({
+        ready: Promise.resolve(), state,
+        subscribe: vi.fn((listener: (next: typeof state) => void) => { listener(state); return () => undefined; }),
+        setMode: vi.fn(), setPenColor: vi.fn(), setSelectionColor: vi.fn(), setSelectionMode: vi.fn(), selectAll: vi.fn(), undo: vi.fn(), redo: vi.fn(),
+        captureSelectionSnapshot: vi.fn(async () => ({ format: INK_SELECTION_FORMAT, format_version: INK_SELECTION_FORMAT_VERSION, source_id: `ink-${sessionId}`, document_id: `learning-session:${sessionId}:student-ink`, document_version: 1, created_at: "2026-12-22T12:00:00.000Z",
+          bounds, region: { kind: "rectangle", closed: true, points: [{ x: -10_000, y: -10_000 }, { x: 10_000, y: -10_000 }, { x: 10_000, y: 10_000 }, { x: -10_000, y: 10_000 }] },
+          component_ids: ["stroke:s"], checksum: { algorithm: "sha-256", value: "e".repeat(64) }, svg: '<svg data-oll-ink-selection="1"><path d="M0 0L10 10"/></svg>' })),
+        mergeSavedDocument: vi.fn(async () => null), destroy: vi.fn(async () => undefined),
+      }));
+      vi.mocked(uploadFiles).mockResolvedValue(["uploads/ink.png"]);
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action, input_schema: { properties: { ...action.input_schema.properties, current_lesson: {}, ...fields } } })));
+      sessionFilesMock.invokeSkillAction.mockResolvedValue({ action_id: "any", ok: true, results: [], jobs: [] });
+      await renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()} ollFixture="math-two-points" playbackMode="review" />);
+      await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
+      await act(async () => {});
+      // The plot is drawn a moment after the lesson opens; only drawn parts can be selected.
+      await waitFor(() => expect(document.querySelector('svg [data-id$="moving-point"]')).toBeTruthy());
+      fireEvent.click(await screen.findByRole("button", { name: tr("问小章鱼") }));
+      return screen.findAllByRole("radio");
+    };
+    const requests = (action: string) => (sessionFilesMock.invokeSkillAction.mock.calls as unknown[][]).filter(([, id]) => id === action).map(([, , params]) => params as Record<string, unknown>);
+    const send = async (question: string) => {
+      fireEvent.change(screen.getByLabelText(tr("针对选区的问题")), { target: { value: question } });
+      const submit = document.querySelector<HTMLButtonElement>(".learning-selection-question-input button[type=submit]")!;
+      await waitFor(() => expect(submit.disabled).toBe(false));
+      fireEvent.click(submit);
+      await waitFor(() => expect(requests("learning.selection.enhance")).toHaveLength(1));
+      return requests("learning.selection.enhance")[0]!;
+    };
+
+    it("carries nothing of the lesson when the learner chose only their handwriting", async () => {
+      const radios = await openTwoPoints("learn-ink-only");
+      expect(radios.length).toBeGreaterThan(1);
+      fireEvent.click(radios[0]!);
+      const params = await send("这里写得对吗");
+      expect((params.board as { targets: unknown[] }).targets).toEqual([]);
+      expect(params).not.toHaveProperty("lesson_title");
+      expect(params).not.toHaveProperty("board_summary");
+      expect(JSON.stringify(params)).not.toMatch(/固定直线|斜率|直线 AB|点A横坐标/u);
+    });
+
+    it("starts a lesson from only their handwriting without the lesson on the board, nor shows it to the gate", async () => {
+      const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue({ disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 1, latencyMs: 1 });
+      fireEvent.click((await openTwoPoints("learn-ink-only-lesson"))[0]!);
+      const explain = screen.getAllByRole("button", { name: tr("解释这部分") }).at(-1)! as HTMLButtonElement;
+      await waitFor(() => expect(explain.disabled).toBe(false));
+      fireEvent.click(explain);
+      await waitFor(() => expect(requests("learning.lesson.generate-from-selection")).toHaveLength(1));
+      const [params] = requests("learning.lesson.generate-from-selection");
+      expect(params).not.toHaveProperty("current_lesson");
+      expect(JSON.stringify(params)).not.toMatch(/固定直线|直线 AB|点A横坐标/u);
+      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBeUndefined();
+      gateSpy.mockRestore();
+    });
+
+    it.each([["their handwriting only", 0, { plugins: [], plugin_source: "none" }], ["a part of the lesson", 1, { plugins: ["math"], plugin_source: "context" }]])(
+      "a lesson asked for from %s takes the earlier lesson's subject only with the lesson", async (_name, radio, expected) => {
+        const sessionId = `learn-ink-subject-${radio}`;
+        localStorage.setItem(`octos-learning-questions:v1:${sessionId}`, JSON.stringify([{ id: "q-earlier", sessionId, text: "什么是斜率", origin: "composer",
+          createdAt: "2026-12-20T08:00:00.000Z", status: "answered", lessonPlugins: { math: "0.1.0" } }]));
+        const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue({ disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 1, latencyMs: 1 });
+        const radios = await openTwoPoints(sessionId, { plugins: { items: { enum: ["math", "physics", "shared"] } }, plugin_source: {}, plugin_confidence: {} });
+        fireEvent.click(radios[radio]!);
+        const explain = screen.getAllByRole("button", { name: tr("解释这部分") }).at(-1)! as HTMLButtonElement;
+        await waitFor(() => expect(explain.disabled).toBe(false));
+        fireEvent.click(explain);
+        await waitFor(() => expect(requests("learning.lesson.generate-from-selection")).toHaveLength(1));
+        expect(requests("learning.lesson.generate-from-selection")[0]).toMatchObject(expected);
+        gateSpy.mockRestore();
+      });
+
+    it.each([["still to find", 4, true], ["found", -1, false]])("sends a selected point's place only while it is %s", async (_name, value, sent) => {
+      // OLL reads names in any letter case. Point A opens at x = -1.
+      injectedPractice.value = [{ as: "find", prompt: "把 A 移过去", hints: ["看横坐标"], availability: { kind: "after_lesson" }, allowed_operations: [{ kind: "variable_change", variable: "number_01", controls: ["slider"] }],
+        completion: { kind: "expression_target", expression: "NUMBER_01", value, tolerance: 0.1 } }];
+      // jsdom lays nothing out: the drawn parts of a card are given a size that any selection meets, wherever the camera is.
+      const measure = Element.prototype.getBoundingClientRect;
+      const drawn = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+        return this instanceof SVGElement && this.dataset.id ? new DOMRect(-1e6, -1e6, 2e6, 2e6) : measure.call(this);
+      });
+      vi.mocked(selectionSnapshotToPngFile).mockResolvedValue(new File(["ink"], "ink.png", { type: "image/png" }));
+      try {
+        await openTwoPoints(`learn-point-${value}`);
+        fireEvent.click(screen.getByRole("radio", { name: /^A/u }));
+        await waitFor(() => expect(requests("learning.selection.classify").length).toBeGreaterThan(0));
+        const params = await send("为什么在这里？");
+        expect(params.board).toMatchObject({ targets: [{ kind: "plot-point", label: "A" }] });
+        expect(String(params.board_summary)).toContain("学生接着问的这节课：固定直线上的两点与斜率");
+        expect(/\\"x\\":-1/u.test(JSON.stringify(params))).toBe(sent);
+        // Reading the ink runs before the learner says what they ask about: it never carries the lesson, solved or not.
+        for (const read of requests("learning.selection.classify")) {
+          expect(read.board).toMatchObject({ targets: [] });
+          expect(JSON.stringify(read)).not.toMatch(/固定直线|直线 AB|点A横坐标|\\"x\\":/u);
+        }
+        expect(/A = \(-1, -1\)|点A横坐标 x1 = -1/u.test(String(params.board_summary))).toBe(sent);
+      } finally {
+        injectedPractice.value = null;
+        drawn.mockRestore();
+        vi.mocked(selectionSnapshotToPngFile).mockRejectedValue(new Error("no canvas"));
+      }
+    });
+  });
+
+  it("tells a selection card what lesson the selection is in, not how many operations have played", async () => {
+    vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValueOnce({
+      disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 240, latencyMs: 240 });
+    const state = { ready: true, mode: "select", pen_color: "black", selection_color: "blue", document_version: 1, selected_count: 1, selection_revision: 1, undoable: false, redoable: false };
+    inkRuntimeMock.mountInkRuntime.mockImplementation(() => ({
+      ready: Promise.resolve(), state,
+      subscribe: vi.fn((listener: (next: typeof state) => void) => { listener(state); return () => undefined; }),
+      setMode: vi.fn(), setPenColor: vi.fn(), setSelectionColor: vi.fn(), setSelectionMode: vi.fn(), selectAll: vi.fn(), undo: vi.fn(), redo: vi.fn(),
+      captureSelectionSnapshot: vi.fn(async () => ({ format: INK_SELECTION_FORMAT, format_version: INK_SELECTION_FORMAT_VERSION, source_id: "ink-selection-card", document_id: "learning-session:learn-selection-card:student-ink", document_version: 1, created_at: "2026-08-25T12:00:00.000Z",
+        bounds: { x: 120, y: 160, width: 240, height: 120 }, region: { kind: "rectangle", closed: true, points: [{ x: 120, y: 160 }, { x: 360, y: 160 }, { x: 360, y: 280 }, { x: 120, y: 280 }] },
+        component_ids: ["stroke:card"], checksum: { algorithm: "sha-256", value: "e".repeat(64) }, svg: '<svg data-oll-ink-selection="1"><path d="M0 0L10 10"/></svg>' })),
+      mergeSavedDocument: vi.fn(async () => null), destroy: vi.fn(async () => undefined),
+    }));
+    await renderLearning(<LearningWorkspace sessionId="learn-selection-card" voiceEnabled onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+    expect(await screen.findByText("连接 AD：一步一步看懂 SSS 全等")).toBeTruthy();
+    await waitFor(() => expect(conversationMock.options?.shouldIncludeCameraFrame?.()).toBe(false));
+    const options = conversationMock.options!.captureUtteranceOptions!();
+    await options.getAdditionalTurnFiles?.();
+    options.onTurnStart?.("card-turn");
+    await act(async () => { await options.onAdmittedSpeech?.({ sessionId: "learn-selection-card", turnId: "card-turn", transcript: "这里写得对吗", admissionId: "card-admission",
+      mediaPaths: ["uploads/utterance.wav", "uploads/selection.png"], currentFramePath: undefined, additionalMediaPaths: ["uploads/selection.png"] }); });
+    const call = sessionFilesMock.invokeSkillAction.mock.calls.find((each) => (each as unknown[])[1] === "learning.selection.enhance") as unknown[] | undefined;
+    const summary = String((call?.[2] as Record<string, unknown>).board_summary);
+    expect(summary).toContain("学生接着问的这节课：连接 AD：一步一步看懂 SSS 全等");
+    expect(summary).toContain("这节课的板书，按步骤：");
+    expect(summary).not.toMatch(/进度 \d+\/\d+/u);
+  });
+
   it("tells the lesson what this board just taught when the Learning Coach declares current_lesson", async () => {
     historyRecordingMock.enabled = true;
     const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");
@@ -1667,7 +1808,11 @@ describe("LearningWorkspace", () => {
     const params = sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2] as Record<string, string>;
     expect(params.current_lesson).toContain("最近一节课：");
     expect(params.current_lesson).toContain("连接 AD：一步一步看懂 SSS 全等");
-    expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(params.current_lesson);
+    // The gate reads the short list; the lesson gets it too, then the lesson asked about in detail, its board by step.
+    const gate = gateSpy.mock.calls.at(-1)?.[0].currentLesson ?? "";
+    expect(gate).not.toContain("这节课的板书，按步骤：");
+    expect(params.current_lesson.startsWith(`${gate}\n\n学生接着问的这节课：连接 AD：一步一步看懂 SSS 全等\n`)).toBe(true);
+    expect(params.current_lesson).toMatch(/这节课的板书，按步骤：\n第 1 步（/u);
     gateSpy.mockRestore();
   });
 
@@ -1702,7 +1847,9 @@ describe("LearningWorkspace", () => {
       expect(params.current_lesson.split("\n")[1]).toBe("学生问的是这节课的思考题：连接 AD：一步一步看懂 SSS 全等");
       expect(params.current_lesson).toContain(`这道思考题：${prompt}（没有参考答案）`);
       expect(params.current_lesson).not.toContain("参考答案：");
-      expect(gateSpy.mock.calls.at(-1)?.[0]).toMatchObject({ hasCameraFrame: false, hasSelection: false, currentLesson: params.current_lesson });
+      expect(gateSpy.mock.calls.at(-1)?.[0]).toMatchObject({ hasCameraFrame: false, hasSelection: false });
+      // The gate reads the same question and lesson, without the detail that only the lesson needs.
+      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson?.split("\n").slice(0, 3)).toEqual(params.current_lesson.split("\n").slice(0, 3));
       // However the gate reads the press, it is never dropped or questioned: an "ignore" or "clarify" still asks.
       for (const disposition of ["ignore", "clarify"] as const) {
         gateSpy.mockResolvedValueOnce({ disposition, confidence: 0.9, isSelfContained: true, source: "jev_direct", elapsedMs: 300, latencyMs: 300 });
@@ -1781,11 +1928,14 @@ describe("LearningWorkspace", () => {
       const lines = pressed.current_lesson.split("\n");
       expect(lines[1]).toBe("学生问的是这节课的思考题：连接 AD：一步一步看懂 SSS 全等");
       expect(lines[2]).toBe(`这道思考题：${same}（没有参考答案）`);
-      expect(pressed.current_lesson).toContain("这节课的板书：");
+      // That lesson, not the latest, is the one sent in detail, with its board by step.
+      expect(pressed.current_lesson).toMatch(/\n\n学生接着问的这节课：连接 AD：一步一步看懂 SSS 全等\n[^]*这节课的板书，按步骤：\n第 1 步（/u);
       // The same words posed by the fourth lesson are not this question's source.
       expect(pressed.current_lesson.slice(0, pressed.current_lesson.indexOf("白板上其他最近的课："))).not.toContain("平行四边形的对角线");
-      expect(pressed.current_lesson.length).toBeLessThanOrEqual(1800);
-      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(pressed.current_lesson);
+      const gate = gateSpy.mock.calls.at(-1)?.[0].currentLesson ?? "";
+      expect(gate.length).toBeLessThanOrEqual(1800);
+      expect(gate.split("\n").slice(0, 3)).toEqual(lines.slice(0, 3));
+      expect(gate).toContain("这节课的板书：");
 
       // A typed request afterwards gets the latest lessons, as before: the first lesson, now fourth from the end, is not there.
       await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(tr("输入学习问题")).disabled).toBe(false));

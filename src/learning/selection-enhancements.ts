@@ -14,6 +14,7 @@ import type {
   MountedInfiniteBoard,
 } from "octos-lesson-language/web-runtime";
 import type { SemanticBoardState } from "octos-lesson-language";
+import { cutText } from "./clip-text";
 import type { SelectionToolId } from "./selection-tools";
 import {
   loadRecoverableJson,
@@ -191,7 +192,7 @@ function selectionBoardArgument(context: SelectionBoardContext) {
         node_id: target.node_id,
         ...(target.element_id ? { element_id: target.element_id } : {}),
         kind: target.kind,
-        ...(target.label ? { label: target.label } : {}),
+        ...(target.label ? { label: clipSelected(target.label, MAX_SELECTED_LABEL_CHARS) } : {}),
         ...(valueJson ? { value_json: valueJson } : {}),
         world_bounds: { ...target.world_bounds },
         overlap: target.overlap,
@@ -260,7 +261,7 @@ export function buildSelectionEnhancementActionArguments(
     source: selectionSourceArgument(context.source),
     content_hint: context.contentKind,
     ...(context.recognizedContent?.trim()
-      ? { recognized_content: context.recognizedContent.trim() }
+      ? { recognized_content: clipSelected(context.recognizedContent, MAX_RECOGNIZED_CHARS) }
       : {}),
     ...(context.recognitionConfidence
       ? { recognition_confidence: context.recognitionConfidence }
@@ -281,6 +282,19 @@ export interface SelectionBoardContext {
   boardId: string;
   boardRevision: number;
   targets: BoardTargetCandidate[];
+}
+
+// A card's formula can be of any length; past these a selection's words are cut ("…"), so that no selection can carry
+// the request over the server's 1 MiB. The picture of the selection is sent whole.
+const MAX_SELECTED_LABEL_CHARS = 200;
+const MAX_SELECTED_DETAIL_CHARS = 800;
+const MAX_SELECTED_CHARS = 2_000;
+const MAX_RECOGNIZED_CHARS = 2_000;
+
+/** As written when it fits: line breaks and spacing are kept. */
+function clipSelected(text: string, max: number): string {
+  const trimmed = text.trim();
+  return trimmed.length > max ? `${cutText(trimmed, max)}…` : trimmed;
 }
 
 /**
@@ -310,12 +324,14 @@ export function formatSelectionLessonRequest(
     } else if (typeof target.value === "string" && target.value.trim() && target.value.trim() !== label) {
       detail = target.value.trim();
     }
-    if (label && detail) {
-      descriptions.push(`${label}（${detail}）`);
-    } else if (label) {
-      descriptions.push(label);
-    } else if (detail) {
-      descriptions.push(detail);
+    const name = label && clipSelected(label, MAX_SELECTED_LABEL_CHARS);
+    const formula = clipSelected(detail, MAX_SELECTED_DETAIL_CHARS);
+    if (name && formula) {
+      descriptions.push(`${name}（${formula}）`);
+    } else if (name) {
+      descriptions.push(name);
+    } else if (formula) {
+      descriptions.push(formula);
     }
   }
   const uniqueDescriptions = [...new Set(descriptions)];
@@ -323,18 +339,16 @@ export function formatSelectionLessonRequest(
 
   const details: string[] = [];
   if (uniqueDescriptions.length > 0) {
-    details.push(tr("选中的白板内容【{{v0}}】", { v0: uniqueDescriptions.join("，") }));
+    details.push(tr("选中的白板内容【{{v0}}】", { v0: clipSelected(uniqueDescriptions.join("，"), MAX_SELECTED_CHARS) }));
   }
   if (recognized) {
-    details.push(tr("识别出的内容【{{v0}}】", { v0: recognized }));
+    details.push(tr("识别出的内容【{{v0}}】", { v0: clipSelected(recognized, MAX_RECOGNIZED_CHARS) }));
   }
   if (details.length === 0) return trimmed;
 
   if (/^请结合这部分内容/u.test(trimmed)) {
-    return trimmed.replace(
-      /^请结合这部分内容/u,
-      tr("请结合我{{v0}}", { v0: details.join(tr("及")) }),
-    );
+    // A function, not a string: in a replacement string a formula's "$'" would write the rest of the request again.
+    return trimmed.replace(/^请结合这部分内容/u, () => tr("请结合我{{v0}}", { v0: details.join(tr("及")) }));
   }
   const contextPrefix = tr("请结合我{{v0}}：", { v0: details.join(tr("及")) });
   return `${contextPrefix}${trimmed}`;
@@ -344,10 +358,17 @@ function contextLine(name: string, value: string | number): string {
   return `${name}: ${String(value).replace(/[\r\n]+/g, " ")}`;
 }
 
+const MAX_TARGET_VALUE_CHARS = 2_000;
+
+/** The value as JSON within the limit. Cut JSON is refused by the skill with the whole question, so a value that is too
+ * long has its texts shortened, and is left out when that is not enough (the picture and label still say what it is). */
 function compactTargetValue(value: unknown): string | undefined {
-  if (value === undefined) return undefined;
   try {
-    return JSON.stringify(value)?.slice(0, 2_000);
+    const json = JSON.stringify(value);
+    if (json === undefined || json.length <= MAX_TARGET_VALUE_CHARS) return json;
+    const shorter = JSON.stringify(value, (_key, part: unknown) =>
+      typeof part === "string" && part.length > 400 ? `${cutText(part, 400)}…` : part);
+    return shorter.length <= MAX_TARGET_VALUE_CHARS ? shorter : undefined;
   } catch {
     return undefined;
   }
