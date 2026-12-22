@@ -6,6 +6,7 @@ import {
   MAX_GATE_IMAGE_BYTES,
 } from "./admission-fast-gate";
 import { componentQuestion } from "./component-signal";
+import { prepareClientServices, resetClientServices } from "@/byok/services";
 
 describe("admission-fast-gate", () => {
   const dummyKey = "ts-test-key-54321";
@@ -460,13 +461,47 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
     expect(network.componentSignal).toEqual({ component_scores_unavailable: "jev_failed" });
   });
 
-  it("gives the TV's Jev call the same 10 s budget in the web gate and the native bridge", () => {
+  it("asks Jev through the signed-in relay on the TV, waits 10 s for it, and never calls the native bridge", async () => {
     const budget = readFileSync(".env.android", "utf8")
       .match(/^VITE_TYPESAFE_ADMISSION_TIMEOUT_MS=(\d+)$/m)?.[1];
     expect(budget).toBe("10000");
-    const bridge = readFileSync("android/app/src/main/java/cc/pitun/learn/NativeByokBridge.java", "utf8");
-    expect(bridge).toContain('connection.setReadTimeout("admission".equals(capability) ? 10000 : 30000);');
-    expect(bridge).toContain("connection.setConnectTimeout(10000);");
+    vi.stubEnv("VITE_TYPESAFE_ADMISSION_TIMEOUT_MS", budget);
+    localStorage.setItem("octos_session_token", "test-session"); localStorage.setItem("selected_profile", "learner");
+    const native = { bindScope: () => '{"ok":true}', reconcile: (raw: string) => raw, request: vi.fn(), cancel: vi.fn() };
+    window.OctosNativeByok = native;
+    const component = { choice: "make_ten", probabilities: { make_ten: 0.9, none: 0.1 }, confidence: 0.8 };
+    let relayMs = 9900;
+    const fetch = vi.fn((url: string, init: RequestInit) => new Promise<Response>((resolve, reject) => {
+      const relay = url === "/api/learn/byok/admission/relay";
+      const body = relay
+        ? { status: 200, body: JSON.stringify(answers({ component })), code: null }
+        : { profile_id: "learner", services: { admission: { provider: "typesafe", params: { model: "jev-latest" }, enabled: true, has_credential: true, revision: "r1", execution_target: "client" } } };
+      const timer = setTimeout(() => resolve(Response.json(body)), relay ? relayMs : 0);
+      init.signal?.addEventListener("abort", () => { clearTimeout(timer); reject(Object.assign(new Error("aborted"), { name: "AbortError" })); });
+    }));
+    vi.stubGlobal("fetch", fetch);
+    vi.useFakeTimers();
+    try {
+      const prepared = prepareClientServices();
+      await vi.advanceTimersByTimeAsync(0); await prepared;
+      const ask = () => evaluateAdmissionFastGate({ text: "8 + 5 怎么凑十？", modality: "text", askComponents: true });
+      const slow = ask();
+      await vi.advanceTimersByTimeAsync(9900);
+      expect((await slow).componentSignal).toEqual({ component_scores: component.probabilities });
+      relayMs = 60_000;
+      const stalled = ask();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect((await stalled).componentSignal).toEqual({ component_scores_unavailable: "jev_timeout" });
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/learn/byok/prepare", "/api/learn/byok/admission/relay", "/api/learn/byok/admission/relay"]);
+      const init = fetch.mock.calls[1]![1];
+      expect(init.method).toBe("POST"); expect(init.headers).toMatchObject({ Authorization: "Bearer test-session" });
+      expect(JSON.parse(init.body as string)).toMatchObject({ provider: "typesafe", expected_revision: "r1", payload: { model: "jev-latest" } });
+      expect(JSON.parse(init.body as string)).not.toHaveProperty("key");
+      expect(native.request).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs();
+      delete window.OctosNativeByok; localStorage.clear(); resetClientServices();
+    }
   });
 
   it("keeps a slow circle-area score in the public build and still bounds a stalled Jev call", async () => {

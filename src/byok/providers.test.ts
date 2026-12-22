@@ -74,13 +74,15 @@ describe("BYOK provider transports", () => {
     const body = JSON.parse(api.request.mock.calls[0][1].body);
     expect(body).not.toHaveProperty("key"); expect(body.expected_revision).toBe("r1");
   });
-  it("native saved-key calls work without WebView randomUUID, with no credential export or VPS call", async () => {
+  it.each(["tts", "asr"] as const)("native saved-key %s calls work without WebView randomUUID, with no credential export or VPS call", async (speech) => {
     vi.stubGlobal("crypto", { getRandomValues: (bytes: Uint8Array) => bytes.fill(17) });
-    window.OctosNativeByok = { request: vi.fn((id, _capability, raw) => {
+    window.OctosNativeByok = { request: vi.fn((id, capability, raw) => {
+      expect(capability).toBe(speech);
       const value = JSON.parse(raw); expect(value).not.toHaveProperty("key"); expect(value.credential_revision).toBe("key-digest");
       queueMicrotask(() => window.__octosNativeByokEvent?.(JSON.stringify({ id, status: 200, body: "{}" }))); return '{"ok":true}';
     }), cancel: vi.fn() };
-    await directJson("tts", { ...config(), key: "", has_credential: true, local_credential: true, credential_revision: "key-digest" }, {});
+    await directJson(speech, { ...config(), key: "", has_credential: true, local_credential: true, credential_revision: "key-digest" }, {});
+    expect(window.OctosNativeByok.request).toHaveBeenCalledOnce();
     expect(api.request).not.toHaveBeenCalled();
   });
   it("a missing TV copy asks for local entry without falling back to VPS", async () => {
@@ -99,14 +101,30 @@ describe("BYOK provider transports", () => {
     await expect(synthesizeDirect("hi", undefined, config())).rejects.not.toThrow("own-canary-key");
     await expect(directJson("admission", config("typesafe"), {})).rejects.toThrow("凭据无效");
   });
-  it("keeps native television Jev direct and never relays", async () => {
-    window.OctosNativeByok = { request: vi.fn((id, capability, headers) => {
-      expect(capability).toBe("admission"); expect(JSON.parse(headers)).toMatchObject({ provider: "typesafe", key: "own-canary-key" });
-      queueMicrotask(() => window.__octosNativeByokEvent?.(JSON.stringify({ id, status: 200, body: '{"answers":{}}' })));
-      return '{"ok":true}';
-    }), cancel: vi.fn() };
-    expect((await directJson("admission", config("typesafe"), {})).body).toContain("answers");
-    expect(api.request).not.toHaveBeenCalled();
+  it("relays Jev on the TV with the account's saved key, which was never entered there, and never calls the native bridge", async () => {
+    window.OctosNativeByok = { request: vi.fn(), cancel: vi.fn() };
+    api.request.mockResolvedValue({ status: 200, body: '{"answers":{}}', code: null });
+    const saved = { ...config("typesafe"), key: "", has_credential: true, credential_revision: "key-digest", params: { model: "jev-latest" } };
+    expect((await directJson("admission", saved, { state: "数学" })).body).toContain("answers");
+    const [url, init] = api.request.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/learn/byok/admission/relay");
+    expect(JSON.parse(init.body as string)).toEqual({ provider: "typesafe", params: { model: "jev-latest" }, expected_revision: "r1", payload: { state: "数学" } });
+    // A settings test of a key that is typed but not saved yet.
+    await directJson("admission", { ...saved, key: "own-draft-key" }, {});
+    expect(JSON.parse((api.request.mock.calls[1] as [string, RequestInit])[1].body as string)).toMatchObject({ key: "own-draft-key" });
+    expect(api.request).toHaveBeenCalledTimes(2);
+    expect(window.OctosNativeByok.request).not.toHaveBeenCalled();
+  });
+  it("aborts the TV's Jev relay call without cancelling anything on the native bridge", async () => {
+    window.OctosNativeByok = { request: vi.fn(), cancel: vi.fn() };
+    api.request.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener("abort", () => reject(new DOMException("Canceled", "AbortError")));
+    }));
+    const controller = new AbortController();
+    const result = directJson("admission", config("typesafe"), {}, controller.signal);
+    controller.abort();
+    await expect(result).rejects.toMatchObject({ name: "AbortError" });
+    expect(window.OctosNativeByok.cancel).not.toHaveBeenCalled();
   });
   it("sends only new API Key headers for native Volcano speech", async () => {
     window.OctosNativeByok = { request: vi.fn((id, _capability, headers) => {
@@ -120,7 +138,7 @@ describe("BYOK provider transports", () => {
   });
   it("cancels native requests after identity reset", async () => {
     window.OctosNativeByok = { request: vi.fn(() => '{"ok":true}'), cancel: vi.fn() };
-    const result = directJson("admission", config("typesafe"), {});
+    const result = directJson("tts", config(), {});
     resetClientServices();
     await expect(result).rejects.toMatchObject({ name: "AbortError" });
     expect(window.OctosNativeByok.cancel).toHaveBeenCalledOnce();

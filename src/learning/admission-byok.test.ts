@@ -18,22 +18,31 @@ it("uses saved Jev metadata for actual browser admission without a raw key or pe
   const body = JSON.parse(api.request.mock.calls[1][1].body);
   expect(body).not.toHaveProperty("key"); expect(body).toMatchObject({ expected_revision: "r1", payload: { model: "jev-latest", state: { learner_request: "嗯" } } });
 });
-function native(local: boolean) {
-  window.OctosNativeByok = { bindScope: () => '{"ok":true}', reconcile: raw => { const value = JSON.parse(raw); value.services.admission.local_credential = local; return JSON.stringify(value); },
-    request: vi.fn((id, _capability, config) => {
-      expect(JSON.parse(config)).not.toHaveProperty("key");
-      queueMicrotask(() => window.__octosNativeByokEvent?.(JSON.stringify({ id, status: 200, body: JSON.stringify(answer) }))); return '{"ok":true}';
-    }), cancel: vi.fn() };
+/** The TV app's bridge. Its store answers about Jev only when asked to, or when
+ * an earlier app version left a copy there that never reached the account. */
+function native(unsyncedJevCopy = false) {
+  window.OctosNativeByok = { bindScope: () => '{"ok":true}', reconcile: raw => {
+    const value = JSON.parse(raw);
+    if (value.services.admission) value.services.admission.local_credential = false;
+    if (unsyncedJevCopy) value.services.admission = { ...metadata.services.admission, local_credential: true, account_synced: false, revision: "local:old" };
+    return JSON.stringify(value);
+  }, request: vi.fn(), cancel: vi.fn() };
 }
-it("uses the native local Jev key for actual TV admission with no relay", async () => {
-  native(true); api.request.mockResolvedValue(metadata); await prepareClientServices();
+it.each([false, true])("asks Jev through the relay for actual TV admission, with the account's key and no native call (unsynced copy on the TV: %s)", async unsynced => {
+  native(unsynced); api.request.mockResolvedValueOnce(metadata); await prepareClientServices();
+  expect(await getSystemOneStatus()).toMatchObject({ available: true, hasKey: true });
+  api.request.mockResolvedValue({ status: 200, body: JSON.stringify(answer), code: null });
   expect(await evaluateAdmissionFastGate({ text: "嗯", modality: "voice" })).toMatchObject({ source: "jev_direct", disposition: "ignore" });
-  expect(window.OctosNativeByok?.request).toHaveBeenCalledOnce(); expect(api.request).toHaveBeenCalledOnce();
+  expect(api.request).toHaveBeenCalledTimes(2);
+  expect(api.request.mock.calls[1][0]).toBe("/api/learn/byok/admission/relay");
+  const body = JSON.parse(api.request.mock.calls[1][1].body);
+  expect(body).not.toHaveProperty("key"); expect(body.expected_revision).toBe("r1");
+  expect(window.OctosNativeByok?.request).not.toHaveBeenCalled();
 });
-it("skips optional Jev when its account key has not been entered on this TV", async () => {
-  native(false); api.request.mockResolvedValue(metadata); await prepareClientServices();
-  expect(await getSystemOneStatus()).toMatchObject({ available: false, hasKey: true });
-  expect(await evaluateAdmissionFastGate({ text: "学习数学", modality: "text" })).toMatchObject({ source: "passthrough", disposition: "generate_lesson" });
+it("skips optional Jev on the TV when the account has no Jev key", async () => {
+  native(true); api.request.mockResolvedValue({ profile_id: "alice", services: {} }); await prepareClientServices();
+  expect(await getSystemOneStatus()).toMatchObject({ available: false, hasKey: false, source: "none" });
+  expect(await evaluateAdmissionFastGate({ text: "学习数学", modality: "text", askComponents: true })).toMatchObject({ source: "passthrough", disposition: "generate_lesson", componentSignal: { component_scores_unavailable: "jev_not_configured" } });
   expect(window.OctosNativeByok?.request).not.toHaveBeenCalled(); expect(api.request).toHaveBeenCalledOnce();
 });
 it("tells a timeout from a failure on the product path, for the component signal (owner, 2026-11-28)", async () => {

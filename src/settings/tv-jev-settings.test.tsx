@@ -1,0 +1,74 @@
+import { tr } from "@/i18n";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+const api = vi.hoisted(() => ({ request: vi.fn() }));
+const capture = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(async () => {}), capturing: false, error: null, getError: vi.fn() }));
+vi.mock("@/api/client", async importOriginal => ({ ...await importOriginal<typeof import("@/api/client")>(), getToken: () => "alice", getSelectedProfileId: () => "alice", request: api.request }));
+vi.mock("@/home/voice/use-voice-capture", () => ({ useVoiceCapture: () => capture }));
+vi.mock("@/home/voice/audio-playback", () => ({ unlockAudio: vi.fn(), playAudioBlob: vi.fn(async () => true) }));
+import { ServiceSettings } from "@/byok/service-settings";
+import { resetClientServices } from "@/byok/services";
+import { ApiKeysTab } from "./api-keys-tab";
+import { VoiceTab } from "./voice-tab";
+import { normalizeProfileConfig, type Profile } from "./settings-api";
+
+// The settings pages as the TV app shows them: an account with saved speech and
+// Jev keys, and a native store that has neither key.
+const profile = { id: "alice", name: "alice", enabled: true, data_dir: null, config: normalizeProfileConfig({}), created_at: "", updated_at: "", status: { running: false, pid: null, started_at: null, uptime_secs: null } } as Profile;
+const service = (provider: string, params: Record<string, string>) => ({ provider, params, enabled: true, has_credential: true, credential_revision: "digest", revision: `${provider}-r1`, execution_target: "client" });
+const account = () => ({ profile_id: "alice", services: {
+  tts: service("volcano", { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "own-voice" }),
+  admission: service("typesafe", { model: "jev-latest" }),
+} });
+const native = { bindScope: vi.fn(() => '{"ok":true}'), request: vi.fn(), cancel: vi.fn(), saveCredential: vi.fn(() => '{"ok":true}'), removeCredential: vi.fn(() => '{"ok":true}'), clearCredentials: vi.fn(() => '{"ok":true}'),
+  reconcile: vi.fn((raw: string) => {
+    const envelope = JSON.parse(raw);
+    for (const entry of Object.values(envelope.services) as Record<string, unknown>[]) Object.assign(entry, { local_credential: false, account_synced: true });
+    return JSON.stringify(envelope);
+  }) };
+const calls = (path: string) => api.request.mock.calls.filter(([url]) => url === `/api/learn/byok/${path}`).map(([, init]) => ({ method: init.method, body: init.body && JSON.parse(init.body) }));
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ version: 1, voices: [] })));
+  window.OctosNativeByok = native; resetClientServices();
+  api.request.mockImplementation(async (url: string) => url.endsWith("/relay") ? { status: 200, body: JSON.stringify({ answers: { learning: { noul: 0.9 } } }), code: null } : account());
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); delete window.OctosNativeByok; resetClientServices(); });
+
+it("Voice: Jev is connected with the account's key and tests through the relay, while speech still asks for its key on this TV", async () => {
+  render(<VoiceTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const jev = within(await screen.findByRole("region", { name: tr("Input Understanding") }));
+  expect(jev.getByText(tr("Configured"))).toBeTruthy();
+  expect(jev.queryByText(tr("Account key saved; enter it once on this TV"))).toBeNull();
+  fireEvent.click(jev.getByRole("button", { name: tr("Test connection") }));
+  expect(await jev.findByText(tr("Jev connected successfully."))).toBeTruthy();
+  expect(calls("admission/relay")).toEqual([{ method: "POST", body: { provider: "typesafe", params: { model: "jev-latest" }, expected_revision: "typesafe-r1", payload: expect.objectContaining({ model: "jev-latest" }) } }]);
+  const speech = within(screen.getByRole("region", { name: tr("Text to Speech") }));
+  expect(speech.getByText(tr("Account key saved; enter it once on this TV"))).toBeTruthy();
+  expect(speech.getByRole("button", { name: tr("Test voice") })).toHaveProperty("disabled", true);
+  expect(native.request).not.toHaveBeenCalled();
+});
+
+it("API Keys: a Jev key saved on the TV goes to the account only", async () => {
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("TypeSafe Jev API Key"));
+  // One request to enter a key on this TV: for speech, not for Jev.
+  expect(screen.getAllByText(tr("Account key saved. Enter it once on this TV to enable direct calls; keys are not downloaded from the server."))).toHaveLength(1);
+  fireEvent.change(input, { target: { value: "synthetic-own-jev-key" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
+  await screen.findByRole("button", { name: tr("Saved") });
+  expect(calls("admission")).toEqual([{ method: "PUT", body: { provider: "typesafe", enabled: true, params: { model: "jev-latest" }, key: "synthetic-own-jev-key", expected_revision: "typesafe-r1" } }]);
+  expect(native.saveCredential).not.toHaveBeenCalled(); expect(native.removeCredential).not.toHaveBeenCalled();
+});
+
+it("setup and the board's settings: Jev says it uses the relay and never asks for a key on this TV", async () => {
+  render(<ServiceSettings only="admission" />);
+  const jev = within(await screen.findByRole("region", { name: tr("输入预判（Jev，可选）") }));
+  expect(jev.getByText(tr("Jev 输入经服务器转发，使用你自己的 Key。"))).toBeTruthy();
+  expect(jev.getByText(tr("本人 Key 已保存，服务已连接；无需额外启用。"))).toBeTruthy();
+  expect(jev.queryByText(tr("本机通过原生网络直连供应商。"))).toBeNull();
+  expect(jev.queryByText(/需在本机录入一次|请在这台电视录入一次/)).toBeNull();
+  fireEvent.click(jev.getByRole("button", { name: tr("测试 Jev 草稿") }));
+  await waitFor(() => expect(jev.getByText(tr("已成功调用 Jev。测试不会保存或覆盖账号配置。"))).toBeTruthy());
+  expect(calls("admission/relay")).toHaveLength(1); expect(native.request).not.toHaveBeenCalled();
+});

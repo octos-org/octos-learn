@@ -6,8 +6,9 @@
 
 - 不修改 Octos；[Octos PR #2839](https://github.com/octos-org/octos/pull/2839) 已关闭。本机已切回干净的 Octos main `ed92309a` 并重新编译启动。
 - 课程模型和 LLM Key 沿用原配置，课程继续由 Octos / Learning Coach 生成。
-- 用户在 APK 录入 ASR / TTS / Jev Key 时，先在本机加密保存，再保存到本人 Octos profile。电视调用时从原生存储取 Key，直接访问供应商。
-- **服务器没有向网页或 APK 导出已保存 Key 的接口。** 在网页保存过 Key 后，电视仍需在本机录入一次。
+- 用户在 APK 录入 ASR / TTS Key 时，先在本机加密保存，再保存到本人 Octos profile。电视调用时从原生存储取 Key，直接访问供应商。
+- Jev 从 APK 0.1.7 起不走原生直连：供应商会按地区拒绝部分电视网络（HTTP 451）。电视与网页一样，Key 只保存在本人 Octos profile，预判与连接测试都经 `/api/learn/byok/admission/relay` 转发，不需要在电视上录入。
+- **服务器没有向网页或 APK 导出已保存 Key 的接口。** 在网页保存过 ASR / TTS Key 后，电视仍需在本机录入一次。
 - 网页使用本人服务器配置经产品服务转发。当前三个供应商接口不满足网页跨域要求，因此直接选择 relay，不先发一次可能计费的失败请求。
 - 首期火山语音仅支持新版 Speech API Key；不使用旧 App ID / Access Token。Ark 大模型 Key 与语音 Key 不能混用。Jev 可选，未配置或失败时其他能力正常。
 
@@ -49,7 +50,7 @@
 - 本机录入后先加密落盘，再保存到账号。本机失败则不进行账号保存；账号失败则保留本机 Key 并明确显示“本机已保存，账号未同步”，用户可重试。
 - 应用重启保留同账号的加密 Key。退出登录、换账号清除之前账号的本机副本，并取消正在进行的请求。另一个设备替换 Key 后，本机摘要不匹配会要求重新录入，不自动下载替代 Key。
 - 页面只得到本机是否存在 Key、是否已同步和配置参数。普通请求传 capability / 参数 / 摘要，Java 自行取 Key 并构造鉴权头；没有返回原文的 JS bridge getter。
-- ASR、TTS、Jev 都通过原生固定供应商接口，不逐次请求 VPS 取 Key，也不在本机缺 Key 时退回 VPS 代调用。
+- ASR、TTS 通过原生固定供应商接口，不逐次请求 VPS 取 Key，也不在本机缺 Key 时退回 VPS 代调用。Jev 不使用原生接口和本机 Key；升级后首次读取配置时，会清除旧版本在本机保存的已同步 Jev 副本。
 
 ## 已验收的 UI 与迁移
 

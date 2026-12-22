@@ -32,8 +32,15 @@ let pending: Promise<void> | undefined;
 let envelope: Envelope<ServiceMetadata> = { profile_id: "", services: {} };
 const PREFIX = "/api/learn/byok";
 
-export function hasServiceCredential(value: ClientService | undefined): boolean {
-  return !!value && (!!value.key?.trim() || (!!value.has_credential && (!window.OctosNativeByok || value.local_credential === true)));
+/** The TV app's native bridge, for the services the TV calls itself: speech,
+ * with a key encrypted on that TV. Jev is never one of them. Suppliers can
+ * refuse a TV's network by region, so every client asks Jev through the server
+ * relay with the key saved in the account. */
+export function nativeByok(capability: Capability): Window["OctosNativeByok"] {
+  return capability === "admission" ? undefined : window.OctosNativeByok;
+}
+export function hasServiceCredential(value: ClientService | undefined, capability: Capability): boolean {
+  return !!value && (!!value.key?.trim() || (!!value.has_credential && (!nativeByok(capability) || value.local_credential === true)));
 }
 function nativeResult(raw: string | undefined): void {
   if (!raw || !JSON.parse(raw).ok) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
@@ -42,9 +49,16 @@ function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata>
   const bridge = window.OctosNativeByok;
   if (!bridge) return result;
   nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
-  const local = JSON.parse(bridge.reconcile?.(JSON.stringify(result)) ?? "null") as Envelope<ServiceMetadata> | null;
+  // The TV keeps speech keys only, so Jev's entry is always the account's. An
+  // earlier app version may have kept a Jev copy here: given no Jev entry, the
+  // native store removes a synced copy and reports an unsynced one as an entry
+  // of its own, which is ignored.
+  const { admission, ...speech } = result.services;
+  const local = JSON.parse(bridge.reconcile?.(JSON.stringify({ ...result, services: speech })) ?? "null") as Envelope<ServiceMetadata> | null;
   if (!local?.services || local.profile_id !== result.profile_id) throw new Error(tr("无法读取本机加密 Key，请在这台设备重新录入。"));
-  return local;
+  const services = { ...local.services, admission };
+  if (!admission) delete services.admission;
+  return { ...local, services };
 }
 const listeners = new Set<() => void>();
 const requests = new Map<AbortController, Capability | undefined>();
@@ -116,8 +130,8 @@ export function prepareClientServices(force = false): Promise<void> {
       for (const capability of ["asr", "tts", "admission"] as const) {
         const value = snapshots[capability];
         const old = states[capability];
-        if (!value || !hasServiceCredential(value)) {
-          states[capability] = { state: "unconfigured", detail: value?.local_storage_error ? tr("本机加密 Key 无法读取；请在 API Keys 重新录入，账号保存的 Key 不受影响。") : value?.has_credential && window.OctosNativeByok ? tr("账号已保存 Key；请在这台电视的 API Keys 中录入一次，之后在本机直接调用。") : tr("{{v0}}尚未配置，请在设置中保存本人服务 Key。", { v0: names[capability] }) };
+        if (!value || !hasServiceCredential(value, capability)) {
+          states[capability] = { state: "unconfigured", detail: value?.local_storage_error ? tr("本机加密 Key 无法读取；请在 API Keys 重新录入，账号保存的 Key 不受影响。") : value?.has_credential && nativeByok(capability) ? tr("账号已保存 Key；请在这台电视的 API Keys 中录入一次，之后在本机直接调用。") : tr("{{v0}}尚未配置，请在设置中保存本人服务 Key。", { v0: names[capability] }) };
         }
         else {
           // Key presence is the activation intent, including previously saved/off records.
@@ -146,7 +160,7 @@ export async function listClientServices(): Promise<Envelope<ServiceMetadata>> {
 }
 export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string): Promise<ServiceMetadata | undefined> {
   const owner = identity();
-  const bridge = window.OctosNativeByok;
+  const bridge = nativeByok(capability);
   if (bridge) {
     await prepareClientServices();
     if (owner !== identity()) throw new DOMException("Canceled", "AbortError");
@@ -175,13 +189,14 @@ export async function saveClientService(capability: Capability, draft: ServiceDr
 }
 export async function deleteClientService(capability: Capability, revision: string): Promise<void> {
   const owner = identity();
-  if (window.OctosNativeByok) nativeResult(window.OctosNativeByok.removeCredential?.(capability));
+  const bridge = nativeByok(capability);
+  if (bridge) nativeResult(bridge.removeCredential?.(capability));
   const saved = getService(capability);
   const expected = saved?.account_synced === false ? saved.account_revision ?? null : revision;
   try {
     await request(`${PREFIX}/${capability}`, { method: "DELETE", body: JSON.stringify({ expected_revision: expected }) });
   } catch (error) {
-    if (window.OctosNativeByok && owner === identity()) {
+    if (bridge && owner === identity()) {
       invalidateCapability(capability); await prepareClientServices().catch(() => undefined);
       throw new Error(tr("本机 Key 已移除，但账号删除失败。请重试删除账号 Key。"), { cause: error });
     }

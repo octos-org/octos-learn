@@ -212,7 +212,7 @@ export async function evaluateAdmissionFastGate(
   // wait for a preparation already in flight, within the gate's time budget
   // (the gate never starts one).
   const apiKey = options.apiKey?.trim() ?? "";
-  const productConfigured = () => hasServiceCredential(getService("admission"));
+  const productConfigured = () => hasServiceCredential(getService("admission"), "admission");
   let configured = options.apiKey === undefined ? productConfigured() : !!apiKey;
   let credentialsKnown = options.apiKey !== undefined || clientServicesLoaded();
   let timeoutMs = budgetMs;

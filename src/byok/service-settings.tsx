@@ -25,7 +25,7 @@ export function ServiceSettings({ only, compact = false }: { only?: Capability; 
     return () => { active = false; };
   }, [revision]);
   return <div className="space-y-5">
-    <p>{tr("所有 AI 调用使用你自己的 Key，费用由供应商账户承担。电视直连供应商；网页直连受限时经服务器转发，仍使用你自己的 Key。可跳过，继续白板和已有课程。")}</p>
+    <p>{tr("所有 AI 调用使用你自己的 Key，费用由供应商账户承担。电视的语音直连供应商；Jev 和直连受限的网页调用经服务器转发，仍使用你自己的 Key。可跳过，继续白板和已有课程。")}</p>
     {loading && <p role="status">{tr("正在读取账号配置…")}</p>}
     {error ? <p role="alert">{translateStatus(error)} <button onClick={reload}>{tr("重新读取")}</button></p> : !loading && (only ? [only] : ["tts", "asr", "admission"] as const).map(capability => <ServiceCard key={`${capability}:${metadata[capability]?.revision ?? "empty"}`} capability={capability} collapsed={compact || (!only && capability === "admission")} saved={metadata[capability]} onSaved={reload} />)}
   </div>;
@@ -101,7 +101,7 @@ function ServiceCard({ capability, collapsed, saved, onSaved }: { capability: Ca
       if (!isSpeechProvider(next)) return;
       setProvider(next); setParams(paramsFor(next)); setMessage(""); setAudio(null);
     }}>{SPEECH_PROVIDER_IDS.map(id => <option key={id} value={id}>{id === "volcano" ? tr("火山引擎 · 新版 API Key") : SPEECH_PROVIDERS[id].name}</option>)}</select></label>}
-    <p>{window.OctosNativeByok ? tr("本机通过原生网络直连供应商。") : tr("当前网页接口不支持所需跨域调用，将经服务器转发；语音录音和 Jev 输入会经过服务器。")}</p>
+    <p>{capability === "admission" ? tr("Jev 输入经服务器转发，使用你自己的 Key。") : window.OctosNativeByok ? tr("本机通过原生网络直连供应商。") : tr("当前网页接口不支持所需跨域调用，将经服务器转发；语音录音和 Jev 输入会经过服务器。")}</p>
     {needsNewKey && <p role="alert">{provider === "azure" ? tr("Enter your Azure Speech key to switch to Azure.") : tr("原供应商或旧版鉴权已不再支持，请填写火山新版 API Key 后保存。")}</p>}
     {provider === "volcano" && <>{field("resource_id", tr("已开通的资源 ID"))}{capability === "tts" && field("voice", tr("与资源匹配的音色 ID"))}</>}
     {provider === "azure" && <>{field("region", tr("Azure Speech region (for example eastus)"))}{capability === "tts" && field("voice", tr("Azure voice name (for example en-US-AnaNeural)"))}</>}
@@ -109,7 +109,7 @@ function ServiceCard({ capability, collapsed, saved, onSaved }: { capability: Ca
     <label className="block space-y-2">API Key<input className={inputClass} type="password" autoComplete="new-password" spellCheck={false} value={key} onChange={event => setKey(event.target.value)} placeholder={saved?.has_credential && saved.provider === provider && !needsNewKey ? tr("本人凭据已保存；留空保留") : tr("粘贴你自己的 Key")} /></label>
     {provider === "volcano" && <p>{tr("请使用豆包语音控制台的新版 API Key；火山方舟 Ark / 大模型 Key 和旧版 Access Token 不能用于语音服务。")}</p>}
     {provider === "azure" && <p>{tr("Use Key 1 or Key 2 of your Azure AI Speech resource, and the region it was created in. Azure works on the web; the TV app supports Volcano only for now.")}</p>}
-    <p>{tr("凭据保存在本人 Octos 账号。电视需在本机录入一次并加密保存，退出登录会清除；网页通过服务器使用已保存的 Key。")}<a href={isSpeechProvider(provider) ? SPEECH_PROVIDERS[provider].consoleUrl : SERVICE_DEFINITIONS[capability].consoleUrl} target="_blank" rel="noreferrer">{tr("打开供应商控制台")}</a></p>
+    <p>{capability === "admission" ? tr("凭据保存在本人 Octos 账号。电视和网页都通过服务器使用已保存的 Key，不需要在电视上再录入一次。") : tr("凭据保存在本人 Octos 账号。电视需在本机录入一次并加密保存，退出登录会清除；网页通过服务器使用已保存的 Key。")}<a href={isSpeechProvider(provider) ? SPEECH_PROVIDERS[provider].consoleUrl : SERVICE_DEFINITIONS[capability].consoleUrl} target="_blank" rel="noreferrer">{tr("打开供应商控制台")}</a></p>
     <p role="status">{saved?.local_credential === false ? tr("账号已保存 Key，请在这台电视录入一次以直接调用。") : saved?.account_synced === false ? tr("Key 已保存在本机，但账号尚未同步成功，请重试保存。") : saved?.has_credential && !needsNewKey ? tr("本人 Key 已保存，服务已连接；无需额外启用。") : status.detail}</p>
     <div className="flex flex-wrap gap-3">
       <button disabled={busy} onClick={() => void save()}>{tr("保存配置")}</button>

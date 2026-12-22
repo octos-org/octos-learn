@@ -2,7 +2,7 @@ import { spokenText } from "octos-lesson-language";
 import { getLocale, tr } from "@/i18n";
 import { createRequestId } from "@/lib/request-id";
 import { request as apiRequest } from "@/api/client";
-import { getService, hasServiceCredential, getServiceStatus, serviceRequest, setServiceStatus, type Capability, type ClientService, type ServiceState } from "./services";
+import { getService, hasServiceCredential, getServiceStatus, nativeByok, serviceRequest, setServiceStatus, type Capability, type ClientService, type ServiceState } from "./services";
 import { providersFor } from "./service-config";
 
 export const ENDPOINTS: Record<Capability, string> = {
@@ -33,10 +33,10 @@ export class ServiceError extends Error {
 export const AZURE_REGION = /^[a-z][a-z0-9]{1,31}$/;
 export const AZURE_VOICE = /^[a-z]{2,3}-[A-Za-z0-9]{2,4}(?:-[A-Za-z0-9]+){1,3}$/;
 export function validateService(capability: Capability, config: ClientService): void {
-  if (!config.enabled || !hasServiceCredential(config)) throw new ServiceError("unconfigured", config.local_credential === false ? tr("账号已保存 Key；请在这台电视的 API Keys 中录入一次，以在本机直接调用。") : tr("请先连接你自己的服务，可继续文字学习。"));
+  if (!config.enabled || !hasServiceCredential(config, capability)) throw new ServiceError("unconfigured", config.local_credential === false ? tr("账号已保存 Key；请在这台电视的 API Keys 中录入一次，以在本机直接调用。") : tr("请先连接你自己的服务，可继续文字学习。"));
   if (!providersFor(capability).includes(config.provider)) throw new ServiceError("environment_unsupported", tr("当前仅支持火山语音和 Jev 供应商，请重新配置。"));
   if (config.provider === "azure") {
-    // The TV app calls suppliers natively and only knows Volcano and Jev so far.
+    // The TV app calls speech suppliers natively and only knows Volcano so far.
     if (typeof window !== "undefined" && window.OctosNativeByok) throw new ServiceError("environment_unsupported", tr("Azure speech is available on the web for now. On this TV, use Volcano Engine."));
     if (!AZURE_REGION.test(config.params.region?.trim() ?? "")) throw new ServiceError("resource_not_enabled", tr("Enter your Azure Speech region, for example eastus."));
     if (capability === "tts" && !AZURE_VOICE.test(config.params.voice?.trim() ?? "")) throw new ServiceError("resource_not_enabled", tr("尚未保存课程音色。请在 Voice 设置中选择音色并保存，然后重新播放课程。"));
@@ -74,7 +74,7 @@ export async function directJson(capability: Capability, config: ClientService, 
   try {
     validateService(capability, config);
     if (controller.signal.aborted) throw new DOMException(tr("请求已取消"), "AbortError");
-    const bridge = window.OctosNativeByok;
+    const bridge = nativeByok(capability);
     if (bridge) {
       const id = createRequestId();
       const value = await new Promise<NativeResult>((resolve, reject) => {
@@ -94,6 +94,7 @@ export async function directJson(capability: Capability, config: ClientService, 
     // Credential-free preflights (2026-10-19) reject the required headers/origin
     // for all three current browser endpoints. Select the authenticated relay
     // immediately instead of failing/retrying a potentially billable POST.
+    // The TV app's Jev calls take this path too (see nativeByok).
     const response = await apiRequest<{ status: number; body: string; code: string | null }>(`/api/learn/byok/${capability}/relay`, {
       method: "POST", signal: controller.signal,
       body: JSON.stringify({ provider: config.provider, params: config.params, ...(config.key ? { key: config.key } : { expected_revision: config.revision }), payload: body }),
