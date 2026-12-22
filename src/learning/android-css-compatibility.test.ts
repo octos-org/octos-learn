@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
@@ -45,6 +45,14 @@ describe("Android legacy CSS colors", () => {
       "@supports not (color:color-mix(in lab,red,red)){"
       + ".card{background:var(--color-surface-elevated)}}",
     );
+  });
+});
+
+describe("container queries", () => {
+  it("are not used on the learning and settings pages: the TV's WebView 101 ignores them", () => {
+    const files = globSync("src/{learning,settings}/**/*.{css,tsx}").filter((file) => !file.includes(".test."));
+    expect(files.length).toBeGreaterThan(20);
+    expect(files.filter((file) => /@container\b|container-type:/.test(readFileSync(file, "utf8")))).toEqual([]);
   });
 });
 

@@ -1617,7 +1617,7 @@ export function LearningWorkspace({
                   gate_source: admission.source,
                 },
               });
-              return true;
+              return "ignored";
             }
 
             if (admission.disposition === "clarify") {
@@ -2372,6 +2372,13 @@ export function LearningWorkspace({
     // The conversation hook owns unmount cleanup and exposes stable controls.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runtime.inputReady, voiceEnabled]);
+
+  // Without a working microphone there is no voice mode to stay in: the button
+  // goes back to "off", so the next tap tries again. The message stays.
+  const microphoneFailed = voiceEnabled && conv.state === "error" && conv.microphoneFailed === true;
+  useEffect(() => {
+    if (microphoneFailed) onUseTextMode?.();
+  }, [microphoneFailed, onUseTextMode]);
 
   useEffect(() => {
     for (const turn of conv.turns) {
@@ -3661,7 +3668,7 @@ export function LearningWorkspace({
       && !completedTurnHasArtifact
       && (
         textTurnPending
-        || conv.state === "thinking"
+        || (conv.state === "thinking" && !conv.recognizing)
         || Boolean(completedTurnId)
         || ollGenerationSessionId === sessionId
       )
@@ -3994,8 +4001,7 @@ export function LearningWorkspace({
             artifactError ??
             activeOllCompilation.error ??
             (ollLesson?.failure ? tr("课程已暂停：{{v0}}", { v0: ollLesson.failure.message }) : null) ??
-            conv.error ??
-            conv.cameraError ??
+            ([conv.error, conv.cameraError].filter(Boolean).join(" ") || null) ??
             ollNarrationTts.error}
           {sendError && lessonModelErrorMessage(sendErrorCode) && (
             <> <button onClick={() => openCapabilitySettings("lesson")}>{tr("前往设置")}</button></>

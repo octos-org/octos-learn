@@ -1,20 +1,25 @@
 /* The teachers in Settings → 我的老师: one light card per teacher, in the
    academy's navy and gold, readable in either theme of the settings page. */
-.teacher-roster { display: grid; gap: 24px; margin-top: 20px; container-type: inline-size; }
+.teacher-roster { display: grid; gap: 24px; margin-top: 20px; }
+/* The card stands beside the text while both have room, and above it when the
+   text would get narrower than its flex-basis. Wrapping does this from the
+   row's own width (the settings sidebar takes part of the window) without a
+   container query, which the TV's WebView 101 does not know. */
 .teacher-roster-row {
-  display: grid;
-  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-  gap: 36px;
-  align-items: start;
-  padding: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px clamp(20px, 3%, 36px);
+  align-items: flex-start;
+  padding: clamp(16px, 3%, 28px);
   border: 1px solid rgba(40, 65, 67, 0.12);
   border-radius: 22px;
   background: #fffef9;
   box-shadow: 0 10px 30px rgba(20, 26, 64, 0.06);
 }
 .teacher-roster-row[data-chosen] { border-color: rgba(181, 138, 44, 0.55); box-shadow: 0 0 0 1px rgba(181, 138, 44, 0.35), 0 14px 34px rgba(20, 26, 64, 0.08); }
-.teacher-roster-card { position: sticky; top: 20px; }
-.teacher-roster-body { display: grid; gap: 14px; min-width: 0; }
+.teacher-roster-card { flex: 0 0 auto; width: clamp(200px, 28%, 300px); }
+.teacher-roster-body { display: grid; flex: 1 1 320px; gap: 14px; min-width: 0; }
 .teacher-roster-post { margin: 0; color: #8a6418; font-size: 13px; letter-spacing: 0.24em; }
 .teacher-roster-body h2 { margin: -6px 0 0; color: #1b2457; font-family: "ZCOOL XiaoWei", "Songti SC", "STSong", serif; font-size: clamp(30px, 3.4vw, 40px); font-weight: 400; letter-spacing: 0.08em; }
 .teacher-roster-profile { display: grid; gap: 8px; max-width: 62ch; }
@@ -27,7 +32,7 @@
 .teacher-roster-choose { border: 1px solid #e2bd66; color: #1a1430; background: linear-gradient(180deg, #f2d17f, #c99a3e); font-weight: 600; }
 .teacher-roster-chosen { border: 1px solid rgba(181, 138, 44, 0.5); color: #8a6418; background: rgba(226, 189, 102, 0.14); font-weight: 600; }
 .teacher-roster-note { margin: -6px 0 0; color: #875f46; font-size: 13px; }
-.teacher-roster-quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
+.teacher-roster-quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
 .teacher-roster-quotes li {
   position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
   padding: 12px 10px 12px 34px; border-radius: 12px; background: #f6f1e3;
@@ -43,8 +48,3 @@
 .teacher-roster-listen[data-state="playing"] { border-color: rgba(181, 138, 44, 0.55); color: #1b2457; background: rgba(226, 189, 102, 0.28); }
 .teacher-roster-listen:disabled { cursor: progress; }
 .teacher-roster-quotes li::before { content: "“"; position: absolute; top: 2px; left: 12px; color: #c99a3e; font-size: 30px; line-height: 1; }
-/* Stack by the roster's own width: the settings sidebar takes part of the window. */
-@container (max-width: 760px) {
-  .teacher-roster-row { grid-template-columns: minmax(0, 1fr); padding: 18px; gap: 18px; }
-  .teacher-roster-card { position: static; max-width: 260px; justify-self: center; width: 100%; }
-}

@@ -1,3 +1,4 @@
+import { cameraDisconnectedMessage, describeCameraError } from "./capture-errors";
 import { cameraSource, type CameraLease } from "@/media/camera-source";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -249,7 +250,7 @@ export function useCameraFrame(): CameraFrame {
         streamRef.current = lease.stream;
         for (const track of lease.stream.getTracks()) track.addEventListener?.("ended", () => {
           if (generation !== generationRef.current) return;
-          stop(); setError("camera unavailable");
+          stop(); setError(cameraDisconnectedMessage());
         }, { once: true });
         const video = document.createElement("video");
         video.muted = true;
@@ -265,7 +266,8 @@ export function useCameraFrame(): CameraFrame {
         if (generation !== generationRef.current) return false;
         leaseRef.current?.release(); leaseRef.current = null;
         streamRef.current = null; videoRef.current = null;
-        setError(cause instanceof Error ? cause.message : "camera unavailable");
+        console.warn("[camera] could not start", cause);
+        setError(describeCameraError(cause));
         setActive(false); setStream(null);
         return false;
       } finally {

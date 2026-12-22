@@ -28,6 +28,7 @@ import {
   type QueueMode,
 } from "@/runtime/session-context";
 import { unlockAudio } from "@/home/voice/audio-playback";
+import { describeCaptureError } from "@/home/voice/capture-errors";
 import {
   ensureNativeMicrophonePermission,
   getEchoCancelledMicStream,
@@ -144,7 +145,10 @@ async function requestLearningDevices(autoCamera: boolean): Promise<{
       await ensureNativeMicrophonePermission();
       prepareNativeAudioCapture();
     } else {
-      microphoneStream = await getEchoCancelledMicStream();
+      microphoneStream = await getEchoCancelledMicStream().catch((error: unknown) => {
+        // A device failure has a name; the Android fallback explains itself.
+        throw error instanceof DOMException ? new Error(describeCaptureError(error)) : error;
+      });
     }
     if (autoCamera) {
       cameraLease = await cameraSource.acquire("teacher-frame");

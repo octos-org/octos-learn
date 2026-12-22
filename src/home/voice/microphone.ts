@@ -1,4 +1,5 @@
 import { tr } from "@/i18n";
+import { describeNativeCaptureFailure } from "./capture-errors";
 // Keep the microphone constraints shared by Silero VAD and the private-ASR
 // adapter. The browser owns acoustic processing; the same physical capture is
 // cloned for VAD while Agora publishes the original track.
@@ -90,12 +91,16 @@ export interface NativeAudioEventDetail {
     | "private-asr-error";
   sampleRate?: number;
   device?: string;
+  /** For "error": a NativeCaptureFailure. */
+  code?: string;
   message?: string;
   wavBase64?: string;
 }
 
 interface NativeCaptureResult {
   ok?: boolean;
+  /** When not ok: a NativeCaptureFailure. */
+  code?: string;
   error?: string;
   device?: string;
   sampleRate?: number;
@@ -188,8 +193,16 @@ export function stopNativePrivateAsr(): void {
   }
 }
 
+/** Throws when Android lists no input that could be a microphone. */
 export function prepareNativeAudioCapture(): void {
-  nativeAudioBridge()?.prepareForVoiceCapture?.();
+  const raw = nativeAudioBridge()?.prepareForVoiceCapture?.();
+  let microphone: unknown;
+  try {
+    microphone = (JSON.parse(raw ?? "") as { microphone?: unknown } | null)?.microphone;
+  } catch {
+    return; // An unreadable device list proves nothing; starting the recorder decides.
+  }
+  if (microphone === false) throw new Error(describeNativeCaptureFailure("no_microphone", undefined));
 }
 
 export function startNativeAudioCapture(): NativeCaptureResult {
@@ -202,7 +215,7 @@ export function startNativeAudioCapture(): NativeCaptureResult {
     const result = JSON.parse(raw) as NativeCaptureResult;
     return result.ok
       ? result
-      : { ...result, ok: false, error: result.error || tr("Android 原生麦克风无法启动") };
+      : { ...result, ok: false, error: describeNativeCaptureFailure(result.code, result.error) };
   } catch (error) {
     return { ok: false, error: microphoneErrorMessage(error) };
   }
@@ -264,6 +277,7 @@ async function openMicrophone(audio: boolean | MediaTrackConstraints): Promise<M
 
 let nativeStreamInstance: { stream: MediaStream; ctx: AudioContext } | null = null;
 
+/** Null when this WebView cannot bridge the recorder. Throws when the recorder has no microphone. */
 export function getNativeBridgedMicStream(): MediaStream | null {
   if (typeof window === "undefined") return null;
   const AudioContextClass =
@@ -281,6 +295,7 @@ export function getNativeBridgedMicStream(): MediaStream | null {
     return nativeStreamInstance.stream;
   }
 
+  let failure: string | undefined;
   try {
     const ctx = new AudioContextClass({ sampleRate: 16000 });
     if (ctx.state === "suspended") {
@@ -339,19 +354,19 @@ export function getNativeBridgedMicStream(): MediaStream | null {
       };
     }
 
-    const bridge = nativeAudioBridge();
-    try {
-      bridge?.startVoiceCapture?.();
-    } catch {
-      // Ignore start errors
+    // A stream without a recorder behind it would look live and stay silent.
+    const started = startNativeAudioCapture();
+    if (started.ok) {
+      nativeStreamInstance = { stream, ctx };
+      return stream;
     }
-
-    nativeStreamInstance = { stream, ctx };
-    return stream;
+    failure = started.error;
+    track?.stop();
   } catch (err) {
     console.warn("[voice] failed creating native bridged mic stream", err);
     return null;
   }
+  throw new Error(failure);
 }
 
 export async function getEchoCancelledMicStream(): Promise<MediaStream> {

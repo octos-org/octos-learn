@@ -40,6 +40,7 @@ import {
   privateAsrEnabled,
   preloadPrivateAsrRuntime,
 } from "./private-asr-client";
+import { onlyNoiseMessage } from "./capture-errors";
 import {
   nativeAudioCaptureAvailable,
   nativePrivateAsrAvailable,
@@ -120,6 +121,13 @@ export function isMeaningfulVoiceTranscript(transcript: string): boolean {
 export interface VoiceConversation {
   selectionTurnPending?: boolean;
   state: VoiceState;
+  /**
+   * A recording is being checked for speech. `state` is already "thinking", but
+   * the learner may have said nothing, so nothing is being prepared for them yet.
+   */
+  recognizing?: boolean;
+  /** The microphone itself failed (missing, blocked, unplugged, only noise). */
+  microphoneFailed?: boolean;
   /** Human-readable detail while the voice runtime is starting. */
   startupDetail: string | null;
   lastUserText: string;
@@ -259,11 +267,12 @@ export interface VoiceConversationOptions {
   onTurnError?: (turnId: string, error: Error) => void;
   /**
    * Lets an application consume admitted speech without starting the general
-   * Agent turn. Return true only after the application accepted the request.
+   * Agent turn. Return true only after the application accepted the request,
+   * and "ignored" when it judged that the words were not meant for it.
    */
   onAdmittedSpeech?: (
     context: VoiceAdmittedSpeechContext,
-  ) => Promise<boolean> | boolean;
+  ) => Promise<boolean | "ignored"> | boolean | "ignored";
 }
 
 export interface VoiceConversationTurn {
@@ -305,6 +314,11 @@ const AUDIO_EXT = /\.(wav|mp3|ogg|m4a|flac)$/i;
 const REPLY_TIMEOUT_MS = 90000;
 /** How long the "frame sent to the AI" thumbnail lingers before auto-hiding. */
 const SENT_FRAME_TTL_MS = 12000;
+/** A recorder with no real microphone behind it can deliver noise for ever, and
+ *  every recording is a recognition request on the learner's own key. This many
+ *  recordings in a row without speech, inside the window, end voice mode. */
+const MAX_RECORDINGS_WITHOUT_SPEECH = 4;
+const WITHOUT_SPEECH_WINDOW_MS = 30_000;
 const LISTENING_VAD_OPTIONS = {
   // Keep normal listening on the capture layer's noise-resistant baseline.
   // A production `/learn` false trigger contained only seven v5-positive
@@ -535,6 +549,9 @@ export function useVoiceConversation(
   const utteranceOptionsRef = useRef<VoiceUtteranceOptions | null>(null);
   const [selectionTurnPending, setSelectionTurnPending] = useState(false);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [recognizing, setRecognizing] = useState(false);
+  const [onlyNoise, setOnlyNoise] = useState(false);
+  const withoutSpeechAtRef = useRef<number[]>([]);
   const captureUtteranceContext = useCallback(() => {
     utteranceOptionsRef.current = captureUtteranceOptionsRef.current?.() ?? null;
   }, []);
@@ -785,6 +802,25 @@ export function useVoiceConversation(
     void beginBargeInRef.current();
   }, []);
 
+  /** A recording held no speech: listen again, unless that is all the microphone gives. */
+  const resumeWithoutSpeech = useCallback((resume = restoreBargeInCandidate) => {
+    if (!bargeInCandidateRef.current) {
+      const now = Date.now();
+      withoutSpeechAtRef.current = [...withoutSpeechAtRef.current, now]
+        .filter((at) => now - at < WITHOUT_SPEECH_WINDOW_MS);
+      if (withoutSpeechAtRef.current.length >= MAX_RECORDINGS_WITHOUT_SPEECH) {
+        withoutSpeechAtRef.current = [];
+        captureModeRef.current = null;
+        void captureStop();
+        setOnlyNoise(true);
+        stateRef.current = "error";
+        setState("error");
+        return;
+      }
+    }
+    resume();
+  }, [captureStop, restoreBargeInCandidate]);
+
   const requestTurnInterrupt = useCallback(
     (reason: string): boolean => {
       const activeClientMessageId = activeTurnIdRef.current;
@@ -844,6 +880,7 @@ export function useVoiceConversation(
         // racing the eventual atomic voice commit on the same session.
         stateRef.current = "thinking";
         setState("thinking");
+        setRecognizing(true);
       }
       try {
         const turnId = createRequestId();
@@ -873,11 +910,11 @@ export function useVoiceConversation(
         if (!admitSpeech && cloudAsr) {
           const result = await recognizeCloud();
           if (generation !== startGenRef.current) return;
-          if (result.status === "no_speech" || !result.transcript.trim()) { restoreBargeInCandidate(); return; }
+          if (result.status === "no_speech" || !result.transcript.trim()) { resumeWithoutSpeech(); return; }
           applicationTranscript = result.transcript.trim();
         }
         if (applicationTranscript && !allowHesitation && !isMeaningfulVoiceTranscript(applicationTranscript)) {
-          restoreBargeInCandidate();
+          resumeWithoutSpeech();
           return;
         }
         const applicationAdmission = Boolean(applicationTranscript && admitSpeech);
@@ -916,7 +953,7 @@ export function useVoiceConversation(
             if (generation !== startGenRef.current) return;
             if (result.status === "no_speech" || !result.transcript.trim()
               || (!allowHesitation && !isMeaningfulVoiceTranscript(result.transcript))) {
-              restoreBargeInCandidate();
+              resumeWithoutSpeech();
               return;
             }
             applicationTranscript = result.transcript.trim();
@@ -958,7 +995,7 @@ export function useVoiceConversation(
             // Capture may already be in flight, but a rejected utterance must
             // never upload an otherwise unused camera/selection image.
             void Promise.allSettled([framePromise, additionalFilesPromise]);
-            restoreBargeInCandidate();
+            resumeWithoutSpeech();
             return;
           }
           const [frame, preparedAdditionalFiles] = await Promise.all([
@@ -1026,6 +1063,7 @@ export function useVoiceConversation(
           turnStart?.(turnId);
         };
         const armReplyTimeout = () => {
+          withoutSpeechAtRef.current = [];
           void beginBargeInRef.current();
           clearTimeout(replyTimerRef.current);
           replyTimerRef.current = setTimeout(() => {
@@ -1098,11 +1136,11 @@ export function useVoiceConversation(
           clientTiming.voice_admission_completed_at_epoch_ms = Date.now();
         }
         if (admission.status === "no_speech") {
-          restoreBargeInCandidate();
+          resumeWithoutSpeech();
           return;
         }
         if (!allowHesitation && !isMeaningfulVoiceTranscript(admission.transcript)) {
-          restoreBargeInCandidate();
+          resumeWithoutSpeech();
           return;
         }
         if (generation !== startGenRef.current) return;
@@ -1152,10 +1190,13 @@ export function useVoiceConversation(
               additionalMediaPaths,
               clientTiming,
             });
+            if (handled !== "ignored") withoutSpeechAtRef.current = [];
             if (handled) {
               activeTurnIdRef.current = null;
               if (stateRef.current === "thinking") {
-                requestListeningResumeRef.current();
+                const resume = () => requestListeningResumeRef.current();
+                if (handled === "ignored") resumeWithoutSpeech(resume);
+                else resume();
               }
               return;
             }
@@ -1209,7 +1250,10 @@ export function useVoiceConversation(
           setState("error");
         }
       } finally {
-        if (generation === startGenRef.current) setSelectionTurnPending(false);
+        if (generation === startGenRef.current) {
+          setSelectionTurnPending(false);
+          setRecognizing(false);
+        }
       }
     },
     [
@@ -1228,6 +1272,7 @@ export function useVoiceConversation(
       clearSentFrame,
       releaseAudio,
       restoreBargeInCandidate,
+      resumeWithoutSpeech,
     ],
   );
 
@@ -1654,6 +1699,8 @@ export function useVoiceConversation(
   const start = useCallback(async (
     startOptions?: VoiceConversationStartOptions,
   ) => {
+    setOnlyNoise(false);
+    withoutSpeechAtRef.current = [];
     if (!availableService("asr")) {
       setPrivateAsrError(getServiceStatus("asr").detail + tr(" 可在设置中连接语音输入，或继续打字。"));
       setState("error"); return;
@@ -1949,6 +1996,7 @@ export function useVoiceConversation(
   const stop = useCallback((stopOptions?: VoiceConversationStopOptions) => {
     utteranceOptionsRef.current = null;
     setSelectionTurnPending(false);
+    setRecognizing(false);
     // Invalidate any in-flight start() (it re-checks this after each await).
     startGenRef.current++;
     cloudAsrRequestsRef.current.forEach((request) => request.abort());
@@ -2110,10 +2158,11 @@ export function useVoiceConversation(
   useEffect(() => {
     if (captureError) {
       captureModeRef.current = null;
+      void captureStop();
       setStartupDetail(null);
       setState("error");
     }
-  }, [captureError]);
+  }, [captureError, captureStop]);
 
   // Play the assistant's TTS audio as soon as it lands in the thread, decoupled
   // from turn/completed timing (TTS is produced post-reply and can arrive
@@ -2390,7 +2439,9 @@ export function useVoiceConversation(
     lastUserText,
     lastAssistantText,
     turns,
-    error: capture.error ?? submissionError ?? privateAsrError,
+    recognizing,
+    microphoneFailed: Boolean(capture.error) || onlyNoise,
+    error: capture.error ?? (onlyNoise ? onlyNoiseMessage() : null) ?? submissionError ?? privateAsrError,
     start,
     stop,
     interrupt,

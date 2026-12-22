@@ -52,6 +52,12 @@ final class NativeAudioBridge {
     private static final int SPEECH_END_MS = 780;
     private static final int MIN_UTTERANCE_MS = 480;
     private static final int MAX_UTTERANCE_MS = 20000;
+    // A real microphone always has some noise. Only a missing or muted one
+    // delivers nothing but digital zeros for this long.
+    private static final int NO_SIGNAL_MS = 6000;
+    // read() blocks until sound arrives, so returning empty this often in a row
+    // means that the input is gone.
+    private static final int MAX_EMPTY_READS = 50;
 
     private final MainActivity activity;
     private final WebView webView;
@@ -115,10 +121,15 @@ final class NativeAudioBridge {
             }
             if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                     != PackageManager.PERMISSION_GRANTED) {
-                return captureResult(false, "Android 麦克风权限未开启");
+                return captureFailure("permission", "Android 麦克风权限未开启");
             }
 
             prepareForVoiceCapture();
+            // Without a microphone some TV firmware still opens a recorder, on
+            // HDMI or a stub input, and its noise would be taken for speech.
+            if (!hasMicrophoneInput()) {
+                return captureFailure("no_microphone", "Android 没有列出麦克风");
+            }
             AudioDeviceInfo preferredDevice = preferredInputDevice();
             StringBuilder failures = new StringBuilder();
             for (int sampleRate : SAMPLE_RATES) {
@@ -160,7 +171,7 @@ final class NativeAudioBridge {
             }
             recorder = null;
             captureRunning = false;
-            return captureResult(false, "Android AudioRecord 无法启动（" + failures + "）");
+            return captureFailure("start_failed", "Android AudioRecord 无法启动（" + failures + "）");
         }
     }
 
@@ -348,6 +359,7 @@ final class NativeAudioBridge {
                 devices.put(item);
             }
             result.put("inputs", devices);
+            result.put("microphone", hasMicrophoneInput());
             result.put("nativeCapture", true);
             result.put("capturing", captureRunning);
             result.put("nativePrivateAsr", true);
@@ -409,6 +421,30 @@ final class NativeAudioBridge {
         return result;
     }
 
+    /** False only when Android lists no input at all, or none that could be a microphone. */
+    private boolean hasMicrophoneInput() {
+        for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+            if (device.isSource() && couldBeMicrophone(device.getType())) return true;
+        }
+        return false;
+    }
+
+    /** Vendor firmware reports odd types, so only inputs that are known not to be microphones are ruled out. */
+    static boolean couldBeMicrophone(int type) {
+        switch (type) {
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC:
+            case AudioDeviceInfo.TYPE_HDMI_EARC:
+            case AudioDeviceInfo.TYPE_TV_TUNER:
+            case AudioDeviceInfo.TYPE_FM_TUNER:
+            case AudioDeviceInfo.TYPE_TELEPHONY:
+            case AudioDeviceInfo.TYPE_REMOTE_SUBMIX:
+                return false;
+            default:
+                return true;
+        }
+    }
+
     private AudioDeviceInfo preferredInputDevice() {
         AudioDeviceInfo fallback = null;
         for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
@@ -435,20 +471,39 @@ final class NativeAudioBridge {
         int loudMs = 0;
         int quietMs = 0;
         int utteranceMs = 0;
+        int emptyReads = 0;
+        int zeroMs = 0;
+        boolean heardSignal = false;
+        String failureCode = "disconnected";
 
         try {
             while (captureRunning && activeRecorder == recorder) {
                 int read = activeRecorder.read(readBuffer, 0, readBuffer.length);
-                if (read <= 0) {
-                    if (read == AudioRecord.ERROR_DEAD_OBJECT) {
-                        throw new IllegalStateException("Audio input disconnected");
+                if (read < 0) {
+                    if (!captureRunning) break; // Stopped on purpose.
+                    throw new IllegalStateException("Audio input failed (" + read + ")");
+                }
+                if (read == 0) {
+                    if (++emptyReads >= MAX_EMPTY_READS) {
+                        throw new IllegalStateException("Audio input stopped delivering sound");
                     }
+                    Thread.sleep(20);
                     continue;
                 }
+                emptyReads = 0;
                 int frameMs = Math.max(1, read * 1000 / (sampleRate * 2));
                 byte[] frame = new byte[read];
                 System.arraycopy(readBuffer, 0, frame, 0, read);
                 double rms = pcmRms(frame);
+                if (rms > 0) {
+                    heardSignal = true;
+                } else if (!heardSignal) {
+                    zeroMs += frameMs;
+                    if (zeroMs >= NO_SIGNAL_MS) {
+                        failureCode = "no_signal";
+                        throw new IllegalStateException("Audio input is silent");
+                    }
+                }
 
                 pushPrivateAsrFrame(frame, sampleRate);
                 pushLiveKitPcm(frame, sampleRate);
@@ -500,7 +555,8 @@ final class NativeAudioBridge {
                 emitEvent(
                         "error",
                         "Android 原生麦克风读取失败：" + error.getMessage(),
-                        null
+                        null,
+                        failureCode
                 );
             }
         } finally {
@@ -529,11 +585,16 @@ final class NativeAudioBridge {
     }
 
     private void emitEvent(String type, String message, String wavBase64) {
+        emitEvent(type, message, wavBase64, null);
+    }
+
+    private void emitEvent(String type, String message, String wavBase64, String code) {
         try {
             JSONObject detail = new JSONObject();
             detail.put("type", type);
             detail.put("sampleRate", activeSampleRate);
             detail.put("device", activeDeviceName);
+            if (code != null) detail.put("code", code);
             if (message != null) detail.put("message", message);
             if (wavBase64 != null) detail.put("wavBase64", wavBase64);
             final String script = "window.dispatchEvent(new CustomEvent('octos-native-audio',"
@@ -662,12 +723,22 @@ final class NativeAudioBridge {
     }
 
     private String captureResult(boolean ok, String error) {
+        return captureResult(ok, error, null);
+    }
+
+    /** The code is one of NativeCaptureFailure in src/home/voice/capture-errors.ts. */
+    private String captureFailure(String code, String error) {
+        return captureResult(false, error, code);
+    }
+
+    private String captureResult(boolean ok, String error, String code) {
         try {
             JSONObject result = new JSONObject();
             result.put("ok", ok);
             result.put("nativeCapture", true);
             result.put("sampleRate", activeSampleRate);
             result.put("device", activeDeviceName);
+            if (code != null) result.put("code", code);
             if (error != null) result.put("error", error);
             return result.toString();
         } catch (Exception ignored) {
