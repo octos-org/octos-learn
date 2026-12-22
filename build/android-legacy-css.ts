@@ -1,3 +1,56 @@
+import postcss from "postcss";
+import selectorParser from "postcss-selector-parser";
+
+const boardRoot = ".oll-board-runtime";
+
+function boardSelectors(selector: string): string[] {
+  if (!selector.includes(":scope")) {
+    const scoped = `${boardRoot} ${selector}`;
+    // Unwrapping :where raises the later stage reset to the same specificity
+    // as board emphasis. Keep the mark's border, background and shadow ahead.
+    return selector.startsWith(".board-node.emphasis-")
+      ? [scoped, `${boardRoot}.presentation-stage ${selector}`]
+      : [scoped];
+  }
+
+  const tree = selectorParser().astSync(selector);
+  const wrappers = new Set<selectorParser.Pseudo>();
+  let anchored = false;
+  tree.walkPseudos((pseudo) => {
+    if (pseudo.value !== ":scope") return;
+    anchored = true;
+    const wrapper = pseudo.parent?.parent;
+    pseudo.replaceWith(selectorParser.className({ value: "oll-board-runtime", spaces: pseudo.spaces }));
+    // A zero-specificity root would lose to the prefixed base board rules.
+    if (selectorParser.isPseudo(wrapper) && wrapper.value === ":where" && wrapper.nodes.length === 1) {
+      wrappers.add(wrapper);
+    }
+  });
+  for (const wrapper of wrappers) {
+    wrapper.replaceWith(...wrapper.nodes[0].nodes.map((node) => node.clone({})));
+  }
+  return [anchored ? tree.toString() : `${boardRoot} ${selector}`];
+}
+
+/** Flatten the board scope for Android WebViews that discard CSS @scope. */
+export function downlevelOllBoardScope(source: string): string {
+  const css = postcss.parse(source);
+  css.walkAtRules("scope", (scope) => {
+    if (!scope.nodes || scope.params !== `(${boardRoot})`) return;
+    scope.walkRules((rule) => {
+      if (rule.parent?.type === "atrule" && rule.parent.name === "keyframes") return;
+      rule.selectors = rule.selectors.flatMap(boardSelectors);
+      rule.walkDecls("inset", (decl) => {
+        if (decl.value !== "0") return;
+        for (const prop of ["top", "right", "bottom", "left"]) decl.cloneBefore({ prop });
+        decl.remove();
+      });
+    });
+    scope.replaceWith(...scope.nodes);
+  });
+  return css.toString();
+}
+
 function clamp(value: number, min = 0, max = 1): number {
   return Math.min(max, Math.max(min, value));
 }
