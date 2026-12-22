@@ -5,6 +5,7 @@ import {
   getEchoCancelledMicStream,
   nativeAudioCaptureAvailable,
   nativePrivateAsrAvailable,
+  prepareNativeAudioCapture,
   NATIVE_MICROPHONE_PERMISSION_EVENT,
   setNativePrivateAsrListening,
   startNativePrivateAsr,
@@ -155,6 +156,15 @@ describe("getEchoCancelledMicStream", () => {
       device: "USB-Audio - UGREEN Camera 2K",
       sampleRate: 16000,
     });
+  });
+
+  it("refuses to turn voice on when Android lists no microphone", () => {
+    window.OctosNativeAudio = { prepareForVoiceCapture: () => JSON.stringify({ inputs: [], microphone: false }) };
+    expect(() => prepareNativeAudioCapture()).toThrow("没有找到麦克风");
+    for (const answer of [JSON.stringify({ inputs: [], microphone: true }), "Android 音频设备读取失败"]) {
+      window.OctosNativeAudio = { prepareForVoiceCapture: () => answer };
+      expect(() => prepareNativeAudioCapture()).not.toThrow();
+    }
   });
 
   it("decodes a native base64 WAV payload", () => {

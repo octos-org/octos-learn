@@ -1,7 +1,7 @@
 import { tr } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MicVAD } from "@ricky0123/vad-web";
-import { describeCaptureError } from "./capture-errors";
+import { describeCaptureError, describeNativeCaptureFailure } from "./capture-errors";
 import { encodeWav } from "./wav-encode";
 import {
   decodeNativeWav,
@@ -200,9 +200,10 @@ export function useVoiceCapture(): VoiceCapture {
         return;
       }
       if (detail.type === "error") {
-        setError(detail.message || tr("Android 原生麦克风读取失败"));
+        setError(describeNativeCaptureFailure(detail.code, detail.message || tr("Android 原生麦克风读取失败")));
         setCapturing(false);
         nativeCaptureActiveRef.current = false;
+        stopNativeAudioCapture();
         return;
       }
       if (detail.type === "utterance" && detail.wavBase64) {
@@ -464,6 +465,7 @@ export function useVoiceCapture(): VoiceCapture {
   }, [setError]);
 
   useEffect(() => () => void stop(), [stop]);
+  const getError = useCallback(() => errorRef.current, []);
 
-  return { capturing, start, stop, error, getError: () => errorRef.current };
+  return { capturing, start, stop, error, getError };
 }

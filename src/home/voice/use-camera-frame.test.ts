@@ -165,7 +165,7 @@ describe("useCameraFrame", () => {
   });
 
   it("sets error and stays inactive when permission is denied", async () => {
-    getUserMedia.mockRejectedValue(new Error("Permission denied"));
+    getUserMedia.mockRejectedValue(new DOMException("Permission denied", "NotAllowedError"));
     const { result } = renderHook(() => useCameraFrame());
 
     let started = true;
@@ -175,7 +175,18 @@ describe("useCameraFrame", () => {
 
     expect(started).toBe(false);
     expect(result.current.active).toBe(false);
-    expect(result.current.error).toContain("Permission denied");
+    expect(result.current.error).toContain("摄像头权限没有打开");
+  });
+
+  it("asks once for a missing camera, says so, and works once it is plugged in", async () => {
+    getUserMedia.mockRejectedValueOnce(new DOMException("Requested device not found", "NotFoundError"));
+    const { result } = renderHook(() => useCameraFrame());
+    await act(async () => { expect(await result.current.start()).toBe(false); });
+    expect(getUserMedia).toHaveBeenCalledOnce();
+    expect(result.current).toMatchObject({ active: false, stream: null, error: "没有找到摄像头。请接上摄像头后再试。" });
+    getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+    await act(async () => { expect(await result.current.start()).toBe(true); });
+    expect(result.current).toMatchObject({ active: true, error: null });
   });
 
   it("stops the media tracks on stop()", async () => {
@@ -262,5 +273,6 @@ describe("useCameraFrame", () => {
     act(() => video.dispatchEvent(new Event("ended")));
     expect(result.current.active).toBe(false); expect(result.current.stream).toBeNull();
     await expect(result.current.grabFrame()).resolves.toBeNull();
+    expect(result.current.error).toContain("摄像头已断开");
   });
 });

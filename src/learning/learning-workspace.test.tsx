@@ -41,7 +41,7 @@ const historyRecordingMock = vi.hoisted(() => {
 });
 import { getSelectedProfileId, setToken } from "@/api/client";
 import { awardsHeld } from "./academy/award-events";
-import { getTeacher } from "./teachers/teachers";
+import { getTeacher, teacherReactions } from "./teachers/teachers";
 
 vi.mock("./history/use-learning-history", () => ({
   useLearningHistoryRecorder: () => ({
@@ -55,6 +55,7 @@ vi.mock("./history/use-learning-history", () => ({
 const conversationMock = vi.hoisted(() => ({
   state: "idle" as "idle" | "starting",
   startupDetail: null as string | null,
+    overrides: {} as Record<string, unknown>,
   turns: [] as VoiceConversation["turns"],
   threads: [] as Thread[],
   start: vi.fn(async () => undefined),
@@ -222,6 +223,7 @@ vi.mock("@/home/voice/use-voice-conversation", () => ({
     exiting: false,
     visual: null,
     dismissVisual: vi.fn(),
+    ...conversationMock.overrides,
     };
   },
 }));
@@ -254,6 +256,7 @@ describe("LearningWorkspace", () => {
     conversationMock.turns = [];
     conversationMock.threads = [];
     conversationMock.state = "idle";
+    conversationMock.overrides = {};
     conversationMock.startupDetail = null;
     conversationMock.start.mockClear();
     conversationMock.stop.mockClear();
@@ -407,6 +410,57 @@ describe("LearningWorkspace", () => {
       name: tr("正在准备语音识别"),
     }).textContent).toContain("正在连接语音识别服务并启动人声检测");
     expect(screen.getByText(new RegExp(tr("首次使用需要加载约 17 MB，请保持页面打开。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
+  });
+
+  it("announces a lesson, on the board and by the teacher, only once the learner's words are being answered", async () => {
+    const lessonPanel = () => screen.queryByLabelText(/正在搭建这节课/);
+    const board = <LearningWorkspace sessionId="learn-voice-recognizing" voiceEnabled onBack={vi.fn()} />;
+    conversationMock.state = "thinking";
+    const preparing = teacherReactions(getTeacher("alan")).preparing;
+    conversationMock.overrides = { answering: false };
+    await renderLearning(board);
+    expect(lessonPanel()).toBeNull();
+    expect(document.body.textContent).not.toContain(preparing);
+    cleanup();
+    conversationMock.overrides = { answering: true };
+    await renderLearning(board);
+    expect(lessonPanel()).toBeTruthy();
+    expect(document.body.textContent).toContain(preparing);
+  });
+
+  it("switches voice off when the microphone fails, and keeps saying why", async () => {
+    conversationMock.state = "error";
+    conversationMock.overrides = { microphoneFailed: true, error: "没有找到麦克风。", cameraError: "没有找到摄像头。" };
+    const onUseTextMode = vi.fn();
+    const board = (voiceEnabled: boolean) =>
+      <LearningWorkspace sessionId="learn-no-microphone" voiceEnabled={voiceEnabled} onUseTextMode={onUseTextMode} onBack={vi.fn()} />;
+    const view = await renderLearning(board(true));
+    expect(onUseTextMode).toHaveBeenCalledOnce();
+    conversationMock.state = "idle";
+    await act(async () => { view.rerender(board(false)); });
+    expect(screen.getByRole("button", { name: tr("启用语音") }).getAttribute("aria-pressed")).toBe("false");
+    // Both devices can be missing at once; neither message hides the other.
+    expect(screen.getByRole("alert").textContent).toBe("没有找到麦克风。 没有找到摄像头。");
+    expect(onUseTextMode).toHaveBeenCalledOnce();
+  });
+
+  it("shows a camera failure beside an earlier failure to turn voice on", async () => {
+    const onUseVoiceMode = vi.fn(async () => { throw new Error("没有找到麦克风。"); });
+    const board = <LearningWorkspace sessionId="learn-no-devices" voiceEnabled={false} onUseVoiceMode={onUseVoiceMode} onBack={vi.fn()} />;
+    const view = await renderLearning(board);
+    await act(async () => { screen.getByRole("button", { name: tr("启用语音") }).click(); });
+    expect(screen.getByRole("alert").textContent).toBe("没有找到麦克风。");
+    conversationMock.overrides = { cameraError: "没有找到摄像头。" };
+    await act(async () => { view.rerender(<LearningWorkspace sessionId="learn-no-devices" voiceEnabled={false} onUseVoiceMode={onUseVoiceMode} onBack={vi.fn()} />); });
+    expect(screen.getByRole("alert").textContent).toBe("没有找到麦克风。 没有找到摄像头。");
+  });
+
+  it("leaves voice on for an error that is not the microphone's", async () => {
+    conversationMock.state = "error";
+    conversationMock.overrides = { error: "语音服务状态检查失败，请检查网络后重试。" };
+    const onUseTextMode = vi.fn();
+    await renderLearning(<LearningWorkspace sessionId="learn-voice-network" voiceEnabled onUseTextMode={onUseTextMode} onBack={vi.fn()} />);
+    expect(onUseTextMode).not.toHaveBeenCalled();
   });
 
   it("lets the learner calibrate the exact camera frame sent to the teacher", async () => {
