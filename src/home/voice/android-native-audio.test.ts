@@ -71,6 +71,15 @@ describe("Android native private-ASR audio pipeline", () => {
     expect(nativeRuntimeStub).toContain("Browser VAD is unavailable");
   });
 
+  it("lists the audio inputs in one guarded place, whatever vendor firmware returns", () => {
+    // MicrophoneSignalTest (androidTest) covers the silence rule itself.
+    expect(bridge.match(/audioManager\.getDevices\(/g)).toHaveLength(1);
+    expect(bridge).toMatch(/try \{\s+AudioDeviceInfo\[\] devices = audioManager\.getDevices\([^)]+\);\s+return devices == null \? unknown : devices;\s+\} catch \(RuntimeException/);
+    expect(bridge).toMatch(/AudioDeviceInfo\[\] devices = inputDevices\(null\);\s+if \(devices == null\) return true;/);
+    for (const loop of bridge.match(/for \(AudioDeviceInfo device : [^{]+\{\s+if \([^\n]+/g)!) expect(loop).toMatch(/device [!=]= null/);
+    expect(bridge).toContain("signal.silentTooLong(rms, frameMs)");
+  });
+
   it("packages both physical-panel ARM ABIs without emulator-only x86 SDKs", () => {
     expect(gradle).toContain('abiFilters "armeabi-v7a", "arm64-v8a"');
     expect(gradle).not.toMatch(/abiFilters[^\n]*x86/);

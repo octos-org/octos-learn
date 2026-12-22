@@ -76,6 +76,23 @@ test("a recorder with no microphone behind it stops with a message instead of fl
   expect(await lessonPanels(page)).toBe(0);
 });
 
+test("a recorder that fails to start leaves the button off every time, not stuck on starting", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { OctosNativeAudio: {
+      hasMicrophonePermission: () => true, requestMicrophonePermission: () => {}, prepareForVoiceCapture: () => "{}",
+      startVoiceCapture: () => '{"ok":false,"code":"start_failed","error":"AudioRecord"}', stopVoiceCapture: () => {},
+    } });
+  });
+  await openBoard(page);
+  const button = page.getByRole("button", { name: t("启用语音") });
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    await button.click();
+    await expect(page.getByRole("alert")).toContainText("麦克风打不开");
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    await expect(button).toHaveAttribute("aria-busy", "false");
+  }
+});
+
 test("no microphone and no camera: each button says what is missing and stays off", async ({ page }) => {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("Requested device not found", "NotFoundError"); };
@@ -85,7 +102,9 @@ test("no microphone and no camera: each button says what is missing and stays of
   await expect(page.getByRole("alert")).toContainText("没有找到摄像头");
   await expect(page.getByRole("button", { name: t("启用摄像头") })).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: t("启用语音") }).click();
+  // The camera's reason stays beside the microphone's.
   await expect(page.getByRole("alert")).toContainText("没有找到麦克风");
+  await expect(page.getByRole("alert")).toContainText("没有找到摄像头");
   await expect(page.getByRole("button", { name: t("启用语音") })).toHaveAttribute("aria-pressed", "false");
   expect(await lessonPanels(page)).toBe(0);
 });

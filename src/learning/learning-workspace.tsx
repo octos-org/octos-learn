@@ -3603,7 +3603,7 @@ export function LearningWorkspace({
             (lessonDeliverySettled && !completionPromptDismissed
               ? lessonReactions.lessonComplete
               : "")
-          : conv.state === "thinking"
+          : conv.state === "thinking" && conv.answering
             ? teacherReactions(teacher).preparing
             : "");
   const teacherState = selectionPending || textTurnPending
@@ -3668,7 +3668,7 @@ export function LearningWorkspace({
       && !completedTurnHasArtifact
       && (
         textTurnPending
-        || (conv.state === "thinking" && !conv.recognizing)
+        || (conv.state === "thinking" && conv.answering)
         || Boolean(completedTurnId)
         || ollGenerationSessionId === sessionId
       )
@@ -4001,8 +4001,10 @@ export function LearningWorkspace({
             artifactError ??
             activeOllCompilation.error ??
             (ollLesson?.failure ? tr("课程已暂停：{{v0}}", { v0: ollLesson.failure.message }) : null) ??
-            ([conv.error, conv.cameraError].filter(Boolean).join(" ") || null) ??
+            conv.error ??
             ollNarrationTts.error}
+          {/* The camera has its own button, so no other message may hide why it stayed off. */}
+          {conv.cameraError ? ` ${conv.cameraError}` : null}
           {sendError && lessonModelErrorMessage(sendErrorCode) && (
             <> <button onClick={() => openCapabilitySettings("lesson")}>{tr("前往设置")}</button></>
           )}

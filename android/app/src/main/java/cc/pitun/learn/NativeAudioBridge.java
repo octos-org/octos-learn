@@ -52,9 +52,6 @@ final class NativeAudioBridge {
     private static final int SPEECH_END_MS = 780;
     private static final int MIN_UTTERANCE_MS = 480;
     private static final int MAX_UTTERANCE_MS = 20000;
-    // A real microphone always has some noise. Only a missing or muted one
-    // delivers nothing but digital zeros for this long.
-    private static final int NO_SIGNAL_MS = 6000;
     // read() blocks until sound arrives, so returning empty this often in a row
     // means that the input is gone.
     private static final int MAX_EMPTY_READS = 50;
@@ -350,7 +347,8 @@ final class NativeAudioBridge {
                     activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                             == PackageManager.PERMISSION_GRANTED
             );
-            for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+            for (AudioDeviceInfo device : inputDevices(new AudioDeviceInfo[0])) {
+                if (device == null) continue;
                 JSONObject item = new JSONObject();
                 item.put("id", device.getId());
                 item.put("type", deviceTypeName(device.getType()));
@@ -421,10 +419,25 @@ final class NativeAudioBridge {
         return result;
     }
 
-    /** False only when Android lists no input at all, or none that could be a microphone. */
+    /** The inputs Android lists, or `unknown` when vendor firmware fails to list them. */
+    private AudioDeviceInfo[] inputDevices(AudioDeviceInfo[] unknown) {
+        try {
+            AudioDeviceInfo[] devices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS);
+            return devices == null ? unknown : devices;
+        } catch (RuntimeException error) {
+            return unknown;
+        }
+    }
+
+    /**
+     * False only when Android lists no input at all, or none that could be a
+     * microphone. A failed listing proves nothing: starting the recorder decides.
+     */
     private boolean hasMicrophoneInput() {
-        for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-            if (device.isSource() && couldBeMicrophone(device.getType())) return true;
+        AudioDeviceInfo[] devices = inputDevices(null);
+        if (devices == null) return true;
+        for (AudioDeviceInfo device : devices) {
+            if (device != null && device.isSource() && couldBeMicrophone(device.getType())) return true;
         }
         return false;
     }
@@ -447,8 +460,8 @@ final class NativeAudioBridge {
 
     private AudioDeviceInfo preferredInputDevice() {
         AudioDeviceInfo fallback = null;
-        for (AudioDeviceInfo device : audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-            if (!device.isSource()) continue;
+        for (AudioDeviceInfo device : inputDevices(new AudioDeviceInfo[0])) {
+            if (device == null || !device.isSource()) continue;
             if (device.getType() == AudioDeviceInfo.TYPE_USB_DEVICE
                     || device.getType() == AudioDeviceInfo.TYPE_USB_ACCESSORY
                     || device.getType() == AudioDeviceInfo.TYPE_WIRED_HEADSET) {
@@ -472,8 +485,7 @@ final class NativeAudioBridge {
         int quietMs = 0;
         int utteranceMs = 0;
         int emptyReads = 0;
-        int zeroMs = 0;
-        boolean heardSignal = false;
+        MicrophoneSignal signal = new MicrophoneSignal();
         String failureCode = "disconnected";
 
         try {
@@ -495,14 +507,9 @@ final class NativeAudioBridge {
                 byte[] frame = new byte[read];
                 System.arraycopy(readBuffer, 0, frame, 0, read);
                 double rms = pcmRms(frame);
-                if (rms > 0) {
-                    heardSignal = true;
-                } else if (!heardSignal) {
-                    zeroMs += frameMs;
-                    if (zeroMs >= NO_SIGNAL_MS) {
-                        failureCode = "no_signal";
-                        throw new IllegalStateException("Audio input is silent");
-                    }
+                if (signal.silentTooLong(rms, frameMs)) {
+                    failureCode = "no_signal";
+                    throw new IllegalStateException("Audio input is silent");
                 }
 
                 pushPrivateAsrFrame(frame, sampleRate);

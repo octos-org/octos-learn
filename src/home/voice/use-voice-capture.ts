@@ -465,6 +465,7 @@ export function useVoiceCapture(): VoiceCapture {
   }, [setError]);
 
   useEffect(() => () => void stop(), [stop]);
+  const getError = useCallback(() => errorRef.current, []);
 
-  return { capturing, start, stop, error, getError: () => errorRef.current };
+  return { capturing, start, stop, error, getError };
 }
