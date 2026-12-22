@@ -85,7 +85,7 @@ describe("owner-scoped metadata and local native keys", () => {
     const bridge = native(); api.request.mockResolvedValue(configured()); await prepareClientServices();
     api.request.mockImplementation(async (url: string) => { if (url.endsWith("/tts")) throw new Error("offline"); return configured(); });
     await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "synthetic-own-key" }, "r1")).rejects.toThrow("已保存在本机");
-    expect(bridge.removeCredential).not.toHaveBeenCalled(); expect(bridge.clearCredentials).not.toHaveBeenCalled();
+    expect(bridge.removeCredential).not.toHaveBeenCalledWith("tts"); expect(bridge.clearCredentials).not.toHaveBeenCalled();
   });
   it("requires entry on this TV for speech recognition too", async () => {
     const bridge = native(false); bridge.reconcile.mockImplementation((raw: string) => {
@@ -137,6 +137,22 @@ describe("Jev on the TV: the account's saved key, never a key on the TV", () => 
     api.request.mockResolvedValue(account(jev(false))); await prepareClientServices(true);
     expect(hasServiceCredential(getService("admission"), "admission")).toBe(false); expect(getServiceStatus("admission").detail).not.toContain("电视");
   });
+  it.each([
+    ["answers with an error", () => '{"error":true}'],
+    ["answers that it was not removed", () => '{"ok":false}'],
+    ["throws", () => { throw new Error("bridge failed"); }],
+  ])("still loads every service when removing an old Jev copy %s", async (_case, remove) => {
+    const bridge = tv("none"); bridge.removeCredential.mockImplementation(remove);
+    api.request.mockResolvedValue(account(jev())); await expect(prepareClientServices()).resolves.toBeUndefined();
+    expect(bridge.removeCredential.mock.calls).toEqual([["admission"]]);
+    expect(getServiceStatus("admission").state).toBe("configured_unverified"); expect(getServiceStatus("tts").state).toBe("configured_unverified");
+    expect(getService("tts")).toMatchObject({ local_credential: true });
+    expect(Object.keys((await listClientServices()).services).sort()).toEqual(["admission", "tts"]);
+  });
+  it("still reports a native store that cannot answer about speech", async () => {
+    const bridge = tv("none"); bridge.reconcile.mockReturnValue('{"error":true}'); api.request.mockResolvedValue(account(jev()));
+    await expect(prepareClientServices()).rejects.toThrow("本机加密 Key");
+  });
   it("saves, changes and removes the key in the account only", async () => {
     const bridge = tv("none"); api.request.mockResolvedValue(account(jev())); await prepareClientServices(); api.request.mockClear();
     expect(await saveClientService("admission", { provider: "typesafe", params: { model: "jev-latest" }, enabled: true, key: "synthetic-own-jev-key" }, "j1")).toEqual(jev());
@@ -145,7 +161,7 @@ describe("Jev on the TV: the account's saved key, never a key on the TV", () => 
     expect((await getServiceForTest("admission", new AbortController().signal, "j1"))?.revision).toBe("j1");
     api.request.mockClear(); await deleteClientService("admission", "j1");
     expect(api.request.mock.calls[0]).toEqual(["/api/learn/byok/admission", { method: "DELETE", body: JSON.stringify({ expected_revision: "j1" }) }]);
-    expect(bridge.saveCredential).not.toHaveBeenCalled(); expect(bridge.removeCredential).not.toHaveBeenCalled();
+    expect(bridge.saveCredential).not.toHaveBeenCalled();
   });
   it("reports the account's own error when saving or removing fails, not a key kept on the TV", async () => {
     tv("none"); api.request.mockResolvedValue(account(jev())); await prepareClientServices();

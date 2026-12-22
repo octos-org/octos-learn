@@ -73,6 +73,14 @@ export const DEFAULT_TYPESAFE_API_URL = "https://api.typesafe.ai/v1/systemone";
 export const DEFAULT_TYPESAFE_MODEL = "jev-latest";
 export const DEFAULT_TYPESAFE_TIMEOUT_MS = 2000;
 
+/** How long this build waits for Jev, for live lesson checks and Settings
+ * connection tests alike: a test must not pass on an answer a lesson would not
+ * have waited for. */
+export function admissionTimeoutMs(): number {
+  const configured = Number(import.meta.env?.VITE_TYPESAFE_ADMISSION_TIMEOUT_MS);
+  return Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_TYPESAFE_TIMEOUT_MS;
+}
+
 export class TypeSafeApiError extends Error {
   readonly status?: number;
   readonly code?: string;

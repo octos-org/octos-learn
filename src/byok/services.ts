@@ -45,14 +45,19 @@ export function hasServiceCredential(value: ClientService | undefined, capabilit
 function nativeResult(raw: string | undefined): void {
   if (!raw || !JSON.parse(raw).ok) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
 }
+/** Best effort: delete the Jev copy an earlier app version may have kept on this
+ * TV. Nothing reads it any more, so a failure is ignored, never blocks the
+ * account's services, and is tried again at the next preparation. */
+function removeStaleJevCopy(bridge: NonNullable<Window["OctosNativeByok"]>): void {
+  try { bridge.removeCredential?.("admission"); } catch { /* see above */ }
+}
 function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata> {
   const bridge = window.OctosNativeByok;
   if (!bridge) return result;
   nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
-  // The TV keeps speech keys only, so Jev's entry is always the account's. An
-  // earlier app version may have kept a Jev copy here: given no Jev entry, the
-  // native store removes a synced copy and reports an unsynced one as an entry
-  // of its own, which is ignored.
+  removeStaleJevCopy(bridge);
+  // The TV keeps speech keys only: the native store is asked about speech, and
+  // Jev's entry is always the account's.
   const { admission, ...speech } = result.services;
   const local = JSON.parse(bridge.reconcile?.(JSON.stringify({ ...result, services: speech })) ?? "null") as Envelope<ServiceMetadata> | null;
   if (!local?.services || local.profile_id !== result.profile_id) throw new Error(tr("无法读取本机加密 Key，请在这台设备重新录入。"));

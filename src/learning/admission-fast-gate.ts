@@ -3,7 +3,7 @@ import {
   evaluateSystemOne,
   type ChoiceAnswer,
   type NoulAnswer,
-  DEFAULT_TYPESAFE_TIMEOUT_MS,
+  admissionTimeoutMs,
 } from "@/api/typesafe-client";
 import { clientServicesLoaded, getService, hasServiceCredential, pendingClientServices, setServiceStatus } from "@/byok/services";
 import { directJson, serviceFailure, validateService } from "@/byok/providers";
@@ -201,10 +201,7 @@ export async function evaluateAdmissionFastGate(
     });
   }
 
-  const envTimeout = Number(import.meta.env?.VITE_TYPESAFE_ADMISSION_TIMEOUT_MS);
-  const budgetMs =
-    options.timeoutMs ??
-    (Number.isFinite(envTimeout) && envTimeout > 0 ? envTimeout : DEFAULT_TYPESAFE_TIMEOUT_MS);
+  const budgetMs = options.timeoutMs ?? admissionTimeoutMs();
   const confidenceThreshold = options.confidenceThreshold ?? DEFAULT_ADMISSION_CONFIDENCE_THRESHOLD;
 
   // 2. Product calls need a usable saved reference, never a downloaded key.

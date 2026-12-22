@@ -2,6 +2,7 @@ import { spokenText } from "octos-lesson-language";
 import { getLocale, tr } from "@/i18n";
 import { createRequestId } from "@/lib/request-id";
 import { request as apiRequest } from "@/api/client";
+import { admissionTimeoutMs } from "@/api/typesafe-client";
 import { getService, hasServiceCredential, getServiceStatus, nativeByok, serviceRequest, setServiceStatus, type Capability, type ClientService, type ServiceState } from "./services";
 import { providersFor } from "./service-config";
 
@@ -67,7 +68,7 @@ export async function directJson(capability: Capability, config: ClientService, 
   const request = serviceRequest(signal, capability);
   const controller = new AbortController();
   let timedOut = false;
-  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 35_000);
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, capability === "admission" ? admissionTimeoutMs() : 35_000);
   const abort = () => controller.abort();
   request.signal.addEventListener("abort", abort, { once: true });
   if (request.signal.aborted) abort();

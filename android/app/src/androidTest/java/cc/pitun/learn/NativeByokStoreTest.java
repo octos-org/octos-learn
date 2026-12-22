@@ -60,6 +60,15 @@ public final class NativeByokStoreTest extends AndroidTestCase {
         store.save("tts", draft()); store.clear(); store.bind(ORIGIN, "test-alice");
         assertFalse(store.reconcile(server("test-alice", KEY)).getJSONObject("services").getJSONObject("tts").getBoolean("local_credential"));
     }
+    public void testReconcileNeitherReportsNorRemovesAnOldJevCopy() throws Exception {
+        SharedPreferences prefs = getContext().getSharedPreferences("octos-byok-local-test-v1", 0);
+        String field = NativeByokStore.digest(ORIGIN + "\0test-alice") + ":admission";
+        store.save("admission", new JSONObject().put("provider", "typesafe").put("key", KEY).put("params", new JSONObject().put("model", "jev-latest")));
+        assertEquals(0, store.reconcile(server("test-alice", null)).getJSONObject("services").length());
+        assertTrue(prefs.contains(field));
+        store.remove("admission");
+        assertFalse(prefs.contains(field));
+    }
     public void testRemoteReplacementDoesNotUseOldLocalKey() throws Exception {
         store.save("tts", draft()); store.reconcile(server("test-alice", KEY));
         JSONObject metadata = store.reconcile(server("test-alice", "synthetic-replaced-key")).getJSONObject("services").getJSONObject("tts");

@@ -1,6 +1,7 @@
 import { tr } from "@/i18n";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 const api = vi.hoisted(() => ({ request: vi.fn() }));
 const capture = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn(async () => {}), capturing: false, error: null, getError: vi.fn() }));
 vi.mock("@/api/client", async importOriginal => ({ ...await importOriginal<typeof import("@/api/client")>(), getToken: () => "alice", getSelectedProfileId: () => "alice", request: api.request }));
@@ -58,7 +59,7 @@ it("API Keys: a Jev key saved on the TV goes to the account only", async () => {
   fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
   await screen.findByRole("button", { name: tr("Saved") });
   expect(calls("admission")).toEqual([{ method: "PUT", body: { provider: "typesafe", enabled: true, params: { model: "jev-latest" }, key: "synthetic-own-jev-key", expected_revision: "typesafe-r1" } }]);
-  expect(native.saveCredential).not.toHaveBeenCalled(); expect(native.removeCredential).not.toHaveBeenCalled();
+  expect(native.saveCredential).not.toHaveBeenCalled();
 });
 
 it("setup and the board's settings: Jev says it uses the relay and never asks for a key on this TV", async () => {
@@ -71,4 +72,37 @@ it("setup and the board's settings: Jev says it uses the relay and never asks fo
   fireEvent.click(jev.getByRole("button", { name: tr("测试 Jev 草稿") }));
   await waitFor(() => expect(jev.getByText(tr("已成功调用 Jev。测试不会保存或覆盖账号配置。"))).toBeTruthy());
   expect(calls("admission/relay")).toHaveLength(1); expect(native.request).not.toHaveBeenCalled();
+});
+
+// A lesson waits 10 s for Jev on the TV and 8 s on the web. An answer that comes
+// later must fail the connection test too.
+it.each([[".env.android", 10_000], [".env.public", 8_000]])("the Jev connection tests wait as long as a lesson does (%s)", async (file, budget) => {
+  const configured = readFileSync(file, "utf8").match(/^VITE_TYPESAFE_ADMISSION_TIMEOUT_MS=(\d+)$/m)?.[1];
+  expect(Number(configured)).toBe(budget);
+  vi.stubEnv("VITE_TYPESAFE_ADMISSION_TIMEOUT_MS", configured);
+  let relayMs = 0;
+  api.request.mockImplementation((url: string, init: RequestInit) => url.endsWith("/relay") ? new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve({ status: 200, body: JSON.stringify({ answers: { learning: { noul: 0.9 } } }), code: null }), relayMs);
+    init.signal?.addEventListener("abort", () => { clearTimeout(timer); reject(new DOMException("Canceled", "AbortError")); });
+  }) : Promise.resolve(account()));
+  const pages = [
+    { page: <VoiceTab profile={profile} onProfileUpdated={vi.fn()} />, region: tr("Input Understanding"), button: tr("Test connection"), success: tr("Jev connected successfully.") },
+    { page: <ServiceSettings only="admission" />, region: tr("输入预判（Jev，可选）"), button: tr("测试 Jev 草稿"), success: tr("已成功调用 Jev。测试不会保存或覆盖账号配置。") },
+  ];
+  try {
+    for (const { page, region, button, success } of pages) {
+      render(page);
+      const jev = within(await screen.findByRole("region", { name: region }));
+      vi.useFakeTimers();
+      const test = async (answerMs: number, waitMs: number) => {
+        relayMs = answerMs; fireEvent.click(jev.getByRole("button", { name: button }));
+        await act(async () => { await vi.advanceTimersByTimeAsync(waitMs); });
+      };
+      await test(budget - 100, budget - 100);
+      expect(jev.getByText(success)).toBeTruthy();
+      await test(budget + 1000, budget);
+      expect(jev.getByText(tr("供应商连接超时，请重试或检查网络。"))).toBeTruthy(); expect(jev.queryByText(success)).toBeNull();
+      vi.useRealTimers(); cleanup();
+    }
+  } finally { vi.useRealTimers(); vi.unstubAllEnvs(); }
 });

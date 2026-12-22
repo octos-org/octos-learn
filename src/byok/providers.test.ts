@@ -115,6 +115,18 @@ describe("BYOK provider transports", () => {
     expect(api.request).toHaveBeenCalledTimes(2);
     expect(window.OctosNativeByok.request).not.toHaveBeenCalled();
   });
+  it.each([["admission", 10_000], ["tts", 35_000], ["asr", 35_000]] as const)("limits a relayed %s call to %i ms", async (capability, limit) => {
+    vi.stubEnv("VITE_TYPESAFE_ADMISSION_TIMEOUT_MS", "10000"); vi.useFakeTimers();
+    try {
+      let signal: AbortSignal | undefined;
+      api.request.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+        signal = init.signal!; signal.addEventListener("abort", () => reject(new DOMException("Canceled", "AbortError")));
+      }));
+      const result = expect(directJson(capability, config(capability === "admission" ? "typesafe" : "volcano"), {})).rejects.toMatchObject({ state: "network_error", message: tr("供应商连接超时，请重试或检查网络。") });
+      await vi.advanceTimersByTimeAsync(limit - 1); expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1); await result;
+    } finally { vi.useRealTimers(); vi.unstubAllEnvs(); }
+  });
   it("aborts the TV's Jev relay call without cancelling anything on the native bridge", async () => {
     window.OctosNativeByok = { request: vi.fn(), cancel: vi.fn() };
     api.request.mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
