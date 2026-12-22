@@ -1,4 +1,5 @@
 import { getLocale, localizedCatalog, tr } from "@/i18n";
+import { cutText } from "../clip-text";
 import type { LearningMap, LearningRunSummary } from "../history/history-api";
 import { domainLabel, subjectLabel, topicLabel } from "../map/taxonomy-labels";
 
@@ -22,13 +23,13 @@ export function buildLearnerContext(sources: LearnerBackgroundSources, asOf: Dat
   const sections: string[] = [];
   const memory = sources.memory?.long_term?.trim();
   if (memory) {
-    const clipped = memory.length > MAX_MEMORY_CHARS ? tr("{{v0}}…（已截断）", { v0: memory.slice(0, MAX_MEMORY_CHARS) }) : memory;
+    const clipped = memory.length > MAX_MEMORY_CHARS ? tr("{{v0}}…（已截断）", { v0: cutText(memory, MAX_MEMORY_CHARS) }) : memory;
     sections.push(tr("【Octos 长期记忆】（由 Octos 整理{{v0}}；未注明老师的内容不能当作你亲历）\n{{v1}}", { v0: sources.memory?.long_term_updated_at ? `，更新于 ${sources.memory.long_term_updated_at}` : "", v1: clipped }));
   }
   const runs = (sources.runs ?? []).filter((run) => run.question_preview?.trim()).slice(0, MAX_RUNS);
   if (runs.length) {
     sections.push(tr("【最近的学习记录】（Octos Learn 程序统计；播放不代表掌握）\n{{v0}}", { v0: runs.map((run) =>
-      `- ${run.first_occurred_at.slice(0, 10)} “${run.question_preview!.trim().slice(0, 80)}”：提问 ${run.question_count} 次，播放 ${run.completed_beats} 个片段，练习作答 ${run.task_attempts} 次`).join("\n") }));
+      `- ${run.first_occurred_at.slice(0, 10)} “${cutText(run.question_preview!.trim(), 80)}”：提问 ${run.question_count} 次，播放 ${run.completed_beats} 个片段，练习作答 ${run.task_attempts} 次`).join("\n") }));
   }
   const topics = [...(sources.map?.topics ?? [])].sort((a, b) => (b.evidence.last_at ?? "").localeCompare(a.evidence.last_at ?? "")).slice(0, MAX_MAP_TOPICS);
   if (topics.length) {

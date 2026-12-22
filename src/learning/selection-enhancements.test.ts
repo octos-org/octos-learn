@@ -736,6 +736,14 @@ describe("formatSelectionLessonRequest", () => {
       "请结合我选中的白板内容【长方形周长公式（C = 2(a + b)）】及识别出的内容【手写推导步骤】给我上一节课。请先判断它是公式、题目、解题过程还是其他学习内容，再围绕其含义、关键知识和解题或应用方法进行讲解，目标是让我理解并会用。",
     );
   });
+
+  it("writes a formula into the fixed request as it is, whatever signs it has", () => {
+    // In a replacement string each "$'" would write the rest of the request again.
+    const latex = "f$'(x) $& $` $$ ".repeat(40).trim();
+    const targets = [{ target_id: "n", node_id: "n", kind: "node" as const, value: { latex }, world_bounds: { x: 0, y: 0, width: 1, height: 1 }, overlap: 1, distance: 0, z_index: 0 }];
+    const result = formatSelectionLessonRequest(baseExplainPrompt, targets, latex);
+    expect(result.length).toBeLessThan(baseExplainPrompt.length + 2 * latex.length + 60);
+    expect(result.split("给我上一节课")).toHaveLength(2);
+    expect(result).toContain(`识别出的内容【${latex}】`);
+  });
 });
-
-

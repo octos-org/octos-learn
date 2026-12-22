@@ -347,10 +347,8 @@ export function formatSelectionLessonRequest(
   if (details.length === 0) return trimmed;
 
   if (/^请结合这部分内容/u.test(trimmed)) {
-    return trimmed.replace(
-      /^请结合这部分内容/u,
-      tr("请结合我{{v0}}", { v0: details.join(tr("及")) }),
-    );
+    // A function, not a string: in a replacement string a formula's "$'" would write the rest of the request again.
+    return trimmed.replace(/^请结合这部分内容/u, () => tr("请结合我{{v0}}", { v0: details.join(tr("及")) }));
   }
   const contextPrefix = tr("请结合我{{v0}}：", { v0: details.join(tr("及")) });
   return `${contextPrefix}${trimmed}`;

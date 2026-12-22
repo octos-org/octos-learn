@@ -1,13 +1,18 @@
 import type { CanonicalEvent } from "octos-lesson-language";
-import { BrowserLessonSession, type StudentTaskSnapshot } from "octos-lesson-language/web-runtime";
+import type { InkSelectionSnapshot } from "octos-lesson-language/ink-runtime";
+import { BrowserLessonSession, describeBoardTarget, parseCanonicalJsonl, type BoardTargetCandidate, type StudentTaskSnapshot } from "octos-lesson-language/web-runtime";
 import { describe, expect, it } from "vitest";
 import { withLocale } from "@/i18n";
 
+import tradingMatSource from "../../tests/fixtures/trading-mat.canonical.jsonl?raw";
+import tradingMatSliderSource from "../../tests/fixtures/trading-mat-slider.canonical.jsonl?raw";
 import { cutText } from "./clip-text";
+import { buildComposerBoardReferenceContext } from "./composer-board-references";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources } from "./current-lesson-context";
-import { buildLessonDetail } from "./lesson-context-detail";
+import { buildLessonDetail, withoutPracticeAnswers } from "./lesson-context-detail";
 import { buildOllLessonTopics, composeOllClassroomEvents } from "./oll/oll-artifacts";
 import { materializeOllLesson } from "./oll/oll-materialization";
+import { buildSelectionClassificationActionArguments, buildSelectionEnhancementActionArguments, buildSelectionEnhancementTurnContext, formatSelectionLessonRequest } from "./selection-enhancements";
 
 // Real lessons on a real composed board, played to the end as the workspace plays them.
 const write = (as: string, kind: string, content: Record<string, unknown>, anchor?: string) => ({ do: "write", as, kind, role: "derivation", content,
@@ -36,10 +41,13 @@ const fractions = {
 };
 
 function play(lessons: unknown[]) {
-  const events = lessons.map((lesson, i) => materializeOllLesson(structuredClone(lesson) as never,
-    { lessonId: `lesson-${i}`, boardId: "board", baseRevision: 0, regionIntent: "new_topic", regionId: `topic-${i}` }));
+  return playEvents(lessons.map((lesson, i) => materializeOllLesson(structuredClone(lesson) as never,
+    { lessonId: `lesson-${i}`, boardId: "board", baseRevision: 0, regionIntent: "new_topic", regionId: `topic-${i}` })));
+}
+
+function playEvents(events: CanonicalEvent[][]) {
   const classroom: CanonicalEvent[] = composeOllClassroomEvents(events, "s");
-  const topics = buildOllLessonTopics(events, lessons.map((_, i) => `turn-${i}`));
+  const topics = buildOllLessonTopics(events, events.map((_, i) => `turn-${i}`));
   const session = new BrowserLessonSession([structuredClone(classroom[0]!)], { load: () => undefined, save() {}, remove() {} } as never, "detail",
     { incremental: true, deliveredProgram: structuredClone(classroom), reducedMotion: true });
   session.appendEvents(structuredClone(classroom.slice(1)));
@@ -247,6 +255,104 @@ describe("the lesson a follow-up is about", () => {
       expect(JSON.stringify(said)).not.toMatch(/\\ud[89a-f]/iu);
       for (let max = 1; max < 8; max += 1) expect(cutText(text, max)).not.toMatch(LONE_SURROGATE);
     }
+  });
+
+  it("puts unfinished practice first, so a done task never takes its place", () => {
+    const { sources } = play([parabola]);
+    const task = (id: string, status: string, answer: string, hints_revealed = 0) => ({ task_id: id, status, hints_revealed, hints: ["先看图"], prompt: `题 ${id}`, available: true,
+      attempts: [{ sequence: 0, operation_id: id, actual: 0, target: 1, succeeded: status === "succeeded", answer }] });
+    const text = buildLessonDetail({ ...sources(), studentTasks: [task("a", "succeeded", "1"), task("b", "succeeded", "1"), task("c", "succeeded", "1"), task("d", "needs_hint", "5", 1)] as never,
+      taskDefinitions: ["a", "b", "c", "d"].map((as) => ({ as, anchor: "none", completion: { kind: "numeric_answer", answer: "1" }, allowed_operations: [{ kind: "answer_entry" }] })) as never })!;
+    expect(text.match(/^- 题 .*$/gmu)).toEqual(["- 题 d：填过 5，不对；看过 1 条提示，最近一条：先看图", "- 题 a：试过 1 次；已做对", "- 题 b：试过 1 次；已做对"]);
+  });
+
+  /** Every request that can carry a selection, as it is sent: the whole of each, for these parts of the board. */
+  function outgoing(sources: CurrentLessonSources, parts: Array<{ node: string; element?: string; drawn?: string }>) {
+    const box = { x: 1000, y: 1000, width: 1000, height: 1000 };
+    const raw = parts.map(({ node, element, drawn }): BoardTargetCandidate => ({ target_id: element ?? node, node_id: node, ...(element ? { element_id: element } : {}),
+      ...describeBoardTarget(sources.board!.nodes[node] as never, element, drawn), world_bounds: box, overlap: 1, distance: 0, z_index: 0 }));
+    const targets = withoutPracticeAnswers(raw, sources);
+    const source = { source_id: "s", document_id: "d", document_version: 1, bounds: box, checksum: { algorithm: "sha-256", value: "c" } } as InkSelectionSnapshot;
+    const boardContext = { boardId: "board", boardRevision: 1, targets };
+    const base = { sessionId: "s", turnId: "t", mediaPath: "m", source, contentKind: "geometry" as const, boardContext };
+    const boardSummary = buildFollowUpLessonContext(sources, undefined, parts.map(({ node }) => node))!;
+    return { targets, raw: JSON.stringify(raw), all: [
+      JSON.stringify(buildSelectionClassificationActionArguments(base)),
+      JSON.stringify(buildSelectionEnhancementActionArguments({ ...base, learnerRequest: "为什么？", boardSummary })),
+      buildSelectionEnhancementTurnContext({ ...base, boardSummary }),
+      formatSelectionLessonRequest("请结合这部分内容讲讲", targets),
+      buildComposerBoardReferenceContext([{ mediaPath: "m", reference: { id: "r", label: targets[0]!.label ?? "", snapshot: source, contentKind: "geometry", boardContext, contextImage: undefined as never } }]),
+      boardSummary,
+    ].join("\n") };
+  }
+
+  it.each([["tapped", tradingMatSource], ["worked with its slider", tradingMatSliderSource]])("sends no count of a trading mat %s, in any part of any request", (how, source) => {
+    const { session, topics, sources } = playEvents([parseCanonicalJsonl(source)]);
+    const mat = Object.values(sources().board!.nodes).find((node) => node.kind === "base_ten_trade")!.id;
+    if (how === "tapped") {
+      for (let i = 0; i < 10; i += 1) expect(session.tapStudentCard(mat, { kind: "gather", place: 0 })).toHaveProperty("operation");
+      expect(session.tapStudentCard(mat, { kind: "make", place: 0 })).toHaveProperty("operation");
+      session.submitStudentCard(topics[0]!.taskAliases![0]!);
+    } else session.changeStudentVariable(topics[0]!.variableAliases![0]!, 7, { control: "slider", input: "touch" });
+    expect(session.studentTasks[0]!.status).toBe("succeeded");
+    session.submitStudentAnswer(topics[0]!.taskAliases![1]!, "27", "keyboard");
+    const values = Object.values(sources().board!.variables!).map((variable) => variable.value);
+    expect(values).toEqual([7, 0, 3]);
+    const { all, raw, targets } = outgoing(sources(), [{ node: mat, drawn: "tens 3 ones 7" }, { node: mat, element: `${mat}:fragment:ones`, drawn: "7" }]);
+    expect(raw).toContain("ones 7");
+    expect(all).toContain("How many marbles does Leo have?");
+    expect(all).toContain("填过 27，不对");
+    expect(targets.map((target) => target.node_id)).toEqual([mat, mat]);
+    expect(all).not.toMatch(/ones = |tens = |画面此刻|value_json|ones 7|tens 3|\b37\b|"label":"7"/u);
+  });
+
+  it("sends no part of a fraction card that keeps its fraction back, before and after an answer in the wrong form", () => {
+    const card = (reveal: boolean, tasks: object[]) => ({ dsl: "octos.lesson", version: "0.1", profile: "authoring",
+      lesson: { mode: "explain", language: "zh-CN", title: "几分之几", goals: ["g"], ...(tasks.length ? { tasks } : {}) },
+      steps: [{ key: "s", purpose: "看涂色", beats: [{ key: "b", say: "看。", actions: [write("f", "component", { component: "math/fraction_parts@1", args: { numerator: 7, denominator: 10, reveal } })] }] }], close: { summary: "完成", focus: ["f"] } });
+    const ask = { as: "q", anchor: "f", prompt: "涂了几分之几？", availability: { kind: "after_lesson" }, hints: ["数一数"], allowed_operations: [{ kind: "answer_entry" }], completion: { kind: "numeric_answer", answer: "7/10", form: "simplest_fraction" } };
+    const { session, topics, sources } = play([card(false, [ask])]);
+    const node = topics[0]!.nodeIds![0]!;
+    const sent = () => outgoing(sources(), [{ node, drawn: "7/10" }]).all;
+    expect(sent()).not.toMatch(/numerator|denominator|7\/10/u);
+    session.submitStudentAnswer(topics[0]!.taskAliases![0]!, "14/20", "keyboard");
+    expect(sent()).toContain("有一次数值对，写法不合要求");
+    expect(sent()).toContain("math/fraction_parts@1");
+    expect(sent()).not.toMatch(/numerator|denominator|7\/10|14/u);
+    // With no question on it, the switch alone decides: "?" on the card, nothing in the request.
+    expect(outgoing(play([card(false, [])]).sources(), [{ node }]).all).not.toMatch(/numerator/u);
+    expect(outgoing(play([card(true, [])]).sources(), [{ node }]).all).toContain('numerator\\":7');
+  });
+
+  it("reads lesson numbers in any letter case, and never sends a solved point's place as a selected part", () => {
+    const upper = structuredClone(parabola);
+    upper.lesson.tasks[0]!.completion.expression = "A";
+    Object.assign(upper.steps[1]!.beats[0]!.actions[0]!.content, { bindings: [{ target: "m.x", expression: "A" }, { target: "m.y", expression: "(A-3)^2+1" }] });
+    const { session, topics, sources } = play([upper]);
+    const plot = Object.values(sources().board!.nodes).find((node) => node.kind === "plot")! as unknown as { id: string; content: { points: Array<{ id: string }>; curves: Array<{ id: string }> } };
+    const sent = () => outgoing(sources(), [{ node: plot.id }, { node: plot.id, element: plot.content.points[0]!.id }, { node: plot.id, element: plot.content.curves[0]!.id }]);
+    const slide = (value: number) => session.changeStudentVariable(topics[0]!.variableAliases![0]!, value, { control: "slider", input: "touch" });
+    slide(2);
+    expect(sent().targets[1]!.value).toEqual({ x: 2, y: 2 });
+    slide(3);
+    expect(sent().raw).toContain('"x":3,"y":1');
+    expect(sent().all).toContain("已做对");
+    expect(sent().all).not.toMatch(/\\"x\\":|"x":3|P = \(|点的横坐标 = /u);
+    // It still says which part was selected, and the curve's formula, which the lesson wrote.
+    expect(sent().targets.map(({ label, value }) => ({ label, value }))).toEqual([{ label: "抛物线", value: undefined }, { label: "P", value: undefined }, { label: "y = (x-3)^2+1", value: { expression: "(x-3)^2+1" } }]);
+  });
+
+  it("does not send a number a binding wrote as a part's label", () => {
+    const { sources } = play([parabola]);
+    const full = sources();
+    const [alias] = full.outline[0]!.variableAliases!;
+    const id = full.outline[0]!.nodeIds![0]!;
+    const node = { id, kind: "geometry", content: { title: "圆", circles: [{ id: "c", center: [0, 0], radius: 3, label: "r = 3" }, { id: "d", center: [0, 0], radius: 5, label: "大圆" }],
+      bindings: [{ target: "c.radius", expression: alias, label: { prefix: "r = ", precision: 0 } }] } };
+    const board = { ...full.board!, nodes: { [id]: node }, variables: { [alias!]: { ...full.board!.variables![alias!]!, value: 3 } } };
+    const { targets, all } = outgoing({ ...full, board } as never, [{ node: id }, { node: id, element: "c" }, { node: id, element: "d" }]);
+    expect(targets.map(({ label }) => label)).toEqual(["圆", undefined, "大圆"]);
+    expect(all).not.toMatch(/r = |radius/u);
   });
 
   it("adds nothing for an empty board", () => {
