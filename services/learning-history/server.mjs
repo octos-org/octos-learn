@@ -13,6 +13,7 @@ import { isMonth, isWeekStart, queryMonthlyReport, queryWeeklyReport } from "./w
 import { ReportCommentStore } from "./report-comments.mjs";
 import { dismissSuggestion, querySuggestions } from "./suggestions.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
+import { WorksheetConflict, WorksheetStore } from "./worksheets.mjs";
 
 const PREFIX = "/api/learn/history";
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -83,7 +84,12 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
       const expectedOwner = request.headers["x-learning-owner"];
       if (expectedOwner !== undefined && expectedOwner !== owner) throw new HttpError(409, "Learning record account changed; keep the original local queue");
       const path = url.pathname.slice(PREFIX.length).split("/").filter(Boolean).map(decodeURIComponent);
-      if (path[0] === "report-comments") {
+      if (path[0] === "worksheets") {
+        const result = new WorksheetStore(store()).serve(owner, request.method, path.slice(1), url.searchParams,
+          request.method === "POST" ? await limitedJson(request, 8 * 1024 * 1024) : undefined);
+        if (!result) throw new HttpError(404, "Unknown worksheet endpoint");
+        send(200, { profile_id: owner, ...result });
+      } else if (path[0] === "report-comments") {
         const comments = new ReportCommentStore(store(), mappings);
         const post = async (allowed, max = 2048) => {
           if (url.search || request.method !== "POST") throw new HttpError(400, "Invalid report comment request");
@@ -305,8 +311,8 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
       } else throw new HttpError(404, "Unknown history endpoint");
     } catch (error) {
       const busy = [5, 6].includes(error?.errcode & 255);
-      const known = error instanceof HttpError || error instanceof HistoryValidationError || error instanceof HistorySnapshotChanged;
-      const status = error instanceof HttpError ? error.status : error instanceof HistoryValidationError ? 400 : error instanceof HistorySnapshotChanged ? 409 : busy ? 503 : 502;
+      const known = error instanceof HttpError || error instanceof HistoryValidationError || error instanceof HistorySnapshotChanged || error instanceof WorksheetConflict;
+      const status = error instanceof HttpError ? error.status : error instanceof HistoryValidationError ? 400 : error instanceof HistorySnapshotChanged || error instanceof WorksheetConflict ? 409 : busy ? 503 : 502;
       send(status, { error: known ? error.message : busy ? "History storage busy; retry the same events" : "History service unavailable; saved events can be retried" });
     }
     return true;

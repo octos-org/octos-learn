@@ -374,4 +374,43 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
       }
     });
   });
+
+  describe("at a worksheet", () => {
+    it("drops what lessons had waiting and takes the camera from the learner's hold", () => {
+      const probe = controllerProbe();
+      probe.controller.request(request("course-end", "end-2"));
+      probe.hold.held = true;
+      expect(probe.controller.returnToWorksheet({ key: "sheet-1", rect })).toBe(true);
+      probe.flush();
+      expect(probe.hold.releases).toBe(1);
+      expect(probe.apply.mock.calls.map(([applied]) => (applied as WhiteboardCameraRequest).key)).toEqual(["sheet-1"]);
+      expect(probe.decisions).toContainEqual(expect.objectContaining({ reason: "on-worksheet", request: expect.objectContaining({ key: "end-2" }) }));
+    });
+
+    it("keeps lessons from moving the camera until one is chosen", () => {
+      const probe = controllerProbe();
+      probe.controller.returnToWorksheet({ key: "sheet-1", rect });
+      probe.flush();
+      for (const source of ["course-end", "course-restore", "card-task", "student-task"] as const) {
+        expect(probe.controller.request(request(source, source))).toBe(false);
+      }
+      expect(probe.controller.markCourseActive("course-2")).toBe(false);
+      expect(probe.controller.canActivateCourse("course-2")).toBe(false);
+      expect(probe.controller.allowsTeachingFocus("course-2")).toBe(false);
+      expect(probe.apply).toHaveBeenCalledTimes(1);
+
+      probe.controller.markCourseActive("course-2", true);
+      expect(probe.controller.isOnWorksheet()).toBe(false);
+      expect(probe.controller.request(request("course-end", "end-2"))).toBe(true);
+    });
+
+    it("frames an opened worksheet without keeping lessons away", () => {
+      const probe = controllerProbe();
+      probe.controller.returnToWorksheet({ key: "sheet-open", rect }, false);
+      probe.flush();
+      expect(probe.apply).toHaveBeenCalledTimes(1);
+      expect(probe.controller.isOnWorksheet()).toBe(false);
+      expect(probe.controller.leaveWorksheet()).toBe(false);
+    });
+  });
 });

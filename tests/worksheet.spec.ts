@@ -1,0 +1,293 @@
+import { expect, test, type Page } from "@playwright/test";
+import { writeFileSync } from "node:fs";
+import { Harness, lesson, panTo, write } from "./worksheet-harness";
+
+const SHOTS = process.env.WORKSHEET_SHOTS;
+test.use({ actionTimeout: 10_000 });
+let h: Harness;
+let errors: string[];
+test.beforeEach(async ({ page }) => {
+  h = new Harness();
+  await h.start();
+  await h.install(page);
+  errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+});
+test.afterEach(async () => {
+  await h.stop();
+  expect(h.outside).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+const answer = (page: Page, item: string) => page.getByTestId(`worksheet-answer-${item}`);
+const scratch = (page: Page, item: string) => page.getByTestId(`worksheet-scratch-${item}`);
+const item = (page: Page, id: string) => page.getByTestId(`worksheet-item-${id}`);
+const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+const penReady = (page: Page) => expect(page.getByRole("button", { name: "书写笔迹" })).toHaveAttribute("aria-pressed", "true");
+const open = async (page: Page) => {
+  await page.goto("/board?worksheet=prototype");
+  await expect(page.getByTestId("learning-worksheet")).toBeVisible();
+  await penReady(page);
+  await page.waitForTimeout(700); // the opening camera move
+};
+const inkCount = async (page: Page) => Number(/(\d+)/u.exec(await page.locator(".learning-ink-status").innerText())?.[1]);
+const saved = (page: Page) => expect(page.locator(".learning-ink-status")).toContainText("已保存");
+
+/** Answers all three questions: a choice, "1 1" in the second answer box, and both boxes of the third. */
+async function fill(page: Page) {
+  await page.getByRole("radio", { name: "8", exact: true }).click();
+  await page.getByTestId("worksheet-next-q1").click();
+  await page.waitForTimeout(700);
+  await write(page, answer(page, "q2"), [[.3, .3], [.3, .8]]);
+  await write(page, answer(page, "q2"), [[.6, .3], [.6, .8]]);
+  await page.getByTestId("worksheet-next-q2").click();
+  await page.waitForTimeout(700);
+  await write(page, scratch(page, "q3"), [[.2, .3], [.5, .6]]);
+  await write(page, answer(page, "q3"), [[.3, .3], [.7, .7]]);
+  await saved(page);
+}
+async function handIn(page: Page) {
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toBeVisible();
+}
+const frozen = (page: Page) => page.getByTestId("worksheet-frozen-ink").evaluate((svg) =>
+  [...svg.querySelectorAll<SVGGElement>("g")].map((g) => ({ item: g.dataset.worksheetItem, region: g.dataset.worksheetInkRegion, d: [...g.querySelectorAll("path")].map((path) => path.getAttribute("d")).join("|") })));
+
+test("worksheet: written, reloaded, handed in, explained beside it, returned to and reopened", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => { window.__worksheetReadings = { q2: { status: "read", text: "11", confidence: "high" }, q3: { status: "read", text: "85", confidence: "low" } }; });
+  await open(page);
+  expect(new URL(page.url()).search).toBe("");
+  await expect(page.locator(".learning-input-dock")).toHaveCount(0);
+  await shot(page, "1-open");
+
+  // Ink outside every box is refused, not given to the nearest one.
+  await write(page, item(page, "q1"), [[1.02, .5], [1.05, .9]]);
+  await expect(page.getByText("请写在答案框或草稿框里")).toBeVisible();
+  expect(await inkCount(page)).toBe(0);
+  await fill(page);
+  expect(await inkCount(page)).toBe(4);
+  await shot(page, "2-written");
+
+  // Reloaded before submission: choice, ink and what each stroke belongs to are all back.
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "8", exact: true })).toHaveAttribute("aria-checked", "true");
+  await penReady(page);
+  expect(await inkCount(page)).toBe(4);
+  const beforeSubmission = [...h.worksheet];
+  const socketsBefore = [...h.sockets];
+
+  await handIn(page);
+  await expect(item(page, "q1")).toContainText("还不对");
+  await expect(item(page, "q2")).toContainText("还不对");
+  const strokes = await frozen(page);
+  expect(strokes.map(({ item, region }) => `${item}/${region}`)).toEqual(["q2/answer", "q2/answer", "q3/scratch", "q3/answer"]);
+
+  // Nothing sent before submission holds an answer or a place for one; nor does anything after it.
+  expect(beforeSubmission.length).toBeGreaterThan(1);
+  const leaks = (text: string) => /"(?:answer|answers|answer_key|key|expected|completion|solution|correct[a-z_]*|token)"/u.test(text) || /(?<![\d.])(?:14|35)(?![\d.])/u.test(text);
+  for (const { url, response } of beforeSubmission) {
+    const { worksheet } = JSON.parse(response) as { worksheet: { items: unknown[]; title: string } | null };
+    expect(leaks(JSON.stringify(worksheet?.items ?? [])), `${url} ${response}`).toBe(false);
+    expect(JSON.stringify(Object.keys(worksheet ?? {}))).not.toMatch(/key|answer|token/u);
+  }
+  for (const text of socketsBefore) expect(text).not.toMatch(/worksheet|贴纸|36 \+/u);
+  for (const { response } of h.worksheet) {
+    const { submission } = JSON.parse(response) as { submission: { results: unknown } | null };
+    if (submission) expect(leaks(JSON.stringify(submission.results))).toBe(false);
+  }
+
+  // The reader got one image with both written questions and no answer; an uncertain reading is confirmed, not marked.
+  const sent = await page.evaluate(async () => Promise.all(window.__worksheetTranscriptions!.map(async ({ request, image }) => {
+    const bitmap = await createImageBitmap(image);
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    return { request, name: image.name, type: image.type, width: bitmap.width, height: bitmap.height, png: btoa(String.fromCharCode(...bytes)) };
+  })));
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.request.items).toEqual([{ item_id: "q2", label: "2", answer_format: "number" }, { item_id: "q3", label: "3", answer_format: "number" }]);
+  expect(leaks(JSON.stringify(sent[0]!.request.items))).toBe(false);
+  if (SHOTS) writeFileSync(`${SHOTS}/3-composite.png`, Buffer.from(sent[0]!.png, "base64"));
+  await panTo(page, item(page, "q3"));
+  await shot(page, "4-confirm");
+  await expect(page.getByTestId("worksheet-confirm-q3").getByRole("textbox")).toHaveValue("85");
+  await page.getByTestId("worksheet-confirm-q3").getByRole("textbox").fill("三十五");
+  await page.getByRole("button", { name: "就是它" }).click();
+  await expect(page.getByText("请只写一个数")).toBeVisible();
+  await page.getByTestId("worksheet-confirm-q3").getByRole("textbox").fill("35");
+  await page.getByRole("button", { name: "就是它" }).click();
+  await expect(item(page, "q3")).toContainText("答对了");
+
+  // One press asks for one lesson directly; neither the question nor its context can hold the reference answer.
+  await panTo(page, item(page, "q2"));
+  await page.getByTestId("worksheet-explain-q2").click();
+  await expect.poll(() => h.invokes.length).toBe(1);
+  const { action, args } = h.invokes[0]!;
+  expect(action).toBe("learning.lesson.generate");
+  expect(args.learner_request).toBe("请讲解练习第 2 题：36 + □ = 50，□ 里应该填几？");
+  expect(args.current_lesson).toContain("学生的答案：11");
+  expect(args.current_lesson).toContain("不正确");
+  expect(leaks(JSON.stringify(args.current_lesson))).toBe(false);
+  await expect(item(page, "q2")).toContainText("正在准备讲解…");
+  h.finishLatest(lesson("填空题", "36+x=50", 8));
+  await expect(page.getByText("填空题：先看条件")).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".board-node[data-id]")).not.toHaveCount(0);
+
+  // While it plays the board's own ink is hidden; the worksheet's frozen ink is not.
+  await expect(page.getByTestId("oll-lesson-board")).toHaveAttribute("data-ink-suspended", "");
+  const visible = () => page.getByTestId("worksheet-frozen-ink").evaluate((svg) => ({ strokes: svg.querySelectorAll("path").length, visibility: getComputedStyle(svg).visibility, opacity: getComputedStyle(svg).opacity }));
+  expect(await visible()).toEqual({ strokes: 4, visibility: "visible", opacity: "1" });
+  await shot(page, "5-lesson");
+
+  // Back to the worksheet while the lesson plays: it stops, the question is framed to be read, and stays framed.
+  await page.getByTestId("back-to-worksheet").click();
+  await expect(page.getByRole("button", { name: "播放 OLL 课程", exact: true })).toBeVisible();
+  await page.waitForTimeout(1200);
+  const framed = (await item(page, "q2").boundingBox())!;
+  const seen = page.viewportSize()!;
+  expect(framed.x).toBeGreaterThanOrEqual(0);
+  expect(framed.y).toBeGreaterThanOrEqual(0);
+  expect(framed.x + framed.width).toBeLessThanOrEqual(seen.width);
+  expect(framed.y + framed.height).toBeLessThanOrEqual(seen.height);
+  expect(framed.width).toBeGreaterThan(560); // a 936-unit question: at least .6 of a pixel a unit
+  await expect(page.getByTestId("back-to-worksheet")).toHaveCount(0);
+  await shot(page, "6-back");
+  await page.waitForTimeout(2500);
+  expect(await item(page, "q2").boundingBox()).toEqual(framed);
+
+  // Back to the lesson: it plays on and the camera follows it.
+  await page.getByTestId("follow-lesson").click();
+  await expect(page.getByRole("button", { name: "暂停 OLL 课程", exact: true })).toBeVisible();
+  await expect.poll(async () => (await item(page, "q2").boundingBox())!.x).not.toBe(framed.x);
+  await expect(page.getByRole("button", { name: "播放 OLL 课程", exact: true })).toBeVisible({ timeout: 90_000 });
+  await page.waitForTimeout(1500);
+
+  // Everything the lesson put on the board is right of the worksheet.
+  const right = async () => page.evaluate(() => {
+    const sheet = document.querySelector('[data-testid="learning-worksheet"]')!.getBoundingClientRect();
+    const others = [...document.querySelectorAll(".board-node, [data-question-id], [data-course-controls-id], [data-course-tasks-id], [data-course-reflection-id]")].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0);
+    return { count: others.length, overlapping: others.filter((rect) => rect.left < sheet.right && rect.right > sheet.left && rect.top < sheet.bottom && rect.bottom > sheet.top).length, gap: Math.min(...others.map((rect) => rect.left)) - sheet.right };
+  });
+  const placed = await right();
+  expect(placed.count).toBeGreaterThan(3);
+  expect(placed.overlapping).toBe(0);
+  expect(placed.gap).toBeGreaterThan(0);
+  await shot(page, "7-finished");
+
+  // Reopened: the worksheet, its frozen ink, every result and the lesson link are as they were, and nothing is read again.
+  const linked = JSON.parse(h.worksheet.at(-1)!.response) as { submission: { results: { item_id: string; lesson_turn_id?: string }[] } };
+  expect(linked.submission.results.find((result) => result.item_id === "q2")!.lesson_turn_id).toBe(args.turn_id);
+  const asked = h.worksheet.length;
+  await page.reload();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached({ timeout: 60_000 });
+  await expect(page.getByTestId("worksheet-explain-q2")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  expect(await frozen(page)).toEqual(strokes);
+  await expect(item(page, "q1")).toContainText("还不对");
+  await expect(item(page, "q3")).toContainText("答对了");
+  await expect(page.getByTestId("worksheet-submit")).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  expect(h.worksheet.slice(asked).map((exchange) => exchange.request)).toEqual(h.worksheet.slice(asked).map(() => ""));
+  expect((await right()).overlapping).toBe(0);
+  await shot(page, "8-reopened");
+});
+
+test("worksheet: the APK's own pen writes only in the boxes and never over a control", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  await page.addInitScript(() => {
+    const pen = { cancelled: [] as number[], rects: "" };
+    Object.assign(window, { pen, OctosNativeInk: { configure() {}, acknowledge() {}, cancel(id: number) { pen.cancelled.push(id); }, setExclusionRects(rects: string) { pen.rects = rects; } } });
+  });
+  await open(page);
+  await page.getByTestId("worksheet-next-q1").click();
+  await page.waitForTimeout(700);
+  const stroke = (id: number, x: number, y: number) => page.evaluate(([id, x, y]) => {
+    const batch = (window as unknown as { __octosNativeInkBatch(batch: unknown): void }).__octosNativeInkBatch;
+    batch({ action: "down", pointerId: id, pointerType: "touch", points: [{ x, y, pressure: .5, time: 1 }] });
+    batch({ action: "move", pointerId: id, pointerType: "touch", points: [{ x: x! + 10, y: y! + 15, pressure: .5, time: 2 }] });
+    batch({ action: "up", pointerId: id, pointerType: "touch", points: [{ x: x! + 20, y: y! + 30, pressure: .5, time: 3 }] });
+  }, [id, x, y] as const);
+  const middle = async (locator: ReturnType<typeof answer>) => { const box = (await locator.boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
+  await stroke(1, ...await middle(answer(page, "q2")));
+  await stroke(2, ...await middle(scratch(page, "q2")));
+  await expect.poll(() => inkCount(page)).toBe(2);
+  const box = (await answer(page, "q2").boundingBox())!, side = (await scratch(page, "q2").boundingBox())!;
+  await stroke(3, (box.x + box.width + side.x) / 2, box.y + 60);
+  await expect(page.getByText("请写在答案框或草稿框里")).toBeAttached();
+  const pen = () => page.evaluate(() => (window as unknown as { pen: { cancelled: number[]; rects: string } }).pen);
+  expect((await pen()).cancelled).toContain(3);
+  expect(await inkCount(page)).toBe(2);
+  // The Activity is told to leave every control in view alone, and to keep the boxes.
+  const rects = async () => { const flat = JSON.parse((await pen()).rects) as number[]; return Array.from({ length: flat.length / 4 }, (_, at) => flat.slice(at * 4, at * 4 + 4)); };
+  const over = async (locator: ReturnType<typeof answer>) => { const [x, y] = await middle(locator); return (await rects()).some(([left, top, right, bottom]) => x >= left! && x <= right! && y >= top! && y <= bottom!); };
+  await page.getByTestId("worksheet-next-q2").scrollIntoViewIfNeeded();
+  await expect.poll(() => over(page.getByTestId("worksheet-item-q2").locator(".learning-worksheet-prompt > span"))).toBe(true);
+  expect(await over(answer(page, "q2"))).toBe(false);
+  expect(await over(scratch(page, "q2"))).toBe(false);
+  await saved(page);
+  await page.getByTestId("worksheet-next-q2").click();
+  await page.waitForTimeout(700);
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByText("还有 2 题没有答案")).toBeVisible();
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
+  expect((await frozen(page)).map(({ item, region }) => `${item}/${region}`)).toEqual(["q2/answer", "q2/scratch"]);
+  await expect(item(page, "q1")).toContainText("还没有作答");
+  await expect(item(page, "q3")).toContainText("还没有作答");
+});
+
+test("worksheet: a lost connection loses nothing, and a lesson that arrives at the worksheet waits", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => { window.__worksheetReadings = { q2: { status: "read", text: "14", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } }; });
+  await open(page);
+  await fill(page);
+  h.failing.push("/submissions", "/transcription");
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByText("还没交上去，写的都还在。")).toBeVisible();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
+
+  // Reloaded with the submission still on this device: the same one is sent, once. Then only the reading is retried.
+  await page.reload();
+  await expect(page.getByText("暂时没能批改，写的都还在。")).toBeVisible();
+  await page.getByRole("button", { name: "重试", exact: true }).click();
+  await expect(item(page, "q3")).toContainText("答对了");
+  await expect(item(page, "q2")).toContainText("答对了");
+  // (React's development double mount may send it twice; the service answers both with the one submission.)
+  const submissions = h.worksheet.filter((exchange) => exchange.url.endsWith("/submissions"));
+  expect(new Set(submissions.map((exchange) => exchange.request)).size).toBe(1);
+  expect(new Set(submissions.map((exchange) => (JSON.parse(exchange.response) as { submission: { submitted_at: string } }).submission.submitted_at)).size).toBe(1);
+
+  // The first explanation is still being prepared when the learner goes back; it does not start by itself.
+  await page.getByTestId("worksheet-explain-q3").click();
+  await expect.poll(() => h.invokes.length).toBe(1);
+  await page.getByTestId("back-to-worksheet").click();
+  h.finishLatest(lesson("竖式题", "63-28", 2));
+  await expect(page.getByTestId("worksheet-explain-q3")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  const play = page.getByRole("button", { name: "播放 OLL 课程", exact: true }), pause = page.getByRole("button", { name: "暂停 OLL 课程", exact: true });
+  await expect(play).toBeVisible();
+  const framed = await item(page, "q3").boundingBox();
+  await page.waitForTimeout(2000);
+  await expect(play).toBeVisible();
+  expect(await item(page, "q3").boundingBox()).toEqual(framed);
+  await page.getByTestId("worksheet-explain-q3").click();
+  await expect(pause).toBeVisible();
+
+  // Left part-way for another question's explanation: that one plays from its own beginning.
+  await page.getByTestId("back-to-worksheet").click();
+  await expect(play).toBeVisible();
+  await panTo(page, item(page, "q2"));
+  await page.getByTestId("worksheet-explain-q2").click();
+  await expect.poll(() => h.invokes.length).toBe(2);
+  h.finishLatest(lesson("第二课", "36+x=50", 2));
+  await expect(pause).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("第二课：先看条件")).toBeVisible();
+});
+
+test("a board opened without a worksheet has none and asks for none", async ({ page }) => {
+  await page.goto("/board?new-board=1");
+  await expect(page.locator(".learning-input-dock")).toBeVisible();
+  await expect(page.getByRole("button", { name: "书写笔迹" })).toBeVisible();
+  await expect(page.getByTestId("learning-worksheet")).toHaveCount(0);
+  await expect(page.getByTestId("back-to-worksheet")).toHaveCount(0);
+  expect(h.worksheet).toEqual([]);
+});

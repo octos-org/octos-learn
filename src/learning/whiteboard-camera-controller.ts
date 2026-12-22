@@ -10,7 +10,9 @@ export type WhiteboardCameraRequestSource =
    * opens. It follows the course frame instead of competing with it: the course frame still records the course's
    * footprint, then the card is brought up close.
    */
-  | "card-task";
+  | "card-task"
+  /** The learner went back to the worksheet beside the lessons (`returnToWorksheet`). */
+  | "worksheet";
 
 export interface WhiteboardCameraRequest {
   key: string;
@@ -26,13 +28,14 @@ export interface WhiteboardCameraRequest {
 export interface WhiteboardCameraDecision {
   action: "queued" | "replaced" | "ignored" | "applied";
   request: WhiteboardCameraRequest;
-  reason?: "duplicate" | "course-settled" | "inactive-course" | "lower-priority" | "card-held" | "learner-hold";
+  reason?: "duplicate" | "course-settled" | "inactive-course" | "lower-priority" | "card-held" | "learner-hold" | "on-worksheet";
 }
 
 type ScheduleFrame = (callback: () => void) => number;
 type CancelFrame = (frame: number) => void;
 
 const requestPriority: Record<WhiteboardCameraRequestSource, number> = {
+  "worksheet": 6,
   "question-loading": 5,
   "course-end": 4,
   "course-restore": 4,
@@ -88,6 +91,8 @@ export class WhiteboardCameraController {
   /** The latest automatic frame held back while the learner held the camera; "back to the lesson" asks for it. */
   private heldBack: WhiteboardCameraRequest | null = null;
   private heldBackAt: number | null = null;
+  /** The learner is back at the worksheet: no lesson moves the camera until they return to one (`leaveWorksheet`). */
+  private onWorksheet = false;
 
   constructor(
     apply: (request: WhiteboardCameraRequest) => void,
@@ -161,7 +166,42 @@ export class WhiteboardCameraController {
     this.request(heldBack);
   }
 
+  /**
+   * The learner asked to go back to the worksheet: it is framed, and every lesson frame waiting or asked for later is
+   * dropped, so a lesson still arriving cannot take the camera. A frame dropped here is not replayed: returning to the
+   * lesson frames what the lesson shows then. With `stay` false (a worksheet just opened) lessons are not kept away.
+   */
+  returnToWorksheet(request: Pick<WhiteboardCameraRequest, "key" | "rect" | "parts">, stay = true): boolean {
+    if (!validRect(request.rect) || this.appliedKeys.has(request.key)) return false;
+    for (const dropped of [this.pending, this.followUp, this.heldBack]) {
+      if (dropped) this.report?.({ action: "ignored", request: dropped, reason: "on-worksheet" });
+    }
+    this.pending = null;
+    this.followUp = null;
+    this.heldBack = null;
+    this.heldBackAt = null;
+    this.cardHeldCourseId = null;
+    this.onWorksheet = stay;
+    if (this.held()) this.learnerHold?.release();
+    return this.enqueue({ ...request, source: "worksheet", courseId: "" });
+  }
+
+  /** The learner returns to a lesson, or starts one: lessons frame the camera again. False when not at the worksheet. */
+  leaveWorksheet(): boolean {
+    if (!this.onWorksheet) return false;
+    this.onWorksheet = false;
+    if (this.pending?.source === "worksheet") this.pending = null;
+    return true;
+  }
+
+  isOnWorksheet(): boolean {
+    return this.onWorksheet;
+  }
+
   markCourseActive(courseId: string, force = false): boolean {
+    // Only a lesson the learner chose to play ends the stay at the worksheet.
+    if (force) this.leaveWorksheet();
+    else if (this.onWorksheet) return false;
     if (
       !force
       && this.loadingCourseId !== null
@@ -186,11 +226,11 @@ export class WhiteboardCameraController {
   }
 
   canActivateCourse(courseId: string): boolean {
-    return this.loadingCourseId === null || this.loadingCourseId === courseId;
+    return !this.onWorksheet && (this.loadingCourseId === null || this.loadingCourseId === courseId);
   }
 
   allowsTeachingFocus(courseId?: string): boolean {
-    return this.loadingCourseId === null || this.loadingCourseId === courseId;
+    return !this.onWorksheet && (this.loadingCourseId === null || this.loadingCourseId === courseId);
   }
 
   request(request: WhiteboardCameraRequest): boolean {
@@ -199,7 +239,14 @@ export class WhiteboardCameraController {
       return false;
     }
 
+    // Only the frame of a question just asked is the learner's own; it ends the stay at the worksheet.
+    if (this.onWorksheet && request.source !== "question-loading") {
+      this.report?.({ action: "ignored", request, reason: "on-worksheet" });
+      return false;
+    }
+
     if (request.source === "question-loading") {
+      this.leaveWorksheet();
       this.activeCourseId = request.courseId;
       this.loadingCourseId = request.courseId;
     } else if (
@@ -265,8 +312,14 @@ export class WhiteboardCameraController {
       return true;
     }
 
+    return this.enqueue(request);
+  }
+
+  private enqueue(request: WhiteboardCameraRequest): boolean {
     this.pending = request;
     this.report?.({ action: "queued", request });
+    // A frame may already be scheduled for a request that was dropped since; it applies what is pending then.
+    if (this.frame !== null) return true;
     this.frame = this.scheduleFrame(() => {
       this.frame = null;
       const next = this.pending;
@@ -275,7 +328,7 @@ export class WhiteboardCameraController {
       this.followUp = null;
       // Checked again when applied: the learner may have taken the camera since it was asked for (a request the learner
       // made after that ended the hold when it was made, so a hold now is a newer move of theirs).
-      if (next && this.activeCourseId !== null && next.courseId !== this.activeCourseId) {
+      if (next && next.source !== "worksheet" && this.activeCourseId !== null && next.courseId !== this.activeCourseId) {
         // Another course became active after it was asked for (a replay of "back to the lesson" among them).
         this.report?.({ action: "ignored", request: next, reason: "inactive-course" });
       } else if (next && this.held()) {

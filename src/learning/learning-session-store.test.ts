@@ -122,6 +122,15 @@ describe("learning session lifecycle", () => {
     expect(getLearningSession(instance.id)?.source?.archiveSha256).toBe(digest);
   });
 
+  it("keeps a board with a worksheet, and removes the worksheet with the board", () => {
+    const record = createProvisionalLearningSession(100);
+    const key = `octos-learning-worksheet:v1:${record.id}`;
+    localStorage.setItem(key, "{}");
+    expect(hasDurableLocalWhiteboardContent(record.id)).toBe(true);
+    removeLearningSession(record.id);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   it("cleans orphan provisional sessions after a false wake or crash", () => {
     const provisional = createProvisionalLearningSession(100);
     expect(cleanupProvisionalLearningSessions()).toEqual([provisional.id]);

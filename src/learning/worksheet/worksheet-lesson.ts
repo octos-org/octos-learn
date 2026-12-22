@@ -1,0 +1,22 @@
+import { tr } from "@/i18n";
+import { clip } from "../clip-text";
+import type { WorksheetItem, WorksheetItemResult } from "./worksheet-contract";
+
+/** The request as the learner would say it, shown on the board as their question. It never carries an answer. */
+export const worksheetLessonRequest = (item: WorksheetItem): string =>
+  tr("请讲解练习第 {{v0}} 题：{{v1}}", { v0: item.label, v1: clip(item.prompt, 240) });
+
+/**
+ * What the lesson is told besides the request: the question, what this learner answered and how it was marked. The
+ * page has no reference answer to pass on; the lesson works the question out itself.
+ */
+export function worksheetLessonContext(item: WorksheetItem, result: WorksheetItemResult, choices: Readonly<Record<string, string>>): string {
+  const chosen = item.kind === "choice" ? item.choices.find((choice) => choice.choice_id === choices[item.item_id])?.text : result.recognized_text;
+  return [
+    tr("学生刚做完一份练习，现在问的是其中一题。"),
+    tr("题目：{{v0}}", { v0: clip(item.prompt, 400) }),
+    ...(item.kind === "choice" ? [tr("选项：{{v0}}", { v0: item.choices.map((choice) => choice.text).join("；") })] : []),
+    chosen ? tr("学生的答案：{{v0}}", { v0: clip(chosen, 64) }) : tr("学生没有作答。"),
+    ...(result.status === "correct" ? [tr("批改结果：正确。")] : result.status === "incorrect" ? [tr("批改结果：不正确。请从学生的答案入手，讲清楚哪里想错了。")] : []),
+  ].join("\n");
+}

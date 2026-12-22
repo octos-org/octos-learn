@@ -7,6 +7,7 @@ import {
 } from "./recoverable-storage";
 import { getSelectedProfileId } from "../api/client";
 import { forgetLessonTeachers } from "./teachers/lesson-teachers";
+import { hasWorksheetDraft, removeWorksheetDraft } from "./worksheet/worksheet-draft";
 
 export type LearningSessionStatus =
   | "provisional"
@@ -115,7 +116,7 @@ export function hasDurableLocalWhiteboardContent(
   sessionId: string,
   storage: Storage = localStorage,
 ): boolean {
-  if (hasStoredSessionInk(sessionId)) return true;
+  if (hasStoredSessionInk(sessionId) || hasWorksheetDraft(sessionId, storage)) return true;
   const inkKeyPrefix = `${INK_STORAGE_PREFIX}${sessionId}`;
   for (let index = 0; index < storage.length; index += 1) {
     const key = storage.key(index);
@@ -372,6 +373,7 @@ export function removeLearningSession(id: string): LearningSessionRecord | null 
     localStorage.removeItem(currentKey);
   }
   forgetLessonTeachers(id);
+  removeWorksheetDraft(id);
   return removed;
 }
 

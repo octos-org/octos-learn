@@ -80,7 +80,7 @@ export function initializeLearningDocuments(): Promise<void> {
 export function hasStoredInk(key: string): boolean { return inkKeys.has(key); }
 export function hasStoredSessionInk(sessionId: string): boolean {
   const prefix = `octos-learning-ink:v1:${sessionId}`;
-  return [...inkKeys].some(key => key === prefix || key.startsWith(`${prefix}:replay:`));
+  return [...inkKeys].some(key => key === prefix || key.startsWith(`${prefix}:replay:`) || key.startsWith(`${prefix}:worksheet:`));
 }
 
 async function read<T>(key: string): Promise<T | undefined> {
@@ -119,6 +119,12 @@ export async function retryLearningDocumentWrites(): Promise<void> {
   await queue;
   await Promise.all([...pending].map(([key, value]) => write(key, value)));
 }
+
+/** A document of the page's own. Saving resolves once it is committed; `undefined` removes it. */
+export const learningDocument = {
+  load: <T>(key: string): Promise<T | undefined> => read<T>(key),
+  save: (key: string, value: unknown): Promise<void> => write(key, value),
+};
 
 export const indexedInkStore: InkDocumentStore = {
   async load(key) { return await read<InkDocumentRecord>(key) ?? null; },
