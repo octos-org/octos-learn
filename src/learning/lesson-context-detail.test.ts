@@ -3,6 +3,7 @@ import { BrowserLessonSession, type StudentTaskSnapshot } from "octos-lesson-lan
 import { describe, expect, it } from "vitest";
 import { withLocale } from "@/i18n";
 
+import { cutText } from "./clip-text";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources } from "./current-lesson-context";
 import { buildLessonDetail } from "./lesson-context-detail";
 import { buildOllLessonTopics, composeOllClassroomEvents } from "./oll/oll-artifacts";
@@ -138,6 +139,114 @@ describe("the lesson a follow-up is about", () => {
     expect(text).toContain("Practice: 1/2 + 1/5 = ？（Unfinished）");
     expect(text).toContain("Entered 2/7: not correct");
     expect(text).not.toMatch(/未完成|学生|板书/u);
+  });
+
+  const LONE_SURROGATE = /[\ud800-\udfff]/u;
+  /** `fractions` with its question replaced: several blanks, or an answer that must be in lowest terms. */
+  const asking = (task: object) => ({ ...fractions, lesson: { ...fractions.lesson, tasks: [{ ...fractions.lesson.tasks[0], ...task }] } });
+
+  it("of a row of blanks, tells only the ones that were wrong", () => {
+    const { session, topics, sources } = play([asking({ prompt: "37 = ? + ?", allowed_operations: [{ kind: "row_entry" }],
+      completion: { kind: "numeric_row", parts: [{ text: "37 =" }, { blank: { as: "tens", answer: "30" } }, { text: "+" }, { blank: { as: "ones", answer: "7" } }] } })]);
+    const task = topics[0]!.taskAliases![0]!;
+    session.submitStudentRow(task, { tens: "30", ones: "8" }, "keyboard");
+    session.submitStudentRow(task, { tens: "3", ones: "7" }, "keyboard");
+    const text = buildLessonDetail(sources())!;
+    expect(text).toContain("- 37 = ? + ?：填错的空填过 8、3");
+    expect(text).not.toMatch(/填过[^\n]*(30|7)/u);
+    // The right numbers in each other's blanks are still the right numbers.
+    session.submitStudentRow(task, { tens: "7", ones: "30" }, "keyboard");
+    expect(buildLessonDetail(sources())).toContain("填错的空填过 8、3");
+    expect(buildLessonDetail(sources())).not.toMatch(/填过[^\n]*(30|7)/u);
+  });
+
+  it("does not tell an answer that was right and only not in the form asked for", () => {
+    const { session, topics, sources } = play([asking({ completion: { kind: "numeric_answer", answer: "7/10", form: "simplest_fraction" } })]);
+    const task = topics[0]!.taskAliases![0]!;
+    session.submitStudentAnswer(task, "14/20", "keyboard");
+    const text = buildLessonDetail(sources())!;
+    expect(text).toContain("试过 1 次；有一次数值对，写法不合要求；还没做对");
+    expect(text).not.toMatch(/14|7\/10/u);
+    session.submitStudentAnswer(task, "2/7", "keyboard");
+    expect(buildLessonDetail(sources())).toContain("填过 2/7，不对；有一次数值对，写法不合要求");
+    expect(buildLessonDetail(sources())).not.toContain("14/20");
+  });
+
+  it("does not tell an answer it cannot judge", () => {
+    const { session, topics, sources } = play([fractions]);
+    session.submitStudentAnswer(topics[0]!.taskAliases![0]!, "2/7", "keyboard");
+    expect(buildLessonDetail({ ...sources(), taskDefinitions: undefined })).toContain("试过 1 次；还没做对");
+    expect(buildLessonDetail({ ...sources(), taskDefinitions: undefined })).not.toContain("2/7");
+  });
+
+  it("does not tell where a slider ended when that is the answer, nor the points it moves", () => {
+    const { session, topics, sources } = play([parabola]);
+    const plot = topics[0]!.nodeIds!.find((id) => sources().board!.nodes[id]!.kind === "plot")!;
+    session.changeStudentVariable(topics[0]!.variableAliases![0]!, 3, { control: "slider", input: "touch" });
+    const text = buildLessonDetail(sources(), { nodeIds: [plot] })!;
+    expect(text).toContain("- 把点拖到最低处：试过 1 次；已做对");
+    expect(text).toContain("学生选中的内容：抛物线：y = (x-3)^2+1\n");
+    expect(text).toContain("画面此刻：抛物线：y = (x-3)^2+1\n");
+    expect(text).not.toMatch(/点的横坐标 = |P = /u);
+    // Moved off again, it is no longer the answer.
+    session.changeStudentVariable(topics[0]!.variableAliases![0]!, 4, { control: "slider", input: "touch" });
+    expect(buildLessonDetail(sources())).toContain("画面此刻：点的横坐标 = 4；");
+  });
+
+  it("does not write a card's parameters when they give a practice answer", () => {
+    const { sources } = play([parabola]);
+    const full = sources();
+    const [id] = full.outline[0]!.nodeIds!;
+    const detail = (completion: object, content: object = {}) => buildLessonDetail({ ...full,
+      board: { ...full.board!, nodes: { [id!]: { id: id!, kind: "component", content: { component: "math/fraction_bar@1", title: "分数条", args: { parts: 4, shaded: 3 }, ...content } } } },
+      taskDefinitions: [{ as: "q", prompt: "涂了几分之几？", availability: { kind: "after_lesson" }, allowed_operations: [], completion }] } as never, { nodeIds: [id!] });
+    // Answered: the card writes its value again.
+    expect(detail({ kind: "component_answer", node: id, fact: "fraction", answer: "3/4", form: "as_drawn" })).not.toMatch(/shaded|3\/4/u);
+    expect(detail({ kind: "component_answer", node: "another", fact: "fraction", answer: "3/4" })).toContain('"shaded":3');
+    // A target on a card this build does not know cannot be checked: its parameters stay out.
+    expect(detail({ kind: "component_target", node: id, parameter: "shaded", value: 3 }, { component: "math/not_a_card@1" })).not.toContain("shaded");
+  });
+
+  it("does not write a real card's value once it stands at the target", () => {
+    const ten = (filled: number) => ({ dsl: "octos.lesson", version: "0.1", profile: "authoring",
+      lesson: { mode: "explain", language: "zh-CN", title: "凑十", goals: ["g"], tasks: [{ as: "fill", prompt: "摆出 8", availability: { kind: "after_lesson" }, hints: ["数一数"],
+        allowed_operations: [{ kind: "parameter_change", node: "t", parameter: "first" }], completion: { kind: "component_target", node: "t", parameter: "first", value: 8 } }] },
+      steps: [{ key: "s", purpose: "看十格", beats: [{ key: "b", say: "看。", actions: [write("t", "component", { component: "math/ten_frame@1", args: { first: filled } })] }] }], close: { summary: "完成", focus: ["t"] } });
+    const { session, topics, sources } = play([ten(5)]);
+    const card = topics[0]!.nodeIds![0]!;
+    expect(buildLessonDetail(sources())).toContain('"first":5');
+    session.changeStudentParameter(card, "first", 7, "touch");
+    expect(buildLessonDetail(sources())).toContain("现在调到 first = 7");
+    session.changeStudentParameter(card, "first", 8, "touch");
+    expect(buildLessonDetail(sources())).toContain("已做对");
+    expect(buildLessonDetail(sources())).not.toMatch(/first/u);
+  });
+
+  it("lists only the practice of the lesson being asked about", () => {
+    const { session, topics, sources } = play([parabola, fractions]);
+    session.submitStudentAnswer(topics[1]!.taskAliases![0]!, "2/7", "keyboard");
+    expect(buildLessonDetail(sources())).toContain("填过 2/7，不对");
+    for (const asked of [{ topicId: topics[0]!.id }, { nodeIds: [topics[0]!.nodeIds![0]!] }]) {
+      const text = buildLessonDetail(sources(), asked)!;
+      expect(text).toContain("学生接着问的这节课：抛物线的最低点");
+      expect(text).not.toMatch(/2\/7|学生的练习作答/u);
+    }
+  });
+
+  it("never cuts a character in half", () => {
+    const { sources } = play([parabola]);
+    const full = sources();
+    // Every place a cut can fall, at both parities.
+    for (const lead of ["", "x"]) {
+      const text = lead + "𝑥😀".repeat(600);
+      const nodes = Object.fromEntries(Object.entries(full.board!.nodes).map(([id, node]) => [id, { ...node, kind: "math", content: { latex: text } }]));
+      const said = buildFollowUpLessonContext({ ...full, outline: full.outline.map((topic) => ({ ...topic, title: text, questionId: "q" })), questions: new Map([["q", text]]), board: { ...full.board!, nodes } as never },
+        { topicId: full.outline[0]!.id, reflectionId: "r", prompt: text }, [full.outline[0]!.nodeIds![0]!])!;
+      expect(said).toContain("…");
+      expect(said).not.toMatch(LONE_SURROGATE);
+      expect(JSON.stringify(said)).not.toMatch(/\\ud[89a-f]/iu);
+      for (let max = 1; max < 8; max += 1) expect(cutText(text, max)).not.toMatch(LONE_SURROGATE);
+    }
   });
 
   it("adds nothing for an empty board", () => {

@@ -3665,6 +3665,8 @@
   "学生问的思考题：{{v0}}（找不到它出自哪节课，没有那节课的内容）": "The learner's reflection question: {{v0}} (its lesson could not be found; that lesson's content is not available)",
   "白板上其他最近的课：": "Other recent lessons on this whiteboard:",
   "填过 {{v0}}，不对": "Entered {{v0}}: not correct",
+  "填错的空填过 {{v0}}": "Entered {{v0}} in the blanks that were wrong",
+  "有一次数值对，写法不合要求": "Once the value was right but not in the form asked for",
   "试过 {{v0}} 次": "Tried {{v0}} time(s)",
   "现在调到 {{v0}}": "now set to {{v0}}",
   "还没做对": "Not correct yet",

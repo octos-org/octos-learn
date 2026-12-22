@@ -2,7 +2,8 @@ import { tr } from "@/i18n";
 import type { SemanticBoardState } from "octos-lesson-language";
 import type { ReflectionSnapshot } from "octos-lesson-language/web-runtime";
 
-import { buildLessonDetail, cardWriting, clip, type LessonDetailSources } from "./lesson-context-detail";
+import { clip, cutText } from "./clip-text";
+import { buildLessonDetail, cardWriting, type LessonDetailSources } from "./lesson-context-detail";
 import { visibleReflections } from "./oll/visible-reflections";
 
 const MAX_TOPICS = 3;
@@ -72,7 +73,7 @@ export function buildCurrentLessonContext({ outline, reflections, studentTasks, 
       })(),
     ] : [tr("学生问的思考题：{{v0}}（找不到它出自哪节课，没有那节课的内容）", { v0: question })];
     const block = `\n${lines.join("\n")}`;
-    text += block.length > MAX_FOCUS_CHARS ? `${block.slice(0, MAX_FOCUS_CHARS - 1)}…` : block;
+    text += block.length > MAX_FOCUS_CHARS ? `${cutText(block, MAX_FOCUS_CHARS - 1)}…` : block;
     if (source) recent = seen.filter((topic) => topic.id !== source.id);
   }
   const othersHeader = focus && recent.length ? `\n\n${tr("白板上其他最近的课：")}` : "";
@@ -99,7 +100,7 @@ export function buildCurrentLessonContext({ outline, reflections, studentTasks, 
   }
   // No other lesson fitted: no heading for them.
   if (othersHeader && text.length === beforeOthers + othersHeader.length) text = text.slice(0, beforeOthers);
-  return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS - 1)}…` : text;
+  return text.length > MAX_CHARS ? `${cutText(text, MAX_CHARS - 1)}…` : text;
 }
 
 /** What the lesson request receives as `current_lesson`: the list above, unchanged, then the lesson the learner is asking
