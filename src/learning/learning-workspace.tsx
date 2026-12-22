@@ -1367,9 +1367,10 @@ export function LearningWorkspace({
     const requestSource = visualContext?.kind ?? "self_contained";
     // Subject plan P2 (shadow mode): Jev's answer for this turn, or the board's
     // latest lesson subjects, or none. Sent only when the action declares it.
+    // Only the learner's handwriting: the lesson's subject stays behind with the lesson.
     const subjectPlugins = subjectPluginFields.current.get(actionId);
     const subjectSignal = subjectPlugins
-      ? resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, boardLessonPlugins(), subjectPlugins)
+      ? resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, visualContext?.handwritingOnly ? [] : boardLessonPlugins(), subjectPlugins)
       : undefined;
     subjectAnswers.current.delete(turnId);
     // Exactly one of component_scores and component_scores_unavailable, when

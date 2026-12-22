@@ -78,6 +78,7 @@ const boundVariables = (content: Content | undefined, names: readonly string[]) 
  * What each practice question keeps back. A question answered on a card or beside it (tapped, typed, a row of blanks)
  * is read off that card, so the card's values are kept back however the practice stands: they are the answer as soon as
  * the card is worked, right or wrong. A slider or a card's control is kept back only while it stands at its target.
+ * A card that shows "?" for its answer keeps its values back with or without a question on it.
  */
 function withheldOnBoard(board: SemanticBoardState | null | undefined, definitions: readonly AuthoringStudentTask[]): Withheld {
   const variables = new Set<string>(), cards = new Set<string>();
@@ -98,6 +99,10 @@ function withheldOnBoard(board: SemanticBoardState | null | undefined, definitio
     } else if ("anchor" in definition && definition.anchor) {
       cards.add(definition.anchor);
     }
+  }
+  for (const [id, node] of Object.entries(board?.nodes ?? {})) {
+    const { kind, content } = node as BoardNode;
+    if (kind === "component" && content && unrevealed(content)) cards.add(id);
   }
   // The lesson numbers those cards are drawn from say the same as the cards, and so does any other figure drawn from them.
   for (const id of cards) for (const name of boundVariables((board?.nodes[id] as BoardNode | undefined)?.content, names)) variables.add(name);
@@ -122,7 +127,7 @@ function figureNow(board: SemanticBoardState | null | undefined, id: string, wit
   const name = words(content.title) || words(content.label) || words(content.caption);
   const hidden = keepsBack(board, id, content, withheld);
   if (node.kind === "component") {
-    const args = !content.args || hidden || unrevealed(content) ? "" : JSON.stringify(content.args);
+    const args = !content.args || hidden ? "" : JSON.stringify(content.args);
     return [name, words(content.component), args && clip(args, 240)].filter(Boolean).join(" ");
   }
   const curves = records(content.curves).map((curve) => words(curve.label) || words(curve.expression));

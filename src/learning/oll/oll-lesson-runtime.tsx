@@ -2650,7 +2650,9 @@ export function LearningWhiteboard({
           boardContext: {
             boardId: prepared.boardId,
             boardRevision: prepared.boardRevision,
-            targets: prepared.candidates,
+            // This runs before the learner says what the question is about, and "Only my handwriting" is one of the
+            // answers: it reads the ink alone, and no part of the lesson goes with it.
+            targets: [],
           },
           selectionImage,
         });

@@ -1657,7 +1657,7 @@ describe("LearningWorkspace", () => {
 
   describe("what a question about the learner's ink sends", () => {
     /** Two points on a line, each on its own slider, with everything on the board inside the learner's selection. */
-    const openTwoPoints = async (sessionId: string) => {
+    const openTwoPoints = async (sessionId: string, fields: Record<string, unknown> = {}) => {
       const state = { ready: true, mode: "select", pen_color: "black", selection_color: "blue", document_version: 1, component_count: 1, selected_count: 1, selection_revision: 1, saved: true };
       const bounds = { x: -10_000, y: -10_000, width: 20_000, height: 20_000 };
       inkRuntimeMock.mountInkRuntime.mockImplementation(() => ({
@@ -1670,7 +1670,7 @@ describe("LearningWorkspace", () => {
         mergeSavedDocument: vi.fn(async () => null), destroy: vi.fn(async () => undefined),
       }));
       vi.mocked(uploadFiles).mockResolvedValue(["uploads/ink.png"]);
-      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action, input_schema: { properties: { ...action.input_schema.properties, current_lesson: {} } } })));
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext.map((action) => ({ ...action, input_schema: { properties: { ...action.input_schema.properties, current_lesson: {}, ...fields } } })));
       sessionFilesMock.invokeSkillAction.mockResolvedValue({ action_id: "any", ok: true, results: [], jobs: [] });
       await renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()} ollFixture="math-two-points" playbackMode="review" />);
       await waitFor(() => expect(sessionFilesMock.listSkillActions).toHaveBeenCalled());
@@ -1715,6 +1715,22 @@ describe("LearningWorkspace", () => {
       gateSpy.mockRestore();
     });
 
+    it.each([["their handwriting only", 0, { plugins: [], plugin_source: "none" }], ["a part of the lesson", 1, { plugins: ["math"], plugin_source: "context" }]])(
+      "a lesson asked for from %s takes the earlier lesson's subject only with the lesson", async (_name, radio, expected) => {
+        const sessionId = `learn-ink-subject-${radio}`;
+        localStorage.setItem(`octos-learning-questions:v1:${sessionId}`, JSON.stringify([{ id: "q-earlier", sessionId, text: "什么是斜率", origin: "composer",
+          createdAt: "2026-12-20T08:00:00.000Z", status: "answered", lessonPlugins: { math: "0.1.0" } }]));
+        const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue({ disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 1, latencyMs: 1 });
+        const radios = await openTwoPoints(sessionId, { plugins: { items: { enum: ["math", "physics", "shared"] } }, plugin_source: {}, plugin_confidence: {} });
+        fireEvent.click(radios[radio]!);
+        const explain = screen.getAllByRole("button", { name: tr("解释这部分") }).at(-1)! as HTMLButtonElement;
+        await waitFor(() => expect(explain.disabled).toBe(false));
+        fireEvent.click(explain);
+        await waitFor(() => expect(requests("learning.lesson.generate-from-selection")).toHaveLength(1));
+        expect(requests("learning.lesson.generate-from-selection")[0]).toMatchObject(expected);
+        gateSpy.mockRestore();
+      });
+
     it.each([["still to find", 4, true], ["found", -1, false]])("sends a selected point's place only while it is %s", async (_name, value, sent) => {
       // OLL reads names in any letter case. Point A opens at x = -1.
       injectedPractice.value = [{ as: "find", prompt: "把 A 移过去", hints: ["看横坐标"], availability: { kind: "after_lesson" }, allowed_operations: [{ kind: "variable_change", variable: "number_01", controls: ["slider"] }],
@@ -1732,8 +1748,11 @@ describe("LearningWorkspace", () => {
         const params = await send("为什么在这里？");
         expect(params.board).toMatchObject({ targets: [{ kind: "plot-point", label: "A" }] });
         expect(String(params.board_summary)).toContain("学生接着问的这节课：固定直线上的两点与斜率");
-        for (const text of [JSON.stringify(params), JSON.stringify(requests("learning.selection.classify"))]) {
-          expect(/\\"x\\":-1/u.test(text)).toBe(sent);
+        expect(/\\"x\\":-1/u.test(JSON.stringify(params))).toBe(sent);
+        // Reading the ink runs before the learner says what they ask about: it never carries the lesson, solved or not.
+        for (const read of requests("learning.selection.classify")) {
+          expect(read.board).toMatchObject({ targets: [] });
+          expect(JSON.stringify(read)).not.toMatch(/固定直线|直线 AB|点A横坐标|\\"x\\":/u);
         }
         expect(/A = \(-1, -1\)|点A横坐标 x1 = -1/u.test(String(params.board_summary))).toBe(sent);
       } finally {

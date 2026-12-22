@@ -324,6 +324,31 @@ describe("the lesson a follow-up is about", () => {
     expect(outgoing(play([card(true, [])]).sources(), [{ node }]).all).toContain('numerator\\":7');
   });
 
+  it("keeps an unrevealed fraction card's numbers out of the practice history, by its parameter or the lesson number behind it", () => {
+    const lesson = (reveal: boolean) => ({ dsl: "octos.lesson", version: "0.1", profile: "authoring",
+      lesson: { mode: "explain", language: "zh-CN", title: "几分之几", goals: ["g"],
+        variables: [{ as: "n", initial: 7, min: 0, max: 10, label: "涂色的份数", control: { kind: "slider", step: 1 } }],
+        tasks: [
+          { as: "drag", prompt: "涂到一半", availability: { kind: "after_lesson" }, hints: ["数一数"], allowed_operations: [{ kind: "variable_change", variable: "n", controls: ["slider"] }], completion: { kind: "expression_target", expression: "n", value: 5, tolerance: 0.1 } },
+        ] },
+      steps: [{ key: "s", purpose: "看涂色", beats: [{ key: "b", say: "看。", actions: [write("f", "component", { component: "math/fraction_parts@1", args: { numerator: 7, denominator: 10, reveal } })] }] }], close: { summary: "完成", focus: ["f"] } });
+    for (const reveal of [false, true]) {
+      const { session, topics, sources } = play([lesson(reveal)]);
+      const node = topics[0]!.nodeIds![0]!;
+      session.changeStudentVariable(topics[0]!.variableAliases![0]!, 8, { control: "slider", input: "touch" });
+      // The same practice, worked through the lesson number and through the card's own control.
+      const now = sources(), board = structuredClone(now.board!), done = now.studentTasks[0]!, definition = now.taskDefinitions![0]!;
+      board.nodes[node]!.content!.bindings = [{ target: "numerator", expression: topics[0]!.variableAliases![0]! }];
+      const worked = (allowed_operations: object[]) => outgoing({ ...now, board, studentTasks: [{ ...done, status: "needs_hint", attempts: [{ succeeded: false }] } as never],
+        taskDefinitions: [{ ...definition, allowed_operations } as never] }, [{ node }]).all;
+      for (const text of [worked(definition.allowed_operations), worked([{ kind: "parameter_change", node, parameter: "numerator" }])]) {
+        expect(text).toContain("试过 1 次");
+        expect(/现在调到/u.test(text)).toBe(reveal);
+        expect(/涂色的份数 = |numerator/u.test(text)).toBe(reveal);
+      }
+    }
+  });
+
   it("reads lesson numbers in any letter case, and never sends a solved point's place as a selected part", () => {
     const upper = structuredClone(parabola);
     upper.lesson.tasks[0]!.completion.expression = "A";
