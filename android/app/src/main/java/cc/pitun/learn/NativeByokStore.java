@@ -66,7 +66,9 @@ final class NativeByokStore {
         if (!owner.equals(envelope.getString("profile_id"))) throw new IllegalArgumentException("Account changed");
         JSONObject server = envelope.getJSONObject("services");
         JSONObject output = new JSONObject();
-        for (String capability : new String[] { "tts", "asr", "admission" }) {
+        // Speech only. Jev uses the account's key through the server relay; the page
+        // removes an old Jev copy on its own, so that failure cannot fail speech here.
+        for (String capability : new String[] { "tts", "asr" }) {
             JSONObject remote = server.optJSONObject(capability);
             JSONObject local;
             try { local = read(capability); }

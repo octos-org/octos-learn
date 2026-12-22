@@ -1,5 +1,6 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { request as httpRequest } from "node:http";
 import { mkdtemp, mkdir, writeFile, readFile, rm, chmod, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -119,6 +120,29 @@ test("new API only: rejects legacy auth, arbitrary targets, header injection and
     { provider: "volcano", params, profile_id: "bob" }, { provider: "volcano", params, key: "bad\r\nheader" },
   ]) assert.equal((await call("/tts/relay", "POST", { ...body, payload: {} })).status, 400);
   assert.equal(calls.length, 0);
+});
+test("the TV app's Jev call is accepted with the saved key: its page has the public origin and signs in like the web", async () => {
+  const env = envFor(key); env.OCTOS_LEARN_JEV_API_KEY = "synthetic-jev";
+  await putProfile("alice", env);
+  // What the app's WebView sends. fetch() can't set Host, which Nginx passes on.
+  const webView = (path, body, headers = {}) => new Promise((resolve, reject) => {
+    const request = httpRequest(base + "/api/learn/byok" + path, { method: "POST", headers: { host: "learn.pitun.cc", origin: "https://learn.pitun.cc", referer: "https://learn.pitun.cc/", "x-requested-with": "cc.pitun.learn",
+      authorization: "Bearer alice", "content-type": "application/json", "x-profile-id": "alice", "x-search-engine": "auto", ...headers } }, async response => {
+      let text = ""; for await (const chunk of response) text += chunk;
+      resolve({ status: response.statusCode, json: JSON.parse(text) });
+    });
+    request.on("error", reject); request.end(JSON.stringify(body));
+  });
+  supplierReply = async () => new Response('{"answers":{"learning":{"noul":0.9}}}');
+  const { json: { services: { admission: saved } } } = await webView("/prepare", {});
+  assert.equal(saved.has_credential, true); assert.ok(!("local_credential" in saved));
+  const ask = { provider: saved.provider, params: saved.params, expected_revision: saved.revision, payload: { model: "jev-latest", state: "hello", questions: {} } };
+  assert.deepEqual(await webView("/admission/relay", ask), { status: 200, json: { status: 200, body: '{"answers":{"learning":{"noul":0.9}}}', code: null } });
+  assert.equal(calls.length, 1); assert.equal(calls[0].url, SERVICE_FIELDS.admission.endpoint);
+  assert.deepEqual(calls[0].options.headers, { "content-type": "application/json", authorization: "Bearer synthetic-jev" });
+  assert.equal((await webView("/admission/relay", ask, { authorization: "" })).status, 401);
+  assert.equal((await webView("/admission/relay", ask, { origin: "https://other.test" })).status, 403);
+  assert.equal(calls.length, 1);
 });
 test("refuses cross-origin mutations", async () => {
   assert.equal((await call("/tts/relay", "POST", { provider: "volcano", params, payload: {} }, { origin: "https://other.test" })).status, 403);

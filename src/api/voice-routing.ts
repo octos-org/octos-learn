@@ -26,7 +26,7 @@ export async function getVoiceRouting(_force = false): Promise<VoiceRouting> {
   // A saved key opts into narration. Validate its parameters at synthesis so
   // an incomplete voice selection produces an actionable error, not silence.
   const savedTts = getService("tts");
-  const tts = hasServiceCredential(savedTts) || !!savedTts?.has_credential;
+  const tts = hasServiceCredential(savedTts, "tts") || !!savedTts?.has_credential;
   const lesson = getLessonConfigured();
   const asrVerified = getServiceStatus("asr").state === "ready";
   const ttsVerified = getServiceStatus("tts").state === "ready";

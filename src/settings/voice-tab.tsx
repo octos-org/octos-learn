@@ -138,7 +138,7 @@ function VoiceEditor({ initialMetadata }: { initialMetadata: ServiceMetadataMap 
       </section>;
     })}
     <div className="flex items-start gap-2 rounded-xl bg-surface-dark/50 px-4 py-3 text-xs leading-5 text-muted">
-      <Info size={14} className="mt-0.5 shrink-0" /><p>{tr("API Keys stores your credentials; Voice controls how they are used. Tests use your own provider account and may incur charges. Tests do not save changes. Browser requests may pass through the server; TV uses direct requests.")}</p>
+      <Info size={14} className="mt-0.5 shrink-0" /><p>{tr("API Keys stores your credentials; Voice controls how they are used. Tests use your own provider account and may incur charges. Tests do not save changes. Jev requests go through the server, and speech in the browser may too; speech on the TV connects directly.")}</p>
     </div>
     <div className="flex flex-wrap items-center gap-3">
       <button type="button" onClick={() => void save()} disabled={saving || !dirty.length} aria-live="polite" className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-dim disabled:opacity-30 transition">
