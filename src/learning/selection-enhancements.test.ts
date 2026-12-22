@@ -239,6 +239,21 @@ describe("selection enhancement persistence", () => {
     });
   });
 
+  it("always sends a selected card's value as whole JSON within the skill's 2,000-character limit", async () => {
+    const valueSent = (value: Record<string, unknown>) => async () => {
+      const args = buildSelectionClassificationActionArguments({ sessionId: "s", turnId: "t", mediaPath: "m.png", source: await source(),
+        boardContext: { boardId: "b", boardRevision: 1, targets: [{ target_id: "n", node_id: "n", kind: "node", label: "长公式", value, world_bounds: { x: 0, y: 0, width: 1, height: 1 }, overlap: 1, distance: 0, z_index: 1 }] } } as never);
+      return (args.board as { targets: Array<{ value_json?: string }> }).targets[0]!.value_json;
+    };
+    // Cut at 2,000 characters this was not JSON, and the skill refused the whole question.
+    const long = await valueSent({ latex: "\\frac{1}{2} + ".repeat(300) })();
+    expect(long!.length).toBeLessThanOrEqual(2_000);
+    expect(JSON.parse(long!).latex).toMatch(/^\\frac\{1\}\{2\} \+ .*…$/u);
+    // Too long even with its texts shortened: left out, never cut.
+    expect(await valueSent({ points: Array.from({ length: 900 }, (_, i) => i) })()).toBeUndefined();
+    expect(await valueSent({ latex: "x^2" })()).toBe('{"latex":"x^2"}');
+  });
+
   it("restores a checksummed source snapshot without editor component IDs", async () => {
     const storage = new MemoryStorage();
     const selection = await source();

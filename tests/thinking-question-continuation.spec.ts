@@ -261,7 +261,7 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 108
     await expect.poll(() => h.invokes.length).toBe(seeded + 3);
     const sent = h.invokes.at(-1)!.args;
     expectFocus(sent, "等腰三角形的两个底角");
-    expect(String(sent.current_lesson)).toContain("这节课的板书：已知 AB = AC；\\angle B = \\angle C");
+    expect(String(sent.current_lesson)).toContain("这节课的板书，按步骤：\n第 1 步（写出条件）：已知 AB = AC\n第 2 步（推出结论）：\\angle B = \\angle C");
     await expect(askOf(page, first)).toBeDisabled();
     await askOf(page, first).dispatchEvent("click");
     await page.waitForTimeout(3000); // past a job poll

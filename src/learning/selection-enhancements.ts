@@ -344,10 +344,17 @@ function contextLine(name: string, value: string | number): string {
   return `${name}: ${String(value).replace(/[\r\n]+/g, " ")}`;
 }
 
+const MAX_TARGET_VALUE_CHARS = 2_000;
+
+/** The value as JSON within the limit. Cut JSON is refused by the skill with the whole question, so a value that is too
+ * long has its texts shortened, and is left out when that is not enough (the picture and label still say what it is). */
 function compactTargetValue(value: unknown): string | undefined {
-  if (value === undefined) return undefined;
   try {
-    return JSON.stringify(value)?.slice(0, 2_000);
+    const json = JSON.stringify(value);
+    if (json === undefined || json.length <= MAX_TARGET_VALUE_CHARS) return json;
+    const shorter = JSON.stringify(value, (_key, part: unknown) =>
+      typeof part === "string" && part.length > 400 ? `${part.slice(0, 400)}…` : part);
+    return shorter.length <= MAX_TARGET_VALUE_CHARS ? shorter : undefined;
   } catch {
     return undefined;
   }

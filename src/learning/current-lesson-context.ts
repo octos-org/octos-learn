@@ -1,26 +1,17 @@
 import { tr } from "@/i18n";
 import type { SemanticBoardState } from "octos-lesson-language";
-import type { ReflectionSnapshot, StudentTaskSnapshot } from "octos-lesson-language/web-runtime";
+import type { ReflectionSnapshot } from "octos-lesson-language/web-runtime";
 
-import type { OllLessonOutlineTopic } from "./oll/use-oll-lesson-runtime";
+import { buildLessonDetail, cardWriting, clip, type LessonDetailSources } from "./lesson-context-detail";
 import { visibleReflections } from "./oll/visible-reflections";
 
 const MAX_TOPICS = 3;
 const MAX_CHARS = 1800;
-const clip = (text: string, max: number) => {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
-};
 
-export interface CurrentLessonSources {
-  outline: readonly OllLessonOutlineTopic[];
+export interface CurrentLessonSources extends LessonDetailSources {
   reflections: readonly ReflectionSnapshot[];
-  studentTasks: readonly StudentTaskSnapshot[];
-  cursor: number;
   /** Whether the newest lesson has finished arriving. */
   settled: boolean;
-  /** The board as it stands: a focused lesson's cards are read from it. */
-  board?: SemanticBoardState | null;
 }
 
 /** The thinking question a learner asked about from its card: the lesson that posed it, and the question itself. */
@@ -37,15 +28,7 @@ const MAX_STEPS_CHARS = 240;
 
 /** What a lesson wrote on the board and still shows: its formulas and notes, in board order. */
 function boardWriting(board: SemanticBoardState | null | undefined, nodeIds: readonly string[] | undefined): string[] {
-  if (!board || !nodeIds?.length) return [];
-  return nodeIds.flatMap((id) => {
-    const node = board.nodes[id] as { kind?: unknown; hidden?: unknown; content?: Record<string, unknown> } | undefined;
-    if (!node || node.hidden === true || !node.content) return [];
-    const { latex, text, title, items } = node.content;
-    if (node.kind === "math" && typeof latex === "string") return [latex];
-    const parts = [title, text, ...(Array.isArray(items) ? items : [])].filter((part): part is string => typeof part === "string" && Boolean(part.trim()));
-    return parts.length ? [parts.join(" ")] : [];
-  });
+  return (nodeIds ?? []).map((id) => cardWriting(board, id)).filter(Boolean);
 }
 
 /** What this board has just taught, as the learner saw it: the latest lessons
@@ -54,8 +37,9 @@ function boardWriting(board: SemanticBoardState | null | undefined, nodeIds: rea
  * "the reflection question" or "that problem" can be resolved; long-term memory
  * never holds lesson content. Whole lessons are left out, oldest first, to stay
  * within the limit. Asked from a thinking question's card (`focus`), the lesson
- * that posed it comes first, whatever its age. */
-export function buildCurrentLessonContext({ outline, reflections, studentTasks, cursor, settled, board }: CurrentLessonSources, focus?: ReflectionFocus): string | undefined {
+ * that posed it comes first, whatever its age. `boardFollows`: that lesson's
+ * board is sent after this text, so it is not repeated here. */
+export function buildCurrentLessonContext({ outline, reflections, studentTasks, cursor, settled, board }: CurrentLessonSources, focus?: ReflectionFocus, boardFollows = false): string | undefined {
   // Only what has played so far: a lesson still arriving lists the steps seen.
   const seen = outline.flatMap((topic) => {
     const steps = topic.steps.filter((step) => step.start_cursor < cursor);
@@ -83,7 +67,7 @@ export function buildCurrentLessonContext({ outline, reflections, studentTasks, 
         return steps.length ? [tr("这节课讲过：{{v0}}", { v0: clip(steps.join("；"), MAX_STEPS_CHARS) })] : [];
       })(),
       ...(() => {
-        const cards = boardWriting(board, source.nodeIds);
+        const cards = boardFollows ? [] : boardWriting(board, source.nodeIds);
         return cards.length ? [tr("这节课的板书：{{v0}}", { v0: clip(cards.join("；"), MAX_CARD_CHARS) })] : [];
       })(),
     ] : [tr("学生问的思考题：{{v0}}（找不到它出自哪节课，没有那节课的内容）", { v0: question })];
@@ -106,7 +90,7 @@ export function buildCurrentLessonContext({ outline, reflections, studentTasks, 
     // lesson that declared it. Practice already begun stays listed.
     const tasks = studentTasks.filter((task) => (task.available || task.status !== "not_started") && task.prompt.trim()
       && (outline.length === 1 || topic.taskAliases?.includes(task.task_id)));
-    if (tasks.length) lines.push(tr("练习：{{v0}}", { v0: tasks.map((task) => `${clip(task.prompt, 120)}（${task.status === "succeeded" ? "已做对" : "未完成"}）`).join("；") }));
+    if (tasks.length) lines.push(tr("练习：{{v0}}", { v0: tasks.map((task) => `${clip(task.prompt, 120)}（${task.status === "succeeded" ? tr("已做对") : tr("未完成")}）`).join("；") }));
     const steps = topic.steps.map((step) => clip(step.title, 40)).filter(Boolean);
     if (steps.length) lines.push(tr("讲过：{{v0}}", { v0: steps.join("；") }));
     const block = `\n${index === 0 ? "" : "\n"}${lines.join("\n")}`;
@@ -116,4 +100,13 @@ export function buildCurrentLessonContext({ outline, reflections, studentTasks, 
   // No other lesson fitted: no heading for them.
   if (othersHeader && text.length === beforeOthers + othersHeader.length) text = text.slice(0, beforeOthers);
   return text.length > MAX_CHARS ? `${text.slice(0, MAX_CHARS - 1)}…` : text;
+}
+
+/** What the lesson request receives as `current_lesson`: the list above, unchanged, then the lesson the learner is asking
+ * about in detail (`buildLessonDetail`): the one that drew what they selected, or posed the thinking question, else the
+ * latest. The detail has its own limit, so it never pushes a listed lesson out. */
+export function buildFollowUpLessonContext(sources: CurrentLessonSources, focus?: ReflectionFocus, nodeIds?: readonly string[]): string | undefined {
+  const detail = buildLessonDetail(sources, { topicId: focus?.topicId, nodeIds });
+  const listed = buildCurrentLessonContext(sources, focus, Boolean(detail));
+  return [listed, detail].filter(Boolean).join("\n\n") || undefined;
 }

@@ -1650,6 +1650,34 @@ describe("LearningWorkspace", () => {
     expect(params.learner_background).toContain("“什么是斜率”：提问 2 次");
   });
 
+  it("tells a selection card what lesson the selection is in, not how many operations have played", async () => {
+    vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValueOnce({
+      disposition: "generate_lesson", confidence: 0.95, isSelfContained: true, source: "jev_direct", elapsedMs: 240, latencyMs: 240 });
+    const state = { ready: true, mode: "select", pen_color: "black", selection_color: "blue", document_version: 1, selected_count: 1, selection_revision: 1, undoable: false, redoable: false };
+    inkRuntimeMock.mountInkRuntime.mockImplementation(() => ({
+      ready: Promise.resolve(), state,
+      subscribe: vi.fn((listener: (next: typeof state) => void) => { listener(state); return () => undefined; }),
+      setMode: vi.fn(), setPenColor: vi.fn(), setSelectionColor: vi.fn(), setSelectionMode: vi.fn(), selectAll: vi.fn(), undo: vi.fn(), redo: vi.fn(),
+      captureSelectionSnapshot: vi.fn(async () => ({ format: INK_SELECTION_FORMAT, format_version: INK_SELECTION_FORMAT_VERSION, source_id: "ink-selection-card", document_id: "learning-session:learn-selection-card:student-ink", document_version: 1, created_at: "2026-08-25T12:00:00.000Z",
+        bounds: { x: 120, y: 160, width: 240, height: 120 }, region: { kind: "rectangle", closed: true, points: [{ x: 120, y: 160 }, { x: 360, y: 160 }, { x: 360, y: 280 }, { x: 120, y: 280 }] },
+        component_ids: ["stroke:card"], checksum: { algorithm: "sha-256", value: "e".repeat(64) }, svg: '<svg data-oll-ink-selection="1"><path d="M0 0L10 10"/></svg>' })),
+      mergeSavedDocument: vi.fn(async () => null), destroy: vi.fn(async () => undefined),
+    }));
+    await renderLearning(<LearningWorkspace sessionId="learn-selection-card" voiceEnabled onBack={vi.fn()} ollFixture="geometry-v2" playbackMode="review" />);
+    expect(await screen.findByText("连接 AD：一步一步看懂 SSS 全等")).toBeTruthy();
+    await waitFor(() => expect(conversationMock.options?.shouldIncludeCameraFrame?.()).toBe(false));
+    const options = conversationMock.options!.captureUtteranceOptions!();
+    await options.getAdditionalTurnFiles?.();
+    options.onTurnStart?.("card-turn");
+    await act(async () => { await options.onAdmittedSpeech?.({ sessionId: "learn-selection-card", turnId: "card-turn", transcript: "这里写得对吗", admissionId: "card-admission",
+      mediaPaths: ["uploads/utterance.wav", "uploads/selection.png"], currentFramePath: undefined, additionalMediaPaths: ["uploads/selection.png"] }); });
+    const call = sessionFilesMock.invokeSkillAction.mock.calls.find((each) => (each as unknown[])[1] === "learning.selection.enhance") as unknown[] | undefined;
+    const summary = String((call?.[2] as Record<string, unknown>).board_summary);
+    expect(summary).toContain("学生接着问的这节课：连接 AD：一步一步看懂 SSS 全等");
+    expect(summary).toContain("这节课的板书，按步骤：");
+    expect(summary).not.toMatch(/进度 \d+\/\d+/u);
+  });
+
   it("tells the lesson what this board just taught when the Learning Coach declares current_lesson", async () => {
     historyRecordingMock.enabled = true;
     const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate");
@@ -1667,7 +1695,11 @@ describe("LearningWorkspace", () => {
     const params = sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2] as Record<string, string>;
     expect(params.current_lesson).toContain("最近一节课：");
     expect(params.current_lesson).toContain("连接 AD：一步一步看懂 SSS 全等");
-    expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(params.current_lesson);
+    // The gate reads the short list; the lesson gets it too, then the lesson asked about in detail, its board by step.
+    const gate = gateSpy.mock.calls.at(-1)?.[0].currentLesson ?? "";
+    expect(gate).not.toContain("这节课的板书，按步骤：");
+    expect(params.current_lesson.startsWith(`${gate}\n\n学生接着问的这节课：连接 AD：一步一步看懂 SSS 全等\n`)).toBe(true);
+    expect(params.current_lesson).toMatch(/这节课的板书，按步骤：\n第 1 步（/u);
     gateSpy.mockRestore();
   });
 
@@ -1702,7 +1734,9 @@ describe("LearningWorkspace", () => {
       expect(params.current_lesson.split("\n")[1]).toBe("学生问的是这节课的思考题：连接 AD：一步一步看懂 SSS 全等");
       expect(params.current_lesson).toContain(`这道思考题：${prompt}（没有参考答案）`);
       expect(params.current_lesson).not.toContain("参考答案：");
-      expect(gateSpy.mock.calls.at(-1)?.[0]).toMatchObject({ hasCameraFrame: false, hasSelection: false, currentLesson: params.current_lesson });
+      expect(gateSpy.mock.calls.at(-1)?.[0]).toMatchObject({ hasCameraFrame: false, hasSelection: false });
+      // The gate reads the same question and lesson, without the detail that only the lesson needs.
+      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson?.split("\n").slice(0, 3)).toEqual(params.current_lesson.split("\n").slice(0, 3));
       // However the gate reads the press, it is never dropped or questioned: an "ignore" or "clarify" still asks.
       for (const disposition of ["ignore", "clarify"] as const) {
         gateSpy.mockResolvedValueOnce({ disposition, confidence: 0.9, isSelfContained: true, source: "jev_direct", elapsedMs: 300, latencyMs: 300 });
@@ -1781,11 +1815,14 @@ describe("LearningWorkspace", () => {
       const lines = pressed.current_lesson.split("\n");
       expect(lines[1]).toBe("学生问的是这节课的思考题：连接 AD：一步一步看懂 SSS 全等");
       expect(lines[2]).toBe(`这道思考题：${same}（没有参考答案）`);
-      expect(pressed.current_lesson).toContain("这节课的板书：");
+      // That lesson, not the latest, is the one sent in detail, with its board by step.
+      expect(pressed.current_lesson).toMatch(/\n\n学生接着问的这节课：连接 AD：一步一步看懂 SSS 全等\n[^]*这节课的板书，按步骤：\n第 1 步（/u);
       // The same words posed by the fourth lesson are not this question's source.
       expect(pressed.current_lesson.slice(0, pressed.current_lesson.indexOf("白板上其他最近的课："))).not.toContain("平行四边形的对角线");
-      expect(pressed.current_lesson.length).toBeLessThanOrEqual(1800);
-      expect(gateSpy.mock.calls.at(-1)?.[0].currentLesson).toBe(pressed.current_lesson);
+      const gate = gateSpy.mock.calls.at(-1)?.[0].currentLesson ?? "";
+      expect(gate.length).toBeLessThanOrEqual(1800);
+      expect(gate.split("\n").slice(0, 3)).toEqual(lines.slice(0, 3));
+      expect(gate).toContain("这节课的板书：");
 
       // A typed request afterwards gets the latest lessons, as before: the first lesson, now fourth from the end, is not there.
       await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(tr("输入学习问题")).disabled).toBe(false));
