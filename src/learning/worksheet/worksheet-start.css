@@ -17,11 +17,15 @@
 .worksheet-start label > span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid #b9cbc7; border-radius: 12px; background: #fff; color: #174f49; }
 .worksheet-start label > input:checked + span { border-color: #176b62; background: #dff1ed; font-weight: 600; }
 .worksheet-start label > input:focus-visible + span, .worksheet-start footer button:focus-visible { outline: 3px solid #e2a13a; outline-offset: 2px; }
-.worksheet-start label.worksheet-start-toggle { align-items: center; width: fit-content; min-height: 44px; margin-top: 10px; gap: 10px; }
-.worksheet-start label.worksheet-start-toggle > input { position: static; width: 22px; height: 22px; opacity: 1; accent-color: #176b62; }
-.worksheet-start label.worksheet-start-toggle > span, .worksheet-start label.worksheet-start-toggle > input:checked + span { min-height: 0; padding: 0; border: 0; background: transparent; color: #23312f; font-weight: 400; }
+.worksheet-start-counts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }
+.worksheet-start-counts > label { align-items: center; gap: 10px; }
+.worksheet-start-counts > label > span { min-height: 0; padding: 0; border: 0; background: transparent; color: #23312f; font-weight: 600; }
+.worksheet-start-counts > label > input { position: static; box-sizing: border-box; width: 72px; height: 44px; padding: 0 8px; border: 2px solid #b9cbc7; border-radius: 12px; background: #fff; color: #174f49; font: inherit; font-size: 20px; font-weight: 600; text-align: center; opacity: 1; cursor: text; }
+.worksheet-start-counts > label > input:focus-visible { outline: 3px solid #e2a13a; outline-offset: 2px; }
+.worksheet-start-counts > label > input[aria-invalid="true"] { border-color: #a4501f; }
 .worksheet-start-note { margin-top: 12px; }
-.worksheet-start footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.worksheet-start footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.worksheet-start footer p { flex: 1; min-width: 0; margin: 0; color: #a4501f; font-size: 14px; line-height: 1.4; }
 .worksheet-start footer button { min-height: 48px; padding: 0 22px; border: 2px solid #b9cbc7; border-radius: 14px; background: #fff; color: #174f49; font-size: 16px; font-weight: 600; cursor: pointer; }
 .worksheet-start footer button.is-primary { min-width: 140px; border-color: #176b62; background: #176b62; color: #fff; }
 .learning-worksheet-opening { position: absolute; top: 45%; left: 50%; z-index: 12; display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-radius: 16px; background: rgba(255, 253, 248, .96); box-shadow: 0 10px 30px rgba(59, 47, 34, .16); color: #23312f; font-size: 16px; transform: translateX(-50%); }

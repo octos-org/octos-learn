@@ -3,14 +3,14 @@ import { ClipboardPenLine } from "lucide-react";
 import { getToken } from "@/api/client";
 import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS } from "../../../services/learning-history/worksheet-request.mjs";
+import { QUESTION_COUNT, WARM_UP_COUNT, WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS } from "../../../services/learning-history/worksheet-request.mjs";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { openHistoryApi } from "../history/history-api";
 import { useSignedInToken } from "../history/use-signed-in-token";
-import { styleLabel } from "../learner-profile/learner-profile-labels";
+import { countsProblem, styleLabel } from "../learner-profile/learner-profile-labels";
 import { useLearnerProfilePrompt } from "../learner-profile/use-learner-profile-prompt";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
-import type { QuizChoice } from "./worksheet-entry";
+import { countOf, type QuizChoice } from "./worksheet-entry";
 import "./worksheet-start.css";
 
 const topicLabel = (id: QuizChoice["topic"]): string => ({
@@ -24,6 +24,8 @@ const writtenFor = (profile: LearnerProfileFields | null) => !profile || (profil
 function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; profile: LearnerProfileFields | null; onStart: (choice: QuizChoice) => void; onClose: () => void }) {
   useLocale();
   const [choice, setChoice] = useState(first);
+  const [counts, setCounts] = useState({ warmup_count: String(first.warmup_count), question_count: String(first.question_count) });
+  const [checked, setChecked] = useState(false);
   const [starting, setStarting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId(), name = useId();
@@ -38,20 +40,39 @@ function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; p
       <label key={value}><input type="radio" name={`${name}-${field}`} value={value} checked={choice[field] === value} onChange={() => setChoice((current) => ({ ...current, [field]: value }))} /><span>{label(value)}</span></label>
     ))}</div></fieldset>
   );
+  const warmUps = countOf(WARM_UP_COUNT, counts.warmup_count), questions = countOf(QUESTION_COUNT, counts.question_count);
+  const wrong = checked && (warmUps === undefined || questions === undefined);
+  const start = () => {
+    setChecked(true);
+    if (warmUps === undefined || questions === undefined) {
+      dialog.current?.querySelector<HTMLInputElement>(`[data-testid='worksheet-start-${warmUps === undefined ? "warm-ups" : "questions"}']`)?.focus();
+      return;
+    }
+    setStarting(true);
+    onStart({ ...choice, warmup_count: warmUps, question_count: questions });
+  };
+  const count = (field: keyof typeof counts, label: string, valid: boolean, testId: string) => (
+    <label><span>{label}</span><input value={counts[field]} inputMode="numeric" autoComplete="off" aria-invalid={checked && !valid} aria-describedby={wrong ? `${name}-wrong` : undefined} data-testid={testId}
+      onFocus={(event) => event.target.select()} onChange={(event) => { const text = event.target.value; setCounts((current) => ({ ...current, [field]: text })); }}
+      onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && !starting) start(); }} /></label>
+  );
   // The dialog covers the board, so that a pen on it never draws behind the panel.
   return (
     <dialog ref={dialog} className="worksheet-start" aria-labelledby={titleId} data-testid="worksheet-start-panel" data-oll-ink-input="ignore"
       onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section>
-        <header><h2 id={titleId}>{tr("出张试卷")}</h2><p>{tr("小测 · {{v0}} 题", { v0: choice.size })}</p></header>
+        <header><h2 id={titleId}>{tr("出张试卷")}</h2></header>
         {group(tr("题目风格"), "style", WORKSHEET_STYLES, styleLabel)}
         {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], topicLabel)}
-        <label className="worksheet-start-toggle"><input type="checkbox" checked={choice.warm_up} data-testid="worksheet-start-warm-up"
-          onChange={(event) => { const { checked } = event.target; setChoice((current) => ({ ...current, warm_up: checked })); }} /><span>{tr("包含热身题")}</span></label>
+        <div className="worksheet-start-counts">
+          {count("warmup_count", tr("热身题（{{v0}}–{{v1}}）", { v0: WARM_UP_COUNT.min, v1: WARM_UP_COUNT.max }), warmUps !== undefined, "worksheet-start-warm-ups")}
+          {count("question_count", tr("正卷题（{{v0}}–{{v1}}）", { v0: QUESTION_COUNT.min, v1: QUESTION_COUNT.max }), questions !== undefined, "worksheet-start-questions")}
+        </div>
         {writtenFor(profile) && getLocale() === "zh-CN" ? null : <p className="worksheet-start-note">{tr("现在的题目是中文的，按小学二年级下学期准备。")}</p>}
         <footer>
+          {wrong ? <p id={`${name}-wrong`} role="alert">{countsProblem()}</p> : null}
           <button type="button" onClick={onClose}>{tr("取消")}</button>
-          <button type="button" className="is-primary" data-testid="worksheet-start" disabled={starting} onClick={() => { setStarting(true); onStart(choice); }}>{tr("开始")}</button>
+          <button type="button" className="is-primary" data-testid="worksheet-start" disabled={starting} onClick={start}>{tr("开始")}</button>
         </footer>
       </section>
     </dialog>

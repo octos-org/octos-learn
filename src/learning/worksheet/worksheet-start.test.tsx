@@ -27,7 +27,7 @@ describe("starting a worksheet", () => {
     fireEvent.click(screen.getByText("思维进阶"));
     fireEvent.click(screen.getByText("排队与重叠"));
     fireEvent.click(screen.getByTestId("worksheet-start"));
-    expect(onStart).toHaveBeenCalledWith({ size: 5, style: "thinking", topic: "queues", warm_up: true });
+    expect(onStart).toHaveBeenCalledWith({ style: "thinking", topic: "queues", question_count: 5, warmup_count: 3 });
     cleanup();
     render(<Bar onStart={vi.fn()} />);
     await open();
@@ -38,21 +38,38 @@ describe("starting a worksheet", () => {
     expect(chosen()).toEqual(["foundation", "mixed"]);
   });
 
-  it("includes warm-ups unless they are switched off, and remembers that", async () => {
-    const onStart = vi.fn(), box = () => screen.getByRole("checkbox", { name: "包含热身题", hidden: true }) as HTMLInputElement;
+  it("starts from the profile's counts, takes any others in range for this one sheet, and says so when they are not", async () => {
+    ask.mockResolvedValue({ ...profile, default_warmup_count: 10, default_question_count: 8 });
+    const onStart = vi.fn();
+    const field = (id: string) => screen.getByTestId(`worksheet-start-${id}`) as HTMLInputElement, type = (id: string, value: string) => fireEvent.change(field(id), { target: { value } });
     render(<Bar onStart={onStart} />);
     await open();
-    expect(box().checked).toBe(true);
-    fireEvent.click(box());
-    fireEvent.click(screen.getByTestId("worksheet-start"));
-    expect(onStart).toHaveBeenCalledWith({ size: 5, style: "foundation", topic: "mixed", warm_up: false });
+    expect([field("warm-ups").value, field("questions").value]).toEqual(["10", "8"]);
+    const pasted = ["-1", "1.5", "100", "1e1", "+5", "5题", "1 0", "1²"];
+    for (const [warmUps, questions, wrong] of [["21", "5", "warm-ups"], ["", "5", "warm-ups"], ["3", "0", "questions"], ["3", "21", "questions"], ["3", "", "questions"],
+      ...pasted.flatMap((text) => [[text, "5", "warm-ups"], ["3", text, "questions"]])] as [string, string, string][]) {
+      type("warm-ups", warmUps); type("questions", questions);
+      fireEvent.click(screen.getByTestId("worksheet-start"));
+      expect(screen.getByRole("alert", { hidden: true }).textContent).toBe("请填整数：热身题 0 到 20，正卷题 1 到 20");
+      expect(document.activeElement).toBe(field(wrong));
+      // Never turned into another number: what was put in is still there to be corrected.
+      expect([field("warm-ups").value, field("questions").value]).toEqual([warmUps, questions]);
+      expect(["warm-ups", "questions"].filter((id) => field(id).getAttribute("aria-invalid") === "true")).toEqual([wrong]);
+    }
+    expect(onStart).not.toHaveBeenCalled();
+    type("warm-ups", " 0 "); type("questions", "２０");
+    expect(screen.queryByRole("alert", { hidden: true })).toBeNull();
+    fireEvent.keyDown(field("questions"), { key: "Enter" });
+    expect(onStart).toHaveBeenCalledExactlyOnceWith({ style: "foundation", topic: "mixed", warmup_count: 0, question_count: 20 });
+    // The next one starts from the profile again.
     cleanup();
     render(<Bar onStart={onStart} />);
     await open();
-    expect(box().checked).toBe(false);
-    act(() => signIn("bob"));
+    expect([field("warm-ups").value, field("questions").value]).toEqual(["10", "8"]);
+    ask.mockResolvedValue({ ...profile, default_warmup_count: 0 });
+    fireEvent.click(screen.getByRole("button", { name: "取消", hidden: true }));
     await open();
-    expect(box().checked).toBe(true);
+    expect([field("warm-ups").value, field("questions").value]).toEqual(["0", "5"]);
   });
 
   it("goes on after a skipped profile, and opens nothing for an account that signed in meanwhile", async () => {
@@ -85,7 +102,7 @@ describe("starting a worksheet", () => {
 
   it("follows a changed profile style, takes the style below for the hardest one, and survives damaged storage", () => {
     const styled = (challenge_style: LearnerProfileFields["challenge_style"]) => ({ ...profile, challenge_style });
-    const chose = { size: 5, topic: "patterns", warm_up: false } as const;
+    const chose = { topic: "patterns", question_count: 5, warmup_count: 3 } as const;
     rememberChoice("alice", profile, { ...chose, style: "thinking" });
     expect(rememberedChoice("alice", profile)).toEqual({ ...chose, style: "thinking" });
     rememberChoice("alice", styled("thinking"), { ...chose, style: "thinking" });
@@ -96,7 +113,10 @@ describe("starting a worksheet", () => {
       expect(rememberedChoice("alice", styled(before)).style).toBe("foundation");
       expect(rememberedChoice("alice", styled(after)).style).toBe("thinking");
     }
+    // Kept by an earlier version, which had a switch for warm-ups.
+    localStorage.setItem("octos-learn-worksheet-choice:v1:alice", '{"size":5,"style":"thinking","topic":"queues","warm_up":false,"profile_style":"foundation"}');
+    expect(rememberedChoice("alice", profile)).toEqual({ style: "thinking", topic: "queues", question_count: 5, warmup_count: 3 });
     localStorage.setItem("octos-learn-worksheet-choice:v1:alice", '{"topic":"constructor"}');
-    expect(rememberedChoice("alice", profile)).toEqual({ size: 5, style: "foundation", topic: "mixed", warm_up: true });
+    expect(rememberedChoice("alice", profile)).toEqual({ style: "foundation", topic: "mixed", question_count: 5, warmup_count: 3 });
   });
 });

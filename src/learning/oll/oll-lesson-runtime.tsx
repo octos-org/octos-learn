@@ -87,6 +87,7 @@ import {
   mutationsTouchBoardOcclusion,
 } from "./board-occlusion-observer";
 import {
+  isAndroidRuntime,
   boardChromeInsets,
   teachingCameraCeiling,
   teachingCameraFloor,
@@ -150,7 +151,7 @@ import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
 import { WorksheetLayer, type WorksheetLessonState } from "../worksheet/worksheet-layer";
 import type { Worksheet } from "../worksheet/worksheet-contract";
-import { itemView } from "../worksheet/worksheet-geometry";
+import { CLEAR_OF_TOOLS, itemView, shownSheet } from "../worksheet/worksheet-geometry";
 import type { WorksheetController } from "../worksheet/use-worksheet";
 
 type LearningInkState = InkRuntimeState & {
@@ -1013,7 +1014,8 @@ export function LearningWhiteboard({
   const renderedAnimationActiveRef = useRef(false);
   const inkRuntimeRef = useRef<LearningInkRuntime | null>(null);
   const inkCameraGateRef = useRef<InkCameraGate<InkCameraBoard> | null>(null);
-  const worksheetSheet = worksheet?.controller.worksheet ?? null;
+  const worksheetMade = worksheet?.controller.worksheet ?? null, worksheetSubmitted = worksheet?.controller.phase === "submitted";
+  const worksheetSheet = useMemo(() => worksheetMade && shownSheet(worksheetMade, worksheetSubmitted), [worksheetMade, worksheetSubmitted]);
   // While a worksheet is answered, the board's ink is the worksheet's own document; the board's returns afterwards.
   const worksheetInkActive = Boolean(worksheetSheet && worksheet?.controller.owner && worksheet.controller.phase === "answering");
   const worksheetControllerRef = useRef(worksheet?.controller);
@@ -1337,13 +1339,15 @@ export function LearningWhiteboard({
     followLesson("control");
   }, [followLessonRequest, followLesson]);
   // The worksheet's question in hand, framed close enough to read. Opened with no lesson beside it, it is where the
-  // board starts; with one, the board opens on the lesson as always.
+  // board starts; with one, the board opens on the lesson as always. A worksheet kept on this device is framed only once
+  // it is known whether it was handed in, for then its questions are elsewhere, or once that could not be found out; by
+  // then the learner may have moved the board, and keeps it where it is.
   const worksheetRect = useCallback((itemId?: string): WhiteboardRect | null => {
     const controller = worksheetControllerRef.current;
-    const sheet = controller?.worksheet;
+    const submitted = controller?.phase === "submitted", sheet = controller?.worksheet && shownSheet(controller.worksheet, submitted);
     const item = sheet?.items.find((candidate) => candidate.item_id === (itemId ?? controller?.activeItemId)) ?? sheet?.items[0];
     if (!sheet || !item) return null;
-    return itemView(sheet, item, controller?.phase === "submitted");
+    return itemView(sheet, item, submitted, isAndroidRuntime() ? 0 : CLEAR_OF_TOOLS);
   }, []);
   const worksheetItemsShownRef = useRef(0);
   const showWorksheetItem = useCallback((itemId: string) => {
@@ -1355,12 +1359,13 @@ export function LearningWhiteboard({
     camera.returnToWorksheet({ key: `worksheet-item:${worksheetItemsShownRef.current}`, rect }, camera.isOnWorksheet());
   }, [worksheetRect]);
   const framedWorksheetRef = useRef<string | null>(null);
+  const worksheetSettled = Boolean(worksheet && (["answering", "submitted"].includes(worksheet.controller.phase) || worksheet.controller.problem));
   useEffect(() => {
-    if (!worksheetLayer || !worksheetSheet || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
+    if (!worksheetLayer || !worksheetSheet || !worksheetSettled || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
     framedWorksheetRef.current = worksheetSheet.worksheet_id;
     const rect = worksheetRect();
-    if (rect && questionsRef.current.length === 0) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, rect }, false);
-  }, [worksheetLayer, worksheetSheet, worksheetRect]);
+    if (rect && questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, rect }, false);
+  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetRect]);
   const worksheetFocusSequence = worksheet?.focus.sequence ?? 0;
   const handledWorksheetFocusRef = useRef(worksheetFocusSequence);
   useEffect(() => {

@@ -4,6 +4,9 @@
 .learner-profile-row { display: flex; flex-wrap: wrap; gap: 12px 16px; }
 .learner-profile-field { display: block; flex: 1 1 170px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .learner-profile-field.is-narrow { flex: 0 1 110px; }
+.learner-profile-field.is-count { flex: 0 1 130px; }
+.learner-profile-field.is-count > span { font-weight: 500; }
+.learner-profile-row > small { flex: 1 1 220px; align-self: center; color: var(--color-muted); font-size: 13px; line-height: 1.5; }
 .learner-profile-field > span, .learner-profile-field > legend { display: block; margin-bottom: 6px; padding: 0; color: var(--color-text-strong); font-weight: 600; }
 .learner-profile-field > small { display: block; margin: 6px 0 0; color: var(--color-muted); font-size: 13px; line-height: 1.5; }
 .learner-profile-field select, .learner-profile-field > input {

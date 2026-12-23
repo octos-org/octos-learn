@@ -195,13 +195,12 @@ const chance = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul
 const DAY = 24 * 60 * 60 * 1000, NOW = Date.parse("2026-03-10T08:00:00Z");
 const remember = (questions, at, status = "correct") => questions.map(({ family_id, instance_id }) => ({ family_id, instance_id, status, created_at: new Date(at).toISOString() }));
 
-test("a sheet has no family twice, at most two choices, and goes from plain to hard", () => {
-  for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const size of [5, 10]) for (const seed of range(1, 40)) {
-    const sheet = pickQuestions({ size, style, topic, now: NOW, random: chance(seed) });
-    assert.equal(sheet.length, size);
-    assert.equal(new Set(sheet.map(question => question.family_id)).size, size);
+test("a sheet of five has no family twice, at most two choices, and goes from plain to hard", () => {
+  for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const seed of range(1, 40)) {
+    const sheet = pickQuestions({ size: 5, style, topic, now: NOW, random: chance(seed) });
+    assert.equal(sheet.length, 5);
+    assert.equal(new Set(sheet.map(question => question.family_id)).size, 5);
     assert.deepEqual(sheet.map(question => question.level), sheet.map(question => question.level).sort());
-    if (size !== 5) continue;
     assert.ok(sheet.filter(question => question.kind === "choice").length <= 2);
     if (topic === MIXED) assert.equal(new Set(sheet.map(question => question.topic)).size, 5);
     else assert.ok(sheet.every(question => question.topic === topic));
@@ -263,15 +262,18 @@ test("a question of this week never comes back while there is another one left, 
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const size of [5, 10]) for (const seed of range(1, 20)) {
     const sheet = pickQuestions({ size, style, topic, history: fixed, now: NOW, random: chance(seed) });
     assert.ok(sheet.every(question => !week(fixed).has(question.instance_id)), `${topic} ${size}`);
-    assert.equal(new Set(sheet.map(question => question.family_id)).size, size);
-    if (topic !== MIXED) assert.equal(sheet.filter(question => question.topic === topic).length, 5, "the topic's own first");
+    assert.equal(new Set(sheet.map(question => question.instance_id)).size, size);
+    // The five families that have new numbers left come first, then the same ones again: the topic is not left.
+    if (size === 5 || topic === MIXED) assert.equal(new Set(sheet.map(question => question.family_id)).size, size);
+    if (topic !== MIXED) assert.ok(sheet.every(question => question.topic === topic), topic);
   }
   // Only choices are left of the topic: they are taken, although a sheet is mostly written.
   const isChoice = family => build(family, instances(family)[0]).kind === "choice";
   const noWriting = remember(everyInstance(patterns.filter(family => !isChoice(family))), NOW - DAY);
   const choices = pickQuestions({ size: 5, style: "thinking", topic: "patterns", history: noWriting, now: NOW, random: chance(1) });
   assert.ok(choices.every(question => !week(noWriting).has(question.instance_id)));
-  assert.equal(choices.filter(question => question.topic === "patterns").length, patterns.filter(isChoice).length);
+  assert.ok(choices.every(question => question.topic === "patterns"));
+  assert.equal(new Set(choices.map(question => question.family_id)).size, patterns.filter(isChoice).length);
   // Nothing at all is left of it.
   const all = remember(everyInstance(patterns), NOW - DAY);
   assert.ok(pickQuestions({ size: 5, style: "thinking", topic: "patterns", history: all, now: NOW, random: chance(1) }).every(question => question.topic !== "patterns"));
@@ -285,6 +287,45 @@ test("a bank used up this week starts over with what was asked longest ago", () 
   assert.equal(new Set(sheet.map(question => question.family_id)).size, 5);
   assert.ok(sheet.every(question => question.topic === "patterns"));
   assert.ok(sheet.some(question => question.instance_id === instances(order[0])[0].instance_id));
+});
+
+test("any number of questions can be had of any topic, week after week, with families repeated only when there are no more", () => {
+  for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) {
+    const families = QUESTIONS.filter(family => topic === MIXED || family.topic === topic).length;
+    for (const size of range(1, 20)) {
+      const sheet = pickQuestions({ size, style, topic, now: NOW, random: chance(size) }), what = `${topic} ${style} ${size}`;
+      assert.equal(sheet.length, size, what);
+      assert.equal(new Set(sheet.map(question => question.prompt)).size, size, what);
+      assert.ok(topic === MIXED || sheet.every(question => question.topic === topic), what);
+      const times = Object.values(Object.groupBy(sheet, question => question.family_id)).map(list => list.length);
+      assert.equal(times.length, Math.min(size, families), what);
+      if (size <= families) assert.ok(sheet.filter(question => question.kind === "choice").length <= Math.max(1, Math.ceil(size * .4)), what);
+      assert.deepEqual(sheet.map(question => question.level), sheet.map(question => question.level).sort(), what);
+    }
+    // The longest sheet every day of a week: nothing comes twice, and the topic is not left.
+    let history = [];
+    for (const day of range(0, 6)) {
+      const now = NOW + day * DAY, sheet = pickQuestions({ size: 20, style, topic, history, now, random: chance(day) }), asked = new Set(history.map(entry => entry.instance_id));
+      assert.ok(sheet.length === 20 && sheet.every(question => !asked.has(question.instance_id) && (topic === MIXED || question.topic === topic)), `${topic} day ${day}`);
+      history = [...remember(sheet, now), ...history];
+    }
+  }
+  // Also when everything was asked this week, one sheet asks nothing twice.
+  const all = remember(everyInstance(QUESTIONS), NOW - DAY);
+  assert.equal(new Set(pickQuestions({ size: 20, style: "thinking", topic: "queues", history: all, now: NOW, random: chance(1) }).map(question => question.instance_id)).size, 20);
+});
+
+test("any number of warm-ups: the kinds in equal parts, the quickest first, and no line of the table twice", () => {
+  for (const count of range(0, 20)) for (const seed of range(1, 15)) {
+    const warmUps = pickWarmUps({ count, now: NOW, random: chance(seed * 100 + count) });
+    assert.equal(new Set(warmUps.map(question => question.prompt)).size, count);
+    const kinds = warmUps.map(({ prompt }) => (prompt.match(/[-+×÷]/gu)).length > 1 ? 2 : /[×÷]/u.test(prompt) ? 1 : 0);
+    assert.deepEqual(kinds, [...kinds].sort());
+    assert.deepEqual([0, 1, 2].map(kind => kinds.filter(one => one === kind).length), [2, 1, 0].map(more => Math.floor((count + more) / 3)));
+    const lines = warmUps.filter((_, index) => kinds[index] === 1).map(({ explanation }) => /口诀：(.+?)。/u.exec(explanation)[1]);
+    assert.equal(new Set(lines).size, lines.length, lines.join());
+    if (count >= 9) assert.equal(new Set(warmUps.map(question => question.family_id)).size, WARM_UPS.length);
+  }
 });
 
 test("where a weekday stands among the choices says nothing about whether it is right", () => {
@@ -313,7 +354,7 @@ const COUNT = {
 };
 /** What a printed sum comes to: multiplying and dividing before adding and taking away, as the term teaches it. */
 function solveSum(prompt) {
-  const parts = /^算一算：(\d+(?: [-+×÷] \d+){1,2})$/u.exec(prompt)[1].split(" ").map(part => /\d/u.test(part) ? Number(part) : part);
+  const parts = /^(\d+(?: [-+×÷] \d+){1,2}) = \?$/u.exec(prompt)[1].split(" ").map(part => /\d/u.test(part) ? Number(part) : part);
   for (const signs of ["×÷", "+-"]) for (let at = 1; at < parts.length;) {
     if (signs.includes(parts[at])) parts.splice(at - 1, 3, COUNT[parts[at]](parts[at - 1], parts[at + 1])); else at += 2;
   }
@@ -331,7 +372,7 @@ test("every warm-up is right, within what the term expects at a glance, and expl
       const { prompt, explanation, accepted } = question, answer = solveSum(prompt);
       assert.deepEqual([question.kind, question.answer_format, accepted], ["calculation", "number", [[String(answer)]]], prompt);
       assert.ok(answer >= 2 && answer <= 100, prompt);
-      const [, sum] = prompt.split("："), numbers = printed(sum);
+      const [sum] = prompt.split(" ="), numbers = printed(sum);
       for (const sign of sum.match(/[-+×÷]/gu)) signs.add(sign);
       assert.ok(numbers.every(number => number <= 99), prompt);
       for (const [, a, sign, b] of sum.matchAll(/(\d+) ([×÷]) (\d+)/gu)) assert.ok(sign === "×" ? a >= 2 && a <= 9 && b >= 2 && b <= 9 : b >= 2 && b <= 9 && a / b >= 2 && a / b <= 9, prompt);
@@ -344,14 +385,14 @@ test("every warm-up is right, within what the term expects at a glance, and expl
   assert.equal(prompts.size, asked, "different numbers, different prompts");
   assert.deepEqual([...signs].sort(), ["+", "-", "×", "÷"].sort());
   // The rhymes, as they are learnt by heart.
-  const rhymes = Object.fromEntries(everyInstance(WARM_UPS.filter(({ family_id }) => family_id === "warm-up-times")).map(({ prompt, explanation }) => [prompt.split("：")[1], /口诀：(.+?)。/u.exec(explanation)[1]]));
+  const rhymes = Object.fromEntries(everyInstance(WARM_UPS.filter(({ family_id }) => family_id === "warm-up-times")).map(({ prompt, explanation }) => [prompt.split(" =")[0], /口诀：(.+?)。/u.exec(explanation)[1]]));
   assert.deepEqual(["2 × 3", "5 × 2", "4 × 3", "4 × 5", "7 × 6", "9 × 9"].map(sum => rhymes[sum]), ["二三得六", "二五一十", "三四十二", "四五二十", "六七四十二", "九九八十一"]);
 });
 
 test("a sheet warms up with adding or subtracting, the tables, and two steps, and not with the same sum twice a week", () => {
   let history = [];
   for (const turn of range(0, 41)) {
-    const now = NOW + turn * DAY / 3, warmUps = pickWarmUps({ history, now, random: chance(turn) });
+    const now = NOW + turn * DAY / 3, warmUps = pickWarmUps({ count: 3, history, now, random: chance(turn) });
     assert.deepEqual(warmUps.map(({ prompt }) => (prompt.match(/[-+×÷]/gu)).length), [1, 1, 2]);
     assert.match(warmUps[0].prompt, /[-+]/u);
     assert.match(warmUps[1].prompt, /[×÷]/u);
@@ -359,12 +400,12 @@ test("a sheet warms up with adding or subtracting, the tables, and two steps, an
     for (const { instance_id } of warmUps) assert.ok(!week.has(instance_id), instance_id);
     history = [...remember(warmUps, now), ...history];
   }
-  assert.deepEqual(pickWarmUps({ now: NOW, random: chance(5) }), pickWarmUps({ now: NOW, random: chance(5) }));
+  assert.deepEqual(pickWarmUps({ count: 3, now: NOW, random: chance(5) }), pickWarmUps({ count: 3, now: NOW, random: chance(5) }));
   // Warm-ups, right or wrong, are no reason to ask one question of the bank rather than another.
   const wrong = history.map(entry => ({ ...entry, status: "incorrect" }));
   for (const seed of range(1, 20)) assert.deepEqual(pickQuestions({ size: 5, style: "thinking", topic: MIXED, history: wrong, now: NOW + 15 * DAY, random: chance(seed) }), pickQuestions({ size: 5, style: "thinking", topic: MIXED, now: NOW + 15 * DAY, random: chance(seed) }));
   // All asked this week: they go round again instead of running out.
-  assert.equal(pickWarmUps({ history: remember(everyInstance(WARM_UPS), NOW), now: NOW, random: chance(1) }).length, 3);
+  for (const count of [3, 20]) assert.equal(new Set(pickWarmUps({ count, history: remember(everyInstance(WARM_UPS), NOW), now: NOW, random: chance(1) }).map(question => question.instance_id)).size, count);
 });
 
 test("the bank is named, and thousands of questions were checked", () => {

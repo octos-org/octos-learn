@@ -65,11 +65,25 @@ test("only known values are stored", async () => {
     { region_curriculum: "mars" }, { region_curriculum: undefined }, { grade_term: "primary_7_spring" }, { grade_term: "primary_2" }, { grade_term: undefined },
     { age: 2 }, { age: 8.5 }, { age: "8" }, { age: null }, { excluded_skills: [] },
     { challenge_style: "hard" }, { notes: "" }, { notes: " 火车" }, { notes: "a\nb" }, { notes: "x".repeat(121) }, { notes: `${"x".repeat(119)}\ud83d` }, { owner: "bob" }, { revision: 3 },
+    { default_warmup_count: -1 }, { default_warmup_count: 21 }, { default_warmup_count: 1.5 }, { default_warmup_count: "3" }, { default_warmup_count: null },
+    { default_question_count: 0 }, { default_question_count: 21 }, { default_question_count: 2.5 }, { default_question_count: "5" }, { default_question_count: null },
   ];
   for (const change of refused) assert.equal((await call("PUT", { base_revision: 0, ...profile(change) })).status, 400, JSON.stringify(change));
   for (const base_revision of [undefined, -1, 1.5, "0"]) assert.equal((await call("PUT", { ...profile(), base_revision })).status, 400);
   assert.equal(store.learnerProfile("alice"), null);
   assert.equal((await call("PUT", { base_revision: 0, ...profile({ notes: `${"x".repeat(118)}😀` }) })).status, 200);
+});
+
+test("how many warm-ups and questions a worksheet has is kept with the profile, from none and one to twenty, and may be left out", async () => {
+  let base_revision = 0;
+  for (const counts of [{ default_warmup_count: 0, default_question_count: 1 }, { default_warmup_count: 20, default_question_count: 20 }, { default_warmup_count: 10 }, {}]) {
+    const saved = await call("PUT", { base_revision, ...profile(counts) });
+    assert.equal(saved.status, 200);
+    const { default_warmup_count, default_question_count } = (await call("GET")).body.learner_profile;
+    assert.deepEqual([default_warmup_count, default_question_count], [counts.default_warmup_count, counts.default_question_count]);
+    base_revision = saved.body.learner_profile.revision;
+  }
+  assert.equal(base_revision, 4);
 });
 
 test("a row an earlier version wrote gives a profile only, also in a conflict", async () => {

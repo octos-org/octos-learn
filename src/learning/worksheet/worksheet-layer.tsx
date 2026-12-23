@@ -6,7 +6,7 @@ import type { WhiteboardRect } from "../whiteboard-placement";
 import { answerLine, answerParts, isSettled, isWrittenItem, recognizedTexts, unansweredItems, worksheetScores, type Worksheet, type WorksheetInk, type WorksheetItem, type WorksheetItemResult, type WorksheetSubmission, type WorksheetWrittenItem } from "./worksheet-contract";
 import { rowDividers } from "./worksheet-composite";
 import { questionName } from "./worksheet-lesson";
-import { footerBox, promptHeight, RESULT_HEIGHT, resultCovers, sheetHeight } from "./worksheet-geometry";
+import { footerBox, itemLift, leadsTo, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
 import type { WorksheetController } from "./use-worksheet";
 import "./worksheet.css";
 
@@ -16,14 +16,14 @@ export type WorksheetLessonState = "asking" | "ready";
 const place = (rect: WhiteboardRect, frame: WhiteboardRect): CSSProperties =>
   ({ left: rect.x - frame.x, top: rect.y - frame.y, width: rect.width, height: rect.height });
 
-/** The strokes as they were at submission: plain paths, no editor behind them. */
-function FrozenInk({ worksheet, ink }: { worksheet: Worksheet; ink: WorksheetInk }) {
-  const { frame } = worksheet;
+/** The strokes as they were at submission: plain paths, no editor behind them. They go with their question's boxes. */
+function FrozenInk({ worksheet, submitted, ink }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk }) {
+  const { frame } = shownSheet(worksheet, submitted);
   return (
     <svg className="learning-worksheet-ink" data-testid="worksheet-frozen-ink" aria-label={tr("交卷时的笔迹")} role="img"
       width={frame.width} height={frame.height} viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}>
       {ink.strokes.map((stroke) => (
-        <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region}>
+        <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} transform={`translate(0 ${-itemLift(worksheet, stroke.item_id, submitted)})`}>
           {stroke.paths.map((path, index) => (
             <path key={index} d={path.d} fill={path.fill} stroke={path.stroke} strokeWidth={path.stroke_width} strokeLinecap="round" strokeLinejoin="round" />
           ))}
@@ -143,7 +143,8 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
   onViewLesson: (itemId: string) => void;
 }) {
   useLocale();
-  const { worksheet, submission, frozenInk, phase, choices, problem } = controller;
+  const { submission, frozenInk, phase, choices, problem } = controller;
+  const worksheet = controller.worksheet && shownSheet(controller.worksheet, phase === "submitted");
   const [warnedFor, setWarnedFor] = useState("");
   const [submitting, setSubmitting] = useState(false);
   if (!worksheet) return null;
@@ -167,14 +168,14 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
           : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在左边的框里，草稿写在右边。")}</p>
       </header>
       {worksheet.sections?.map((section) => <h3 key={section.section_id} data-testid={`worksheet-section-${section.section_id}`} style={place(section.bbox, frame)} {...printed}><span>{section.title}</span></h3>)}
-      {worksheet.items.map((item, index) => {
-        const next = worksheet.items[index + 1];
+      {worksheet.items.map((item) => {
+        const next = leadsTo(worksheet, item);
         const result = submission?.results.find((candidate) => candidate.item_id === item.item_id);
         const written = isWrittenItem(item);
         return (
-          <article key={item.item_id} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={place(item.item_bbox, frame)}>
+          <article key={item.item_id} className={item.compact ? "is-compact" : undefined} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={place(item.item_bbox, frame)}>
             <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }} {...printed}><b>{item.label}</b><span>{item.prompt}</span>
-              {answering && next ? <button type="button" data-testid={`worksheet-next-${item.item_id}`} onClick={() => onShowItem(next.item_id)}>{tr("下一题")}<ArrowDown size={18} aria-hidden="true" /></button> : null}</div>
+              {answering && next ? <button type="button" data-testid={`worksheet-next-${item.item_id}`} aria-label={tr("下一题")} onClick={() => onShowItem(next.item_id)}>{item.compact ? null : tr("下一题")}<ArrowDown size={18} aria-hidden="true" /></button> : null}</div>
             {written ? (<>
               <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={place(item.answer_bbox, item.item_bbox)}>
                 {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 12px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
@@ -190,7 +191,7 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
               </div>
             )}
             {result ? (
-              <div className={`learning-worksheet-result${resultCovers(item) ? " is-over" : ""}`} style={{ height: RESULT_HEIGHT }}>
+              <div className={`learning-worksheet-result${resultCovers(item) ? " is-over" : ""}`} style={{ height: resultHeight(item) }}>
                 <ItemResult item={item} result={result} controller={controller} lesson={lessons[item.item_id]} explainDisabled={explainDisabled}
                   onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} />
               </div>
@@ -213,7 +214,7 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
               // Also here, where the learner has just handed it in.
               : submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} /> : null}
       </footer>
-      {frozenInk ? <FrozenInk worksheet={worksheet} ink={frozenInk} /> : null}
+      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} /> : null}
     </section>
   );
 }

@@ -9,6 +9,9 @@ export interface LearnerProfileFields {
   challenge_style: ChallengeStyle;
   /** For friendlier examples only, never a filter. */
   notes?: string;
+  /** What a new worksheet starts with, 0 to 20 warm-ups and 1 to 20 questions: see worksheet-request.mjs. */
+  default_warmup_count?: number;
+  default_question_count?: number;
 }
 export interface LearnerProfile extends LearnerProfileFields { owner: string; revision: number; updated_at: string }
 export const CURRICULA: readonly Curriculum[];
@@ -20,5 +23,6 @@ export const CHALLENGE_STYLES: readonly ChallengeStyle[];
 export const DEFAULT_CHALLENGE_STYLE: ChallengeStyle;
 export const NOTES_LIMIT: number;
 export const AGE_RANGE: { readonly min: number; readonly max: number };
+export function learnerProfileFields(value: object): Partial<LearnerProfileFields>;
 export function storedLearnerProfile(json: string): LearnerProfileFields;
 export function validateLearnerProfile(candidate: unknown): LearnerProfileFields;

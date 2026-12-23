@@ -15,9 +15,11 @@ function rhyme(a, b) {
   const said = tens === 0 ? `得${DIGITS[ones]}` : `${tens > 1 || ones === 0 ? DIGITS[tens] : ""}十${DIGITS[ones]}`;
   return `${DIGITS[low]}${DIGITS[high]}${said}`;
 }
-const ask = sum => `算一算：${sum}`;
+const ask = sum => `${sum} = ?`;
+/** The line of the table a question needs: 6 × 7, 7 × 6, 42 ÷ 6 and 42 ÷ 7 all need the same one. */
+const fact = ({ a, b }) => [a, b].sort().join();
 
-/** One question comes from each group. */
+/** Questions come from the groups in turn. */
 const GROUPS = [
   [
     {
@@ -43,12 +45,12 @@ const GROUPS = [
   ],
   [
     {
-      family_id: "warm-up-times", taxonomy_topic_id: "mt_wQ89AEXhz3",
+      family_id: "warm-up-times", taxonomy_topic_id: "mt_wQ89AEXhz3", fact,
       domain: () => pairs(TABLE, TABLE),
       make: ({ a, b }) => ({ prompt: ask(`${a} × ${b}`), answer: a * b, explanation: `想口诀：${rhyme(a, b)}。所以 ${a} × ${b} = ${a * b}。` }),
     },
     {
-      family_id: "warm-up-divide", taxonomy_topic_id: "mt_WX30dzi4dt",
+      family_id: "warm-up-divide", taxonomy_topic_id: "mt_WX30dzi4dt", fact,
       domain: () => pairs(TABLE, TABLE),
       make: ({ a, b }) => ({ prompt: ask(`${a * b} ÷ ${a}`), answer: b, explanation: `想口诀：${rhyme(a, b)}。所以 ${a * b} ÷ ${a} = ${b}。` }),
     },
@@ -76,13 +78,25 @@ const GROUPS = [
 ].map(group => group.map(family => ({ kind: "calculation", level: 1, topic: "arithmetic", ...family })));
 export const WARM_UPS = Object.freeze(GROUPS.flat());
 
-/** Three to begin with: adding or subtracting, the tables, and two steps in one. Nothing from the last seven days while there is more. */
-export function pickWarmUps({ history = [], now = Date.now(), random = Math.random }) {
-  const { fresh, oldest } = lately(history, now), any = list => list[Math.floor(random() * list.length)];
-  return GROUPS.map(group => {
-    const left = group.filter(family => fresh(family).length);
-    if (!left.length) return build(...oldest(group));
-    const family = any(left);
-    return build(family, any(fresh(family)));
-  });
+/**
+ * As many as asked for: adding or subtracting, the tables, and two steps in one, in equal parts and in this order. None
+ * appears twice, a line of the table comes once while there are others, and nothing comes back within seven days while
+ * there is more.
+ */
+export function pickWarmUps({ count, history = [], now = Date.now(), random = Math.random }) {
+  const { fresh, oldest } = lately(history, now), any = list => list[Math.floor(random() * list.length)], picked = [];
+  const uses = family => picked.filter(entry => entry.family === family).length;
+  const taken = ({ instance_id }) => picked.some(entry => entry.instance.instance_id === instance_id);
+  const known = (family, { params }) => family.fact && picked.some(entry => entry.family.fact && entry.family.fact(entry.instance.params) === family.fact(params));
+  for (let at = 0; at < count; at += 1) {
+    const which = at % GROUPS.length, group = GROUPS[which];
+    const left = new Map(group.map(family => [family, fresh(family).filter(instance => !taken(instance))]));
+    const other = new Map(group.map(family => [family, left.get(family).filter(instance => !known(family, instance))]));
+    const open = [other, left].find(some => group.some(family => some.get(family).length));
+    if (!open) { const [family, instance] = oldest(group, taken); picked.push({ which, family, instance }); continue; }
+    const families = group.filter(family => open.get(family).length), least = Math.min(...families.map(uses));
+    const family = any(families.filter(candidate => uses(candidate) === least));
+    picked.push({ which, family, instance: any(open.get(family)) });
+  }
+  return picked.sort((a, b) => a.which - b.which).map(({ family, instance }) => build(family, instance));
 }

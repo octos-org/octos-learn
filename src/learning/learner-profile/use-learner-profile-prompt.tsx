@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { getToken } from "@/api/client";
 import { tr } from "@/i18n";
-import { openHistoryApi } from "../history/history-api";
+import { openHistoryApi, type HistoryApi } from "../history/history-api";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { LearnerProfileDialog } from "./learner-profile-dialog";
 import { learnerProfileOnDevice, syncLearnerProfile } from "./learner-profile-sync";
 
+/** How long the account is waited for when this device has a copy already. */
+const LONGEST_WAIT = 1500;
+/** The account's profile, which another device may have changed. When it does not answer soon, the copy here will do. */
+async function currentProfile(api: HistoryApi): Promise<LearnerProfileFields | null> {
+  const known = learnerProfileOnDevice(api.owner).fields, latest = syncLearnerProfile(api).then((view) => view.fields);
+  if (!known) return latest;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const waited = new Promise<LearnerProfileFields>((resolve) => { timer = setTimeout(() => resolve(known), LONGEST_WAIT); });
+  return Promise.race([latest.catch(() => known), waited]).finally(() => clearTimeout(timer));
+}
+
 /**
- * For something that works better with a profile: `ask()` gives it at once when it is filled in, and otherwise shows
+ * For something that works better with a profile: `ask()` gives it when it is filled in, and otherwise shows
  * the form first. It gives null when the learner skips it, when nobody is signed in, or when
  * another account signs in before it is done. Render `dialog` where it is used.
  */
@@ -18,7 +29,7 @@ export function useLearnerProfilePrompt(): { ask: () => Promise<LearnerProfileFi
   const ask = useCallback(async () => {
     const token = getToken();
     if (!token) return null;
-    const known = await openHistoryApi(token).then(async (api) => learnerProfileOnDevice(api.owner).fields ?? (await syncLearnerProfile(api)).fields).catch(() => null);
+    const known = await openHistoryApi(token).then(currentProfile).catch(() => null);
     if (getToken() !== token) return null;
     if (known) return known;
     pending.current?.(null);

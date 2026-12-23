@@ -26,7 +26,7 @@ export function build(family, { params, instance_id }) {
 
 /**
  * What a learner was asked lately. `fresh`: a family's questions not asked in the last seven days. `oldest`: of several
- * families, with its family, the question asked longest ago.
+ * families, with its family, the question asked longest ago that is not `taken` already.
  */
 export function lately(history, now) {
   const recent = now - WEEK, lastAsked = new Map(), left = new Map();
@@ -38,6 +38,6 @@ export function lately(history, now) {
       if (!left.has(family)) left.set(family, instances(family).filter(instance => at(instance) <= recent));
       return left.get(family);
     },
-    oldest: families => families.flatMap(family => instances(family).map(instance => [family, instance])).reduce((oldest, entry) => at(entry[1]) < at(oldest[1]) ? entry : oldest),
+    oldest: (families, taken = () => false) => families.flatMap(family => instances(family).filter(instance => !taken(instance)).map(instance => [family, instance])).reduce((oldest, entry) => at(entry[1]) < at(oldest[1]) ? entry : oldest),
   };
 }
