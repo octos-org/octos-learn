@@ -45,7 +45,7 @@ const status = (response, itemId) => response.body.submission.results.find(resul
 const count = table => store.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
 const SHEET = ["format", "version", "worksheet_id", "session_id", "pack_id", "pack_version", "language", "title", "created_at", "frame", "header", "footer", "sections", "items"];
-const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "choices", "answer_format", "blanks", "item_bbox", "answer_bbox", "scratch_bbox"];
+const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "choices", "answer_format", "blanks", "item_bbox", "answer_bbox", "scratch_bbox", "compact"];
 const RESULT = ["item_id", "status", "source", "recognized_text", "recognized_texts", "confidence", "lesson_turn_id", "revision", "explanation"];
 /**
  * A worksheet has the fields that are meant for the page and no other, down to its boxes, which are only measures. What
@@ -93,17 +93,19 @@ test("a worksheet is created once per board and nothing sent before or after sub
 test("boxes never overlap and lie inside their question and the frame, for every question of the bank", () => {
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
   const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
-  const warm_ups = WARM_UPS.slice(0, 3).map(family => build(family, instances(family)[0]));
+  // Every kind of warm-up, in even and odd numbers, with the widest numbers there are.
+  const some = WARM_UPS.flatMap(family => [build(family, instances(family)[0]), build(family, instances(family).at(-1))]), sizes = [1, 3, 10, 14];
   const sheets = [composeSheet({ pack_id: "prototype-three", language: "zh-CN" }, {})];
   for (let at = 0; at < QUESTIONS.length; at += 5) sheets.push({ questions: QUESTIONS.slice(at, at + 5).map(family => build(family, instances(family).at(-1))) });
-  for (const sheet of [...sheets, ...sheets.map(({ questions }) => ({ language: "zh-CN", questions, warm_ups }))]) {
+  for (const sheet of [...sheets, ...sheets.map(({ questions }, at) => ({ language: "zh-CN", questions, warm_ups: some.slice(0, sizes[at % sizes.length]) }))]) {
     const { frame, items, header, footer, sections = [] } = publicWorksheet(sheet, {});
     const blocks = [header, ...sections.map(section => section.bbox), ...items.map(item => item.item_bbox), footer];
     blocks.forEach((block, index) => { assert.ok(inside(block, frame)); blocks.slice(index + 1).forEach(other => assert.ok(apart(block, other))); });
     for (const item of items.filter(candidate => candidate.kind !== "choice")) {
       assert.ok(inside(item.answer_bbox, item.item_bbox) && inside(item.scratch_bbox, item.item_bbox));
       assert.ok(apart(item.answer_bbox, item.scratch_bbox));
-      assert.ok(item.scratch_bbox.width >= 300);
+      assert.ok(item.scratch_bbox.width >= (item.compact ? 200 : 300));
+      assert.equal(Boolean(item.compact), item.section_id === "warm_up");
     }
   }
 });
@@ -237,7 +239,7 @@ test("the number check is the pinned lesson package's own, unchanged", async () 
   assert.equal(checkNumericAnswer({ kind: "numeric_answer", answer: "14" }, "14.0").succeeded, true);
 });
 
-const quiz = (session_id = "learn-board", change = {}, who = "alice") => call("", "POST", { session_id, pack_id: BANK_ID, language: "zh-CN", size: 5, style: "thinking", topic: "mixed", ...change }, who);
+const quiz = (session_id = "learn-board", change = {}, who = "alice") => call("", "POST", { session_id, pack_id: BANK_ID, language: "zh-CN", question_count: 5, style: "thinking", topic: "mixed", ...change }, who);
 const keysOf = id => Object.fromEntries(store.db.prepare("SELECT item_id,key_json FROM worksheet_answer_keys WHERE worksheet_id=?").all(id).map(row => [row.item_id, JSON.parse(row.key_json)]));
 /** Puts one question of the bank on a board, and gives back its worksheet. */
 function sheetOf(session_id, ...familyIds) {
@@ -260,11 +262,11 @@ test("a quiz has five questions from the bank, says nothing of their answers, an
   assert.deepEqual([worksheet.title, worksheet.pack_id, worksheet.language], ["综合小测", BANK_ID, "zh-CN"]);
   assertPublic(worksheet);
   assert.doesNotMatch(created.text, /[a-z]+-[a-z]+-[a-z]+:|interval-|queue-|pattern-/u);
-  assert.deepEqual(JSON.parse(store.db.prepare("SELECT request_json FROM worksheets").get().request_json), { pack_id: BANK_ID, language: "zh-CN", size: 5, style: "thinking", topic: "mixed", profile_revision: 1 });
+  assert.deepEqual(JSON.parse(store.db.prepare("SELECT request_json FROM worksheets").get().request_json), { pack_id: BANK_ID, language: "zh-CN", question_count: 5, style: "thinking", topic: "mixed", profile_revision: 1 });
   for (const key of Object.values(keysOf(worksheet.worksheet_id))) for (const field of ["family_id", "instance_id", "params", "topic", "level", "taxonomy_topic_id", "rubric_version", "explanation"]) assert.ok(field in key, field);
   // Asking again for this board is not a way to get other questions.
   assert.deepEqual((await quiz("learn-board", { topic: "queues" })).body, created.body);
-  assert.equal((await quiz("learn-ten", { size: 10 })).body.worksheet.items.length, 10);
+  assert.equal((await quiz("learn-ten", { question_count: 10 })).body.worksheet.items.length, 10);
 });
 
 test("a quiz of one topic keeps to it; a request it cannot be made from is refused", async () => {
@@ -273,8 +275,8 @@ test("a quiz of one topic keeps to it; a request it cannot be made from is refus
     assert.equal(worksheet.title, `${TOPICS[topic]}小测`);
     assert.ok(Object.values(keysOf(worksheet.worksheet_id)).every(key => key.topic === topic));
   }
-  for (const change of [{ size: 7 }, { size: "5" }, { size: undefined }, { style: "olympiad" }, { topic: "constructor" }, { topic: undefined }, { answers: true }, { language: "fr" }, { warm_up: "yes" }, { warm_up: 3 }]) assert.equal((await quiz("learn-bad", change)).status, 400, JSON.stringify(change));
-  assert.equal((await call("", "POST", { session_id: "learn-bad", pack_id: "prototype-three", language: "zh-CN", size: 5 })).status, 400);
+  for (const change of [{ question_count: 0 }, { question_count: 21 }, { question_count: 5.5 }, { question_count: "5" }, { question_count: undefined }, { size: 5 }, { style: "olympiad" }, { topic: "constructor" }, { topic: undefined }, { answers: true }, { language: "fr" }, { warm_up: true }, { warmup_count: -1 }, { warmup_count: 21 }, { warmup_count: 2.5 }, { warmup_count: "3" }, { warmup_count: null }]) assert.equal((await quiz("learn-bad", change)).status, 400, JSON.stringify(change));
+  assert.equal((await call("", "POST", { session_id: "learn-bad", pack_id: "prototype-three", language: "zh-CN", question_count: 5 })).status, 400);
 });
 
 test("a question answered wrong comes back in the next quiz with other numbers; nobody else's questions count", async () => {
@@ -351,7 +353,7 @@ test("a database from before revisions is brought up to date", async () => {
 
 test("warm-ups come before the questions in a part of their own, and are answered and marked like them", async () => {
   store.saveLearnerProfile("alice", { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" }, 0);
-  const { worksheet } = (await quiz("learn-board", { warm_up: true })).body, { worksheet_id: id } = worksheet;
+  const { worksheet } = (await quiz("learn-board", { warmup_count: 3 })).body, { worksheet_id: id } = worksheet;
   assertPublic(worksheet);
   assert.deepEqual(worksheet.sections.map(({ section_id, title }) => [section_id, title]), [["warm_up", "热身"], ["main", "正卷"]]);
   assert.deepEqual(worksheet.items.map(({ section_id, item_id, label }) => [section_id, item_id, label]), [
@@ -365,18 +367,49 @@ test("warm-ups come before the questions in a part of their own, and are answere
   assert.equal(resultOf(graded, "w2").explanation, keys.w2.explanation);
   assertResultsPublic(graded.body.submission.results);
   // Left out when they are not wanted, or not mentioned; then nothing is divided.
-  for (const [board, change] of [["learn-plain", { warm_up: false }], ["learn-silent", {}]]) {
+  for (const [board, change] of [["learn-plain", { warmup_count: 0 }], ["learn-silent", {}]]) {
     const plain = (await quiz(board, change)).body.worksheet;
     assert.deepEqual([plain.items.length, "sections" in plain, plain.items[0].label, "section_id" in plain.items[0]], [5, false, "1", false]);
   }
 });
 
+test("a sheet has as many warm-ups and questions as were asked for, short ones two to a row", async () => {
+  for (const [warmup_count, question_count, topic] of [[0, 1, "mixed"], [0, 20, "queues"], [1, 5, "mixed"], [10, 5, "mixed"], [20, 10, "patterns"], [20, 20, "reasoning"]]) {
+    const board = `learn-${warmup_count}-${question_count}`, response = await quiz(board, { warmup_count, question_count, topic }), { worksheet } = response.body;
+    assert.equal(response.status, 200, board);
+    assertPublic(worksheet);
+    const warm = worksheet.items.filter(item => item.section_id === "warm_up"), main = worksheet.items.slice(warm.length);
+    assert.deepEqual([warm.length, main.length, main.at(-1).label], [warmup_count, question_count, String(question_count)]);
+    assert.equal("sections" in worksheet, warmup_count > 0);
+    const rows = Object.values(Object.groupBy(warm, item => item.item_bbox.y));
+    assert.equal(rows.length, Math.ceil(warmup_count / 2));
+    // From left to right, then down: the order they are numbered in.
+    assert.deepEqual(rows.flat().map(item => item.item_id), warm.map(item => item.item_id));
+    for (const [left, right] of rows) assert.ok(left.item_bbox.x < 100 && (!right || right.item_bbox.x > left.item_bbox.x + left.item_bbox.width));
+    assert.ok(main.every(item => !item.compact));
+    const keys = Object.values(keysOf(worksheet.worksheet_id));
+    assert.equal(new Set(keys.map(key => key.instance_id)).size, warmup_count + question_count);
+    for (const key of keys) assert.ok(!response.text.includes(key.explanation) && !response.text.includes(key.family_id));
+  }
+});
+
+test("only a short question with one number to write shares a row", () => {
+  const question = (prompt, change = {}) => ({ family_id: "x", instance_id: prompt, kind: "calculation", answer_format: "number", accepted: [["7"]], prompt, explanation: "7", ...change });
+  const warm_ups = [question("3 + 4 = ?"), question("一道要读两遍才明白的、很长很长的热身题"), question("5 + 2 = ?"), question("6 + 1 = ?"), question("选一个", { kind: "choice", options: ["7", "8"], answer: "7" }), question("分一分", { answer_format: "row", blanks: ["每人", "还剩"] }), question("9 - 2 = ?")];
+  const { items } = publicWorksheet({ language: "zh-CN", warm_ups, questions: [question("1 + 6 = ?")] }, {});
+  assert.deepEqual(items.map(item => Boolean(item.compact)), [true, false, true, true, false, false, true, false]);
+  const tops = items.map(item => item.item_bbox.y);
+  assert.equal(tops[2], tops[3]);
+  assert.deepEqual([...new Set(tops)], [...new Set(tops)].sort((a, b) => a - b));
+  items.forEach((item, at) => { const next = items[at + 1]; if (next && next.item_bbox.y !== item.item_bbox.y) assert.ok(next.item_bbox.y >= item.item_bbox.y + item.item_bbox.height); });
+});
+
 test("which warm-ups a sheet has is the business of the pack for the learner's own stage", () => {
   const question = (family_id, prompt) => ({ family_id, instance_id: family_id, kind: "calculation", answer_format: "number", accepted: [["7"]], prompt, explanation: "7" });
   const pack = (pack_id, grade_term, language, warmUps, region_curriculum = "cn_mainland") => ({ pack_id, pack_version: "1", language, stages: [{ region_curriculum, grade_term }],
-    compose: ({ language: _page, ...rest }) => Object.keys(rest).length ? null : { language, title: pack_id, questions: [question(`${pack_id}-main`, "?")] }, ...(warmUps ? { warmUps: () => warmUps.map(name => question(name, name)) } : {}) });
+    compose: ({ language: _page, ...rest }) => Object.keys(rest).length ? null : { language, title: pack_id, questions: [question(`${pack_id}-main`, "?")] }, ...(warmUps ? { warmUps: ({ count }) => warmUps.slice(0, count).map(name => question(name, name)) } : {}) });
   const packs = [pack("second", "primary_2_spring", "zh-CN", ["a", "b", "c"]), pack("fourth", "primary_4_autumn", "zh-CN", ["x"]), pack("bare", "primary_5_autumn", "zh-CN"), pack("us", "primary_4_autumn", "en-US", ["u", "v"], "us_ccss")];
-  const warmUps = (pack_id, region_curriculum, grade_term) => composeSheet({ pack_id, language: "zh-CN", warm_up: true }, { profile: grade_term ? { region_curriculum, grade_term } : null }, packs).warm_ups.map(({ family_id, pack_id: from }) => `${from}:${family_id}`);
+  const warmUps = (pack_id, region_curriculum, grade_term) => composeSheet({ pack_id, language: "zh-CN", warmup_count: 3 }, { profile: grade_term ? { region_curriculum, grade_term } : null }, packs).warm_ups.map(({ family_id, pack_id: from }) => `${from}:${family_id}`);
   assert.deepEqual(warmUps("second", "cn_mainland", "primary_2_spring"), ["second:a", "second:b", "second:c"]);
   // Another number of them, from another pack, and nothing else had to change.
   assert.deepEqual(warmUps("second", "cn_mainland", "primary_4_autumn"), ["fourth:x"]);
@@ -386,7 +419,7 @@ test("which warm-ups a sheet has is the business of the pack for the learner's o
   assert.deepEqual(warmUps("second", "cn_mainland", "primary_5_autumn"), ["second:a", "second:b", "second:c"]);
   assert.deepEqual(warmUps("second", "us_ccss", "primary_4_autumn"), ["second:a", "second:b", "second:c"]);
   assert.deepEqual(warmUps("bare", "cn_mainland", "primary_5_autumn"), []);
-  const us = publicWorksheet(composeSheet({ pack_id: "us", language: "zh-CN", warm_up: true }, { profile: { region_curriculum: "us_ccss", grade_term: "primary_4_autumn" } }, packs), {});
+  const us = publicWorksheet(composeSheet({ pack_id: "us", language: "zh-CN", warmup_count: 3 }, { profile: { region_curriculum: "us_ccss", grade_term: "primary_4_autumn" } }, packs), {});
   assert.deepEqual([us.sections.map(section => section.title), us.items.map(item => item.label)], [["Warm-up", "Main questions"], ["Warm-up 1", "Warm-up 2", "1"]]);
 });
 
@@ -394,7 +427,7 @@ test("no worksheet carries anything private, whatever its numbers happen to be",
   let seed = 1;
   const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
   for (let turn = 0; turn < 150; turn += 1) {
-    const sheet = composeSheet({ pack_id: BANK_ID, language: "zh-CN", size: 5, style: "thinking", topic: "mixed", warm_up: turn % 2 === 0 }, { history: [], now: 0, random });
+    const sheet = composeSheet({ pack_id: BANK_ID, language: "zh-CN", question_count: 1 + turn % 20, style: "thinking", topic: "mixed", warmup_count: turn % 21 }, { history: [], now: 0, random });
     const worksheet = publicWorksheet(sheet, { worksheetId: "sheet", sessionId: "learn-board", createdAt: "2026-01-01T00:00:00.000Z" }), text = JSON.stringify(worksheet);
     assertPublic(worksheet);
     for (const { key } of answerKeys(sheet)) { assert.ok(!text.includes(key.family_id)); assert.ok(!text.includes(key.explanation)); }

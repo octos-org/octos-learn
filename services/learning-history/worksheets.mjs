@@ -124,7 +124,7 @@ export class WorksheetStore {
 
   /** The board's worksheet, created once: asking again returns the same one. */
   create(owner, body) {
-    fields(body, ["session_id", "pack_id", "language", "size", "style", "topic", "warm_up"], "Invalid worksheet request");
+    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "warmup_count"], "Invalid worksheet request");
     const { session_id: _session, ...request } = body;
     const sessionId = id(body.session_id, "Invalid worksheet board");
     if (!LANGUAGES.includes(body.language)) invalid("Invalid worksheet language");

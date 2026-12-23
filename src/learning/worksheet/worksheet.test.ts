@@ -6,7 +6,7 @@ import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import { quizHref, requestedWorksheet } from "./worksheet-entry";
-import { footerBox, itemView, resultCovers, sheetHeight } from "./worksheet-geometry";
+import { footerBox, itemLift, itemView, leadsTo, resultCovers, sheetHeight, shownSheet } from "./worksheet-geometry";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkStore, type WorksheetInkLedger } from "./worksheet-ink";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet-lesson";
@@ -34,10 +34,12 @@ describe("worksheet entry", () => {
     expect(requestedWorksheet("?worksheet=prototype")).toEqual({ pack_id: "prototype-three" });
     expect(requestedWorksheet("?worksheet=toString")).toBeUndefined();
     expect(requestedWorksheet("")).toBeUndefined();
-    const choice = { size: 5, style: "foundation", topic: "queues" } as const;
-    for (const warm_up of [true, false]) expect(requestedWorksheet(new URL(quizHref({ ...choice, warm_up }), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice, warm_up });
-    expect(requestedWorksheet("?worksheet=quiz&size=5&style=foundation&topic=queues")).toMatchObject({ warm_up: true });
-    for (const bad of ["size=6&style=thinking&topic=mixed", "size=5&style=olympiad&topic=mixed", "size=5&style=thinking&topic=toString", "style=thinking&topic=mixed"]) expect(requestedWorksheet(`?worksheet=quiz&${bad}`), bad).toBeUndefined();
+    const choice = { style: "foundation", topic: "queues" } as const;
+    for (const [warmup_count, question_count] of [[0, 1], [3, 5], [20, 20]] as const) {
+      expect(requestedWorksheet(new URL(quizHref({ ...choice, warmup_count, question_count }), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice, warmup_count, question_count });
+    }
+    const counts = "question_count=5&warmup_count=3";
+    for (const bad of [`${counts}&style=olympiad&topic=mixed`, `${counts}&style=thinking&topic=toString`, "style=thinking&topic=mixed", ...["question_count=0&warmup_count=3", "question_count=21&warmup_count=3", "question_count=5&warmup_count=21", "question_count=5&warmup_count=-1", "question_count=5&warmup_count=", "question_count=1e1&warmup_count=3"].map((some) => `${some}&style=thinking&topic=mixed`)]) expect(requestedWorksheet(`?worksheet=quiz&${bad}`), bad).toBeUndefined();
     vi.stubEnv("DEV", false);
     expect(requestedWorksheet("?worksheet=prototype")).toBeUndefined();
     vi.stubEnv("VITE_ENABLE_WORKSHEET_PROTOTYPE", "true");
@@ -182,15 +184,28 @@ describe("worksheet composite", () => {
     expect(crop!.source).toEqual({ x: 30, y: 420, width: 310, height: 200 });
     expect(answerCrops(sheet, inkFixture(["s2", "b", "scratch"]), ["b"], none)).toEqual([]);
   });
-  it("stacks labelled rows that never touch and keeps the image within its limit", () => {
+  it("puts many boxes side by side, in the sheet's order, apart, within the image's limit and large enough to read", () => {
     const [crop] = answerCrops(sheet, inkFixture(["s1", "b", "answer"]), ["b"], none);
-    for (const count of [1, 3, 9, 20]) {
-      const plan = planComposite(Array.from({ length: count }, (_, index) => ({ ...crop!, item_id: `i${index}`, label: String(index + 1) })));
-      expect(Math.max(plan.width, plan.height)).toBeLessThanOrEqual(2400);
+    const of = (width: number, height: number) => ({ ...crop!, source: { x: 0, y: 0, width, height } });
+    // Short warm-ups, and questions with one number or a row of two.
+    const made = (warmUps: number, main: number) => [...Array.from({ length: warmUps }, () => of(190, 130)), ...Array.from({ length: main }, (_, index) => index % 5 === 4 ? of(440, 200) : of(300, 200))];
+    for (const [warmUps, main, columns, least] of [[0, 1, 1, 2], [0, 5, 1, 2], [3, 5, 2, 1.9], [10, 5, 2, 1.8], [10, 6, 2, 1.8], [10, 10, 3, 1.4], [20, 10, 3, 1.2], [20, 20, 3, .9]] as const) {
+      const crops = made(warmUps, main), what = `${warmUps} + ${main}`;
+      const plan = planComposite(crops.map((one, index) => ({ ...one, item_id: `i${index}`, label: String(index + 1) })));
+      expect(Math.max(plan.width, plan.height), what).toBeLessThanOrEqual(3072);
+      expect(plan.scale, what).toBeGreaterThanOrEqual(least);
+      expect(new Set(plan.cells.map((cell) => cell.frame.x)).size, what).toBe(columns);
       plan.cells.forEach((cell, index) => {
+        expect(cell.label).toBe(String(index + 1));
         expect(cell.image.x).toBeGreaterThan(cell.label_box.x + cell.label_box.width);
-        expect(cell.frame.x + cell.frame.width).toBeLessThanOrEqual(plan.width);
-        if (index) expect(cell.frame.y).toBeGreaterThan(plan.cells[index - 1]!.frame.y + plan.cells[index - 1]!.frame.height);
+        expect(cell.image.x + cell.image.width).toBeLessThan(cell.frame.x + cell.frame.width);
+        expect(cell.frame.x + cell.frame.width).toBeLessThan(plan.width);
+        expect(cell.frame.y + cell.frame.height).toBeLessThan(plan.height);
+        for (const other of plan.cells.slice(index + 1)) {
+          expect(other.frame.x >= cell.frame.x + cell.frame.width + 20 || other.frame.x + other.frame.width + 20 <= cell.frame.x || other.frame.y >= cell.frame.y + cell.frame.height + 20, what).toBe(true);
+          // From left to right, then down.
+          expect(other.frame.y > cell.frame.y || (other.frame.y === cell.frame.y && other.frame.x > cell.frame.x), what).toBe(true);
+        }
       });
     }
   });
@@ -397,7 +412,7 @@ describe("what the camera shows of a worksheet", () => {
 
 describe("a worksheet with warm-ups", () => {
   const box = (y: number, height: number) => ({ x: 20, y, width: 960, height });
-  const written = (item_id: string, label: string, section_id: string, y: number) => ({ item_id, label, section_id, kind: "calculation" as const, prompt: "算一算：7 × 8", answer_format: "number" as const,
+  const written = (item_id: string, label: string, section_id: string, y: number) => ({ item_id, label, section_id, kind: "calculation" as const, prompt: "7 × 8 = ?", answer_format: "number" as const,
     item_bbox: box(y, 520), answer_bbox: { x: 40, y: y + 92, width: 300, height: 200 }, scratch_bbox: { x: 400, y: y + 92, width: 540, height: 240 } });
   const divided: Worksheet = { ...sheet, frame: { x: 0, y: 0, width: 1000, height: 1920 }, footer: box(1820, 80),
     sections: [{ section_id: "warm_up", title: "热身", bbox: box(120, 44) }, { section_id: "main", title: "正卷", bbox: box(1240, 44) }],
@@ -417,14 +432,61 @@ describe("a worksheet with warm-ups", () => {
     for (const label of labels) expect(label).toMatch(/^[A-Za-z0-9]{1,4}$/u);
   });
   it("is asked about by name", () => {
-    expect(worksheetLessonRequest(w1)).toBe("请讲解练习“热身 1”：算一算：7 × 8");
-    expect(worksheetLessonRequest(q1)).toBe("请讲解练习第 1 题：算一算：7 × 8");
+    expect(worksheetLessonRequest(w1)).toBe("请讲解练习“热身 1”：7 × 8 = ?");
+    expect(worksheetLessonRequest(q1)).toBe("请讲解练习第 1 题：7 × 8 = ?");
   });
   it("shows the first question of a part together with the part's name", () => {
     expect(itemView(divided, w1, false).y).toBe(divided.header.y);
     expect(itemView(divided, w2, false).y).toBe(700);
     expect(itemView(divided, q1, false).y).toBe(1240);
     expect(itemView(divided, q1, true)).toEqual(q1.item_bbox);
+  });
+});
+
+describe("a worksheet with short questions side by side", () => {
+  const cell = (index: number): WorksheetItem => {
+    const x = index % 2 ? 508 : 32, y = 172 + Math.floor(index / 2) * 214;
+    return { item_id: `w${index + 1}`, label: `热身 ${index + 1}`, section_id: "warm_up", compact: true, kind: "calculation", prompt: "7 × 8 = ?", answer_format: "number",
+      item_bbox: { x, y, width: 460, height: 198 }, answer_bbox: { x: x + 16, y: y + 56, width: 190, height: 130 }, scratch_bbox: { x: x + 220, y: y + 56, width: 224, height: 130 } };
+  };
+  const main = 172 + 3 * 214;
+  const pairs: Worksheet = { ...sheet, frame: { x: 0, y: 0, width: 1000, height: main + 700 }, header: { x: 32, y: 24, width: 936, height: 80 }, footer: { x: 32, y: main + 600, width: 936, height: 74 },
+    sections: [{ section_id: "warm_up", title: "热身", bbox: { x: 32, y: 120, width: 936, height: 44 } }, { section_id: "main", title: "正卷", bbox: { x: 32, y: main, width: 936, height: 44 } }],
+    items: [0, 1, 2, 3, 4].map(cell).concat({ item_id: "q1", label: "1", section_id: "main", kind: "calculation", prompt: "?", answer_format: "number",
+      item_bbox: { x: 32, y: main + 52, width: 936, height: 510 }, answer_bbox: { x: 56, y: main + 144, width: 300, height: 200 }, scratch_bbox: { x: 388, y: main + 144, width: 556, height: 230 } }) };
+  const at = (shown: Worksheet, id: string) => shown.items.find((item) => item.item_id === id)!;
+  it("is as it was written until it is handed in, and then opens for its results without moving what is below", () => {
+    expect(shownSheet(pairs, false)).toBe(pairs);
+    expect(shownSheet(sheet, true)).toBe(sheet);
+    const shown = shownSheet(pairs, true);
+    expect([shown.footer, at(shown, "q1"), shown.sections![1]]).toEqual([pairs.footer, at(pairs, "q1"), pairs.sections![1]]);
+    expect(shown.frame.y + shown.frame.height).toBe(pairs.frame.height);
+    expect(shown.frame.y - pairs.frame.y).toBe(shown.header.y - pairs.header.y);
+    // Rows stay in their order, each with room under its boxes, and none reaches into the next.
+    for (const [above, below] of [["w1", "w3"], ["w2", "w4"], ["w3", "w5"]] as const) expect(at(shown, above).item_bbox.y + at(shown, above).item_bbox.height).toBeLessThan(at(shown, below).item_bbox.y);
+    expect(at(shown, "w5").item_bbox.y + at(shown, "w5").item_bbox.height).toBeLessThan(shown.sections![1]!.bbox.y);
+    expect(at(shown, "w1").item_bbox.y).toBe(at(shown, "w2").item_bbox.y);
+    for (const item of shown.items) {
+      const before = at(pairs, item.item_id), lift = itemLift(pairs, item.item_id, true);
+      if (item.kind === "choice" || before.kind === "choice") continue;
+      // The ink goes with its box.
+      expect(before.answer_bbox.y - lift).toBe(item.answer_bbox.y);
+      expect(before.scratch_bbox.y - lift).toBe(item.scratch_bbox.y);
+      expect(itemLift(pairs, item.item_id, false)).toBe(0);
+    }
+  });
+  it("shows two rows at a time, and leads on past them from the top row of each view", () => {
+    expect(pairs.items.map((item) => leadsTo(pairs, item)?.item_id)).toEqual([undefined, "w5", undefined, undefined, "q1", undefined]);
+    const view = itemView(pairs, at(pairs, "w1"), false);
+    expect(view).toEqual(itemView(pairs, at(pairs, "w4"), false));
+    // From the part's name, without the title above it.
+    expect([view.x, view.width, view.y]).toEqual([32, 936, pairs.sections![0]!.bbox.y]);
+    expect(view.y + view.height).toBe(at(pairs, "w4").item_bbox.y + 198);
+    expect(itemView(pairs, at(pairs, "w1"), false, 100).y).toBe(view.y - 100);
+    expect(itemView(pairs, at(pairs, "w5"), false)).toEqual({ x: 32, width: 936, y: 600, height: 198 });
+    expect(itemView(pairs, at(pairs, "w5"), false, 100)).toEqual({ x: 32, width: 936, y: 500, height: 298 });
+    const shown = shownSheet(pairs, true);
+    expect(itemView(shown, at(shown, "w2"), true, 100)).toEqual({ x: 32, width: 936, y: at(shown, "w2").item_bbox.y - 100, height: at(shown, "w2").item_bbox.height + 100 });
   });
 });
 

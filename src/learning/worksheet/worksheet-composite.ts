@@ -18,7 +18,9 @@ const LABEL_WIDTH = 96;
 const PADDING = 16;
 const SCALE = 2;
 /** The longest side a composite may have. The least size at which handwriting is still read has yet to be measured. */
-const LONGEST_SIDE = 2400;
+const LONGEST_SIDE = 3072;
+/** Boxes side by side, so that many of them do not make a tall, narrow image with little left of each. */
+const columnsFor = (boxes: number) => boxes <= 5 ? 1 : boxes <= 16 ? 2 : 3;
 
 const union = (a: WhiteboardRect, b: WhiteboardRect): WhiteboardRect => {
   const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -41,20 +43,26 @@ export function answerCrops(worksheet: Worksheet, ink: WorksheetInk, itemIds: re
   });
 }
 
-/** Where each crop goes: one labelled, bordered row a question, all at one scale. */
+/** Where each crop goes: in rows from left to right, as on the worksheet, each labelled and bordered, all at one scale. */
 export function planComposite(crops: readonly WorksheetCrop[]): WorksheetComposite {
+  const columns = columnsFor(crops.length), rows = Math.ceil(crops.length / columns);
+  /** The largest of what stands in one column or row. */
+  const largest = (count: number, place: (index: number) => number, size: (crop: WorksheetCrop) => number) =>
+    Array.from({ length: count }, (_, at) => Math.max(1, ...crops.filter((_crop, index) => place(index) === at).map(size)));
+  const widths = largest(Math.min(columns, crops.length), (index) => index % columns, (crop) => crop.source.width);
+  const heights = largest(rows, (index) => Math.floor(index / columns), (crop) => crop.source.height);
+  const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
   // Margins and labels keep their size; only the handwriting is scaled to fit.
-  const tallest = crops.reduce((sum, crop) => sum + crop.source.height, 0) || 1, widest = Math.max(1, ...crops.map((crop) => crop.source.width));
-  const scale = Math.min(SCALE, (LONGEST_SIDE - MARGIN - crops.length * (PADDING * 2 + MARGIN)) / tallest,
-    (LONGEST_SIDE - MARGIN * 2 - LABEL_WIDTH - PADDING * 2) / widest);
-  let y = MARGIN;
-  const cells = crops.map((crop) => {
-    const image = { x: MARGIN + LABEL_WIDTH + PADDING, y: y + PADDING, width: Math.floor(crop.source.width * scale), height: Math.floor(crop.source.height * scale) };
-    const frame = { x: MARGIN, y, width: LABEL_WIDTH + PADDING * 2 + image.width, height: image.height + PADDING * 2 };
-    y += frame.height + MARGIN;
-    return { item_id: crop.item_id, label: crop.label, frame, label_box: { x: MARGIN, y: frame.y, width: LABEL_WIDTH, height: frame.height }, image, crop };
+  const besideEach = LABEL_WIDTH + PADDING * 2 + MARGIN, aroundEach = PADDING * 2 + MARGIN;
+  const scale = Math.min(SCALE, (LONGEST_SIDE - MARGIN - rows * aroundEach) / (sum(heights) || 1), (LONGEST_SIDE - MARGIN - widths.length * besideEach) / (sum(widths) || 1));
+  const offset = (sizes: number[], at: number, extra: number) => MARGIN + sizes.slice(0, at).reduce((total, size) => total + Math.floor(size * scale) + extra, 0);
+  const cells = crops.map((crop, index) => {
+    const x = offset(widths, index % columns, besideEach), y = offset(heights, Math.floor(index / columns), aroundEach);
+    const image = { x: x + LABEL_WIDTH + PADDING, y: y + PADDING, width: Math.floor(crop.source.width * scale), height: Math.floor(crop.source.height * scale) };
+    const frame = { x, y, width: LABEL_WIDTH + PADDING * 2 + image.width, height: image.height + PADDING * 2 };
+    return { item_id: crop.item_id, label: crop.label, frame, label_box: { x, y, width: LABEL_WIDTH, height: frame.height }, image, crop };
   });
-  return { width: Math.max(MARGIN, ...cells.map((cell) => cell.frame.x + cell.frame.width)) + MARGIN, height: y, scale, cells };
+  return { width: offset(widths, widths.length, besideEach), height: offset(heights, rows, aroundEach), scale, cells };
 }
 
 /** The box drawn paths cover, line width included. */

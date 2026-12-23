@@ -59,7 +59,7 @@ test("the files the runbook installs are enough to start the service, with works
         });
         const ask = (path, body) => fetch(`http://127.0.0.1:${port}${path}`, { method: body ? "POST" : "GET", headers: { authorization: "Bearer synthetic", "x-learning-owner": "alice", "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
         for (const path of ["/api/learn/byok", "/api/learn/history/runs", "/api/learn/lessons"]) assert.equal((await ask(path)).status, 200, path);
-        const quiz = await ask("/api/learn/history/worksheets", { session_id: "learn-smoke", pack_id: "cn-g2-spring-math", language: "zh-CN", size: 5, style: "thinking", topic: "mixed", warm_up: true });
+        const quiz = await ask("/api/learn/history/worksheets", { session_id: "learn-smoke", pack_id: "cn-g2-spring-math", language: "zh-CN", question_count: 5, style: "thinking", topic: "mixed", warmup_count: 3 });
         assert.equal(quiz.status, worksheets ? 200 : 404);
       } finally { service.kill(); await ended; }
     }

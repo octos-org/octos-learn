@@ -31,8 +31,8 @@ const forQuestions = chance(Number(seedText)), forWarmUps = chance(Number(seedTe
 const profile = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring" };
 let history = [];
 for (const [day, request] of PAPERS.entries()) {
-  const at = now + day * 86_400_000, context = { profile, history, now: at }, asked = { pack_id: BANK_ID, language: "zh-CN", size: 5, ...request };
-  const { questions } = composeSheet(asked, { ...context, random: forQuestions }), { warm_ups } = composeSheet({ ...asked, warm_up: true }, { ...context, random: forWarmUps });
+  const at = now + day * 86_400_000, context = { profile, history, now: at }, asked = { pack_id: BANK_ID, language: "zh-CN", question_count: 5, ...request };
+  const { questions } = composeSheet(asked, { ...context, random: forQuestions }), { warm_ups } = composeSheet({ ...asked, warmup_count: 3 }, { ...context, random: forWarmUps });
   const sheet = { language: "zh-CN", questions, warm_ups }, { sections, items } = publicWorksheet(sheet, {});
   papers.push({ ...request, sections, questions: [...warm_ups, ...questions].map((question, index) => ({ ...question, label: items[index].label, section_id: items[index].section_id })) });
   history = [...[...warm_ups, ...questions].map(({ family_id, instance_id }) => ({ family_id, instance_id, status: "correct", created_at: new Date(at).toISOString() })), ...history];
@@ -41,7 +41,7 @@ const total = QUESTIONS.reduce((sum, family) => sum + instances(family).length, 
 const text = [
   "# 样卷：二年级下学期 · 5 套小测，每套热身 3 题，正卷 5 题", "",
   `题库 \`${BANK_ID}\` ${BANK_VERSION}：${QUESTIONS.length - CURATED.length} 个参数化题族，${CURATED.length} 道精选题，正卷一共能出 ${total} 道不同的题。热身另有 ${WARM_UPS.length} 种口算，能出 ${WARM_UPS.reduce((sum, family) => sum + instances(family).length, 0)} 道。由脚本生成（种子 ${seedText}），没有调用任何模型。`, "",
-  "热身是本学期的口算，不算进正卷的 5 题，出卷时可以去掉。正卷里 ★ 是基础题，★★ 要想一想，★★★ 是有挑战的题。答案和讲解都在每套题的后面，讲解就是交卷以后学生看到的那几句话。", "",
+  "热身是本学期的口算，不算进正卷的题数。出卷时热身可以填 0 到 20 题，正卷 1 到 20 题，这里是默认的 3 加 5。正卷里 ★ 是基础题，★★ 要想一想，★★★ 是有挑战的题。答案和讲解都在每套题的后面，讲解就是交卷以后学生看到的那几句话。", "",
   ...papers.flatMap(({ style, topic, sections, questions }, index) => [
     `## 第 ${index + 1} 套：${topic === MIXED ? "综合" : TOPICS[topic]}（${STYLE[style]}）`, "",
     ...sections.flatMap(section => [`### ${section.title}`, "", ...questions.filter(question => question.section_id === section.section_id).flatMap(question => [

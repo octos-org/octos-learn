@@ -13,6 +13,8 @@ interface WorksheetItemBase {
   /** The part of the worksheet it is in, when that is divided. */
   section_id?: string;
   prompt: string;
+  /** A short question, one of two side by side. No room is kept for its result: see `shownSheet`. */
+  compact?: true;
   item_bbox: WhiteboardRect;
 }
 export interface WorksheetChoiceItem extends WorksheetItemBase {

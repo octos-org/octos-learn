@@ -28,7 +28,7 @@ function service(state: WorksheetState = { worksheet: null, submission: null }, 
   };
   return { api: api as unknown as WorksheetApi & typeof api, held };
 }
-const QUIZ: WorksheetRequest = { pack_id: "cn-g2-spring-math", size: 5, style: "thinking", topic: "mixed", warm_up: true };
+const QUIZ: WorksheetRequest = { pack_id: "cn-g2-spring-math", style: "thinking", topic: "mixed", question_count: 5, warmup_count: 3 };
 const mount = (api: WorksheetApi, pack?: string, onStarted = vi.fn()) => {
   const connect = async () => api;
   return renderHook(() => useWorksheet({ sessionId: "learn-sheet", request: pack ? QUIZ : undefined, onStarted, connect, transcriber: reading }));

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { atRest, Harness, lesson, panTo, write } from "./worksheet-harness";
 
 const SHOTS = process.env.WORKSHEET_SHOTS;
@@ -26,6 +26,8 @@ const item = (page: Page, id: string) => page.getByTestId(`worksheet-item-${id}`
 const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 const sheet = (page: Page) => page.getByTestId("learning-worksheet");
 const panel = (page: Page) => page.getByTestId("worksheet-start-panel");
+const warmUpCount = (page: Page) => page.getByTestId("worksheet-start-warm-ups");
+const questionCount = (page: Page) => page.getByTestId("worksheet-start-questions");
 async function openPanel(page: Page) {
   await page.goto("/board?new-board=1");
   await page.getByTestId("worksheet-start-button").click();
@@ -37,9 +39,17 @@ async function begin(page: Page) {
   await atRest(page, sheet(page)); // the opening camera move
 }
 /** Answers every question: the given choice, or a stroke in every part of the answer box. */
-async function fill(page: Page, pickRight = false) {
+async function fill(page: Page, pickRight = false, order?: string[]) {
   const answers = h.answers();
-  for (const [id, key] of Object.entries(answers)) {
+  /** The button that leads past the questions in view: taken once the next question is not whole in it. */
+  let next: Locator | null = null;
+  const inView = async (id: string) => {
+    const box = (await item(page, id).locator(".learning-worksheet-box, .learning-worksheet-choices").first().boundingBox())!;
+    return box.y >= 74 && box.y + box.height <= page.viewportSize()!.height;
+  };
+  for (const id of order ?? Object.keys(answers)) {
+    const key = answers[id]!;
+    if (next && !await inView(id)) { await next.click(); await page.waitForTimeout(100); await atRest(page, sheet(page)); next = null; }
     if (key.kind === "choice") {
       const right = key.choice_id!.charCodeAt(0) - 97;
       await item(page, id).getByRole("radio").nth(pickRight ? right : right ? 0 : 1).click();
@@ -47,8 +57,8 @@ async function fill(page: Page, pickRight = false) {
       const parts = key.blanks?.length ?? 1;
       for (let part = 0; part < parts; part += 1) await write(page, page.getByTestId(`worksheet-answer-${id}`), [[(part + .4) / parts, .35], [(part + .5) / parts, .8]]);
     }
-    const next = page.getByTestId(`worksheet-next-${id}`);
-    if (await next.count()) { await next.click(); await page.waitForTimeout(100); await atRest(page, sheet(page)); }
+    const button = page.getByTestId(`worksheet-next-${id}`);
+    if (await button.count()) next = button;
   }
   await expect(page.locator(".learning-ink-status")).toContainText("已保存");
 }
@@ -68,7 +78,8 @@ test("the first worksheet: the button asks for the profile, goes straight on to 
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).getByRole("radio", { name: "夯实基础" })).toBeChecked();
   await expect(panel(page).getByRole("radio", { name: "综合" })).toBeChecked();
-  await expect(panel(page).getByRole("checkbox", { name: "包含热身题" })).toBeChecked();
+  await expect(warmUpCount(page)).toHaveValue("3");
+  await expect(questionCount(page)).toHaveValue("5");
   const [box, view] = [(await panel(page).locator("section").boundingBox())!, page.viewportSize()!];
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(view.height);
@@ -86,7 +97,7 @@ test("the first worksheet: the button asks for the profile, goes straight on to 
   expect(answerBox.y + answerBox.height).toBeLessThanOrEqual(540);
   await shot(page, "2-quiz-tv");
   // From the last warm-up on to the questions: their first comes with the name of their part, clear of the pen tools.
-  for (const id of ["w1", "w2", "w3"]) { await page.getByTestId(`worksheet-next-${id}`).click(); await page.waitForTimeout(100); await atRest(page, sheet(page)); }
+  await page.getByTestId("worksheet-next-w2").click(); await page.waitForTimeout(100); await atRest(page, sheet(page));
   const heading = (await page.getByTestId("worksheet-section-main").locator("span").boundingBox())!, first = (await item(page, "q1").locator(".learning-worksheet-box, .learning-worksheet-choices").first().boundingBox())!;
   expect(heading.y).toBeGreaterThanOrEqual(74); // under the top bar
   expect(heading.x).toBeGreaterThanOrEqual(tools.x + tools.width);
@@ -120,7 +131,7 @@ test("a skipped profile still leads to the choice; Escape and a press outside cl
   await page.getByTestId("worksheet-start-button").click();
   await panel(page).getByRole("radio", { name: "排队与重叠" }).check();
   await panel(page).getByRole("radio", { name: "夯实基础" }).check();
-  await panel(page).getByRole("checkbox", { name: "包含热身题" }).uncheck();
+  await warmUpCount(page).fill("0");
   await begin(page);
   // Without warm-ups there is only the title, and the five questions.
   await expect(sheet(page).getByRole("heading")).toHaveText("排队与重叠小测");
@@ -128,7 +139,8 @@ test("a skipped profile still leads to the choice; Escape and a press outside cl
   await openPanel(page);
   await expect(panel(page).getByRole("radio", { name: "排队与重叠" })).toBeChecked();
   await expect(panel(page).getByRole("radio", { name: "夯实基础" })).toBeChecked();
-  await expect(panel(page).getByRole("checkbox", { name: "包含热身题" })).not.toBeChecked();
+  // The numbers are for one sheet: the next one starts from the profile again.
+  await expect(warmUpCount(page)).toHaveValue("3");
 });
 
 test("the whole loop: written, read once in the background, marked, put right, and explained on the right", async ({ page }) => {
@@ -317,4 +329,141 @@ test("a quiz that cannot be made says so and can be asked for again", async ({ p
   await page.getByTestId("worksheet-opening").getByRole("button").click();
   await expect(sheet(page)).toBeVisible();
   await expect(page.getByTestId("worksheet-opening")).toHaveCount(0);
+});
+
+/** Two boxes on the page, neither reaching into the other. */
+const apart = (a: Box, b: Box) => a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1;
+const boxOf = async (page: Page, id: string) => (await page.getByTestId(id).boundingBox())!;
+
+for (const { warmUps, main, topic, columns } of [{ warmUps: 10, main: 5, topic: "综合", columns: 2 }, { warmUps: 20, main: 10, topic: "排队与重叠", columns: 3 }]) {
+  test(`${warmUps} warm-ups and ${main} questions on a TV: two to a row, all written, read from one image, and marked`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 960, height: 540 });
+    h.saveProfile({ ...PROFILE, default_warmup_count: warmUps });
+    await openPanel(page);
+    await expect(warmUpCount(page)).toHaveValue(String(warmUps));
+    await panel(page).getByRole("radio", { name: topic }).check();
+    await questionCount(page).fill(String(main));
+    await begin(page);
+    await expect(page.locator(".learning-worksheet-prompt > b")).toHaveText([...Array.from({ length: warmUps }, (_, index) => `热身 ${index + 1}`), ...Array.from({ length: main }, (_, index) => String(index + 1))]);
+
+    const answers = h.answers(), ids = Object.keys(answers), written = ids.filter((id) => answers[id]!.kind !== "choice");
+    expect(new Set(Object.values(answers).map((key) => key.explanation + key.family_id + JSON.stringify(key.accepted))).size).toBeGreaterThan(ids.length - 3);
+    for (const { response } of h.worksheet) for (const key of Object.values(answers)) { expect(response).not.toContain(key.explanation); expect(response).not.toContain(key.family_id); }
+    const order = [...Array.from({ length: warmUps }, (_, index) => `w${index + 1}`), ...Array.from({ length: main }, (_, index) => `q${index + 1}`)];
+    h.readings = Object.fromEntries(written.map((id) => [id, { status: "read", confidence: "high", ...(answers[id]!.blanks ? { texts: answers[id]!.accepted![0] } : { text: id === "w2" ? "777" : answers[id]!.accepted![0]![0] }) }]));
+    h.holdReadings = true;
+    // One view after another, two rows each: whole, clear of the bar and the pen tools, and large enough to write in.
+    const tools = (await page.locator(".learning-ink-toolbar").boundingBox())!;
+    // The app shows a view whole below its tools, smaller than the web page does; its arrow is then as large as the tools.
+    const [least, leastArrow] = await page.evaluate(() => document.documentElement.dataset.runtimePlatform === "android") ? [75, 27] : [90, 42];
+    for (let first = 1; first <= warmUps; first += 4) {
+      const view = [0, 1, 2, 3].map((more) => first + more).filter((n) => n <= warmUps).map((n) => `w${n}`);
+      for (const id of view) {
+        const [answer, scratch] = [await boxOf(page, `worksheet-answer-${id}`), await boxOf(page, `worksheet-scratch-${id}`)];
+        expect(answer.height, id).toBeGreaterThanOrEqual(least);
+        expect(answer.width, id).toBeGreaterThanOrEqual(least * 1.4);
+        expect(apart(answer, scratch), id).toBe(true);
+        for (const box of [answer, scratch]) {
+          expect(box.x, id).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width, id).toBeLessThanOrEqual(960);
+          expect(box.y, id).toBeGreaterThanOrEqual(74);
+          expect(box.y + box.height, id).toBeLessThanOrEqual(540);
+          expect(apart(box, tools), id).toBe(true);
+        }
+        const prompt = item(page, id).locator(".learning-worksheet-prompt");
+        expect(await prompt.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), id).toBe(true);
+        expect(apart((await prompt.locator("b").boundingBox())!, tools), id).toBe(true);
+      }
+      await shot(page, `9-${warmUps}-view-${first}`);
+      const next = page.getByTestId(`worksheet-next-${view[1]}`), button = (await next.boundingBox())!;
+      expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(leastArrow);
+      // Nothing lies over it, the teacher least of all.
+      expect(await next.evaluate((element) => { const { x, y, width, height } = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(x + width / 2, y + height / 2)); })).toBe(true);
+      for (const id of view) await write(page, page.getByTestId(`worksheet-answer-${id}`), [[.4, .35], [.5, .8]]);
+      await next.click(); await page.waitForTimeout(100); await atRest(page, sheet(page));
+    }
+    await fill(page, true, order.slice(warmUps));
+    const footerAt = async () => (await sheet(page).locator("footer").boundingBox())!.y, lastAt = async () => (await item(page, order.at(-1)!).boundingBox())!.y;
+    const before = await lastAt();
+    await handIn(page);
+    // Handed in, the warm-ups open for their results; the question the learner is at stays where it is.
+    expect(Math.abs(await lastAt() - before)).toBeLessThan(2);
+    expect(await footerAt()).toBeGreaterThan(before);
+    await expect.poll(() => h.readingJobs.length).toBe(1);
+    const { args, image } = h.readingJobs[0]!, asked = args.items as { item_id: string; label: string }[];
+    expect(asked.map(({ item_id, label }) => [item_id, label])).toEqual(order.flatMap((id, index) => written.includes(id) ? [[id, String(index + 1)]] : []));
+    if (SHOTS) (await import("node:fs")).writeFileSync(`${SHOTS}/9-${warmUps}-composite.png`, image);
+    const [width, height] = [image.readUInt32BE(16), image.readUInt32BE(20)];
+    expect(Math.max(width, height)).toBeLessThanOrEqual(3072);
+    expect(height / width).toBeLessThan(columns === 2 ? 2.2 : 2.6);
+    h.finishReadings();
+    const last = order.filter((id) => written.includes(id)).at(-1)!;
+    await expect(item(page, last)).toContainText("答对了");
+    await expect(page.getByTestId("worksheet-score")).toHaveText(`热身 ${warmUps - 1}/${warmUps} · 正卷 ${main}/${main}`);
+
+    // Every result is under its own question, whole, and the ink is still in its boxes.
+    for (const id of ["w1", "w2", `w${warmUps - 1}`, `w${warmUps}`]) {
+      await panTo(page, item(page, id));
+      const cell = (await item(page, id).boundingBox())!, answer = await boxOf(page, `worksheet-answer-${id}`), result = (await item(page, id).locator(".learning-worksheet-result").boundingBox())!;
+      const explanation = await boxOf(page, `worksheet-explanation-${id}`), ink = (await page.locator(`[data-worksheet-item=${id}][data-worksheet-ink-region=answer] path`).first().boundingBox())!;
+      expect(result.y).toBeGreaterThanOrEqual(answer.y + answer.height - 1);
+      expect(explanation.y + explanation.height).toBeLessThanOrEqual(cell.y + cell.height + 1);
+      expect(ink.x).toBeGreaterThanOrEqual(answer.x - 4);
+      expect(ink.y).toBeGreaterThanOrEqual(answer.y - 4);
+      expect(ink.y + ink.height).toBeLessThanOrEqual(answer.y + answer.height + 4);
+    }
+    await panTo(page, item(page, "w2"));
+    await shot(page, `9-${warmUps}-results`);
+    await page.getByTestId("worksheet-misread-w2").click();
+    await shot(page, `9-${warmUps}-correct`);
+    await page.keyboard.type(answers.w2!.accepted![0]![0]!);
+    await page.keyboard.press("Enter");
+    await expect(item(page, "w2")).toContainText("答对了");
+    // Opened again, at whatever size: the same places.
+    const places = async () => {
+      const whole = (await sheet(page).boundingBox())!, one = (await item(page, "w2").boundingBox())!;
+      return [(one.y - whole.y) / whole.height, one.height / whole.height];
+    };
+    const kept = await places();
+    await page.reload();
+    await expect(item(page, "w2")).toContainText("答对了");
+    await atRest(page, sheet(page));
+    for (const [index, value] of (await places()).entries()) expect(value).toBeCloseTo(kept[index]!, 3);
+  });
+}
+
+test("the numbers set in the settings are where the next worksheet starts, on another device too", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  h.saveProfile(PROFILE);
+  const other = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  await h.install(other);
+  await openPanel(other);
+  await expect(warmUpCount(other)).toHaveValue("3");
+  await page.goto("/settings?tab=learner");
+  await expect(page.getByTestId("learner-profile-warm-ups")).toHaveValue("3");
+  await page.getByTestId("learner-profile-warm-ups").fill("10");
+  await page.getByTestId("learner-profile-questions").fill("8");
+  await page.getByTestId("learner-profile-form").getByRole("button", { name: "保存", exact: true }).click();
+  await expect(page.getByTestId("learner-profile-form").getByRole("status")).toContainText("保存好了");
+  expect(h.profileOf("learner")).toMatchObject({ default_warmup_count: 10, default_question_count: 8 });
+  for (const device of [page, other]) {
+    await openPanel(device);
+    await expect(warmUpCount(device)).toHaveValue("10");
+    await expect(questionCount(device)).toHaveValue("8");
+  }
+  // Out of range: said in the panel, which still fits, and nothing is started.
+  await warmUpCount(page).fill("25");
+  await page.getByTestId("worksheet-start").click();
+  await expect(panel(page).getByRole("alert")).toHaveText("热身题请填 0 到 20，正卷题请填 1 到 20");
+  await shot(page, "10-panel-wrong");
+  const box = (await panel(page).locator("section").boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(540);
+  await warmUpCount(page).fill("0");
+  await questionCount(page).fill("1");
+  await begin(page);
+  await expect(page.locator(".learning-worksheet-prompt > b")).toHaveText(["1"]);
+  await expect(sheet(page).getByRole("heading", { level: 3 })).toHaveCount(0);
+  await other.context().close();
 });

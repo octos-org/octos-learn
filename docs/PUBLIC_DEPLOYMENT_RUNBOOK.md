@@ -24,8 +24,10 @@ Before any production switch:
 
 1. Back up existing profile data and legacy encrypted settings with their private
    permissions. Do not export plain keys or put them in deployment environment.
-2. Install `services/byok/{server.mjs,start.mjs}` together on the Octos host.
-   The updated `octos-learn-hosted-tts.service.example` deliberately reuses the
+2. Install the product service on the Octos host with the one copy command under
+   [Learning history service](#learning-history-service-candidate-not-deployed),
+   step 1. `services/byok/start.mjs` loads the rest of that service when it
+   starts, so its two files alone do not run. The updated `octos-learn-hosted-tts.service.example` deliberately reuses the
    existing unit but points its working directory to `services/byok` and runs
    `start.mjs`. Set `OCTOS_BASE_URL` and `OCTOS_REGISTRY_ROOT` using the updated
    `deploy/hosted-tts/hosted-tts.env.example`, installed as

@@ -1,6 +1,6 @@
 import { getToken } from "@/api/client";
 import { HistoryAccountChanged, HistoryRequestError, openHistoryApi, type HistoryApi } from "../history/history-api";
-import { validateLearnerProfile, type LearnerProfile, type LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
+import { learnerProfileFields, validateLearnerProfile, type LearnerProfile, type LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 
 /**
  * The learner profile on this device: the account's copy as last seen, and a change not saved to the account yet. The
@@ -24,8 +24,7 @@ function raw(owner: string): string | null { try { return localStorage.getItem(s
 /** The fields alone, or null when they are not a profile: what is in storage may be old, damaged or edited. */
 function checkedFields(value: unknown): LearnerProfileFields | null {
   if (!value || typeof value !== "object") return null;
-  const { region_curriculum, grade_term, age, challenge_style, notes } = value as Partial<LearnerProfileFields>;
-  try { return validateLearnerProfile({ region_curriculum, grade_term, age, challenge_style, notes }); } catch { return null; }
+  try { return validateLearnerProfile(learnerProfileFields(value)); } catch { return null; }
 }
 const checkedRevision = (value: unknown) => Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : null;
 function stored(owner: string): Stored {
@@ -50,11 +49,7 @@ function keep(owner: string, value: Stored): boolean {
 }
 type Answer = Awaited<ReturnType<LearnerProfileApi["learnerProfile"]>>;
 const storedOf = ({ learner_profile, revision }: { learner_profile: LearnerProfile | null; revision: number }): Stored => ({ saved: fieldsOf(learner_profile), revision });
-function fieldsOf(profile: LearnerProfile | null): LearnerProfileFields | null {
-  if (!profile) return null;
-  const { region_curriculum, grade_term, age, challenge_style, notes } = profile;
-  return { region_curriculum, grade_term, ...(age === undefined ? {} : { age }), challenge_style, ...(notes === undefined ? {} : { notes }) };
-}
+const fieldsOf = (profile: LearnerProfile | null) => profile && learnerProfileFields(profile) as LearnerProfileFields;
 const viewOf = ({ saved, revision, pending }: Stored): LearnerProfileView => pending
   ? { fields: pending.fields, revision: pending.base_revision, pending: true }
   : { fields: saved, revision, pending: false };

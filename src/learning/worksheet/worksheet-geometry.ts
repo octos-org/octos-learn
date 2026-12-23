@@ -2,20 +2,59 @@ import type { WhiteboardRect } from "../whiteboard-placement";
 import { isWrittenItem, type Worksheet, type WorksheetItem } from "./worksheet-contract";
 
 /** Kept free under every question by the service (worksheet-packs.mjs) for its result and explanation. */
-export const RESULT_HEIGHT = 176;
+const RESULT_HEIGHT = 176;
+/** Made under a row of short questions once the worksheet is handed in. */
+const COMPACT_RESULT_HEIGHT = 172;
 const CHOICES_HEIGHT = 76;
+/** So many rows of short questions are shown at a time. */
+const ROWS_IN_VIEW = 2;
+/**
+ * Left free above them where the camera does not go small enough to show them whole below the pen tools (on the web):
+ * the tools lie over the top left, where a question begins. A view is shown in the middle of the page, so half of this
+ * is what it moves down.
+ */
+export const CLEAR_OF_TOOLS = 100;
 
 const bottom = (box: WhiteboardRect) => box.y + box.height;
+export const resultHeight = (item: WorksheetItem) => item.compact ? COMPACT_RESULT_HEIGHT : RESULT_HEIGHT;
 
 /** The room a question's prompt has: what is above its boxes, or its choices. */
-export const promptHeight = (item: WorksheetItem) =>
-  Math.max(84, isWrittenItem(item) ? item.answer_bbox.y - item.item_bbox.y - 8 : item.item_bbox.height - RESULT_HEIGHT - CHOICES_HEIGHT - 20);
+export const promptHeight = (item: WorksheetItem) => item.compact && isWrittenItem(item) ? item.answer_bbox.y - item.item_bbox.y
+  : Math.max(84, isWrittenItem(item) ? item.answer_bbox.y - item.item_bbox.y - 8 : item.item_bbox.height - RESULT_HEIGHT - CHOICES_HEIGHT - 20);
+
+/** How far something at this height goes up when the rows of short questions open for their results. */
+function lift(sheet: Worksheet, y: number): number {
+  return new Set(sheet.items.filter((item) => item.compact && item.item_bbox.y >= y).map((item) => item.item_bbox.y)).size * COMPACT_RESULT_HEIGHT;
+}
+/** How far a question's boxes, and the ink in them, are above where they were written. */
+export const itemLift = (sheet: Worksheet, itemId: string, submitted: boolean): number => {
+  const item = submitted ? sheet.items.find((candidate) => candidate.item_id === itemId) : undefined;
+  return item ? lift(sheet, item.item_bbox.y) : 0;
+};
+/**
+ * The worksheet as it is drawn. Handed in, every row of short questions gets room for its results. The worksheet grows
+ * upwards for that, so that whatever is below those rows stays where it is, and so does the learner's view of it.
+ */
+export function shownSheet(sheet: Worksheet, submitted: boolean): Worksheet {
+  const grown = submitted ? lift(sheet, -Infinity) : 0;
+  if (!grown) return sheet;
+  const up = (box: WhiteboardRect) => ({ ...box, y: box.y - lift(sheet, box.y) });
+  return {
+    ...sheet, frame: { ...sheet.frame, y: sheet.frame.y - grown, height: sheet.frame.height + grown }, header: up(sheet.header),
+    ...(sheet.sections ? { sections: sheet.sections.map((section) => ({ ...section, bbox: up(section.bbox) })) } : {}),
+    items: sheet.items.map((item) => {
+      const dy = lift(sheet, item.item_bbox.y), moved = (box: WhiteboardRect) => ({ ...box, y: box.y - dy });
+      const item_bbox = { ...moved(item.item_bbox), height: item.item_bbox.height + (item.compact ? COMPACT_RESULT_HEIGHT : 0) };
+      return isWrittenItem(item) ? { ...item, item_bbox, answer_bbox: moved(item.answer_bbox), scratch_bbox: moved(item.scratch_bbox) } : { ...item, item_bbox };
+    }),
+  };
+}
 
 /** Where a question ends as long as it has no result. An older worksheet keeps less room for results than is wanted now. */
-const unmarkedBottom = (item: WorksheetItem) => Math.max(bottom(item.item_bbox) - RESULT_HEIGHT,
+const unmarkedBottom = (item: WorksheetItem) => item.compact ? bottom(item.item_bbox) : Math.max(bottom(item.item_bbox) - RESULT_HEIGHT,
   isWrittenItem(item) ? Math.max(bottom(item.answer_bbox), bottom(item.scratch_bbox)) + 12 : 0);
 /** Whether a question's result lies over its boxes, for want of room of its own. */
-export const resultCovers = (item: WorksheetItem) => unmarkedBottom(item) > bottom(item.item_bbox) - RESULT_HEIGHT;
+export const resultCovers = (item: WorksheetItem) => !item.compact && unmarkedBottom(item) > bottom(item.item_bbox) - RESULT_HEIGHT;
 
 /**
  * Where the footer is. Until the worksheet is handed in there are no results, so the button that hands it in is right
@@ -28,15 +67,35 @@ export function footerBox(sheet: Worksheet, submitted: boolean): WhiteboardRect 
 /** How much of the frame is drawn. */
 export const sheetHeight = (sheet: Worksheet, submitted: boolean) => sheet.frame.height - (sheet.footer.y - footerBox(sheet, submitted).y);
 
+/** The questions shown together with this one: a few rows of short ones, or the question alone. */
+function together(sheet: Worksheet, item: WorksheetItem, rows: number): WorksheetItem[] {
+  if (!item.compact) return [item];
+  const part = sheet.items.filter((candidate) => candidate.compact && candidate.section_id === item.section_id);
+  const tops = [...new Set(part.map((candidate) => candidate.item_bbox.y))], view = (candidate: WorksheetItem) => Math.floor(tops.indexOf(candidate.item_bbox.y) / rows);
+  return part.filter((candidate) => view(candidate) === view(item));
+}
+/**
+ * Where a question's button leads: past everything shown together with it. In a view of short ones only the last of the
+ * top row has the button, for further down on the right the teacher may stand over it.
+ */
+export function leadsTo(sheet: Worksheet, item: WorksheetItem): WorksheetItem | undefined {
+  const shown = together(sheet, item, ROWS_IN_VIEW), top = shown.filter((candidate) => candidate.item_bbox.y === shown[0]!.item_bbox.y);
+  return top.at(-1) === item ? sheet.items[sheet.items.indexOf(shown.at(-1)!) + 1] : undefined;
+}
+
 /**
  * What the camera shows of a question: with its result once there is one; before, the first with the title and the last
- * with the footer. The first of a part is shown with the part's name.
+ * with the footer. The first of a part is shown with the part's name, and short ones with their neighbours (then without
+ * the title, for the size of the boxes).
  */
-export function itemView(sheet: Worksheet, item: WorksheetItem, submitted: boolean): WhiteboardRect {
-  const first = sheet.items.find((candidate) => candidate.section_id === item.section_id) === item;
+export function itemView(sheet: Worksheet, item: WorksheetItem, submitted: boolean, clearAbove = 0): WhiteboardRect {
+  const shown = together(sheet, item, submitted ? 1 : ROWS_IN_VIEW), begin = shown[0]!, last = shown.at(-1)!;
+  const across = item.compact ? { x: sheet.header.x, width: sheet.header.width } : { x: item.item_bbox.x, width: item.item_bbox.width };
+  const clear = item.compact ? clearAbove : 0;
+  if (submitted) return { ...across, y: item.item_bbox.y - clear, height: item.item_bbox.height + clear };
+  const first = sheet.items.find((candidate) => candidate.section_id === item.section_id) === begin;
   const section = first ? sheet.sections?.find((candidate) => candidate.section_id === item.section_id) : undefined;
-  if (submitted) return item.item_bbox;
-  const top = item === sheet.items[0] ? sheet.header.y : (section?.bbox ?? item.item_bbox).y;
-  const end = item === sheet.items.at(-1) ? bottom(footerBox(sheet, false)) : unmarkedBottom(item);
-  return { ...item.item_bbox, y: top, height: end - top };
+  const top = begin === sheet.items[0] && !(item.compact && section) ? sheet.header.y : (section?.bbox ?? begin.item_bbox).y - clear;
+  const end = last === sheet.items.at(-1) ? bottom(footerBox(sheet, false)) : unmarkedBottom(last);
+  return { ...across, y: top, height: end - top };
 }

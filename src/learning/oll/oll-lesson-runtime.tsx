@@ -87,6 +87,7 @@ import {
   mutationsTouchBoardOcclusion,
 } from "./board-occlusion-observer";
 import {
+  isAndroidRuntime,
   boardChromeInsets,
   teachingCameraCeiling,
   teachingCameraFloor,
@@ -150,7 +151,7 @@ import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
 import { WorksheetLayer, type WorksheetLessonState } from "../worksheet/worksheet-layer";
 import type { Worksheet } from "../worksheet/worksheet-contract";
-import { itemView } from "../worksheet/worksheet-geometry";
+import { CLEAR_OF_TOOLS, itemView, shownSheet } from "../worksheet/worksheet-geometry";
 import type { WorksheetController } from "../worksheet/use-worksheet";
 
 type LearningInkState = InkRuntimeState & {
@@ -1013,7 +1014,8 @@ export function LearningWhiteboard({
   const renderedAnimationActiveRef = useRef(false);
   const inkRuntimeRef = useRef<LearningInkRuntime | null>(null);
   const inkCameraGateRef = useRef<InkCameraGate<InkCameraBoard> | null>(null);
-  const worksheetSheet = worksheet?.controller.worksheet ?? null;
+  const worksheetMade = worksheet?.controller.worksheet ?? null, worksheetSubmitted = worksheet?.controller.phase === "submitted";
+  const worksheetSheet = useMemo(() => worksheetMade && shownSheet(worksheetMade, worksheetSubmitted), [worksheetMade, worksheetSubmitted]);
   // While a worksheet is answered, the board's ink is the worksheet's own document; the board's returns afterwards.
   const worksheetInkActive = Boolean(worksheetSheet && worksheet?.controller.owner && worksheet.controller.phase === "answering");
   const worksheetControllerRef = useRef(worksheet?.controller);
@@ -1340,10 +1342,10 @@ export function LearningWhiteboard({
   // board starts; with one, the board opens on the lesson as always.
   const worksheetRect = useCallback((itemId?: string): WhiteboardRect | null => {
     const controller = worksheetControllerRef.current;
-    const sheet = controller?.worksheet;
+    const submitted = controller?.phase === "submitted", sheet = controller?.worksheet && shownSheet(controller.worksheet, submitted);
     const item = sheet?.items.find((candidate) => candidate.item_id === (itemId ?? controller?.activeItemId)) ?? sheet?.items[0];
     if (!sheet || !item) return null;
-    return itemView(sheet, item, controller?.phase === "submitted");
+    return itemView(sheet, item, submitted, isAndroidRuntime() ? 0 : CLEAR_OF_TOOLS);
   }, []);
   const worksheetItemsShownRef = useRef(0);
   const showWorksheetItem = useCallback((itemId: string) => {

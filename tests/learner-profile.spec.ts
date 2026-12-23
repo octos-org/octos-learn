@@ -57,7 +57,19 @@ for (const size of SIZES) for (const locale of ["zh-CN", "en-US"]) test(`setting
   await save(page, en ? "Save" : "保存").click();
   await expect(form(page).getByRole("status")).toHaveText(en ? "Saved. It is used from your next lesson." : "保存好了，下一节课开始使用。");
   await shot(page, `settings-saved-${size.name}-${locale}`);
-  expect(h.profileOf("learner")).toMatchObject({ revision: 1, region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation" });
+  expect(h.profileOf("learner")).toMatchObject({ revision: 1, region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation", default_warmup_count: 3, default_question_count: 5 });
+  // How long a worksheet is: any number in range, and a clear word about any other.
+  const [warmUps, questions] = [page.getByTestId("learner-profile-warm-ups"), page.getByTestId("learner-profile-questions")];
+  await warmUps.fill("21");
+  await save(page, en ? "Save" : "保存").click();
+  await expect(form(page).getByRole("alert")).toHaveText(en ? "Enter 0 to 20 warm-ups and 1 to 20 questions" : "热身题请填 0 到 20，正卷题请填 1 到 20");
+  await warmUps.fill("0");
+  await questions.fill("12");
+  await warmUps.scrollIntoViewIfNeeded();
+  await shot(page, `settings-counts-${size.name}-${locale}`);
+  await save(page, en ? "Save" : "保存").click();
+  await expect(form(page).getByRole("status")).toBeVisible();
+  await expect.poll(() => h.profileOf("learner")).toMatchObject({ revision: 2, default_warmup_count: 0, default_question_count: 12 });
 });
 
 for (const size of SIZES) test(`onboarding on ${size.name}: a new profile is asked once, and can be skipped or filled in`, async ({ page }) => {
@@ -71,6 +83,7 @@ for (const size of SIZES) test(`onboarding on ${size.name}: a new profile is ask
   };
   await create();
   await shot(page, `onboarding-${size.name}`);
+  await expect(page.getByTestId("learner-profile-warm-ups")).toHaveCount(0);
   await checkLayout(page);
   // Both ways on are in view without scrolling.
   for (const button of [page.getByTestId("learner-profile-skip"), save(page, "保存并开始")]) await expect(button).toBeInViewport({ ratio: 1 });
