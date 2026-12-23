@@ -34,6 +34,15 @@ describe("whiteboard questions", () => {
     expect(hasSavedWhiteboardQuestion(sessionId)).toBe(true);
   });
 
+  it("keeps the worksheet question a lesson explains, and refuses a damaged link", () => {
+    const question: WhiteboardQuestionRecord = { id: "turn-1", sessionId: "learn-a", text: "讲讲第 2 题", origin: "composer",
+      createdAt: "2026-12-01T00:00:00.000Z", status: "pending", worksheet: { worksheetId: "sheet-1", itemId: "b" } };
+    saveWhiteboardQuestions("learn-a", [question]);
+    expect(loadWhiteboardQuestions("learn-a")).toEqual([question]);
+    localStorage.setItem(whiteboardQuestionsStorageKey("learn-a"), JSON.stringify([{ ...question, worksheet: { itemId: 2 } }]));
+    expect(loadWhiteboardQuestions("learn-a")).toEqual([]);
+  });
+
   it("ignores records belonging to another session", () => {
     const key = whiteboardQuestionsStorageKey("learn-a");
     const raw = JSON.stringify([{

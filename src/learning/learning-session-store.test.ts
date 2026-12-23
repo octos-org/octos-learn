@@ -12,6 +12,7 @@ import {
   listCoursePackLearningInstances,
   listLearningSessions,
   promoteLearningSession,
+  deleteLearningSession,
   removeLearningSession,
   resolveCoursePackPreviewSession,
   resolveLearningEntrySession,
@@ -120,6 +121,16 @@ describe("learning session lifecycle", () => {
       .toBe(digest);
     expect(bindCoursePackArchiveDigest(instance.id, "c".repeat(64), 300)).toBeNull();
     expect(getLearningSession(instance.id)?.source?.archiveSha256).toBe(digest);
+  });
+
+  it("keeps a board with a worksheet, and deletes the worksheet with the board", () => {
+    const record = createProvisionalLearningSession(100);
+    const key = `octos-learning-worksheet:v2:alice:${record.id}`;
+    localStorage.setItem(key, "{}");
+    expect(hasDurableLocalWhiteboardContent(record.id)).toBe(true);
+    expect(deleteLearningSession(record.id, "alice")?.id).toBe(record.id);
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(listLearningSessions({ includeProvisional: true })).toEqual([]);
   });
 
   it("cleans orphan provisional sessions after a false wake or crash", () => {

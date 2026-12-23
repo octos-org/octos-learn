@@ -1,0 +1,222 @@
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useWorksheet } from "./use-worksheet";
+import { WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
+import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
+import { deleteLearningSession } from "../learning-session-store";
+import { flushLearningDocumentWrites, learningDocument } from "../learning-document-store";
+import { loadWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
+import type { WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
+
+vi.mock("./worksheet-composite", () => ({ answerCrops: () => [], planComposite: () => ({}), renderComposite: async () => new File(["x"], "sheet.png") }));
+
+const reading = { transcribe: vi.fn(async (request: { worksheet_id: string; submission_id: string; items: { item_id: string }[] }) => ({ format: "octos.worksheet-transcription", version: 1, worksheet_id: request.worksheet_id, submission_id: request.submission_id,
+  items: request.items.map(({ item_id }) => ({ item_id, status: "read", text: "42", confidence: "high" })) })) };
+function service(state: WorksheetState = { worksheet: null, submission: null }, owner = "alice") {
+  const held = { state };
+  const api = {
+    owner,
+    forSession: vi.fn(async () => held.state),
+    create: vi.fn(async () => (held.state = { worksheet: worksheetFixture(), submission: null })),
+    submit: vi.fn(async (_id: string, request: WorksheetSubmissionRequest) => (held.state = submittedFixture([{ item_id: "a", status: "incorrect" }, { item_id: "b", status: "pending" }], request.submission_id))),
+    transcription: vi.fn(async () => (held.state = submittedFixture([{ item_id: "a", status: "incorrect" }, { item_id: "b", status: "correct" }], held.state.submission!.submission_id))),
+    confirm: vi.fn(), linkLesson: vi.fn(async () => held.state),
+  };
+  return { api: api as unknown as WorksheetApi & typeof api, held };
+}
+const mount = (api: WorksheetApi, packId?: string, onStarted = vi.fn()) => {
+  const connect = async () => api;
+  return renderHook(() => useWorksheet({ sessionId: "learn-sheet", packId, onStarted, connect, transcriber: reading }));
+};
+const signIn = (account: string) => { localStorage.setItem("octos_session_token", `token-${account}`); window.dispatchEvent(new Event("octos:identity-changed")); };
+/** Two accounts on one device, each with its own service. */
+const mountShared = (services: Record<string, WorksheetApi>, packId?: string) => {
+  const connect = async (token: string | null) => services[token!.replace("token-", "")]!;
+  return renderHook(() => useWorksheet({ sessionId: "learn-sheet", packId, connect, transcriber: reading }));
+};
+/** An answer held back until it is let go. */
+const held = <T,>() => { let release!: (value: T) => void; const answer = new Promise<T>((resolve) => { release = resolve; }); return { answer, release }; };
+
+describe("useWorksheet", () => {
+  afterEach(cleanup);
+  beforeEach(() => { localStorage.clear(); vi.stubGlobal("indexedDB", new IDBFactory()); reading.transcribe.mockClear(); });
+
+  it("does nothing on a board that has no worksheet and was not asked for one", async () => {
+    const { api } = service();
+    const { result } = mount(api);
+    await act(async () => undefined);
+    expect(result.current.phase).toBe("none");
+    expect(api.forSession).not.toHaveBeenCalled();
+  });
+
+  it("starts a worksheet, keeps its answers on the device, and hands it in to be read and marked", async () => {
+    const { api } = service(), started = vi.fn();
+    const { result, unmount } = mount(api, "pack", started);
+    await waitFor(() => expect(result.current.phase).toBe("answering"));
+    expect(started).toHaveBeenCalled();
+    act(() => result.current.choose("a", "x"));
+    expect(loadWorksheetDraft("alice", "learn-sheet")).toMatchObject({ choices: { a: "x" }, active_item_id: "a" });
+    unmount();
+
+    const again = mount(api);
+    await waitFor(() => expect(again.result.current.phase).toBe("answering"));
+    expect(again.result.current.choices).toEqual({ a: "x" });
+    expect(api.create).toHaveBeenCalledTimes(1);
+    await act(() => again.result.current.submit(inkFixture(["s1", "b", "answer"])));
+    await waitFor(() => expect(again.result.current.submission?.grading).toBe("complete"));
+    expect(again.result.current.phase).toBe("submitted");
+    expect(again.result.current.frozenInk?.strokes).toHaveLength(1);
+    expect(reading.transcribe).toHaveBeenCalledTimes(1);
+    act(() => again.result.current.choose("a", "y"));
+    expect(again.result.current.choices).toEqual({ a: "x" });
+  });
+
+  it("sends the very same submission again after a failure, even on a board opened anew", async () => {
+    const { api } = service({ worksheet: worksheetFixture(), submission: null });
+    const first = mount(api, "pack");
+    await waitFor(() => expect(first.result.current.phase).toBe("answering"));
+    api.submit.mockRejectedValueOnce(new Error("offline"));
+    await act(() => first.result.current.submit(inkFixture(["s1", "b", "answer"])));
+    expect(first.result.current).toMatchObject({ phase: "submitting", problem: "submit" });
+    expect(first.result.current.frozenInk?.strokes).toHaveLength(1);
+    first.unmount();
+    const second = mount(api);
+    await waitFor(() => expect(second.result.current.phase).toBe("submitted"));
+    expect(api.submit.mock.calls[1]).toEqual(api.submit.mock.calls[0]);
+  });
+
+  it("takes what was already recorded when another submission came first", async () => {
+    const { api, held } = service({ worksheet: worksheetFixture(), submission: null });
+    const { result } = mount(api, "pack");
+    await waitFor(() => expect(result.current.phase).toBe("answering"));
+    held.state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "unanswered" }], "other");
+    api.submit.mockRejectedValueOnce(new WorksheetRequestError(409));
+    await act(() => result.current.submit(inkFixture()));
+    expect(result.current.submission?.submission_id).toBe("other");
+  });
+
+  it("reports a reader that failed to the service, and lets one question be read again", async () => {
+    const { api, held } = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]));
+    reading.transcribe.mockRejectedValueOnce(new Error("reader down"));
+    api.transcription.mockImplementationOnce(async () => (held.state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error" }])));
+    const { result } = mount(api, "pack");
+    await waitFor(() => expect(result.current.submission?.results[1]!.status).toBe("service_error"));
+    expect((api.transcription.mock.calls as unknown[][])[0]![0]).toMatchObject({ items: [{ item_id: "b", status: "service_error" }] });
+    await act(() => result.current.retry("b"));
+    expect(result.current.submission?.results[1]!.status).toBe("correct");
+  });
+
+  it("shows an account nothing of another's: not its draft, nor an answer that comes after the switch", async () => {
+    signIn("alice");
+    const alice = service({ worksheet: worksheetFixture(), submission: null });
+    const bob = service({ worksheet: null, submission: null }, "bob");
+    const { result } = mountShared({ alice: alice.api, bob: bob.api }, "pack");
+    await waitFor(() => expect(result.current.phase).toBe("answering"));
+    act(() => result.current.choose("a", "x"));
+    const answer = held<WorksheetState>();
+    alice.api.submit.mockImplementationOnce(() => answer.answer as never);
+    let submitting!: Promise<void>;
+    act(() => { submitting = result.current.submit(inkFixture(["s1", "b", "answer"])); });
+    await waitFor(() => expect(alice.api.submit).toHaveBeenCalledTimes(1));
+
+    act(() => signIn("bob"));
+    expect(result.current).toMatchObject({ worksheet: null, submission: null, frozenInk: null, choices: {} });
+    await waitFor(() => expect(result.current.phase).toBe("none"));
+    answer.release(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "correct" }]));
+    await act(() => submitting);
+    expect(result.current).toMatchObject({ phase: "none", worksheet: null, submission: null, frozenInk: null });
+    // The board was asked for by alice, so nothing is made for bob, and bob's side holds none of alice's work.
+    expect(bob.api.create).not.toHaveBeenCalled();
+    expect(loadWorksheetDraft("bob", "learn-sheet")).toBeNull();
+    expect(loadWorksheetDraft("alice", "learn-sheet")?.choices).toEqual({ a: "x" });
+
+    // Back with the first account: the same submission goes again, under the same name.
+    act(() => signIn("alice"));
+    await waitFor(() => expect(result.current.phase).toBe("submitted"));
+    expect(alice.api.submit.mock.calls[1]).toEqual(alice.api.submit.mock.calls[0]);
+  });
+
+  it("keeps two accounts' answers on one board apart", async () => {
+    signIn("alice");
+    saveWorksheetDraft("alice", { version: 1, worksheet: worksheetFixture(), choices: { a: "x" } });
+    saveWorksheetDraft("bob", { version: 1, worksheet: { ...worksheetFixture(), worksheet_id: "sheet-2" }, choices: { a: "y" } });
+    const alice = service({ worksheet: worksheetFixture(), submission: null });
+    const bob = service({ worksheet: { ...worksheetFixture(), worksheet_id: "sheet-2" }, submission: null }, "bob");
+    const { result } = mountShared({ alice: alice.api, bob: bob.api });
+    await waitFor(() => expect(result.current).toMatchObject({ phase: "answering", choices: { a: "x" } }));
+    const old = result.current;
+    act(() => signIn("bob"));
+    await waitFor(() => expect(result.current).toMatchObject({ phase: "answering", choices: { a: "y" } }));
+    // A control still holding the first account's worksheet sends nothing into the second's.
+    await act(() => old.submit(inkFixture()));
+    expect(alice.api.submit).not.toHaveBeenCalled();
+    expect(bob.api.submit).not.toHaveBeenCalled();
+  });
+
+  it.each([[413, "too_large"], [400, "refused"]])("gives the sheet back after a refusal (%i), and does not send that submission again", async (status, problem) => {
+    const { api } = service({ worksheet: worksheetFixture(), submission: null });
+    const first = mount(api, "pack");
+    await waitFor(() => expect(first.result.current.phase).toBe("answering"));
+    api.submit.mockRejectedValueOnce(new WorksheetRequestError(status));
+    await act(() => first.result.current.submit(inkFixture(["s1", "b", "answer"])));
+    expect(first.result.current).toMatchObject({ phase: "answering", problem, frozenInk: null });
+    first.unmount();
+
+    const second = mount(api);
+    await waitFor(() => expect(second.result.current.phase).toBe("answering"));
+    expect(api.submit).toHaveBeenCalledTimes(1);
+    await act(() => second.result.current.submit(inkFixture()));
+    expect(second.result.current).toMatchObject({ phase: "submitted", problem: null });
+    expect(api.submit.mock.calls[1]![1].submission_id).not.toBe(api.submit.mock.calls[0]![1].submission_id);
+  });
+
+  it("keeps both confirmations when their answers come back in the wrong order", async () => {
+    const results = (a: string, b: string) => submittedFixture([{ item_id: "a", status: a }, { item_id: "b", status: b }] as never);
+    const { api } = service(results("unclear", "unclear"));
+    const { result } = mount(api, "pack");
+    await waitFor(() => expect(result.current.phase).toBe("submitted"));
+    const one = held<WorksheetState>(), two = held<WorksheetState>();
+    api.confirm.mockReturnValueOnce(one.answer).mockReturnValueOnce(two.answer);
+    let both!: Promise<unknown>;
+    act(() => { both = Promise.all([result.current.confirm("a", "7"), result.current.confirm("b", "42")]); });
+    await act(async () => { two.release(results("correct", "incorrect")); await two.answer; });
+    await act(async () => { one.release(results("correct", "unclear")); await both; });
+    expect(result.current.submission).toMatchObject({ grading: "complete", results: [{ status: "correct" }, { status: "incorrect" }] });
+  });
+
+  it.each(["closing the board", "another account"])("sends no waiting submission read only after %s", async (end) => {
+    const request = { submission_id: "waiting-1", choices: {}, ink: inkFixture() };
+    await learningDocument.save("octos-learning-worksheet-submission:v2:alice:learn-sheet:sheet-1", request);
+    saveWorksheetDraft("alice", { version: 1, worksheet: worksheetFixture(), choices: {} });
+    signIn("alice");
+    const alice = service({ worksheet: worksheetFixture(), submission: null }), bob = service(undefined, "bob");
+    const reading = held<WorksheetSubmissionRequest>();
+    const load = vi.spyOn(learningDocument, "load").mockReturnValueOnce(reading.answer);
+    const { unmount } = mountShared({ alice: alice.api, bob: bob.api });
+    await waitFor(() => expect(load).toHaveBeenCalled());
+    if (end === "another account") act(() => signIn("bob")); else unmount();
+    await act(async () => { reading.release(request); await reading.answer; });
+    load.mockRestore();
+    expect(alice.api.submit).not.toHaveBeenCalled();
+    // It is still there, to be sent when the board is opened again.
+    if (end === "another account") act(() => signIn("alice")); else mountShared({ alice: alice.api });
+    await waitFor(() => expect(alice.api.submit).toHaveBeenCalledWith("sheet-1", request));
+  });
+
+  it("writes nothing back for a board deleted while a submission was on its way", async () => {
+    const { api } = service({ worksheet: worksheetFixture(), submission: null });
+    const { result, unmount } = mount(api, "pack");
+    await waitFor(() => expect(result.current.phase).toBe("answering"));
+    api.submit.mockRejectedValueOnce(new Error("offline"));
+    await act(() => result.current.submit(inkFixture()));
+    const key = "octos-learning-worksheet-submission:v2:alice:learn-sheet:sheet-1";
+    expect(await learningDocument.load(key)).toBeTruthy();
+    deleteLearningSession("learn-sheet", "alice");
+    act(() => result.current.activate("b"));
+    unmount();
+    await flushLearningDocumentWrites();
+    expect(await learningDocument.load(key)).toBeUndefined();
+    expect(loadWorksheetDraft("alice", "learn-sheet")).toBeNull();
+  });
+});

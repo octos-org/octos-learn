@@ -147,6 +147,10 @@ import {
 import "octos-lesson-language/web-runtime/styles.css";
 import { withPluginVisualKinds } from "./visual-node-kinds";
 import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
+import { trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
+import { WorksheetLayer, type WorksheetLessonState } from "../worksheet/worksheet-layer";
+import type { Worksheet } from "../worksheet/worksheet-contract";
+import type { WorksheetController } from "../worksheet/use-worksheet";
 
 type LearningInkState = InkRuntimeState & {
   pen_color: string;
@@ -753,6 +757,16 @@ function geometryTaskSnapDistance(
   );
 }
 
+export interface WhiteboardWorksheet {
+  controller: WorksheetController;
+  lessons: Readonly<Record<string, WorksheetLessonState>>;
+  explainDisabled: boolean;
+  onExplain: (itemId: string) => void;
+  onViewLesson: (itemId: string) => void;
+  /** Bumped when the learner asks to go back to the worksheet; `active` until they return to a lesson. */
+  focus: { sequence: number; active: boolean };
+}
+
 export function LearningWhiteboard({
   gestureToggleHost,
   runtime,
@@ -792,7 +806,10 @@ export function LearningWhiteboard({
   taskReactions = NEUTRAL_REACTIONS,
   overlay,
   presentation = "stage",
+  worksheet,
 }: {
+  /** A worksheet beside the lessons, on its own layer at fixed world coordinates. */
+  worksheet?: WhiteboardWorksheet;
   /**
    * How the lesson's cards are drawn (North Star M1a). A played lesson is a "stage": one open board, each lesson in
    * a light zone, and the cards the lesson is not about dimmed. "card" draws every card in its frame, as an editor
@@ -954,11 +971,21 @@ export function LearningWhiteboard({
   const activeCourseRectRef = useRef<() => WhiteboardRect | undefined>(() => undefined);
   const followLesson = useCallback((reason: "control" | "seek") => {
     const view = mountedRef.current?.view;
-    if (!view || (reason === "seek" && !view.isLearnerHeld())) return;
+    if (!view) return;
+    // From the worksheet the camera is the host's, not the learner's: it is let go, and the lesson framed below.
+    const fromWorksheet = cameraControllerRef.current?.leaveWorksheet() ?? false;
+    if (fromWorksheet) view.releaseHostCamera();
+    if (reason === "seek" && !view.isLearnerHeld()) return;
     const active = runtimeRef.current;
     const targets = !active || active.activeVariableAnimation ? []
       : active.attentionTargets.length ? active.attentionTargets
         : compositionTargetsRendered(active.board, active.compositionTargets) ? active.compositionTargets : [];
+    if (fromWorksheet && !view.isLearnerHeld()) {
+      const rect = activeCourseRectRef.current();
+      if (rect) view.focusWorldRect(rect, { framing: "course" });
+      if (targets.length) view.focusTargets(targets);
+      return;
+    }
     // From the control, the latest frame held back wins: the board's own (a teaching focus) or one the host held back
     // for the course playing now (its overview, a question or card the learner asked for just before moving the board).
     const boardHeldAt = view.heldTeachingFrameTime();
@@ -985,6 +1012,25 @@ export function LearningWhiteboard({
   const renderedAnimationActiveRef = useRef(false);
   const inkRuntimeRef = useRef<LearningInkRuntime | null>(null);
   const inkCameraGateRef = useRef<InkCameraGate<InkCameraBoard> | null>(null);
+  const worksheetSheet = worksheet?.controller.worksheet ?? null;
+  // While a worksheet is answered, the board's ink is the worksheet's own document; the board's returns afterwards.
+  const worksheetInkActive = Boolean(worksheetSheet && worksheet?.controller.owner && worksheet.controller.phase === "answering");
+  const worksheetControllerRef = useRef(worksheet?.controller);
+  const worksheetTrackerRef = useRef<WorksheetInkTracker | null>(null);
+  const [worksheetLayer, setWorksheetLayer] = useState<HTMLDivElement | null>(null);
+  const [worksheetAnswered, setWorksheetAnswered] = useState<readonly string[]>([]);
+  const [worksheetRefused, setWorksheetRefused] = useState(false);
+  /** The worksheet whose ink the board shows, with where that ink is kept: the one wanted, and the one mounted. */
+  const worksheetInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
+  const mountedInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
+  const remountInkRef = useRef<(() => void) | null>(null);
+  /** The ink document that could not be opened: nothing may be handed in from it. */
+  const [inkRestoreFailed, setInkRestoreFailed] = useState(false);
+  useLayoutEffect(() => {
+    worksheetControllerRef.current = worksheet?.controller;
+    const owner = worksheet?.controller.owner;
+    worksheetInkSheetRef.current = worksheetInkActive && worksheetSheet && owner ? { sheet: worksheetSheet, key: worksheetInkStorageKey(owner, worksheetSheet) } : null;
+  });
   // Read by the mount effect, which can run after the policy effect below.
   const inkCameraPolicyRef = useRef({ suspended: false, navigating: true });
   // Only the APK's transparent js-draw canvases (behind the SVG mirror) may
@@ -1069,7 +1115,7 @@ export function LearningWhiteboard({
         snapshot: InkSelectionSnapshot,
       ) => InkSelectionSnapshot["bounds"] | null;
     }) | null;
-    if (!inkAvailable || inkMergeSourceSessionId) return;
+    if (!inkAvailable || inkMergeSourceSessionId || worksheetInkActive) return;
     if (!ink?.writeAiPaths) {
       if (selectionEnhancements.some((artifact) => artifact.response.kind === "board_writing")) {
         const timer = window.setTimeout(() => {
@@ -1133,7 +1179,7 @@ export function LearningWhiteboard({
         if (inkRuntimeRef.current === ink) setWritingError(cause instanceof Error ? cause.message : tr("板书写入失败"));
       });
     }
-  }, [inkAvailable, inkMergeSourceSessionId, inkSessionId, selectionEnhancements, selectionSources, writingRetry]);
+  }, [inkAvailable, inkMergeSourceSessionId, inkSessionId, selectionEnhancements, selectionSources, worksheetInkActive, writingRetry]);
   const [inkSupportsColors, setInkSupportsColors] = useState(false);
   const [currentSelectionSourceBoundsById, setCurrentSelectionSourceBoundsById] =
     useState<ReadonlyMap<string, InkSelectionSnapshot["bounds"]>>(() => new Map());
@@ -1289,6 +1335,48 @@ export function LearningWhiteboard({
     handledFollowRequestRef.current = followLessonRequest;
     followLesson("control");
   }, [followLessonRequest, followLesson]);
+  // The worksheet's question in hand, framed close enough to read. Opened with no lesson beside it, it is where the
+  // board starts; with one, the board opens on the lesson as always.
+  const worksheetRect = useCallback((itemId?: string): WhiteboardRect | null => {
+    const controller = worksheetControllerRef.current;
+    const sheet = controller?.worksheet;
+    const item = sheet?.items.find((candidate) => candidate.item_id === (itemId ?? controller?.activeItemId)) ?? sheet?.items[0];
+    if (!sheet || !item) return null;
+    // While answering, the first question is shown with the title and the last with the button that hands it in.
+    const answering = controller?.phase !== "submitted";
+    const top = answering && item === sheet.items[0] ? sheet.header.y : item.item_bbox.y;
+    const bottom = answering && item === sheet.items.at(-1) ? sheet.footer.y + sheet.footer.height : item.item_bbox.y + item.item_bbox.height;
+    return { ...item.item_bbox, y: top, height: bottom - top };
+  }, []);
+  const worksheetItemsShownRef = useRef(0);
+  const showWorksheetItem = useCallback((itemId: string) => {
+    const rect = worksheetRect(itemId);
+    const camera = cameraControllerRef.current;
+    if (!rect || !camera) return;
+    worksheetControllerRef.current?.activate(itemId);
+    worksheetItemsShownRef.current += 1;
+    camera.returnToWorksheet({ key: `worksheet-item:${worksheetItemsShownRef.current}`, rect }, camera.isOnWorksheet());
+  }, [worksheetRect]);
+  const framedWorksheetRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!worksheetLayer || !worksheetSheet || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
+    framedWorksheetRef.current = worksheetSheet.worksheet_id;
+    const rect = worksheetRect();
+    if (rect && questionsRef.current.length === 0) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, rect }, false);
+  }, [worksheetLayer, worksheetSheet, worksheetRect]);
+  const worksheetFocusSequence = worksheet?.focus.sequence ?? 0;
+  const handledWorksheetFocusRef = useRef(worksheetFocusSequence);
+  useEffect(() => {
+    if (worksheetFocusSequence === handledWorksheetFocusRef.current) return;
+    handledWorksheetFocusRef.current = worksheetFocusSequence;
+    const rect = worksheetRect();
+    if (rect) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet:${worksheetFocusSequence}`, rect });
+  }, [worksheetFocusSequence, worksheetRect]);
+  const worksheetFocused = Boolean(worksheet?.focus.active);
+  useEffect(() => {
+    // Left by any other way than "back to the lesson" (a lesson played, a new question): lessons move the camera again.
+    if (!worksheetFocused && cameraControllerRef.current?.leaveWorksheet()) mountedRef.current?.view.releaseHostCamera();
+  }, [worksheetFocused]);
   // A card's count slider is live only while its task is open, and its track stops where a trade lands (0023 amendment 4).
   const variableControls = runtime ? variableControlModels(runtime.board, { live: (alias) => runtime.studentVariableLive(alias) }) : [];
   const studentTasks = runtime?.studentTasks ?? [];
@@ -1326,6 +1414,8 @@ export function LearningWhiteboard({
   const pendingCourseQuestion = [...courseQuestions].reverse().find(
     (question) => question.status === "pending",
   );
+  // Beside a worksheet a question's cards wait for the place reserved for them: the middle of the view may be the worksheet.
+  const placed = (question?: WhiteboardQuestionRecord) => !worksheetSheet || Boolean(question?.position);
   const courseRegionByQuestion = useMemo(() => new Map(
     courseRegions.map((region) => [region.questionId, region]),
   ), [courseRegions]);
@@ -1623,6 +1713,7 @@ export function LearningWhiteboard({
         }
         return rects;
       });
+      if (worksheetSheet) obstacles.push(worksheetSheet.frame);
       return [[runtimeRegionIdForTopic(topic.id), {
         x: region.origin.x + COURSE_RUNTIME_OFFSET_X,
         y: region.origin.y,
@@ -1647,6 +1738,7 @@ export function LearningWhiteboard({
     regionLayoutMode,
     portableCourseRegion,
     questions,
+    worksheetSheet,
     runtime?.outline,
     runtimeRegionIdForTopic,
     reflectionCards,
@@ -1928,11 +2020,13 @@ export function LearningWhiteboard({
     occupied.push(...courseRegions
       .filter((region) => region.questionId !== questionId)
       .map(courseRegionOccupiedRect));
+    if (worksheetSheet) occupied.push(worksheetSheet.frame);
     return occupied;
   }, [
     courseRegions,
     enhancementLayer,
     loadingStateId,
+    worksheetSheet,
   ]);
 
   const selectionCardOccupiedRects = useMemo<WhiteboardRect[]>(() => {
@@ -1951,12 +2045,14 @@ export function LearningWhiteboard({
         height: 210,
       });
     }
+    if (worksheetSheet) rects.push(worksheetSheet.frame);
     return rects;
   }, [
     questions,
     runtimeAttachmentBounds,
     runtimeNodeBounds,
     runtimeRegionBounds,
+    worksheetSheet,
   ]);
 
   useEffect(() => {
@@ -2089,6 +2185,7 @@ export function LearningWhiteboard({
     if (
       !ink
       || !inkAvailable
+      || worksheetInkActive
       || typeof ink.hasSelectionSource !== "function"
     ) return;
     // Restoring js-draw from its saved SVG can recreate internal component
@@ -2123,6 +2220,7 @@ export function LearningWhiteboard({
     inkState.document_version,
     onDeleteSelectionSources,
     selectionSources,
+    worksheetInkActive,
   ]);
 
   useEffect(() => {
@@ -2135,7 +2233,8 @@ export function LearningWhiteboard({
     const frame = window.requestAnimationFrame(() => {
       const controller = cameraControllerRef.current;
       const layer = enhancementLayer;
-      if (!controller || !layer) return;
+      // Back at the worksheet, a question still under way is framed only once the learner returns to the lessons.
+      if (!controller || !layer || controller.isOnWorksheet()) return;
       const elements = [...layer.querySelectorAll<HTMLElement>(
         "[data-question-id], [data-loading-id]",
       )].filter((element) =>
@@ -2169,6 +2268,7 @@ export function LearningWhiteboard({
     pendingCourseQuestion,
     pendingCourseQuestion?.id,
     pendingCourseQuestion?.position,
+    worksheetFocused,
   ]);
 
   // A thinking question with no reference answer is asked about from its card; one request at a time.
@@ -2382,7 +2482,8 @@ export function LearningWhiteboard({
   // Learner ink is hidden while the lesson plays. Choosing a writing tool
   // keeps it visible, because the learner is then deliberately writing.
   const inkSuspendedForPlayback = Boolean(runtime?.playing)
-    && inkState.mode === "navigate";
+    && inkState.mode === "navigate"
+    && !worksheetInkActive;
   useEffect(() => {
     const navigating = inkState.mode === "navigate";
     inkCameraPolicyRef.current = { suspended: inkSuspendedForPlayback, navigating };
@@ -2407,6 +2508,20 @@ export function LearningWhiteboard({
       setInkError(cause instanceof Error ? cause.message : tr("无法切换书写工具"));
     }
   }, [setInkError, handwritingInputRef]);
+
+  /** Stops writing, takes the strokes as they are, and hands them in. */
+  const submitWorksheet = useCallback(async () => {
+    const tracker = worksheetTrackerRef.current;
+    const sheet = mountedInkSheetRef.current?.sheet;
+    if (!tracker || !sheet || !inkAvailable) return;
+    setInkMode("navigate");
+    try {
+      const ink = await tracker.freeze();
+      // The board may be another account's by now, with a worksheet of its own.
+      const controller = worksheetControllerRef.current;
+      if (controller?.worksheet?.worksheet_id === sheet.worksheet_id) await controller.submit(ink);
+    } catch (cause) { setInkError(cause instanceof Error ? cause.message : tr("笔迹保存失败")); }
+  }, [inkAvailable, setInkMode, setInkError]);
 
   // Starting or resuming playback restores the clean browsing environment.
   // This runs on the playback transition, not on later deliberate tool choices.
@@ -2932,6 +3047,13 @@ export function LearningWhiteboard({
       setLearnerHeld(held);
       if (held) cameraController.learnerTookCamera();
     });
+    // The worksheet keeps its own world coordinates, which no card may take. It lies over the board's (there empty) card
+    // layer, which would swallow its clicks, and under the learner's ink and everything mounted after it.
+    const worksheetHost = viewport.ownerDocument.createElement("div");
+    worksheetHost.className = "learning-worksheet-layer";
+    worksheetHost.dataset.ollBoardWheel = "pass";
+    const unmountWorksheetLayer = mounted.view.mountWorldLayer(worksheetHost);
+    setWorksheetLayer(worksheetHost);
     const enhancementHost = viewport.ownerDocument.createElement("div");
     enhancementHost.className = "learning-selection-enhancement-layer";
     // Only actual cards exclude ink; this transparent host spans the world.
@@ -2977,6 +3099,8 @@ export function LearningWhiteboard({
       if (!ink || inkDestroyed) return undefined;
       handwritingInputRef.current?.pause("tool");
       inkDestroyed = true;
+      worksheetTrackerRef.current?.destroy();
+      worksheetTrackerRef.current = null;
       destroyAndroidInkDensity?.();
       destroyAndroidInkDensity = null;
       if (inkCameraGateRef.current === inkCameraGate) {
@@ -2991,7 +3115,127 @@ export function LearningWhiteboard({
         inkRuntimeRef.current = null;
         onInkSaveHandlerChangeRef.current?.(null);
       }
-      return ink.destroy();
+      const destruction = ink.destroy();
+      if (mountedInkSheetRef.current) worksheetInkClosing(mountedInkSheetRef.current.key, destruction);
+      return destruction;
+    };
+    const mountInk = () => {
+      if (!inkSessionId) return;
+      const mountedSheet = mountedInkSheetRef.current = worksheetInkSheetRef.current;
+      const sheet = mountedSheet?.sheet;
+      inkDestroyed = false;
+      let restored = false;
+      const ledger: WorksheetInkLedger = new Map();
+      inkCameraGate = createInkCameraGate(mounted.view);
+      const current = ink = mountInkRuntime({
+        board: inkCameraGate.editorBoard,
+        viewport,
+        storageKey: mountedSheet ? mountedSheet.key : `octos-learning-ink:v1:${inkSessionId}`,
+        store: sheet ? worksheetInkStore(indexedInkStore, ledger) : indexedInkStore,
+        documentId: sheet ? worksheetInkDocumentId(sheet) : `learning-session:${inkSessionId}:student-ink`,
+        locale: getLocale(),
+        touchMarqueeActivation:
+          import.meta.env.MODE === "android" ? "direct" : "hold",
+      }) as LearningInkRuntime;
+      const isCurrent = () => active && ink === current;
+      // Before the Android mirror, which then reads the ink through the tracker.
+      if (sheet) {
+        worksheetTrackerRef.current = trackWorksheetInk({
+          ink: current as unknown as InkRuntime, view: mounted.view, viewport, worksheet: sheet, ledger,
+          onActiveItem: (itemId) => { setWorksheetRefused(false); worksheetControllerRef.current?.activate(itemId); },
+          onRefused: () => setWorksheetRefused(true),
+          onAnswered: (itemIds) => setWorksheetAnswered((known) => known.join() === itemIds.join() ? known : itemIds),
+        });
+      }
+      let editorSurfaceHidden = false;
+      if (import.meta.env.MODE === "android") {
+        const androidInkDensity = configureAndroidInkDynamicDensity(
+          current,
+          viewport,
+          inkCameraGate.liveCameraSource,
+        );
+        destroyAndroidInkDensity = androidInkDensity.destroy;
+        editorSurfaceHidden = androidInkDensity.usesVectorMirror;
+      }
+      inkCameraGateRef.current = inkCameraGate;
+      inkEditorSurfaceHiddenRef.current = editorSurfaceHidden;
+      inkCameraGate.setSuspended(inkCameraPolicyRef.current.suspended);
+      inkCameraGate.setEditorSyncDeferred(
+        editorSurfaceHidden && inkCameraPolicyRef.current.navigating,
+      );
+      inkRuntimeRef.current = current;
+      onInkSaveHandlerChangeRef.current?.(async () => {
+        handwritingInputRef.current?.pause("tool");
+        // Until the saved ink is back the editor is empty, and nothing can have been written: saving would erase it.
+        if (restored) await current.saveNow();
+      });
+      current.setPenWidth?.(inkPenWidthRef.current);
+      current.setMode("navigate");
+      setInkSupportsColors(
+        typeof current.setPenColor === "function" &&
+        typeof current.setSelectionColor === "function",
+      );
+      unsubscribeInkRef.current = current.subscribe((state) => {
+        if (!isCurrent()) return;
+        const next = normalizeInkState(state);
+        const previous = inkSelectionVersionRef.current;
+        if (
+          previous.documentVersion !== next.document_version
+          || previous.selectedCount !== next.selected_count
+          || previous.selectionRevision !== next.selection_revision
+        ) {
+          setSelectionQuestionOpen(false);
+          setPreparedSelection(null);
+          setSelectedBoardTargetIds([]);
+          if (
+            previous.selectedCount !== next.selected_count
+            || previous.selectionRevision !== next.selection_revision
+          ) {
+            setSelectionClassification(null);
+            setSelectionClassificationStatus("idle");
+            setSelectionContentKind("unknown");
+          }
+        }
+        inkSelectionVersionRef.current = {
+          documentVersion: next.document_version,
+          selectedCount: next.selected_count,
+          selectionRevision: next.selection_revision,
+        };
+        setInkState(next);
+        if (
+          next.component_count > 0
+          && next.saved
+          && !inkActivityReportedRef.current
+        ) {
+          inkActivityReportedRef.current = true;
+          onInkActivityRef.current?.();
+        }
+      });
+      setInkError("");
+      setInkRestoreFailed(false);
+      void current.ready.then(
+        () => {
+          restored = true;
+          if (!isCurrent()) return;
+          // The subscription can observe both the empty editor and the
+          // restored SVG while `ready` is pending. Treat the final restored
+          // version as the baseline: hydration is not a learner erase.
+          selectionSourceCheckVersionRef.current =
+            inkSelectionVersionRef.current.documentVersion;
+          setInkAvailable(true);
+          // A worksheet is there to be written on.
+          if (sheet && !runtimeRef.current?.playing) current.setMode("draw");
+        },
+        (cause) => {
+          if (!isCurrent()) return;
+          setInkAvailable(false);
+          setInkRestoreFailed(true);
+          setInkSupportsColors(false);
+          setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
+          const destruction = destroyInk();
+          if (destruction) void destruction.catch(() => undefined);
+        },
+      );
     };
     try {
       mounted.view.setViewportInsets(learningBoardInsets(viewport));
@@ -3041,102 +3285,7 @@ export function LearningWhiteboard({
         );
         return typeof result === "string" ? result : undefined;
       });
-      if (inkSessionId) {
-        inkCameraGate = createInkCameraGate(mounted.view);
-        ink = mountInkRuntime({
-          board: inkCameraGate.editorBoard,
-          viewport,
-          storageKey: `octos-learning-ink:v1:${inkSessionId}`,
-          store: indexedInkStore,
-          documentId: `learning-session:${inkSessionId}:student-ink`,
-          locale: getLocale(),
-          touchMarqueeActivation:
-            import.meta.env.MODE === "android" ? "direct" : "hold",
-        }) as LearningInkRuntime;
-        let editorSurfaceHidden = false;
-        if (import.meta.env.MODE === "android") {
-          const androidInkDensity = configureAndroidInkDynamicDensity(
-            ink,
-            viewport,
-            inkCameraGate.liveCameraSource,
-          );
-          destroyAndroidInkDensity = androidInkDensity.destroy;
-          editorSurfaceHidden = androidInkDensity.usesVectorMirror;
-        }
-        inkCameraGateRef.current = inkCameraGate;
-        inkEditorSurfaceHiddenRef.current = editorSurfaceHidden;
-        inkCameraGate.setSuspended(inkCameraPolicyRef.current.suspended);
-        inkCameraGate.setEditorSyncDeferred(
-          editorSurfaceHidden && inkCameraPolicyRef.current.navigating,
-        );
-        inkRuntimeRef.current = ink;
-        onInkSaveHandlerChangeRef.current?.(async () => {
-          handwritingInputRef.current?.pause("tool");
-          await ink?.saveNow();
-        });
-        ink.setPenWidth?.(inkPenWidthRef.current);
-        ink.setMode("navigate");
-        setInkSupportsColors(
-          typeof ink.setPenColor === "function" &&
-          typeof ink.setSelectionColor === "function",
-        );
-        unsubscribeInkRef.current = ink.subscribe((state) => {
-          if (!active) return;
-          const next = normalizeInkState(state);
-          const previous = inkSelectionVersionRef.current;
-          if (
-            previous.documentVersion !== next.document_version
-            || previous.selectedCount !== next.selected_count
-            || previous.selectionRevision !== next.selection_revision
-          ) {
-            setSelectionQuestionOpen(false);
-            setPreparedSelection(null);
-            setSelectedBoardTargetIds([]);
-            if (
-              previous.selectedCount !== next.selected_count
-              || previous.selectionRevision !== next.selection_revision
-            ) {
-              setSelectionClassification(null);
-              setSelectionClassificationStatus("idle");
-              setSelectionContentKind("unknown");
-            }
-          }
-          inkSelectionVersionRef.current = {
-            documentVersion: next.document_version,
-            selectedCount: next.selected_count,
-            selectionRevision: next.selection_revision,
-          };
-          setInkState(next);
-          if (
-            next.component_count > 0
-            && next.saved
-            && !inkActivityReportedRef.current
-          ) {
-            inkActivityReportedRef.current = true;
-            onInkActivityRef.current?.();
-          }
-        });
-        setInkError("");
-        void ink.ready.then(
-          () => {
-            if (!active) return;
-            // The subscription can observe both the empty editor and the
-            // restored SVG while `ready` is pending. Treat the final restored
-            // version as the baseline: hydration is not a learner erase.
-            selectionSourceCheckVersionRef.current =
-              inkSelectionVersionRef.current.documentVersion;
-            setInkAvailable(true);
-          },
-          (cause) => {
-            if (!active) return;
-            setInkAvailable(false);
-            setInkSupportsColors(false);
-            setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
-            const destruction = destroyInk();
-            if (destruction) void destruction.catch(() => undefined);
-          },
-        );
-      }
+      mountInk();
     } catch (cause) {
       setInkAvailable(false);
       setInkSupportsColors(false);
@@ -3145,11 +3294,31 @@ export function LearningWhiteboard({
       if (destruction) void destruction.catch(() => undefined);
     }
     // Ink subscribers read camera/layout first; switch graph layers afterwards.
-    const androidCoursePreview = import.meta.env.MODE === "android"
+    const mountCoursePreview = () => import.meta.env.MODE === "android"
       ? configureAndroidCoursePreview(viewport, mounted.view, () => !runtimeRef.current?.playing)
       : null;
+    let androidCoursePreview = mountCoursePreview();
+    // The worksheet's ink and the board's take turns on one mounted board, so the camera and the lessons stay. Only
+    // one ink runtime exists at a time: the APK's native ink reports to a single one.
+    remountInkRef.current = () => {
+      const destruction = destroyInk();
+      if (destruction) void destruction.catch(() => undefined);
+      androidCoursePreview?.destroy();
+      setInkAvailable(false);
+      setInkState(emptyInkState);
+      setWorksheetRefused(false);
+      inkSelectionVersionRef.current = { documentVersion: 0, selectedCount: 0, selectionRevision: 0 };
+      selectionSourceCheckVersionRef.current = null;
+      try { mountInk(); } catch (cause) {
+        setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
+        const failed = destroyInk();
+        if (failed) void failed.catch(() => undefined);
+      }
+      androidCoursePreview = mountCoursePreview();
+    };
     return () => {
       active = false;
+      remountInkRef.current = null;
       unsubscribeHandwritingCamera();
       unsubscribeLearnerHold();
       learnerHeldRef.current = false;
@@ -3162,6 +3331,8 @@ export function LearningWhiteboard({
       unmountEnhancementLayer();
       setZoneLayer(null);
       unmountZoneLayer();
+      setWorksheetLayer(null);
+      unmountWorksheetLayer();
       mountedRef.current = null;
       if (sliderUpdateFrameRef.current !== null) {
         window.cancelAnimationFrame(sliderUpdateFrameRef.current);
@@ -3188,6 +3359,11 @@ export function LearningWhiteboard({
       if (destruction) void destruction.catch(() => undefined);
     };
   }, [flushBoardVariableUpdates, inkSessionId, handwritingInputRef]);
+
+  // Submitting hands the board back to its own ink document, and opening a worksheet takes it.
+  useLayoutEffect(() => {
+    if (mountedInkSheetRef.current?.key !== worksheetInkSheetRef.current?.key) remountInkRef.current?.();
+  }, [worksheetInkActive, worksheetSheet]);
 
   // The board animates a tap card's demonstration step as long as the session gives it (OLL #129: 2,000 ms of motion
   // and 600 ms held, both divided by the speed), so it takes the session's speed too, the fast start's included.
@@ -3277,6 +3453,7 @@ export function LearningWhiteboard({
     if (
       !ink ||
       !inkAvailable ||
+      worksheetInkActive ||
       !inkSessionId ||
       !inkMergeSourceSessionId ||
       inkReplayObservedSourceRef.current !== inkMergeSourceSessionId ||
@@ -3308,6 +3485,7 @@ export function LearningWhiteboard({
     onInkMergeComplete,
     runtime?.deliverySettled,
     runtime?.playing,
+    worksheetInkActive,
   ]);
 
   useEffect(() => {
@@ -3747,7 +3925,7 @@ export function LearningWhiteboard({
       });
       // Held back while the learner holds the camera (North Star M1b): nothing is recorded, so the overview is asked
       // for whole on "back to the lesson" (the controller keeps it) and the course still counts as seen playing.
-      if (!accepted && learnerHeldRef.current) return;
+      if (!accepted && (learnerHeldRef.current || cameraControllerRef.current?.isOnWorksheet())) return;
       if (accepted) {
         viewport.classList.remove("manual-navigation");
         lastOverviewFrameRef.current = signature;
@@ -4110,7 +4288,8 @@ export function LearningWhiteboard({
       {!runtime
         && inkState.component_count === 0
         && courseQuestions.length === 0
-        && !loadingState ? (
+        && !loadingState
+        && (worksheet?.controller.phase ?? "none") === "none" ? (
         <div className="learning-whiteboard-empty" aria-live="polite">
           <span>{tr("这块白板会保存我们的思考过程")}</span>
           <strong>{tr("向 Octos 提问，我们从这里开始")}</strong>
@@ -4191,7 +4370,8 @@ export function LearningWhiteboard({
           >
             <Eraser size={17} />
           </button>
-          <button
+          {/* A stroke belongs to the box it was written in, so worksheet ink is not moved. */}
+          {worksheetInkActive ? null : <button
             type="button"
             className={inkState.mode === "select" && inkState.selection_mode === "rectangle" ? "is-active" : ""}
             onClick={() => {
@@ -4205,7 +4385,7 @@ export function LearningWhiteboard({
             title={tr("拖动矩形，可一次选中一条或多条笔迹")}
           >
             <BoxSelect size={17} />
-          </button>
+          </button>}
           {inkColorPaletteAvailable ? (
             <>
               <button
@@ -4273,13 +4453,13 @@ export function LearningWhiteboard({
                   {tr("问小章鱼")}</button>
               </>
             ) : null}
-          <button
+          {worksheetInkActive ? null : <button
             type="button"
             className="learning-ink-select-all"
             onClick={selectAllInk}
             aria-label={tr("选择全部笔迹")}
           >
-            {tr("全选")}</button>
+            {tr("全选")}</button>}
           <button
             type="button"
             onClick={() => runInkHistory("undo")}
@@ -4471,6 +4651,13 @@ export function LearningWhiteboard({
       ) : null}
       {/* B1 (owner 2026-12-17): a lesson alone on the board has no zone; with two or more, each is a dashed outline
           round the outside of its parts (no fill, no seam), so the board shows through. */}
+      {worksheet && worksheetLayer ? createPortal(
+        <WorksheetLayer controller={worksheet.controller} lessons={worksheet.lessons} explainDisabled={worksheet.explainDisabled}
+          writing={inkState.mode !== "navigate"} answered={worksheetAnswered} refused={worksheetRefused}
+          ink={inkAvailable ? "ready" : inkRestoreFailed ? "failed" : "restoring"} onRetryInk={() => remountInkRef.current?.()}
+          onShowItem={showWorksheetItem} onSubmit={submitWorksheet} onExplain={worksheet.onExplain} onViewLesson={worksheet.onViewLesson} />,
+        worksheetLayer,
+      ) : null}
       {zoneLayer && zones.length >= 2
         ? createPortal(
             <>
@@ -4493,7 +4680,7 @@ export function LearningWhiteboard({
       {enhancementLayer
         ? createPortal(
             <>
-              {courseQuestions.map((question, index) => (
+              {courseQuestions.filter(placed).map((question, index) => (
                 <WhiteboardQuestionCard
                   key={question.id}
                   question={question}
@@ -4504,7 +4691,7 @@ export function LearningWhiteboard({
                     ?? lessonLoadingPosition.top + index * 150}
                 />
               ))}
-              {loadingState ? (
+              {loadingState && placed(pendingCourseQuestion) ? (
                 <WhiteboardLoadingBlock
                   state={loadingState}
                   left={pendingCourseQuestion?.position

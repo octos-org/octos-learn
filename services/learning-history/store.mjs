@@ -6,6 +6,7 @@ import { canonicalHistoryJson, historyCourseKey, validateHistoryEvent, HISTORY_B
 import { validateCourseMaterial } from "./course-material.mjs";
 import { createAnalysisSchema, enqueueAnalysis, deleteAnalysisRun } from "./topic-analysis-store.mjs";
 import { createReportCommentSchema, deleteReportComments } from "./report-comments.mjs";
+import { createWorksheetSchema, deleteSessionWorksheets } from "./worksheets.mjs";
 
 export class HistorySnapshotChanged extends Error {}
 export class HistoryStore {
@@ -91,6 +92,7 @@ export class HistoryStore {
     `);
     createAnalysisSchema(this.db);
     createReportCommentSchema(this.db);
+    createWorksheetSchema(this.db);
     this.db.exec("UPDATE history_schema SET version=5; COMMIT;");
     } catch (error) { this.db.close(); throw error; }
   }
@@ -319,6 +321,7 @@ export class HistoryStore {
   deleteSession(owner, sessionId, deleteOctos = false) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
+      deleteSessionWorksheets(this.db, owner, sessionId);
       let prior = this.db.prepare("SELECT seq,state FROM deleted_sessions WHERE owner=? AND session_id=?").get(owner, sessionId);
       if (!prior) {
         const row = this.db.prepare("INSERT INTO changes(owner,run_id,change_kind,received_at) VALUES(?,?,'session_deleted',?)").run(owner, sessionId, this.now());

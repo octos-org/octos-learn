@@ -31,6 +31,7 @@ import {
   Play,
   RotateCcw,
   Settings2,
+  ClipboardList,
   LocateFixed,
   Volume2,
   VolumeX,
@@ -174,6 +175,9 @@ import { resolveSubjectSignal, subjectPluginSupport, subjectSignalFields } from 
 import { componentScoresSupport, componentSignalFields, componentSignalTrace, resolveComponentSignal, type GateComponentOutcome } from "./component-signal";
 import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
+import { useWorksheet } from "./worksheet/use-worksheet";
+import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
+import type { WorksheetLessonState } from "./worksheet/worksheet-layer";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
 import { useDebugSettings } from "@/hooks/use-debug-settings";
 import "./learning-workspace.css";
@@ -379,6 +383,8 @@ export interface LearningWorkspaceProps {
   coursePack?: CoursePackPlaybackSource;
   courseAccessMode?: "preview" | "instance";
   onStartCourseInteraction?: () => void;
+  /** The worksheet to put on this board, when it was opened for one. */
+  worksheetPack?: string;
 }
 
 function inkPlaybackRunStorageKey(sessionId: string): string {
@@ -489,6 +495,7 @@ export function LearningWorkspace({
   coursePack,
   courseAccessMode = "instance",
   onStartCourseInteraction,
+  worksheetPack,
 }: LearningWorkspaceProps) {
   useLocale();
   const { isJevDebuggerVisible, isTraceInspectorVisible } = useDebugSettings();
@@ -691,9 +698,28 @@ export function LearningWorkspace({
   useEffect(() => {
     saveCourseRegions(sessionId, courseRegions);
   }, [courseRegions, sessionId]);
+  // The worksheet beside the lessons, if this board has one, and whether the learner went back to it.
+  const worksheet = useWorksheet({ sessionId, packId: worksheetPack, onStarted: onWhiteboardActivity });
+  const [worksheetFocus, setWorksheetFocus] = useState({ sequence: 0, active: false });
+  const worksheetFocusedRef = useRef(false);
+  /** A first lesson that arrives while the learner is at the worksheet waits there instead of starting. */
+  const [autoPlayHeld, setAutoPlayHeld] = useState(false);
+  /** A lesson to go to as soon as it can play: the board's player may stand part-way through an earlier one. */
+  const [lessonToOpen, setLessonToOpen] = useState<string | null>(null);
+  /** What going back to the worksheet interrupted. */
+  const interruptedLessonRef = useRef<{ playing: boolean; turnId?: string }>({ playing: false });
+  const leaveWorksheet = useCallback(() => {
+    if (!worksheetFocusedRef.current) return false;
+    worksheetFocusedRef.current = false;
+    setWorksheetFocus((current) => ({ ...current, active: false }));
+    setAutoPlayHeld(false);
+    return true;
+  }, []);
   const addWhiteboardQuestion = useCallback((
     question: WhiteboardQuestionRecord,
   ) => {
+    // A question asked from the worksheet goes to its own lesson, past anything paused before it.
+    if (leaveWorksheet()) setLessonToOpen(question.id);
     recordHistoryQuestion(question.id, question.text, question.origin === "selection" ? "selection" : "text", question.createdAt);
     setWhiteboardQuestions((current) => {
       const next = [
@@ -702,7 +728,7 @@ export function LearningWorkspace({
       ].sort((left, right) => left.createdAt.localeCompare(right.createdAt));
       return next;
     });
-  }, [setWhiteboardQuestions, recordHistoryQuestion]);
+  }, [setWhiteboardQuestions, recordHistoryQuestion, leaveWorksheet]);
   const updateWhiteboardQuestion = useCallback((
     questionId: string,
     patch: Partial<Pick<
@@ -1116,7 +1142,7 @@ export function LearningWorkspace({
         ? `${coursePack.pack.manifest.packId}@${coursePack.pack.manifest.version}:${coursePack.pack.archiveSha256}`
         : undefined,
     ),
-    autoPlay: Boolean(activeOllEvents) && playbackMode === "live",
+    autoPlay: Boolean(activeOllEvents) && playbackMode === "live" && !autoPlayHeld,
     incremental: Boolean(activeOllEvents),
     narrationTiming: "external",
     startupSpeed: 6,
@@ -1230,6 +1256,7 @@ export function LearningWorkspace({
     ollLesson !== null &&
     (playbackMode === "live" || ollLesson.playing) &&
     !lessonDeliverySettled &&
+    !worksheetFocus.active &&
     pausedLessonSource !== ollOpenSource;
   const [textTurnPending, setTextTurnPending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -1909,7 +1936,7 @@ export function LearningWorkspace({
 
   const controlledOllLesson = useMemo(() => {
     if (!ollLesson) return null;
-    const claim = () => setPausedLessonSource(null);
+    const claim = () => { leaveWorksheet(); setPausedLessonSource(null); };
     const release = () => setPausedLessonSource(ollOpenSource);
     return {
       ...ollLesson,
@@ -1948,10 +1975,12 @@ export function LearningWorkspace({
         ollLesson.nextBeat();
       },
       viewStep: (stepId: string) => {
+        leaveWorksheet();
         setCameraFollowSequence((current) => current + 1);
         ollLesson.viewStep(stepId);
       },
       viewBeat: (beatId: string) => {
+        leaveWorksheet();
         setCameraFollowSequence((current) => current + 1);
         ollLesson.viewBeat(beatId);
       },
@@ -1999,10 +2028,42 @@ export function LearningWorkspace({
     lessonDeliverySettled,
     markPlaybackBeatCourse,
     markPlaybackCourse,
+    leaveWorksheet,
     ollLesson,
     ollOpenSource,
     topicPlaybackFinished,
   ]);
+  // Back to the worksheet: the lesson and its voice stop, and one still being prepared will not start by itself.
+  const returnToWorksheet = useCallback(() => {
+    if (!worksheetFocusedRef.current) {
+      const pending = whiteboardQuestions.filter((question) => isCourseWhiteboardQuestion(question) && question.status === "pending").at(-1);
+      interruptedLessonRef.current = { playing: Boolean(controlledOllLesson?.playing), ...(controlledOllLesson && pending ? { turnId: pending.id } : {}) };
+      if (!controlledOllLesson) setAutoPlayHeld(true);
+      else if (controlledOllLesson.playing || hasUndeliveredOllEvents) controlledOllLesson.pause();
+      setLessonToOpen(null);
+    }
+    worksheetFocusedRef.current = true;
+    setWorksheetFocus((current) => ({ sequence: current.sequence + 1, active: true }));
+  }, [controlledOllLesson, hasUndeliveredOllEvents, whiteboardQuestions]);
+  const followLessonAgain = useCallback(() => {
+    if (leaveWorksheet()) {
+      setPausedLessonSource(null);
+      const { playing, turnId } = interruptedLessonRef.current;
+      if (turnId) setLessonToOpen(turnId);
+      else if (playing) controlledOllLesson?.play();
+    }
+    setFollowLessonRequest((current) => current + 1);
+  }, [controlledOllLesson, leaveWorksheet]);
+  useEffect(() => {
+    if (!lessonToOpen || !ollLesson) return;
+    const steps = activeOllTopics.find((topic) => topic.questionId === lessonToOpen)?.stepIds ?? [];
+    const first = steps.find((stepId) => ollLesson.outline.some((topic) => topic.steps.some((step) => step.id === stepId)));
+    if (!first) return;
+    setLessonToOpen(null);
+    if (ollLesson.playing && ollLesson.currentStepId && steps.includes(ollLesson.currentStepId)) return;
+    setPausedLessonSource(null);
+    ollLesson.playStep(first);
+  }, [activeOllTopics, lessonToOpen, ollLesson]);
   const handleInkMergeComplete = useCallback((
     sourceSessionId: string,
     targetSessionId: string,
@@ -3505,6 +3566,81 @@ export function LearningWorkspace({
     await sendText(reflectionQuestionRequest(reflection.prompt), undefined, { textOnly: true, reflection });
   }, [sendText]);
 
+  // One lesson for one graded worksheet question, asked for directly: the question is known to be a clear one, so
+  // nothing judges it first, and what the learner answered goes as lesson context, not in the question shown.
+  const explainWorksheetItem = useCallback(async (itemId: string) => {
+    const item = worksheet.worksheet?.items.find((candidate) => candidate.item_id === itemId);
+    const result = worksheet.submission?.results.find((candidate) => candidate.item_id === itemId);
+    if (!item || !result || !worksheet.worksheet) return;
+    if (aiUnavailable) { setSendError(aiUnavailableMessage); return; }
+    unlockAudio();
+    setSendError(null);
+    setSendErrorCode(undefined);
+    const language = getLocale();
+    const clientTiming: LearningClientTiming = { submitted_at_epoch_ms: Date.now() };
+    const turnId = crypto.randomUUID();
+    const text = worksheetLessonRequest(item);
+    worksheet.activate(itemId);
+    addWhiteboardQuestion({
+      id: turnId, sessionId, text, origin: "composer", createdAt: new Date().toISOString(), status: "pending",
+      worksheet: { worksheetId: worksheet.worksheet.worksheet_id, itemId },
+    });
+    if (controlledOllLesson) setLessonToOpen(turnId);
+    onLearnerInput?.(text);
+    try {
+      await startDirectLessonGeneration(turnId, text, "text", undefined, clientTiming, language,
+        worksheetLessonContext(item, result, worksheet.choices));
+    } catch (cause) {
+      recordFailedRequest(historyRecorder, turnId);
+      setWhiteboardQuestionStatus(turnId, "failed");
+      setLessonToOpen(null);
+      setSendErrorCode(cause instanceof LessonModelError ? cause.code : undefined);
+      setSendError(cause instanceof Error ? cause.message : tr("发送失败"));
+    }
+  }, [addWhiteboardQuestion, aiUnavailable, aiUnavailableMessage, controlledOllLesson, historyRecorder, onLearnerInput, sessionId, setSendError, setSendErrorCode, setWhiteboardQuestionStatus, startDirectLessonGeneration, worksheet]);
+  // The lesson that explains each question: the board's latest question for it, else the one the service remembers.
+  const worksheetLessonTurns = useMemo(() => {
+    const turns: Record<string, { turnId: string; pending: boolean }> = {};
+    for (const result of worksheet.submission?.results ?? []) {
+      if (result.lesson_turn_id) turns[result.item_id] = { turnId: result.lesson_turn_id, pending: false };
+    }
+    for (const question of whiteboardQuestions) {
+      if (question.worksheet && question.worksheet.worksheetId === worksheet.worksheet?.worksheet_id && question.status !== "failed") {
+        turns[question.worksheet.itemId] = { turnId: question.id, pending: question.status === "pending" };
+      }
+    }
+    return turns;
+  }, [whiteboardQuestions, worksheet.submission, worksheet.worksheet]);
+  const linkWorksheetLesson = worksheet.linkLesson;
+  useEffect(() => {
+    for (const result of worksheet.submission?.results ?? []) {
+      const turn = worksheetLessonTurns[result.item_id];
+      if (turn && turn.turnId !== result.lesson_turn_id) linkWorksheetLesson(result.item_id, turn.turnId);
+    }
+  }, [linkWorksheetLesson, worksheet.submission, worksheetLessonTurns]);
+  const worksheetLessons = useMemo(() => Object.fromEntries(Object.entries(worksheetLessonTurns).flatMap(([itemId, { turnId, pending }]): [string, WorksheetLessonState][] =>
+    activeOllTopics.some((topic) => topic.questionId === turnId) ? [[itemId, "ready"]]
+      : pending || ollArtifactsLoading ? [[itemId, "asking"]] : [])), [activeOllTopics, ollArtifactsLoading, worksheetLessonTurns]);
+  const viewWorksheetLesson = useCallback((itemId: string) => {
+    const turnId = worksheetLessonTurns[itemId]?.turnId;
+    const first = activeOllTopics.find((topic) => topic.questionId === turnId)?.stepIds[0];
+    if (!first) return;
+    unlockAudio();
+    worksheet.activate(itemId);
+    controlledOllLesson?.playStep(first);
+  }, [activeOllTopics, controlledOllLesson, worksheet, worksheetLessonTurns]);
+  // The board is the worksheet's until it is handed in: questions wait, unless the worksheet cannot be reached.
+  const worksheetHoldsBoard = worksheet.phase === "answering"
+    || ((worksheet.phase === "restoring" || worksheet.phase === "submitting") && !worksheet.problem);
+
+  // One way there and one way back: at the worksheet the top bar offers the lesson instead.
+  const backToWorksheet = worksheet.worksheet && (!worksheetFocus.active || learnerCameraHeld) ? (
+    <button type="button" className="learning-follow-lesson-chip" data-testid="back-to-worksheet" onClick={returnToWorksheet}>
+      <ClipboardList size={15} aria-hidden="true" />
+      <span>{tr("回到练习")}</span>
+    </button>
+  ) : null;
+
   const handleTeacherClick = () => {
     unlockAudio();
     setCompletionPromptDismissed(true);
@@ -3726,6 +3862,7 @@ export function LearningWorkspace({
           <span>{tr("Octos Learning Canvas")}</span>
           <strong title={ollLesson?.title ? lessonPlainText(ollLesson.title) : undefined}>{ollLesson?.title ? <LessonText text={ollLesson.title} /> : tr("新的学习白板")}</strong>
         </div>
+        {backToWorksheet && !ollLesson ? <div className="learning-demo-controls">{backToWorksheet}</div> : null}
         {ollLesson ? (
           <div className="learning-demo-controls" data-testid="oll-controls">
             <button
@@ -3778,12 +3915,13 @@ export function LearningWorkspace({
                 ? <Volume2 size={16} />
                 : <VolumeX size={16} />}
             </button>
-            {learnerCameraHeld ? (
+            {backToWorksheet}
+            {learnerCameraHeld || worksheetFocus.active ? (
               <button
                 type="button"
                 className="learning-follow-lesson-chip"
                 data-testid="follow-lesson"
-                onClick={() => setFollowLessonRequest((current) => current + 1)}
+                onClick={followLessonAgain}
               >
                 <LocateFixed size={15} aria-hidden="true" />
                 <span>{tr("回到讲解")}</span>
@@ -3875,6 +4013,11 @@ export function LearningWorkspace({
           taskReactions={lessonReactions}
           portableCourseRegion={coursePack?.courseRegion}
           inkSessionId={coursePreview ? undefined : inkSessionId}
+          worksheet={worksheet.phase === "none" ? undefined : {
+            controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
+            explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
+            onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson,
+          }}
           loadingState={whiteboardLoadingState}
           questions={replayingWithoutStudentAdditions || !selectionStateReady
             ? whiteboardQuestions.filter((question) => question.origin !== "selection")
@@ -3978,10 +4121,10 @@ export function LearningWorkspace({
         ? <OllCourseOutline runtime={controlledOllLesson} />
         : null}
 
-      {!coursePreview ? <StudentInputDock
+      {!coursePreview && !worksheetHoldsBoard ? <StudentInputDock
         textOnly={import.meta.env.MODE === "android"}
         initialText={initialDraft}
-        suggestions={!controlledOllLesson && whiteboardQuestions.length === 0
+        suggestions={!controlledOllLesson && whiteboardQuestions.length === 0 && !worksheet.worksheet
           ? [tr("斜率是什么？"), tr("圆的面积为什么是 πr²？"), tr("二次函数看不懂")]
           : []}
         voiceState={

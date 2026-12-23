@@ -31,6 +31,8 @@ export interface WhiteboardQuestionRecord {
     x: number;
     y: number;
   };
+  /** The worksheet question this lesson was asked to explain. */
+  worksheet?: { worksheetId: string; itemId: string };
 }
 
 const STORAGE_PREFIX = "octos-learning-questions:v1:";
@@ -103,6 +105,10 @@ function validQuestion(
     if (!question.position || typeof question.position !== "object") return false;
     const position = question.position as Record<string, unknown>;
     if (!finiteNumber(position.x) || !finiteNumber(position.y)) return false;
+  }
+  if (question.worksheet !== undefined) {
+    const link = question.worksheet as Record<string, unknown> | null;
+    if (typeof link?.worksheetId !== "string" || typeof link.itemId !== "string") return false;
   }
   if (question.origin === "selection") {
     if (!question.source || typeof question.source !== "object") return false;

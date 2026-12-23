@@ -1,6 +1,7 @@
 import { tr } from "@/i18n";
 import type { InkDocumentRecord, InkDocumentStore } from 'octos-lesson-language/ink-runtime';
 import type { PlaybackStore } from 'octos-lesson-language/web-runtime';
+import { belongsToDeletedBoard } from './deleted-boards';
 
 export const LEARNING_DATABASE_NAME = 'octos-learning-documents';
 const DOCUMENTS = 'documents';
@@ -67,7 +68,10 @@ export function initializeLearningDocuments(): Promise<void> {
   initialization = (async () => {
     const keys = await transact('readonly', store => store.getAllKeys());
     inkKeys.clear();
-    keys.forEach(key => { if (typeof key === 'string' && key.startsWith('octos-learning-ink:v1:')) inkKeys.add(key); });
+    // Left by a deletion that could not finish, or by another page that had the board open. They stay unlisted should this
+    // fail too: it must not keep the other documents from opening.
+    if (keys.some(isDeletedBoardKey)) await removeDeletedBoardDocuments().catch(() => undefined);
+    keys.filter(key => !isDeletedBoardKey(key)).forEach(key => { if (typeof key === 'string' && key.startsWith('octos-learning-ink:v1:')) inkKeys.add(key); });
     // Development reset explicitly authorized: no import of legacy documents.
     // Keep login, settings, session index and installed CoursePack archives.
     for (const key of Object.keys(localStorage)) {
@@ -77,10 +81,41 @@ export function initializeLearningDocuments(): Promise<void> {
   return initialization;
 }
 
+const isDeletedBoardKey = (key: IDBValidKey) => typeof key === 'string' && belongsToDeletedBoard(key);
+/** Waiting submissions from before they named their account and board; nothing reads them. */
+const isPrototypeSubmission = (key: IDBValidKey) => typeof key === 'string' && key.startsWith('octos-learning-worksheet-submission:v1:');
+async function removeDeletedBoardDocuments(): Promise<void> {
+  const db = await openLearningDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(DOCUMENTS, 'readwrite');
+    const store = tx.objectStore(DOCUMENTS);
+    const keys = store.getAllKeys();
+    keys.onsuccess = () => keys.result.filter(key => isDeletedBoardKey(key) || isPrototypeSubmission(key)).forEach(key => store.delete(key));
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error ?? new Error(tr("本地保存事务已中止")));
+  });
+}
+/**
+ * Removes the documents of boards marked deleted (deleted-boards.ts), after every save already asked for. A later save
+ * for one is dropped (`write`). Should this fail, the next start removes them.
+ */
+export function purgeDeletedBoardDocuments(): Promise<void> {
+  const work = queue.then(async () => {
+    await removeDeletedBoardDocuments();
+    for (const key of [...pending.keys(), ...failures.keys(), ...inkKeys]) {
+      if (!isDeletedBoardKey(key)) continue;
+      pending.delete(key); failures.delete(key); inkKeys.delete(key);
+    }
+    notify();
+  });
+  queue = work.catch(() => undefined);
+  return work;
+}
+
 export function hasStoredInk(key: string): boolean { return inkKeys.has(key); }
 export function hasStoredSessionInk(sessionId: string): boolean {
   const prefix = `octos-learning-ink:v1:${sessionId}`;
-  return [...inkKeys].some(key => key === prefix || key.startsWith(`${prefix}:replay:`));
+  return [...inkKeys].some(key => key === prefix || key.startsWith(`${prefix}:replay:`) || key.startsWith(`${prefix}:worksheet:`));
 }
 
 async function read<T>(key: string): Promise<T | undefined> {
@@ -93,10 +128,12 @@ function write(key: string, value: unknown): Promise<void> {
   pending.set(key, snapshot);
   const work = queue.then(async () => {
     try {
-      if (snapshot === undefined) await transact('readwrite', store => store.delete(key));
+      // A board deleted meanwhile, here or in another page, is not written back.
+      const removed = snapshot === undefined || isDeletedBoardKey(key);
+      if (removed) await transact('readwrite', store => store.delete(key));
       else await transact('readwrite', store => store.put(snapshot, key));
       if (key.startsWith('octos-learning-ink:v1:')) {
-        if (snapshot === undefined) inkKeys.delete(key); else inkKeys.add(key);
+        if (removed) inkKeys.delete(key); else inkKeys.add(key);
       }
       if (pending.get(key) === snapshot) { pending.delete(key); failures.delete(key); }
       inkCommitWaiters.get(key)?.forEach(resolve => resolve());
@@ -119,6 +156,12 @@ export async function retryLearningDocumentWrites(): Promise<void> {
   await queue;
   await Promise.all([...pending].map(([key, value]) => write(key, value)));
 }
+
+/** A document of the page's own. Saving resolves once it is committed; `undefined` removes it. */
+export const learningDocument = {
+  load: <T>(key: string): Promise<T | undefined> => read<T>(key),
+  save: (key: string, value: unknown): Promise<void> => write(key, value),
+};
 
 export const indexedInkStore: InkDocumentStore = {
   async load(key) { return await read<InkDocumentRecord>(key) ?? null; },

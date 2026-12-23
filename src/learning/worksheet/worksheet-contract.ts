@@ -1,0 +1,112 @@
+import type { WhiteboardRect } from "../whiteboard-placement";
+
+/**
+ * What the page knows about a worksheet. Reference answers are not part of it: they stay in the product service
+ * (services/learning-history/worksheets.mjs), which does the grading.
+ */
+export type WorksheetRegion = "answer" | "scratch";
+
+interface WorksheetItemBase {
+  item_id: string;
+  label: string;
+  prompt: string;
+  item_bbox: WhiteboardRect;
+}
+export interface WorksheetChoiceItem extends WorksheetItemBase {
+  kind: "choice";
+  choices: { choice_id: string; text: string }[];
+}
+export interface WorksheetWrittenItem extends WorksheetItemBase {
+  kind: "fill_blank" | "calculation";
+  answer_format: "number";
+  answer_bbox: WhiteboardRect;
+  scratch_bbox: WhiteboardRect;
+}
+export type WorksheetItem = WorksheetChoiceItem | WorksheetWrittenItem;
+
+/** All boxes are world coordinates, fixed when the worksheet was created. */
+export interface Worksheet {
+  format: "octos.worksheet";
+  version: 1;
+  worksheet_id: string;
+  session_id: string;
+  pack_id: string;
+  pack_version: string;
+  language: string;
+  title: string;
+  created_at: string;
+  frame: WhiteboardRect;
+  header: WhiteboardRect;
+  footer: WhiteboardRect;
+  items: WorksheetItem[];
+}
+
+export interface WorksheetInkPath { d: string; fill: string; stroke: string; stroke_width: number }
+export interface WorksheetInkStroke { stroke_id: string; item_id: string; region: WorksheetRegion; paths: WorksheetInkPath[] }
+/** The learner's own strokes at submission, in world coordinates. */
+export interface WorksheetInk { format: "octos.worksheet-ink"; version: 1; strokes: WorksheetInkStroke[] }
+
+/**
+ * `pending`: written, not read yet. `unclear`: could not be read for certain, so the learner confirms it; it is not a
+ * wrong answer. `service_error`: reading failed technically and can be tried again.
+ */
+export type WorksheetItemStatus = "pending" | "correct" | "incorrect" | "unanswered" | "unclear" | "service_error";
+export interface WorksheetItemResult {
+  item_id: string;
+  status: WorksheetItemStatus;
+  source?: "choice" | "recognition" | "learner";
+  recognized_text?: string;
+  confidence?: "high" | "medium" | "low";
+  lesson_turn_id?: string;
+}
+export interface WorksheetSubmission {
+  submission_id: string;
+  submitted_at: string;
+  choices: Record<string, string>;
+  ink: WorksheetInk;
+  results: WorksheetItemResult[];
+  grading: "open" | "complete";
+}
+export interface WorksheetState { worksheet: Worksheet | null; submission: WorksheetSubmission | null }
+export interface WorksheetSubmissionRequest { submission_id: string; choices: Record<string, string>; ink: WorksheetInk }
+
+export const isWrittenItem = (item: WorksheetItem): item is WorksheetWrittenItem => item.kind !== "choice";
+
+const contains = (rect: WhiteboardRect, point: { x: number; y: number }) => point.x >= rect.x && point.y >= rect.y
+  && point.x <= rect.x + rect.width && point.y <= rect.y + rect.height;
+
+/** The box a point is in, or null. There is no nearest-box fallback: ink outside every box belongs to no question. */
+export function worksheetRegionAt(worksheet: Worksheet, point: { x: number; y: number }): { item_id: string; region: WorksheetRegion } | null {
+  for (const item of worksheet.items) {
+    if (!isWrittenItem(item)) continue;
+    if (contains(item.answer_bbox, point)) return { item_id: item.item_id, region: "answer" };
+    if (contains(item.scratch_bbox, point)) return { item_id: item.item_id, region: "scratch" };
+  }
+  return null;
+}
+
+/** The questions with no answer yet: scratch work alone is not an answer. */
+export function unansweredItems(worksheet: Worksheet, choices: Record<string, string>, answered: readonly string[]): string[] {
+  return worksheet.items.filter((item) => item.kind === "choice" ? !choices[item.item_id] : !answered.includes(item.item_id))
+    .map((item) => item.item_id);
+}
+
+/** How far an item has come. The service only ever moves it forward: a settled item never changes again. */
+const PROGRESS: Record<WorksheetItemStatus, number> = { pending: 0, service_error: 1, unclear: 2, unanswered: 3, incorrect: 3, correct: 3 };
+
+/**
+ * What the page knows of a submission together with one more answer from the service. Each request about one item is
+ * answered with all of them as they were then, and answers can arrive out of order, so every item keeps its furthest
+ * state. A lesson the page has linked is newer than one in an answer.
+ */
+export function mergeSubmission(current: WorksheetSubmission | null, incoming: WorksheetSubmission): WorksheetSubmission {
+  if (current?.submission_id !== incoming.submission_id) return incoming;
+  const results = incoming.results.map((result) => {
+    const known = current.results.find((candidate) => candidate.item_id === result.item_id);
+    if (!known) return result;
+    const furthest = PROGRESS[known.status] > PROGRESS[result.status] ? known : result;
+    const lesson = known.lesson_turn_id ?? result.lesson_turn_id;
+    return lesson === undefined ? furthest : { ...furthest, lesson_turn_id: lesson };
+  });
+  return { ...incoming, results, grading: results.some((result) => PROGRESS[result.status] < 3) ? "open" : "complete" };
+}

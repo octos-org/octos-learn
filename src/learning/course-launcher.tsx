@@ -35,9 +35,10 @@ import {
 import {
   createCoursePackLearningInstance,
   adoptLearningSession,
+  listedAccount,
   listLearningSessions,
   listCoursePackLearningInstances,
-  removeLearningSession,
+  deleteLearningSession,
   updateLearningSession,
   type LearningSessionRecord,
 } from "./learning-session-store";
@@ -218,9 +219,12 @@ function CourseCard({
     if (!latestInstance
       || !window.confirm(tr("删除这门课程当前保存的学习记录？课程包本身不会被删除。"))) return;
     setDeleting(true); setDeleteError("");
+    // Another account may be signed in by the time the request is saved.
+    const listed = listedAccount();
     try {
-      if (!await queueWhiteboardDeletion(latestInstance.id)) throw new Error(tr("请登录后删除学习记录"));
-      removeLearningSession(latestInstance.id);
+      const owner = await queueWhiteboardDeletion(latestInstance.id);
+      if (!owner) throw new Error(tr("请登录后删除学习记录"));
+      deleteLearningSession(latestInstance.id, owner, listed);
       setLatestInstance(listCoursePackLearningInstances(source)[0] ?? null);
     } catch { setDeleteError(tr("删除请求尚未保存，原记录已保留，请重试。")); }
     finally { setDeleting(false); }
@@ -322,9 +326,10 @@ function WhiteboardSessionCard({
   const remove = () => {
     if (!window.confirm(tr("删除“{{v0}}”？此操作会删除这块白板的学习记录。", { v0: session.title }))) return;
     setDeleteError("");
-    void queueWhiteboardDeletion(session.id).then(async queued => {
-      if (!queued) await deleteSession(session.id);
-      removeLearningSession(session.id); onChanged();
+    const listed = listedAccount();
+    void queueWhiteboardDeletion(session.id).then(async owner => {
+      if (!owner) await deleteSession(session.id);
+      deleteLearningSession(session.id, owner, listed); onChanged();
     }).catch(() => { setDeleteError(tr("删除请求尚未保存，原白板已保留，请重试。")); });
   };
   return (
