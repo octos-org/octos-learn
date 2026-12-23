@@ -82,13 +82,15 @@ export function initializeLearningDocuments(): Promise<void> {
 }
 
 const isDeletedBoardKey = (key: IDBValidKey) => typeof key === 'string' && belongsToDeletedBoard(key);
+/** Waiting submissions from before they named their account and board; nothing reads them. */
+const isPrototypeSubmission = (key: IDBValidKey) => typeof key === 'string' && key.startsWith('octos-learning-worksheet-submission:v1:');
 async function removeDeletedBoardDocuments(): Promise<void> {
   const db = await openLearningDatabase();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(DOCUMENTS, 'readwrite');
     const store = tx.objectStore(DOCUMENTS);
     const keys = store.getAllKeys();
-    keys.onsuccess = () => keys.result.filter(isDeletedBoardKey).forEach(key => store.delete(key));
+    keys.onsuccess = () => keys.result.filter(key => isDeletedBoardKey(key) || isPrototypeSubmission(key)).forEach(key => store.delete(key));
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error ?? new Error(tr("本地保存事务已中止")));
   });

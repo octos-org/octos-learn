@@ -1,5 +1,5 @@
 import { tr } from "@/i18n";
-import { markBoardDeleted } from "./deleted-boards";
+import { markBoardDeleted, SESSION_LIST_PREFIX as STORE_KEY_PREFIX } from "./deleted-boards";
 import { hasStoredSessionInk, purgeDeletedBoardDocuments } from "./learning-document-store";
 import { hasSavedWhiteboardQuestion } from "./whiteboard-questions";
 import {
@@ -8,7 +8,7 @@ import {
 } from "./recoverable-storage";
 import { getSelectedProfileId } from "../api/client";
 import { forgetLessonTeachers } from "./teachers/lesson-teachers";
-import { hasWorksheetDraft, removeWorksheetDrafts } from "./worksheet/worksheet-draft";
+import { hasWorksheetDraft, removeWorksheetDraft } from "./worksheet/worksheet-draft";
 
 export type LearningSessionStatus =
   | "provisional"
@@ -33,7 +33,6 @@ export interface LearningSessionRecord {
   source?: CoursePackSessionSource;
 }
 
-const STORE_KEY_PREFIX = "octos_learning_sessions_v2:";
 const CURRENT_KEY_PREFIX = "octos_learning_current_session_v2:";
 const COURSE_PACK_PREVIEW_KEY_PREFIX = "octos_learning_course_pack_preview_v1:";
 const COURSE_PACK_PREVIOUS_KEY_PREFIX = "octos_learning_course_pack_previous_v1:";
@@ -379,11 +378,16 @@ export function removeLearningSession(id: string): LearningSessionRecord | null 
 
 /**
  * The learner deleted this board: its handwriting, worksheet and any worksheet submission still waiting go with it, and
- * a save that comes later cannot bring them back. `removeLearningSession` alone only takes a board off the list.
+ * a save that comes later cannot bring them back. Another account's records of the same board stay. `owner` is the
+ * signed-in account as the server names it; the list is of the selected profile, normally the same one.
+ * `removeLearningSession` alone only takes a board off the list.
  */
-export function deleteLearningSession(id: string): LearningSessionRecord | null {
-  markBoardDeleted(id);
-  removeWorksheetDrafts(id);
+export function deleteLearningSession(id: string, owner?: string | null): LearningSessionRecord | null {
+  for (const account of new Set([owner ?? null, getSelectedProfileId() ?? "anonymous"])) {
+    if (account === null) continue;
+    markBoardDeleted(account, id);
+    removeWorksheetDraft(account, id);
+  }
   void purgeDeletedBoardDocuments().catch(() => undefined);
   return removeLearningSession(id);
 }

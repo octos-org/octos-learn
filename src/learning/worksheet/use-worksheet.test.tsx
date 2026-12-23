@@ -185,6 +185,25 @@ describe("useWorksheet", () => {
     expect(result.current.submission).toMatchObject({ grading: "complete", results: [{ status: "correct" }, { status: "incorrect" }] });
   });
 
+  it.each(["closing the board", "another account"])("sends no waiting submission read only after %s", async (end) => {
+    const request = { submission_id: "waiting-1", choices: {}, ink: inkFixture() };
+    await learningDocument.save("octos-learning-worksheet-submission:v2:alice:learn-sheet:sheet-1", request);
+    saveWorksheetDraft("alice", { version: 1, worksheet: worksheetFixture(), choices: {} });
+    signIn("alice");
+    const alice = service({ worksheet: worksheetFixture(), submission: null }), bob = service(undefined, "bob");
+    const reading = held<WorksheetSubmissionRequest>();
+    const load = vi.spyOn(learningDocument, "load").mockReturnValueOnce(reading.answer);
+    const { unmount } = mountShared({ alice: alice.api, bob: bob.api });
+    await waitFor(() => expect(load).toHaveBeenCalled());
+    if (end === "another account") act(() => signIn("bob")); else unmount();
+    await act(async () => { reading.release(request); await reading.answer; });
+    load.mockRestore();
+    expect(alice.api.submit).not.toHaveBeenCalled();
+    // It is still there, to be sent when the board is opened again.
+    if (end === "another account") act(() => signIn("alice")); else mountShared({ alice: alice.api });
+    await waitFor(() => expect(alice.api.submit).toHaveBeenCalledWith("sheet-1", request));
+  });
+
   it("writes nothing back for a board deleted while a submission was on its way", async () => {
     const { api } = service({ worksheet: worksheetFixture(), submission: null });
     const { result, unmount } = mount(api, "pack");
@@ -193,7 +212,7 @@ describe("useWorksheet", () => {
     await act(() => result.current.submit(inkFixture()));
     const key = "octos-learning-worksheet-submission:v2:alice:learn-sheet:sheet-1";
     expect(await learningDocument.load(key)).toBeTruthy();
-    deleteLearningSession("learn-sheet");
+    deleteLearningSession("learn-sheet", "alice");
     act(() => result.current.activate("b"));
     unmount();
     await flushLearningDocumentWrites();

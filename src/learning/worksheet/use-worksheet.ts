@@ -12,6 +12,8 @@ import { failedTranscription, parseTranscription, stubTranscriber, transcription
 export type WorksheetProblem = "open" | "submit" | "refused" | "too_large" | "read" | "confirm";
 
 export interface WorksheetController {
+  /** The account the worksheet is of, once known. */
+  owner: string | null;
   worksheet: Worksheet | null;
   submission: WorksheetSubmission | null;
   /** The strokes to show as they were at submission, from the moment the learner submits. */
@@ -187,6 +189,8 @@ export function useWorksheet({ sessionId, packId, onStarted, connect = openWorks
       onStartedRef.current?.();
       if (state.submission) { applySubmission(session, sheet, state.submission); return; }
       const waiting = await worksheetOutbox.load(api.owner, sheet).catch(() => undefined);
+      // The board may have closed, or another account signed in, while it was read: it then stays for the next opening.
+      if (!live()) return;
       if (waiting) await send(session, sheet, waiting);
       else update({ phase: "answering" });
     })().catch(() => update({ problem: "open" }));
@@ -255,7 +259,7 @@ export function useWorksheet({ sessionId, packId, onStarted, connect = openWorks
 
   return useMemo(() => {
     const { sentInk, readingItems, problem, unreadableItemId } = view;
-    return { worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, unreadableItemId,
+    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, unreadableItemId,
       choose, activate, submit, retry, confirm, linkLesson };
-  }, [view, worksheet, submission, phase, choices, activeItemId, choose, activate, submit, retry, confirm, linkLesson]);
+  }, [view, owner, worksheet, submission, phase, choices, activeItemId, choose, activate, submit, retry, confirm, linkLesson]);
 }

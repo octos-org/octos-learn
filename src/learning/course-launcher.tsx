@@ -219,8 +219,9 @@ function CourseCard({
       || !window.confirm(tr("删除这门课程当前保存的学习记录？课程包本身不会被删除。"))) return;
     setDeleting(true); setDeleteError("");
     try {
-      if (!await queueWhiteboardDeletion(latestInstance.id)) throw new Error(tr("请登录后删除学习记录"));
-      deleteLearningSession(latestInstance.id);
+      const owner = await queueWhiteboardDeletion(latestInstance.id);
+      if (!owner) throw new Error(tr("请登录后删除学习记录"));
+      deleteLearningSession(latestInstance.id, owner);
       setLatestInstance(listCoursePackLearningInstances(source)[0] ?? null);
     } catch { setDeleteError(tr("删除请求尚未保存，原记录已保留，请重试。")); }
     finally { setDeleting(false); }
@@ -322,9 +323,9 @@ function WhiteboardSessionCard({
   const remove = () => {
     if (!window.confirm(tr("删除“{{v0}}”？此操作会删除这块白板的学习记录。", { v0: session.title }))) return;
     setDeleteError("");
-    void queueWhiteboardDeletion(session.id).then(async queued => {
-      if (!queued) await deleteSession(session.id);
-      deleteLearningSession(session.id); onChanged();
+    void queueWhiteboardDeletion(session.id).then(async owner => {
+      if (!owner) await deleteSession(session.id);
+      deleteLearningSession(session.id, owner); onChanged();
     }).catch(() => { setDeleteError(tr("删除请求尚未保存，原白板已保留，请重试。")); });
   };
   return (

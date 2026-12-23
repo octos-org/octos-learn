@@ -308,19 +308,21 @@ test("worksheet: a lost connection loses nothing, and a lesson that arrives at t
   await expect(page.getByText("第二课：先看条件")).toBeVisible();
 });
 
+/** After a reload, the read of saved ink is kept waiting for as long as the page says so. */
+const holdInk = (page: Page) => page.addInitScript(() => {
+  window.__holdInk = sessionStorage.getItem("hold-ink") === "1";
+  const get = IDBObjectStore.prototype.get;
+  IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+    const request = get.call(this, key);
+    const wait = () => { if (window.__holdInk) get.call(this, key).addEventListener("success", wait); };
+    if (typeof key === "string" && key.startsWith("octos-learning-ink:")) request.addEventListener("success", wait);
+    return request;
+  };
+});
+
 test("worksheet: nothing can be handed in before the saved ink is back", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  // The read of the worksheet's ink is kept waiting while the page says so.
-  await page.addInitScript(() => {
-    window.__holdInk = sessionStorage.getItem("hold-ink") === "1";
-    const get = IDBObjectStore.prototype.get;
-    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
-      const request = get.call(this, key);
-      const wait = () => { if (window.__holdInk) get.call(this, key).addEventListener("success", wait); };
-      if (typeof key === "string" && key.startsWith("octos-learning-ink:") && key.includes(":worksheet:")) request.addEventListener("success", wait);
-      return request;
-    };
-  });
+  await holdInk(page);
   await open(page);
   await fill(page);
   await page.evaluate(() => sessionStorage.setItem("hold-ink", "1"));
@@ -334,6 +336,39 @@ test("worksheet: nothing can be handed in before the saved ink is back", async (
   expect(await frozen(page)).toHaveLength(4);
   const [sent] = h.worksheet.filter((exchange) => exchange.url.endsWith("/submissions"));
   expect((JSON.parse(sent!.request) as { ink: { strokes: unknown[] } }).ink.strokes).toHaveLength(4);
+});
+
+for (const board of ["worksheet", "ordinary"] as const) test(`${board} board: leaving for the home page before the saved ink is back keeps the ink`, async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await holdInk(page);
+  if (board === "worksheet") { await open(page); await fill(page); }
+  else {
+    await page.goto("/board?new-board=1");
+    await page.getByRole("button", { name: "书写笔迹" }).click();
+    await penReady(page);
+    await write(page, page.getByTestId("oll-lesson-board"), [[.4, .4], [.6, .5]]);
+    await saved(page);
+  }
+  const strokes = await inkCount(page), address = page.url();
+  expect(strokes).toBeGreaterThan(0);
+  const stored = () => page.evaluate(() => new Promise<number>((resolve, reject) => {
+    const opening = indexedDB.open("octos-learning-documents");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const all = opening.result.transaction("documents").objectStore("documents").getAll();
+      all.onsuccess = () => { opening.result.close(); resolve((all.result as { svg?: string }[]).reduce((most, { svg }) => Math.max(most, svg?.match(/data-octos-ink-drawn-at/gu)?.length ?? 0), 0)); };
+    };
+  }));
+  expect(await stored()).toBe(strokes);
+  await page.evaluate(() => sessionStorage.setItem("hold-ink", "1"));
+  await page.reload();
+  await page.getByRole("button", { name: "返回首页" }).first().click();
+  await expect(page).toHaveURL(/\/$/u);
+  await page.waitForTimeout(500);
+  expect(await stored()).toBe(strokes);
+  await page.evaluate(() => { sessionStorage.removeItem("hold-ink"); window.__holdInk = false; });
+  await page.goto(address);
+  await expect.poll(() => inkCount(page)).toBe(strokes);
 });
 
 test("worksheet: one the service will not take is given back to be changed, and that one is not sent again", async ({ page }) => {

@@ -128,7 +128,7 @@ describe("learning session lifecycle", () => {
     const key = `octos-learning-worksheet:v2:alice:${record.id}`;
     localStorage.setItem(key, "{}");
     expect(hasDurableLocalWhiteboardContent(record.id)).toBe(true);
-    expect(deleteLearningSession(record.id)?.id).toBe(record.id);
+    expect(deleteLearningSession(record.id, "alice")?.id).toBe(record.id);
     expect(localStorage.getItem(key)).toBeNull();
     expect(listLearningSessions({ includeProvisional: true })).toEqual([]);
   });

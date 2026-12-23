@@ -7,7 +7,8 @@ export interface WorksheetInkOwner { item_id: string; region: WorksheetRegion }
 export type WorksheetInkLedger = Map<string, WorksheetInkOwner>;
 type LedgerRecord = InkDocumentRecord & { worksheet_owners?: [string, WorksheetInkOwner][] };
 
-export const worksheetInkStorageKey = (worksheet: Worksheet) => `octos-learning-ink:v1:${worksheet.session_id}:worksheet:${worksheet.worksheet_id}`;
+/** Under its board, and with the account whose worksheet it is (deleted-boards.ts reads both). */
+export const worksheetInkStorageKey = (owner: string, worksheet: Worksheet) => `octos-learning-ink:v1:${worksheet.session_id}:worksheet:${owner}:${worksheet.worksheet_id}`;
 export const worksheetInkDocumentId = (worksheet: Worksheet) => `worksheet:${worksheet.worksheet_id}:student-ink`;
 
 /** Editors being closed, by document: opening one again waits for its last save, or it would load the ink before it. */

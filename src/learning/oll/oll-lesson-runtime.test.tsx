@@ -2174,6 +2174,24 @@ describe("OLL lesson Runtime integration", () => {
     act(() => setLocale("zh-CN", false));
   });
 
+  it("saves no ink on leaving until the saved ink is back", async () => {
+    let restore!: () => void;
+    const ink = {
+      ready: new Promise<void>((resolve) => { restore = resolve; }),
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      saveNow: vi.fn(async () => null), destroy: vi.fn(() => Promise.resolve()),
+    };
+    mountInkRuntimeMock.mockReturnValue(ink);
+    let saveInk: (() => Promise<void>) | null = null;
+    await renderLearning(<InkRuntimeProbe onInkSaveHandlerChange={(handler) => { saveInk = handler; }} />);
+    await waitFor(() => expect(saveInk).not.toBeNull());
+    await act(async () => saveInk?.());
+    expect(ink.saveNow).not.toHaveBeenCalled();
+    await act(async () => restore());
+    await act(async () => saveInk?.());
+    expect(ink.saveNow).toHaveBeenCalledOnce();
+  });
+
   it("mounts writing as a persistent whiteboard capability", async () => {
     const listeners = new Set<(state: InkRuntimeState) => void>();
     let state: InkRuntimeState & { pen_color: string; selection_color: string | null } = {

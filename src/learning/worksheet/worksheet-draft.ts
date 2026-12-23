@@ -1,4 +1,4 @@
-import { WORKSHEET_SUBMISSION_PREFIX, isDeletedBoard } from "../deleted-boards";
+import { WORKSHEET_DRAFT_PREFIX as PREFIX, WORKSHEET_SUBMISSION_PREFIX, isDeletedBoard } from "../deleted-boards";
 import { learningDocument } from "../learning-document-store";
 import type { Worksheet, WorksheetSubmissionRequest } from "./worksheet-contract";
 
@@ -9,7 +9,6 @@ export interface WorksheetDraft {
   choices: Record<string, string>;
   active_item_id?: string;
 }
-const PREFIX = "octos-learning-worksheet:v2:";
 /** `owner` is the signed-in account as the server names it, which has no colon in it. */
 const key = (owner: string, sessionId: string) => `${PREFIX}${owner}:${sessionId}`;
 
@@ -21,14 +20,15 @@ export function loadWorksheetDraft(owner: string, sessionId: string, storage: St
   } catch { return null; }
 }
 export function saveWorksheetDraft(owner: string, draft: WorksheetDraft, storage: Storage = localStorage): void {
-  if (isDeletedBoard(draft.worksheet.session_id)) return;
+  if (isDeletedBoard(owner, draft.worksheet.session_id)) return;
   try { storage.setItem(key(owner, draft.worksheet.session_id), JSON.stringify(draft)); } catch { /* Kept in memory; the service still has the worksheet. */ }
 }
 /** The drafts of a board, whichever account they are of. */
 const draftKeys = (sessionId: string, storage: Storage) => Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? "")
   .filter((name) => name.startsWith(PREFIX) && name.slice(name.indexOf(":", PREFIX.length) + 1) === sessionId);
-export function removeWorksheetDrafts(sessionId: string, storage: Storage = localStorage): void {
-  draftKeys(sessionId, storage).forEach((name) => storage.removeItem(name));
+export function removeWorksheetDraft(owner: string, sessionId: string, storage: Storage = localStorage): void {
+  storage.removeItem(key(owner, sessionId));
+  storage.removeItem(`octos-learning-worksheet:v1:${sessionId}`); // From before drafts named their account; nothing reads it.
 }
 /** A board with a worksheet is kept like one with handwriting, even before the server lists it. */
 export const hasWorksheetDraft = (sessionId: string, storage: Storage = localStorage): boolean => draftKeys(sessionId, storage).length > 0;

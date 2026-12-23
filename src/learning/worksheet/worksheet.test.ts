@@ -4,7 +4,7 @@ import { mergeSubmission, unansweredItems, worksheetRegionAt } from "./worksheet
 import { answerCrops, planComposite } from "./worksheet-composite";
 import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
-import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDrafts, saveWorksheetDraft } from "./worksheet-draft";
+import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import { requestedWorksheetPack } from "./worksheet-entry";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkStore, type WorksheetInkLedger } from "./worksheet-ink";
@@ -53,14 +53,22 @@ describe("worksheet draft", () => {
     expect(loadWorksheetDraft("alice", "learn-other")).toBeNull();
     localStorage.setItem(`${key}sheet`, "{");
     expect(loadWorksheetDraft("alice", "learn-sheet")).toBeNull();
-    removeWorksheetDrafts("learn-sheet");
+    saveWorksheetDraft("bob", draft);
+    localStorage.setItem("octos-learning-worksheet:v1:learn-sheet", "{}");
+    removeWorksheetDraft("alice", "learn-sheet");
+    expect(localStorage.getItem("octos-learning-worksheet:v1:learn-sheet")).toBeNull();
+    expect(loadWorksheetDraft("bob", "learn-sheet")).toEqual(draft);
+    removeWorksheetDraft("bob", "learn-sheet");
     expect(hasWorksheetDraft("learn-sheet")).toBe(false);
     expect(hasWorksheetDraft("learn-other")).toBe(true);
   });
   it("is not written again for a deleted board", () => {
-    markBoardDeleted("learn-gone");
-    saveWorksheetDraft("alice", { version: 1, worksheet: { ...sheet, session_id: "learn-gone" }, choices: {} });
+    markBoardDeleted("alice", "learn-gone");
+    const draft = { version: 1 as const, worksheet: { ...sheet, session_id: "learn-gone" }, choices: {} };
+    saveWorksheetDraft("alice", draft);
     expect(hasWorksheetDraft("learn-gone")).toBe(false);
+    saveWorksheetDraft("bob", draft);
+    expect(loadWorksheetDraft("bob", "learn-gone")).toEqual(draft);
   });
 });
 

@@ -1014,20 +1014,22 @@ export function LearningWhiteboard({
   const inkCameraGateRef = useRef<InkCameraGate<InkCameraBoard> | null>(null);
   const worksheetSheet = worksheet?.controller.worksheet ?? null;
   // While a worksheet is answered, the board's ink is the worksheet's own document; the board's returns afterwards.
-  const worksheetInkActive = Boolean(worksheetSheet && worksheet?.controller.phase === "answering");
+  const worksheetInkActive = Boolean(worksheetSheet && worksheet?.controller.owner && worksheet.controller.phase === "answering");
   const worksheetControllerRef = useRef(worksheet?.controller);
   const worksheetTrackerRef = useRef<WorksheetInkTracker | null>(null);
   const [worksheetLayer, setWorksheetLayer] = useState<HTMLDivElement | null>(null);
   const [worksheetAnswered, setWorksheetAnswered] = useState<readonly string[]>([]);
   const [worksheetRefused, setWorksheetRefused] = useState(false);
-  const worksheetInkSheetRef = useRef<Worksheet | null>(null);
-  const mountedInkSheetRef = useRef<Worksheet | null>(null);
+  /** The worksheet whose ink the board shows, with where that ink is kept: the one wanted, and the one mounted. */
+  const worksheetInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
+  const mountedInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
   const remountInkRef = useRef<(() => void) | null>(null);
   /** The ink document that could not be opened: nothing may be handed in from it. */
   const [inkRestoreFailed, setInkRestoreFailed] = useState(false);
   useLayoutEffect(() => {
     worksheetControllerRef.current = worksheet?.controller;
-    worksheetInkSheetRef.current = worksheetInkActive ? worksheetSheet : null;
+    const owner = worksheet?.controller.owner;
+    worksheetInkSheetRef.current = worksheetInkActive && worksheetSheet && owner ? { sheet: worksheetSheet, key: worksheetInkStorageKey(owner, worksheetSheet) } : null;
   });
   // Read by the mount effect, which can run after the policy effect below.
   const inkCameraPolicyRef = useRef({ suspended: false, navigating: true });
@@ -2510,7 +2512,7 @@ export function LearningWhiteboard({
   /** Stops writing, takes the strokes as they are, and hands them in. */
   const submitWorksheet = useCallback(async () => {
     const tracker = worksheetTrackerRef.current;
-    const sheet = mountedInkSheetRef.current;
+    const sheet = mountedInkSheetRef.current?.sheet;
     if (!tracker || !sheet || !inkAvailable) return;
     setInkMode("navigate");
     try {
@@ -3114,20 +3116,21 @@ export function LearningWhiteboard({
         onInkSaveHandlerChangeRef.current?.(null);
       }
       const destruction = ink.destroy();
-      if (mountedInkSheetRef.current) worksheetInkClosing(worksheetInkStorageKey(mountedInkSheetRef.current), destruction);
+      if (mountedInkSheetRef.current) worksheetInkClosing(mountedInkSheetRef.current.key, destruction);
       return destruction;
     };
     const mountInk = () => {
       if (!inkSessionId) return;
-      const sheet = worksheetInkSheetRef.current;
-      mountedInkSheetRef.current = sheet;
+      const mountedSheet = mountedInkSheetRef.current = worksheetInkSheetRef.current;
+      const sheet = mountedSheet?.sheet;
       inkDestroyed = false;
+      let restored = false;
       const ledger: WorksheetInkLedger = new Map();
       inkCameraGate = createInkCameraGate(mounted.view);
       const current = ink = mountInkRuntime({
         board: inkCameraGate.editorBoard,
         viewport,
-        storageKey: sheet ? worksheetInkStorageKey(sheet) : `octos-learning-ink:v1:${inkSessionId}`,
+        storageKey: mountedSheet ? mountedSheet.key : `octos-learning-ink:v1:${inkSessionId}`,
         store: sheet ? worksheetInkStore(indexedInkStore, ledger) : indexedInkStore,
         documentId: sheet ? worksheetInkDocumentId(sheet) : `learning-session:${inkSessionId}:student-ink`,
         locale: getLocale(),
@@ -3163,7 +3166,8 @@ export function LearningWhiteboard({
       inkRuntimeRef.current = current;
       onInkSaveHandlerChangeRef.current?.(async () => {
         handwritingInputRef.current?.pause("tool");
-        await current.saveNow();
+        // Until the saved ink is back the editor is empty, and nothing can have been written: saving would erase it.
+        if (restored) await current.saveNow();
       });
       current.setPenWidth?.(inkPenWidthRef.current);
       current.setMode("navigate");
@@ -3211,6 +3215,7 @@ export function LearningWhiteboard({
       setInkRestoreFailed(false);
       void current.ready.then(
         () => {
+          restored = true;
           if (!isCurrent()) return;
           // The subscription can observe both the empty editor and the
           // restored SVG while `ready` is pending. Treat the final restored
@@ -3357,7 +3362,7 @@ export function LearningWhiteboard({
 
   // Submitting hands the board back to its own ink document, and opening a worksheet takes it.
   useLayoutEffect(() => {
-    if (mountedInkSheetRef.current?.worksheet_id !== worksheetInkSheetRef.current?.worksheet_id) remountInkRef.current?.();
+    if (mountedInkSheetRef.current?.key !== worksheetInkSheetRef.current?.key) remountInkRef.current?.();
   }, [worksheetInkActive, worksheetSheet]);
 
   // The board animates a tap card's demonstration step as long as the session gives it (OLL #129: 2,000 ms of motion

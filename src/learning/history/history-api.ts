@@ -162,11 +162,11 @@ export async function openHistoryApi(token: string): Promise<HistoryApi> {
 }
 
 
-/** Queue the requested whiteboard cleanup durably before removing its card. */
-export async function queueWhiteboardDeletion(sessionId: string): Promise<boolean> {
+/** Queue the requested whiteboard cleanup durably before removing its card. Returns the account it was queued for. */
+export async function queueWhiteboardDeletion(sessionId: string): Promise<string | null> {
   const token = getToken();
-  if (!token) return false;
+  if (!token) return null;
   const api = await openHistoryApi(token);
   await api.deleteSession(sessionId, true);
-  return true;
+  return api.owner;
 }

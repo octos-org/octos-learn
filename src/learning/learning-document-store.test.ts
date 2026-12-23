@@ -81,25 +81,55 @@ describe('IndexedDB learning documents', () => {
   it("removes a deleted board's handwriting and waiting submission, and drops saves that come later", async () => {
     const store = await import('./learning-document-store');
     const { deleteLearningSession } = await import('./learning-session-store');
+    localStorage.setItem('selected_profile', 'alice');
     await store.initializeLearningDocuments();
-    const ink = 'octos-learning-ink:v1:learn-1', sheet = `${ink}:worksheet:w1`, sent = 'octos-learning-worksheet-submission:v2:alice:learn-1:w1';
+    const ink = 'octos-learning-ink:v1:learn-1', sheet = `${ink}:worksheet:alice:w1`, unnamed = `${ink}:worksheet:w0`, prototype = 'octos-learning-worksheet-submission:v1:w0', sent = 'octos-learning-worksheet-submission:v2:alice:learn-1:w1';
     const kept = ['octos-learning-ink:v1:learn-10', 'octos-learning-worksheet-submission:v2:alice:learn-10:w2'];
-    for (const key of [ink, sheet, sent, ...kept]) await store.learningDocument.save(key, record);
+    for (const key of [ink, sheet, unnamed, prototype, sent, ...kept]) await store.learningDocument.save(key, record);
     const before = store.indexedInkStore.save(sheet, record);
-    deleteLearningSession('learn-1');
+    deleteLearningSession('learn-1', 'alice');
     const after = [store.indexedInkStore.save(sheet, record), store.learningDocument.save(sent, record)];
     await Promise.all([before, ...after]);
-    for (const key of [ink, sheet, sent]) expect(await store.learningDocument.load(key)).toBeUndefined();
+    for (const key of [ink, sheet, unnamed, prototype, sent]) expect(await store.learningDocument.load(key)).toBeUndefined();
     for (const key of kept) expect(await store.learningDocument.load(key)).toEqual(record);
     expect(store.hasStoredSessionInk('learn-1')).toBe(false);
     expect(store.hasStoredSessionInk('learn-10')).toBe(true);
   });
 
+  it("leaves another account's records of the same board alone, now and later", async () => {
+    const store = await import('./learning-document-store');
+    const sessions = await import('./learning-session-store');
+    const board = { id: 'learn-1', status: 'active' as const, title: '同一块白板', createdAt: 1, updatedAt: 1 };
+    const use = (account: string) => localStorage.setItem('selected_profile', account);
+    const shared = 'octos-learning-ink:v1:learn-1';
+    const of = (account: string) => [`${shared}:worksheet:${account}:w-${account}`, `octos-learning-worksheet-submission:v2:${account}:learn-1:w-${account}`];
+    for (const account of ['bob', 'alice']) {
+      use(account);
+      sessions.adoptLearningSession(board);
+      for (const key of of(account)) await store.learningDocument.save(key, record);
+    }
+    await store.learningDocument.save(shared, record);
+    sessions.deleteLearningSession('learn-1', 'alice');
+    for (const key of of('alice')) expect(await store.learningDocument.load(key)).toBeUndefined();
+    for (const key of [shared, ...of('bob')]) expect(await store.learningDocument.load(key)).toEqual(record);
+
+    use('bob');
+    expect(sessions.getLearningSession('learn-1')).toMatchObject({ title: '同一块白板' });
+    const later = { ...record, svg: '<svg id="later"/>' };
+    for (const key of [shared, ...of('bob')]) {
+      await store.learningDocument.save(key, later);
+      expect(await store.learningDocument.load(key)).toEqual(later);
+    }
+    // The last account to delete it takes the board's own handwriting with it.
+    sessions.deleteLearningSession('learn-1', 'bob');
+    for (const key of [shared, ...of('bob')]) expect(await store.learningDocument.load(key)).toBeUndefined();
+  });
+
   it('finishes a deletion that could not finish, when the page is opened again', async () => {
     const first = await import('./learning-document-store');
-    const key = 'octos-learning-ink:v1:learn-1:worksheet:w1';
+    const key = 'octos-learning-ink:v1:learn-1:worksheet:alice:w1';
     await first.indexedInkStore.save(key, record);
-    localStorage.setItem('octos-learning-deleted-boards:v1', '["learn-1"]');
+    localStorage.setItem('octos-learning-deleted-boards:v2', '["alice:learn-1"]');
     vi.resetModules();
     const again = await import('./learning-document-store');
     await again.initializeLearningDocuments();
