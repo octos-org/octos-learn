@@ -23,6 +23,8 @@ export interface WhiteboardCameraRequest {
   parts?: WhiteboardRect[];
   /** A card frame's card and what sits under it (its answer box), framed against the viewport when applied. */
   card?: { rect: WhiteboardRect; below: WhiteboardRect[]; align: "top" | "bottom" };
+  /** A worksheet's page: exactly `rect`, at the scale that fits it or this one, whatever floats over the board. */
+  exact?: { scale?: number };
 }
 
 export interface WhiteboardCameraDecision {
@@ -142,9 +144,12 @@ export class WhiteboardCameraController {
   learnerTookCamera(): void {
     // Whatever its source: one the learner asked for before moving the board is older than that move. Only a request
     // made after it ends the hold (`request`).
-    if (this.pending) this.holdBack(this.pending);
+    // The worksheet's is kept: the learner pressed for it, and a palm still on the board is no answer to that.
+    if (this.pending && this.pending.source !== "worksheet") {
+      this.holdBack(this.pending);
+      this.pending = null;
+    }
     if (this.followUp) this.holdBack(this.followUp);
-    this.pending = null;
     this.followUp = null;
   }
 
@@ -171,7 +176,7 @@ export class WhiteboardCameraController {
    * dropped, so a lesson still arriving cannot take the camera. A frame dropped here is not replayed: returning to the
    * lesson frames what the lesson shows then. With `stay` false (a worksheet just opened) lessons are not kept away.
    */
-  returnToWorksheet(request: Pick<WhiteboardCameraRequest, "key" | "rect" | "parts">, stay = true): boolean {
+  returnToWorksheet(request: Pick<WhiteboardCameraRequest, "key" | "rect" | "parts" | "exact">, stay = true): boolean {
     if (!validRect(request.rect) || this.appliedKeys.has(request.key)) return false;
     for (const dropped of [this.pending, this.followUp, this.heldBack]) {
       if (dropped) this.report?.({ action: "ignored", request: dropped, reason: "on-worksheet" });
@@ -331,11 +336,12 @@ export class WhiteboardCameraController {
       if (next && next.source !== "worksheet" && this.activeCourseId !== null && next.courseId !== this.activeCourseId) {
         // Another course became active after it was asked for (a replay of "back to the lesson" among them).
         this.report?.({ action: "ignored", request: next, reason: "inactive-course" });
-      } else if (next && this.held()) {
+      } else if (next && next.source !== "worksheet" && this.held()) {
         this.holdBack(next);
         this.report?.({ action: "ignored", request: next, reason: "learner-hold" });
       } else if (next && !this.appliedKeys.has(next.key)) {
         this.appliedKeys.add(next.key);
+        if (next.source === "worksheet" && this.held()) this.learnerHold?.release();
         this.apply(next);
         if (next.source === "card-task") this.cardHeldCourseId = next.courseId;
         this.report?.({ action: "applied", request: next });

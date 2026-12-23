@@ -60,6 +60,14 @@ The debug APK enables WebView inspection. With the display connected over ADB,
 open `chrome://inspect/#devices` on a development computer to inspect console
 errors and network requests.
 
+## Unit tests
+
+Rules that need no Android classes, such as where native ink may start (`NativeInkRegions`), have JUnit tests under `android/app/src/test`:
+
+```bash
+./android/gradlew -p android testDebugUnitTest
+```
+
 ## Side-by-side TV test build
 
 `tvtest` builds a separate test app, **Octos Learn 测试** (`cc.pitun.learn.tvtest`; not `.test`, which is the instrumentation test package). It installs beside the released app and never replaces it, so the released app's data on the device stays untouched. Use it to try the current `main` on the TV before a release.

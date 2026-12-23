@@ -75,13 +75,14 @@ export function deleteSessionWorksheets(db, owner, sessionId) {
 function checkInk(ink, items) {
   fields(ink, ["format", "version", "strokes"], "Invalid worksheet ink");
   if (ink.format !== "octos.worksheet-ink" || ink.version !== 1 || !Array.isArray(ink.strokes) || ink.strokes.length > MAX_STROKES) invalid("Invalid worksheet ink");
-  const written = new Map(items.filter(item => item.kind !== "choice").map(item => [item.item_id, item]));
+  /** Whether the question has this box: one with choices has no box for an answer, and on older sheets none at all. */
+  const boxes = new Set(items.flatMap(item => REGIONS.filter(region => item[`${region}_bbox`]).map(region => `${item.item_id} ${region}`)));
   const seen = new Set();
   for (const stroke of ink.strokes) {
     fields(stroke, ["stroke_id", "item_id", "region", "paths"], "Invalid worksheet stroke");
     if (seen.has(id(stroke.stroke_id, "Invalid worksheet stroke"))) invalid("Duplicate worksheet stroke");
     seen.add(stroke.stroke_id);
-    if (!written.has(stroke.item_id) || !REGIONS.includes(stroke.region)) invalid("A worksheet stroke must belong to one box");
+    if (typeof stroke.item_id !== "string" || !REGIONS.includes(stroke.region) || !boxes.has(`${stroke.item_id} ${stroke.region}`)) invalid("A worksheet stroke must belong to one box");
     if (!Array.isArray(stroke.paths) || !stroke.paths.length || stroke.paths.length > 64) invalid("Invalid worksheet stroke");
     for (const path of stroke.paths) {
       fields(path, ["d", "fill", "stroke", "stroke_width"], "Invalid worksheet stroke path");

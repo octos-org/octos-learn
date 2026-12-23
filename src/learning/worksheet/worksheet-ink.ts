@@ -1,6 +1,8 @@
-import type { InkDocumentRecord, InkDocumentStore, InkRuntime, InkVectorUpdate } from "octos-lesson-language/ink-runtime";
+import type { InkDocumentRecord, InkDocumentStore, InkRuntime, InkVectorUpdate, InkZone } from "octos-lesson-language/ink-runtime";
 import { boardInputTargetsInteractiveUi } from "octos-lesson-language/web-runtime";
-import { worksheetRegionAt, type Worksheet, type WorksheetInk, type WorksheetRegion } from "./worksheet-contract";
+import type { WhiteboardRect } from "../whiteboard-placement";
+import { worksheetRegionAt, writingBoxes, type Worksheet, type WorksheetInk, type WorksheetRegion } from "./worksheet-contract";
+import type { BoardCamera } from "./worksheet-geometry";
 
 export interface WorksheetInkOwner { item_id: string; region: WorksheetRegion }
 /** Which box each stroke was started in, by the stroke's lasting identifier. Written once, never re-derived. */
@@ -33,9 +35,32 @@ export function worksheetInkStore(base: InkDocumentStore, ledger: WorksheetInkLe
   };
 }
 
+/** A box on the board as it is on the screen now, cut at the edge of the board. Whole px inside it, so a press there is in it. */
+function onScreen(box: WhiteboardRect, camera: BoardCamera, board: InkZone): InkZone[] {
+  const left = board.left + camera.panX + box.x * camera.scale, top = board.top + camera.panY + box.y * camera.scale;
+  const zone = { left: Math.ceil(Math.max(left, board.left)), top: Math.ceil(Math.max(top, board.top)),
+    right: Math.floor(Math.min(left + box.width * camera.scale, board.right)), bottom: Math.floor(Math.min(top + box.height * camera.scale, board.bottom)) };
+  return zone.right > zone.left && zone.bottom > zone.top ? [zone] : [];
+}
+/** While a worksheet is answered the pen writes in its boxes only; anywhere else it moves the board. */
+export const worksheetInkZones = (worksheet: Worksheet, camera: BoardCamera, board: InkZone): InkZone[] =>
+  writingBoxes(worksheet).flatMap(({ box }) => onScreen(box, camera, board));
+/**
+ * Once it is handed in, the board's own ink goes round the worksheet: a pen on the paper moves the board. Null, for
+ * anywhere, as long as none of the worksheet is on screen.
+ */
+export function inkZonesBeside(worksheet: Worksheet, camera: BoardCamera, board: InkZone): InkZone[] | null {
+  const [paper] = onScreen(worksheet.frame, camera, board);
+  if (!paper) return null;
+  return [
+    { left: board.left, top: board.top, right: board.right, bottom: paper.top }, { left: board.left, top: paper.bottom, right: board.right, bottom: board.bottom },
+    { left: board.left, top: paper.top, right: paper.left, bottom: paper.bottom }, { left: paper.right, top: paper.top, right: board.right, bottom: paper.bottom },
+  ].filter((zone) => zone.right > zone.left && zone.bottom > zone.top);
+}
+
 interface NativeBatch { action?: string; pointerId?: number; points?: { x: number; y: number }[] }
 type NativeWindow = Window & {
-  OctosNativeInk?: { cancel?: (pointerId: number) => void };
+  OctosNativeInk?: object;
   __octosNativeInkBatch?: (batch: NativeBatch) => void;
 };
 /** Of several strokes erased together, the one a piece was left of: a piece keeps most points of its stroke's outline. */
@@ -63,26 +88,24 @@ export interface WorksheetInkTracker {
 }
 
 /**
- * Records, as each stroke is made, the question and box it was started in. A stroke started outside every box is
- * refused: it is never given to the nearest one. The runtime reports each change by itself, so a new stroke in a change
- * that removed nothing was just drawn, and one in a change that removed strokes is a piece of one of those.
+ * Records, as each stroke is made, the question and box it was started in. Outside every box nothing is written: the ink
+ * runtime leaves such a press to the board (`worksheetInkZones`). The runtime reports each change by itself, so a new
+ * stroke in a change that removed nothing was just drawn, and one in a change that removed strokes is a piece of one of those.
  *
  * It reads the runtime's vector updates, which can be read only once, and so hands them on to the Android mirror.
  */
-export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onActiveItem, onRefused, onAnswered }: {
+export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onActiveItem, onAnswered }: {
   ink: InkRuntime;
   view: { viewportToBoard(point: { x: number; y: number }): { x: number; y: number }; isPanOverrideActive?(): boolean };
   viewport: HTMLElement;
   worksheet: Worksheet;
   ledger: WorksheetInkLedger;
   onActiveItem?: (itemId: string) => void;
-  onRefused?: () => void;
   /** The questions with ink in their answer box, whenever that may have changed. */
   onAnswered?: (itemIds: string[]) => void;
 }): WorksheetInkTracker {
   const hostWindow = viewport.ownerDocument.defaultView as NativeWindow;
   const starts = new Map<number, WorksheetInkOwner>();
-  const refusedNative = new Set<number>();
   const strokes = new Map<string, Mirrored>();
   /** The stroke that just ended: the runtime adds it while its end is handled. */
   let ended: WorksheetInkOwner | null = null;
@@ -149,7 +172,11 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
     if (state.content_revision !== revision) { revision = state.content_revision; drain(); }
   });
 
-  const begin = (pointerId: number, owner: WorksheetInkOwner) => { starts.set(pointerId, owner); onActiveItem?.(owner.item_id); };
+  const begin = (pointerId: number, owner: WorksheetInkOwner) => {
+    // A second contact during a stroke is a palm: the learner is still at the question they are writing in.
+    if (starts.size === 0) onActiveItem?.(owner.item_id);
+    starts.set(pointerId, owner);
+  };
   const end = (pointerId: number) => { ended = starts.get(pointerId) ?? null; starts.delete(pointerId); };
 
   // On the window, so both run before the runtime's own handler on the board. The APK draws touch and pen itself.
@@ -158,10 +185,7 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
     if (mode !== "draw" || event.button !== 0 || !viewport.contains(event.target as Node) || nativeOwns(event)
       || view.isPanOverrideActive?.() || boardInputTargetsInteractiveUi(event.composedPath())) return;
     const owner = ownerAt(event.clientX, event.clientY);
-    if (owner) { begin(event.pointerId, owner); return; }
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    onRefused?.();
+    if (owner) begin(event.pointerId, owner);
   };
   // The runtime keeps a stroke the browser cancelled, as far as it was drawn: it is on the sheet, so it has its owner.
   const onPointerEnd = (event: PointerEvent) => { if (starts.has(event.pointerId)) end(event.pointerId); };
@@ -177,18 +201,9 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
       const target = first ? viewport.ownerDocument.elementFromPoint(first.x, first.y) : null;
       if (first && target && !target.closest('[data-oll-ink-input="ignore"],[contenteditable="true"],a,button,input,select,textarea')) {
         const owner = ownerAt(first.x, first.y);
-        if (!owner) {
-          refusedNative.add(pointerId);
-          try { hostWindow.OctosNativeInk?.cancel?.(pointerId); } catch { /* The Activity may be closing. */ }
-          onRefused?.();
-          return;
-        }
-        refusedNative.delete(pointerId);
-        begin(pointerId, owner);
+        // Outside the boxes only an older APK draws; the runtime has it take the line back.
+        if (owner) begin(pointerId, owner);
       }
-    } else if (refusedNative.has(pointerId)) {
-      if (batch.action === "up" || batch.action === "cancel") refusedNative.delete(pointerId);
-      return;
     } else if (batch?.action === "up") end(pointerId);
     // The runtime drops a stroke the APK cancelled: it is neither shown nor handed in.
     else if (batch?.action === "cancel") starts.delete(pointerId);

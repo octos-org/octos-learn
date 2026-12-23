@@ -4556,3 +4556,52 @@
   height: 32px;
   padding: 0 10px;
 }
+
+/* At a worksheet the teacher is a small round portrait at the bottom left, beside the sync status. What the teacher
+   says pops up over that status, inside the 56px every page leaves free, so it never covers a question. */
+.octos-teacher.is-docked, [data-runtime-platform="android"] .octos-teacher.is-docked { right: auto; bottom: 8px; left: 12px; z-index: 39; flex-direction: row-reverse; align-items: center; gap: 8px; }
+.octos-teacher.is-docked .octos-teacher-avatar, .octos-teacher.is-docked .octos-teacher-avatar[data-portrait="true"],
+[data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-avatar, [data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-avatar[data-portrait="true"] {
+  flex: none; width: 40px; height: 40px; border: 2px solid #e2bd66; border-radius: 50%; background: #fffdf8; box-shadow: 0 2px 8px rgba(65, 52, 38, .18);
+}
+.octos-teacher.is-docked .octos-teacher-avatar:hover { transform: none; }
+/* A finger's width around it still presses it. */
+.octos-teacher.is-docked .octos-teacher-avatar::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
+.octos-teacher.is-docked .octos-teacher-avatar-art, [data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-avatar-art { width: 32px; height: 32px; margin: 0; }
+.octos-teacher.is-docked .octos-teacher-avatar[data-portrait="true"] .octos-teacher-avatar-art,
+[data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-avatar[data-portrait="true"] .octos-teacher-avatar-art { position: absolute; inset: 0; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; }
+.octos-teacher.is-docked .teacher-portrait-glow { display: none; }
+.octos-teacher.is-docked .teacher-portrait .teacher-portrait-window { -webkit-mask-image: none; mask-image: none; }
+/* The face alone: twice the size, from the top of the hair down. */
+.octos-teacher.is-docked .teacher-portrait-pose { top: 0; bottom: auto; left: calc(50% - var(--bust-head, .5) * 200%); width: 200%; }
+.octos-teacher.is-docked .octos-teacher-avatar .octos-teacher-halo { inset: -5px; border-radius: 50%; }
+.octos-teacher.is-docked .octos-teacher-state, [data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-state { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.octos-teacher.is-docked .octos-teacher-preparing { top: -4px; right: -8px; padding: 2px 3px; gap: 2px; }
+.octos-teacher.is-docked .octos-teacher-caption, [data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-caption {
+  box-sizing: border-box; width: auto; max-width: min(300px, 34vw); max-height: 44px; margin: 0; padding: 4px 10px; overflow-y: auto; border-radius: 12px 12px 12px 4px; font-size: 12px; line-height: 17px;
+  animation: octos-teacher-docked-caption 260ms ease-out both;
+}
+.octos-teacher.is-docked .octos-teacher-voice-note { display: none; }
+@keyframes octos-teacher-docked-caption { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .octos-teacher.is-docked .octos-teacher-caption { animation: none; } }
+/* Two lines at most, in the same strip; the bar that turns the pages has the right half of it. */
+.is-at-worksheet .learning-history-sync-status, .is-at-worksheet-page .learning-history-sync-status { display: flex; bottom: 8px; left: 58px; box-sizing: border-box; align-items: center; max-width: min(360px, 42vw); min-height: 40px; max-height: 40px; padding: 0 8px; overflow: hidden; background: none; line-height: 15px; }
+.is-at-worksheet .learning-history-sync-status button, .is-at-worksheet-page .learning-history-sync-status button { flex: none; min-height: 40px; }
+/* The ink editor's own scroll marks: the pages are turned another way. */
+.is-at-worksheet-page .vertical-scrollbar, .is-at-worksheet-page .horizontal-scrollbar { display: none; }
+/* The score's place, 188 of the page's 960 at its right end, whatever part of the screen the page fills. */
+.is-at-worksheet-page .learning-workspace-topbar, [data-runtime-platform="android"] .is-at-worksheet-page .learning-workspace-topbar { right: calc(50vw - 292 * min(100vw / 960, 100vh / 540)); }
+/* A page leaves 88 of its 540 free at the top, which the bars of a desktop page are too tall for. */
+:root:not([data-runtime-platform="android"]) .is-at-worksheet-page .learning-workspace-topbar { top: 6px; min-height: 40px; padding-top: 2px; padding-bottom: 2px; border-radius: 13px; }
+:root:not([data-runtime-platform="android"]) .is-at-worksheet-page .learning-workspace-topbar > div:first-child > span { display: none; }
+:root[data-at-worksheet-page]:not([data-runtime-platform="android"]) .learning-top-action-group { top: 6px; }
+:root:not([data-runtime-platform="android"]) .is-at-worksheet-page .learning-ink-toolbar { top: 48px; left: 12px; min-height: 40px; padding: 1px 6px; }
+/* On a small page the count of strokes would push the pen tools over the page's title; it is still read out. */
+@media (max-width: 1180px) {
+  :root:not([data-runtime-platform="android"]) .is-at-worksheet-page .learning-ink-status { position: absolute; width: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+}
+/* A worksheet without pages keeps no room below: the notice stands over the teacher, on a ground
+   of its own, and ends before the buttons in the middle. */
+.is-at-worksheet:not(.is-at-worksheet-page) .learning-history-sync-status { bottom: 56px; left: 8px; max-width: 200px; max-height: none; padding: 6px 8px; border-radius: 12px; background: rgba(255, 254, 249, .97); box-shadow: 0 4px 16px rgba(22, 36, 30, .12); }
+/* On a desktop page the typing bar and its button reach further to the left. */
+:root:not([data-runtime-platform="android"]) .is-at-worksheet:not(.is-at-worksheet-page) .learning-history-sync-status { bottom: 134px; }

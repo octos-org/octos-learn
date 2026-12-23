@@ -17,7 +17,7 @@ import type { PlaybackHistoryBinding, PlaybackHistoryContext } from "./history/p
 import { openCapabilitySettings } from "@/byok/events";
 import { LessonModelError, lessonModelErrorCode, lessonModelErrorMessage } from "./lesson-model-errors";
 import { hasStoredInk } from "./learning-document-store";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LearningModelContext, LearningModelIssueContext } from "./setup-state";
 import type { CanonicalEvent } from "octos-lesson-language";
 import { compilePlaybackOperations, HeadlessLessonPlayer } from "octos-lesson-language/player";
@@ -180,6 +180,7 @@ import { useWorksheet } from "./worksheet/use-worksheet";
 import { useWorksheetStart } from "./worksheet/worksheet-start";
 import type { QuizChoice, WorksheetRequest } from "./worksheet/worksheet-entry";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
+import { isPaged } from "./worksheet/worksheet-contract";
 import type { WorksheetLessonState } from "./worksheet/worksheet-layer";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
 import { useDebugSettings } from "@/hooks/use-debug-settings";
@@ -3648,10 +3649,23 @@ export function LearningWorkspace({
   const worksheetHoldsBoard = worksheet.phase === "answering"
     || ((worksheet.phase === "restoring" || worksheet.phase === "submitting") && !worksheet.problem);
 
+  // Where the learner is: at the worksheet, or at a lesson beside it. A board opens on its worksheet only without lessons.
+  const atWorksheet = Boolean(worksheet.worksheet) && (worksheetFocus.active || (!controlledOllLesson && whiteboardQuestions.length === 0));
+  // A page of a worksheet is as large as the screen: what lies over the board keeps to the strips it leaves free.
+  const atWorksheetPage = atWorksheet && isPaged(worksheet.worksheet);
+  // For the buttons of the page around this one, which lie beside the bars.
+  useLayoutEffect(() => {
+    if (!atWorksheetPage) return;
+    const { dataset } = document.documentElement;
+    dataset.atWorksheetPage = "";
+    return () => { delete dataset.atWorksheetPage; };
+  }, [atWorksheetPage]);
+
   const worksheetStart = useWorksheetStart(coursePreview ? undefined : onStartWorksheet);
 
-  // One way there and one way back: at the worksheet the top bar offers the lesson instead.
-  const backToWorksheet = worksheet.worksheet && (!worksheetFocus.active || learnerCameraHeld) ? (
+  // One way there and one way back: at the worksheet the top bar offers the lesson instead, and the way back only to a
+  // learner who moved the board themselves.
+  const backToWorksheet = worksheet.worksheet && (!atWorksheet || learnerCameraHeld) ? (
     <button type="button" className="learning-follow-lesson-chip" data-testid="back-to-worksheet" onClick={returnToWorksheet}>
       <ClipboardList size={15} aria-hidden="true" />
       <span>{tr("回到练习")}</span>
@@ -3866,8 +3880,8 @@ export function LearningWorkspace({
     : null;
 
   return (
-    <div className="learning-workspace">
-      {historyRecorder && <div className="learning-history-sync-status" data-learning-board-occlusion="" role="status">
+    <div className={atWorksheetPage ? "learning-workspace is-at-worksheet-page" : atWorksheet ? "learning-workspace is-at-worksheet" : "learning-workspace"}>
+      {historyRecorder && <div className="learning-history-sync-status" data-learning-board-occlusion={atWorksheet ? undefined : ""} role="status">
         {history.localStatus.error || history.status.error || (historySavingShown ? tr("课堂记录保存中…") : history.status.syncing ? tr("学习记录同步中…") : history.status.pending ? tr("学习记录已保存在本机，等待同步") : history.status.conversationPending ? tr("学习记录已同步，问答仍待交给老师") : !history.status.checked ? tr("正在确认记录同步状态…") : tr("学习记录已同步"))}
         {(history.localStatus.error || history.status.error || history.status.pending || history.status.conversationPending > 0) && <button onClick={() => { void history.coordinator?.retry(); }}>{tr("重试同步")}</button>}
       </div>}
@@ -4032,6 +4046,7 @@ export function LearningWorkspace({
           inkSessionId={coursePreview ? undefined : inkSessionId}
           worksheet={worksheet.phase === "none" ? undefined : {
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
+            shown: atWorksheet, endAction: worksheetStart.button,
             explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
             onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson,
           }}
@@ -4132,13 +4147,14 @@ export function LearningWorkspace({
         disabled={coursePreview}
         teacherId={classroom.portrait.id}
         recordedVoice={Boolean(coursePack) && !lessonOnScreen?.questionId}
+        docked={atWorksheet}
       />
 
-      {controlledOllLesson
+      {controlledOllLesson && !atWorksheetPage
         ? <OllCourseOutline runtime={controlledOllLesson} />
         : null}
 
-      {!coursePreview && !worksheetHoldsBoard ? <StudentInputDock
+      {!coursePreview && !worksheetHoldsBoard && !atWorksheetPage ? <StudentInputDock
         textOnly={import.meta.env.MODE === "android"}
         initialText={initialDraft}
         suggestions={!controlledOllLesson && whiteboardQuestions.length === 0 && !worksheet.worksheet

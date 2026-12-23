@@ -3,58 +3,86 @@
 import { QUESTION_COUNT, WARM_UP_COUNT, isCount } from "./worksheet-request.mjs";
 import { BANK_ID, BANK_VERSION, MIXED, STYLES, TOPICS, pickQuestions, pickWarmUps } from "./worksheet-bank/index.mjs";
 
-const MARGIN = 32, WIDTH = 936, INSET = 24, GAP = 24;
-const HEADER = { x: MARGIN, y: 24, width: WIDTH, height: 80 };
-const FOOTER_HEIGHT = 74;
-const ANSWER_HEIGHT = 200, SCRATCH_HEIGHT = 230, CHOICE_HEIGHT = 76;
-const HEADING_HEIGHT = 44;
-/** One of two short questions side by side. The page makes room for its result itself, once there is one. */
-const CELL = { gap: 16, inset: 16, prompt: 56, answer: 190, height: 130, bottom: 12, text: 9 };
-/** Kept free under every question for its result and explanation, so that nothing moves once there is ink. */
-export const RESULT_HEIGHT = 176;
+/**
+ * A worksheet is a column of pages, each exactly one TV screen of board units, so that every page is shown at the same
+ * scale. The top and bottom of a page stay free: the page's title and score, and the app's own bars, lie there.
+ */
+const PAGE = { width: 960, height: 540, gap: 60 };
+const CONTENT = { x: 12, y: 88, width: 936, height: 396 };
+/** A page holds two rows. */
+const ROW = { height: 193, gap: 10 };
+const CARD_GAP = 10;
+const box = (x, y, width, height) => ({ x, y, width, height });
 
-/** How high a prompt is when set in the page's size: 38 a line, about 24 Chinese characters to a line. */
 const textWidth = text => [...text].reduce((sum, character) => sum + (character.charCodeAt(0) < 256 ? .58 : 1), 0);
-const promptHeight = text => Math.max(84, Math.ceil(textWidth(text) / 23.5) * 38 + 20);
-/** One number to write, and a prompt of one line. */
-const fitsCell = question => question.kind !== "choice" && !question.blanks && textWidth(question.prompt) <= CELL.text;
+/** A question for a card: one number to write, and a prompt of one line. */
+const fitsCard = question => question.kind !== "choice" && !question.blanks && textWidth(question.prompt) <= 9;
+
+/** One of two or three questions side by side: the prompt, the boxes under it, and a line for the result. */
+function card(x, y, width) {
+  const answer = width < 400 ? 128 : 170;
+  return {
+    item_bbox: box(x, y, width, ROW.height), prompt_bbox: box(x + 8, y + 4, width - 16, 36),
+    answer_bbox: box(x + 8, y + 40, answer, 107), scratch_bbox: box(x + 16 + answer, y + 40, width - 24 - answer, 107),
+    result_bbox: box(x + 8, y + 152, width - 16, 36),
+  };
+}
+/** A question across the page: the prompt on the left, the answer or the choices, and room to work it out. */
+function wide(question, y) {
+  const { x, width } = CONTENT, middle = x + 338, answer = Math.max(200, 120 * (question.blanks?.length ?? 0));
+  return {
+    item_bbox: box(x, y, width, ROW.height), prompt_bbox: box(x + 8, y + 4, 322, 146),
+    [question.kind === "choice" ? "choices_bbox" : "answer_bbox"]: box(middle, y + 6, answer, 181),
+    scratch_bbox: box(middle + answer + 8, y + 6, x + width - 8 - (middle + answer + 8), 181),
+    result_bbox: box(x + 8, y + 153, 322, 36),
+  };
+}
 
 /**
- * Boxes in board coordinates, one question under another; in a part with `pairs`, short ones two to a row. A worksheet
- * keeps the coordinates it was created with.
+ * The questions of one part in rows, top to bottom. In a part of `cards` short ones stand side by side, up to three in
+ * the upper row of a page and two in the lower one; four of them are two and two. Any other question has a row.
  */
-function layout(sections) {
-  let y = HEADER.y + HEADER.height + 16;
-  const placed = sections.map(section => {
-    const heading = section.title === undefined ? undefined : { x: MARGIN, y, width: WIDTH, height: HEADING_HEIGHT };
-    if (heading) y += HEADING_HEIGHT + 8;
-    /** The left one of a row that is still open. */
-    let left = null;
-    const boxes = section.questions.map(question => {
-      if (section.pairs && fitsCell(question)) {
-        const width = (WIDTH - CELL.gap) / 2, height = CELL.prompt + CELL.height + CELL.bottom, right = left;
-        const item_bbox = { x: right ? MARGIN + width + CELL.gap : MARGIN, y: right ? right.y : y, width, height };
-        left = right ? null : item_bbox;
-        if (left) y += height + CELL.gap;
-        const x = item_bbox.x + CELL.inset, top = item_bbox.y + CELL.prompt;
-        return { compact: true, item_bbox, answer_bbox: { x, y: top, width: CELL.answer, height: CELL.height },
-          scratch_bbox: { x: x + CELL.answer + 14, y: top, width: width - CELL.inset * 2 - CELL.answer - 14, height: CELL.height } };
-      }
-      left = null;
-      const top = y + promptHeight(question.prompt) + 8, choice = question.kind === "choice";
-      const height = top - y + (choice ? CHOICE_HEIGHT : SCRATCH_HEIGHT) + 12 + RESULT_HEIGHT;
-      const item_bbox = { x: MARGIN, y, width: WIDTH, height };
-      y += height + GAP;
-      if (choice) return { item_bbox };
-      const answerWidth = question.blanks ? Math.min(560, question.blanks.length * 220) : 300, x = MARGIN + INSET;
-      return { item_bbox, answer_bbox: { x, y: top, width: answerWidth, height: ANSWER_HEIGHT },
-        scratch_bbox: { x: x + answerWidth + 32, y: top, width: WIDTH - INSET * 2 - answerWidth - 32, height: SCRATCH_HEIGHT } };
-    });
-    return { heading, boxes };
-  });
-  const footer = { x: MARGIN, y, width: WIDTH, height: FOOTER_HEIGHT };
-  return { frame: { x: 0, y: 0, width: MARGIN * 2 + WIDTH, height: footer.y + footer.height + 24 }, header: { ...HEADER }, footer, placed };
+function rowsOf({ cards, questions }) {
+  const rows = [];
+  for (let at = 0; at < questions.length;) {
+    let short = 0;
+    while (cards && short < 5 && at + short < questions.length && fitsCard(questions[at + short])) short += 1;
+    const count = short === 0 ? 1 : Math.min(rows.length % 2 || short === 4 ? 2 : 3, short);
+    rows.push({ cards: short > 0, questions: questions.slice(at, at + count) });
+    at += count;
+  }
+  return rows;
 }
+
+/** Boxes in board coordinates. A worksheet keeps the coordinates it was created with. */
+function layout(sections) {
+  const pages = [];
+  const addPage = section_id => {
+    pages.push({ page_id: `p${pages.length + 1}`, ...(section_id === undefined ? {} : { section_id }), bbox: box(0, pages.length * (PAGE.height + PAGE.gap), PAGE.width, PAGE.height) });
+    return pages.at(-1).bbox.y + CONTENT.y;
+  };
+  const lower = ROW.height + ROW.gap;
+  let open = null;
+  const placed = sections.map(section => {
+    let top = 0;
+    const first = pages.length;
+    const boxes = rowsOf(section).flatMap((row, index) => {
+      if (index % 2 === 0) top = addPage(section.title === undefined ? undefined : section.section_id);
+      const y = index % 2 ? top + lower : top, columns = row.questions.length === 3 ? 3 : 2;
+      open = index % 2 ? null : top + lower;
+      const width = (CONTENT.width - CARD_GAP * (columns - 1)) / columns;
+      return row.questions.map((question, at) => row.cards ? card(CONTENT.x + at * (width + CARD_GAP), y, width) : wide(question, y));
+    });
+    return { heading: heading(pages[first].bbox), boxes };
+  });
+  // Everything at a glance before it is handed in: under the last question, else on a page of its own.
+  const overview = open === null ? box(CONTENT.x, addPage(), CONTENT.width, CONTENT.height) : box(CONTENT.x, open, CONTENT.width, ROW.height);
+  const last = pages.at(-1).bbox;
+  return { pages, overview, placed, header: heading(pages[0].bbox), frame: box(0, 0, PAGE.width, last.y + last.height),
+    footer: box(CONTENT.x, last.y + CONTENT.y + CONTENT.height, CONTENT.width, PAGE.height - CONTENT.y - CONTENT.height) };
+}
+/** Where a page says what it is: beside the pen tools, clear of the score at the top right. */
+const heading = page => box(page.x + 328, page.y + 49, 440, 34);
 
 /**
  * A pack, one for each curriculum and stage of school:
@@ -121,17 +149,17 @@ function sectionsOf({ language, questions, warm_ups = [] }) {
   const main = { section_id: "main", title: MAIN[language], questions, item: index => ({ item_id: `q${index + 1}`, label: String(index + 1) }) };
   if (!warm_ups.length) return [{ ...main, title: undefined }];
   const title = WARM_UP[language];
-  return [{ section_id: "warm_up", title, pairs: true, questions: warm_ups, item: index => ({ item_id: `w${index + 1}`, label: `${title} ${index + 1}` }) }, main];
+  return [{ section_id: "warm_up", title, cards: true, questions: warm_ups, item: index => ({ item_id: `w${index + 1}`, label: `${title} ${index + 1}` }) }, main];
 }
 const choiceId = index => String.fromCharCode(97 + index);
 
 /** Everything the page may know about a worksheet. Each field is named here on purpose. */
 export function publicWorksheet(sheet, { worksheetId, sessionId, createdAt }) {
-  const sections = sectionsOf(sheet), { frame, header, footer, placed } = layout(sections), divided = sections.length > 1;
+  const sections = sectionsOf(sheet), { pages, overview, frame, header, footer, placed } = layout(sections), divided = sections.length > 1;
   return {
     format: "octos.worksheet", version: 1,
     worksheet_id: worksheetId, session_id: sessionId, pack_id: sheet.pack_id, pack_version: sheet.pack_version,
-    language: sheet.language, title: sheet.title, created_at: createdAt, frame, header, footer,
+    language: sheet.language, title: sheet.title, created_at: createdAt, frame, header, footer, pages, overview,
     ...(divided ? { sections: sections.map(({ section_id, title }, at) => ({ section_id, title, bbox: placed[at].heading })) } : {}),
     items: sections.flatMap(({ section_id, questions, item }, at) => questions.map((question, index) => ({
       ...item(index), ...(divided ? { section_id } : {}), kind: question.kind, prompt: question.prompt,

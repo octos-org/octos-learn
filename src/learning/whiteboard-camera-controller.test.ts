@@ -417,6 +417,16 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
       expect(probe.apply).toHaveBeenCalledTimes(2);
     });
 
+    it("goes to the page asked for although a hand is on the board by then", () => {
+      const probe = controllerProbe();
+      probe.controller.returnToWorksheet({ key: "page-2", rect, exact: {} });
+      probe.hold.held = true;
+      probe.controller.learnerTookCamera();
+      probe.flush();
+      expect(probe.apply.mock.calls.map(([applied]) => applied)).toEqual([expect.objectContaining({ key: "page-2", exact: {} })]);
+      expect(probe.hold.releases).toBe(1);
+    });
+
     it("frames an opened worksheet without keeping lessons away", () => {
       const probe = controllerProbe();
       probe.controller.returnToWorksheet({ key: "sheet-open", rect }, false);

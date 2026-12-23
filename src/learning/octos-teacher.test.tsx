@@ -37,6 +37,21 @@ describe("OctosTeacher", () => {
     rendered.unmount();
   });
 
+  it("is docked at a worksheet as the same button, for which the board makes no room", () => {
+    const onClick = vi.fn(), rendered = render(<OctosTeacher docked state="idle" speech="做完了就交卷。" teacherId="sufei" onClick={onClick} />);
+    const button = screen.getByRole("button", { name: tr("和 Octos 说话") });
+    expect(rendered.container.firstElementChild!.classList.contains("is-docked")).toBe(true);
+    expect(button.hasAttribute("data-learning-board-occlusion")).toBe(false);
+    expect(button.getAttribute("data-oll-ink-input")).toBe("ignore");
+    expect(screen.getByTestId("teacher-art").dataset.teacher).toBe("sufei");
+    expect(screen.getByText("做完了就交卷。")).toBeTruthy();
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rendered.rerender(<OctosTeacher state="idle" speech="" onClick={onClick} />);
+    expect(rendered.container.firstElementChild!.classList.contains("is-docked")).toBe(false);
+    expect(screen.getByRole("button").hasAttribute("data-learning-board-occlusion")).toBe(true);
+  });
+
   it("labels a course pack's recorded narration as the course's own voice", () => {
     const { rerender } = render(<OctosTeacher state="speaking" speech="先看这条直线。" onClick={vi.fn()} recordedVoice />);
     expect(screen.getByText(tr("课程原声")).getAttribute("title")).toContain("不是老师的声音");

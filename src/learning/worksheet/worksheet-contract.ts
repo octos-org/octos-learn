@@ -16,10 +16,16 @@ interface WorksheetItemBase {
   /** A short question, one of two side by side. No room is kept for its result: see `shownSheet`. */
   compact?: true;
   item_bbox: WhiteboardRect;
+  /** On a page: where the prompt is, and the one line its result has. */
+  prompt_bbox?: WhiteboardRect;
+  result_bbox?: WhiteboardRect;
 }
 export interface WorksheetChoiceItem extends WorksheetItemBase {
   kind: "choice";
   choices: { choice_id: string; text: string }[];
+  choices_bbox?: WhiteboardRect;
+  /** Room to work it out. Worksheets from before there were pages have none. */
+  scratch_bbox?: WhiteboardRect;
 }
 export interface WorksheetWrittenItem extends WorksheetItemBase {
   kind: "fill_blank" | "calculation";
@@ -34,6 +40,9 @@ export type WorksheetItem = WorksheetChoiceItem | WorksheetWrittenItem;
 
 /** A named part of a worksheet: the warm-ups, or the questions proper. Each is counted for itself. */
 export interface WorksheetSection { section_id: string; title: string; bbox: WhiteboardRect }
+
+/** One screen of a worksheet, all of one size. */
+export interface WorksheetPage { page_id: string; section_id?: string; bbox: WhiteboardRect }
 
 /** All boxes are world coordinates, fixed when the worksheet was created. */
 export interface Worksheet {
@@ -50,8 +59,14 @@ export interface Worksheet {
   header: WhiteboardRect;
   footer: WhiteboardRect;
   sections?: WorksheetSection[];
+  /** Missing on worksheets from before there were pages: those are one long strip. */
+  pages?: WorksheetPage[];
+  /** With pages: every question at a glance, on the last one. */
+  overview?: WhiteboardRect;
   items: WorksheetItem[];
 }
+export type PagedWorksheet = Worksheet & { pages: WorksheetPage[] };
+export const isPaged = (worksheet: Worksheet | null | undefined): worksheet is PagedWorksheet => Boolean(worksheet?.pages?.length);
 
 export interface WorksheetInkPath { d: string; fill: string; stroke: string; stroke_width: number }
 export interface WorksheetInkStroke { stroke_id: string; item_id: string; region: WorksheetRegion; paths: WorksheetInkPath[] }
@@ -92,16 +107,18 @@ export interface WorksheetSubmissionRequest { submission_id: string; choices: Re
 export const readerLabel = (worksheet: Worksheet, item: WorksheetItem): string => String(worksheet.items.indexOf(item) + 1);
 export const isWrittenItem = (item: WorksheetItem): item is WorksheetWrittenItem => item.kind !== "choice";
 
+/** Every box the learner writes in. */
+export const writingBoxes = (worksheet: Worksheet): { item_id: string; region: WorksheetRegion; box: WhiteboardRect }[] => worksheet.items.flatMap((item) => [
+  ...(isWrittenItem(item) ? [{ item_id: item.item_id, region: "answer" as const, box: item.answer_bbox }] : []),
+  ...(item.scratch_bbox ? [{ item_id: item.item_id, region: "scratch" as const, box: item.scratch_bbox }] : []),
+]);
+
 const contains = (rect: WhiteboardRect, point: { x: number; y: number }) => point.x >= rect.x && point.y >= rect.y
   && point.x <= rect.x + rect.width && point.y <= rect.y + rect.height;
 
 /** The box a point is in, or null. There is no nearest-box fallback: ink outside every box belongs to no question. */
 export function worksheetRegionAt(worksheet: Worksheet, point: { x: number; y: number }): { item_id: string; region: WorksheetRegion } | null {
-  for (const item of worksheet.items) {
-    if (!isWrittenItem(item)) continue;
-    if (contains(item.answer_bbox, point)) return { item_id: item.item_id, region: "answer" };
-    if (contains(item.scratch_bbox, point)) return { item_id: item.item_id, region: "scratch" };
-  }
+  for (const { item_id, region, box } of writingBoxes(worksheet)) if (contains(box, point)) return { item_id, region };
   return null;
 }
 
@@ -130,6 +147,12 @@ export function worksheetScores(worksheet: Worksheet, results: readonly Workshee
     const items = worksheet.items.filter((item) => item.section_id === section_id);
     return { title, total: items.length, right: items.filter((item) => results.some((result) => result.item_id === item.item_id && result.status === "correct")).length };
   });
+}
+
+/** The mark out of 100 for the whole paper, warm-ups included. Null until every question is settled. */
+export function worksheetPercent(worksheet: Worksheet, results: readonly WorksheetItemResult[]): number | null {
+  if (!worksheet.items.length || !worksheet.items.every((item) => results.some((result) => result.item_id === item.item_id && isSettled(result)))) return null;
+  return Math.round(results.filter((result) => result.status === "correct").length * 100 / worksheet.items.length);
 }
 
 /**

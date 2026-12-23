@@ -101,4 +101,6 @@ dependencies {
     // Body controls' pose model, run natively (NativePoseBridge): the same
     // MediaPipe release as the web build's @mediapipe/tasks-vision.
     implementation "com.google.mediapipe:tasks-vision:0.10.32"
+    // Tests of classes without Android parts: gradlew testDebugUnitTest.
+    testImplementation "junit:junit:4.13.2"
 }

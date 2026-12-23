@@ -140,9 +140,16 @@ describe("Android native ink pipeline", () => {
 
   it("never starts native ink on a control the whiteboard reports", () => {
     expect(bridge).toContain("public void setExclusionRects(String rectsJson)");
-    expect(bridge).toContain("if (!inkBoundsPx.contains(x, y) || isExcluded(x, y)) return;");
+    expect(bridge).toMatch(/if \(!inkBoundsPx\.contains\(x, y\)\s*\|\| !regions\.mayStartAt\(x \/ cssPixelRatio, y \/ cssPixelRatio\)\) return;/u);
     expect(ollRuntime).toContain("bridge.setExclusionRects?.(key)");
     expect(ollRuntime).toContain('typeof bridge.setExclusionRects !== "function"');
+  });
+
+  it("asks where a stroke may start before it draws anything, and never drops one for a second finger", () => {
+    expect(bridge).toContain("public void setInkZones(String zonesJson)");
+    expect(bridge.indexOf("regions.mayStartAt")).toBeLessThan(bridge.indexOf("overlay.begin("));
+    expect(bridge).not.toContain("ACTION_POINTER_DOWN");
+    expect(ollRuntime).toContain("setInkZones");
   });
 
   it("keeps the selected brush width identical in native preview and committed ink", () => {

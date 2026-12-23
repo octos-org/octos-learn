@@ -14,8 +14,7 @@ final class NativeInkBridge {
     private final WebView webView;
     private final NativeInkOverlayView overlay;
     private final RectF inkBoundsPx = new RectF();
-    /** Board controls in CSS px (left, top, right, bottom per control). */
-    private float[] exclusionRectsCss = new float[0];
+    private final NativeInkRegions regions = new NativeInkRegions();
 
     private boolean enabled;
     private float cssPixelRatio = 1f;
@@ -72,16 +71,20 @@ final class NativeInkBridge {
      */
     @JavascriptInterface
     public void setExclusionRects(String rectsJson) {
-        float[] rects;
-        try {
-            final JSONArray values = new JSONArray(rectsJson);
-            rects = new float[values.length() - values.length() % 4];
-            for (int i = 0; i < rects.length; i++) rects[i] = (float) values.getDouble(i);
-        } catch (JSONException ignored) {
-            rects = new float[0];
-        }
-        final float[] parsed = rects;
-        webView.post(() -> exclusionRectsCss = parsed);
+        final float[] rects = NativeInkRegions.parse(rectsJson);
+        webView.post(() -> regions.setExclusions(rects));
+    }
+
+    /**
+     * Where a stroke may start, as a JSON array of flattened CSS-px rectangles,
+     * or {@code null} for anywhere. A touch that starts elsewhere draws nothing:
+     * it moves the board. The page sends an empty list while the board moves,
+     * and the new places once it rests. A stroke already begun goes on.
+     */
+    @JavascriptInterface
+    public void setInkZones(String zonesJson) {
+        final float[] zones = NativeInkRegions.parse(zonesJson);
+        webView.post(() -> regions.setZones(zones));
     }
 
     @JavascriptInterface
@@ -121,7 +124,8 @@ final class NativeInkBridge {
             if (event.getToolType(index) == MotionEvent.TOOL_TYPE_MOUSE) return;
             final float x = event.getX(index);
             final float y = event.getY(index);
-            if (!inkBoundsPx.contains(x, y) || isExcluded(x, y)) return;
+            if (!inkBoundsPx.contains(x, y)
+                    || !regions.mayStartAt(x / cssPixelRatio, y / cssPixelRatio)) return;
             activeMotionPointerId = event.getPointerId(index);
             activeStrokeId = nextStrokeId++;
             if (nextStrokeId == Integer.MAX_VALUE) nextStrokeId = 1;
@@ -164,18 +168,6 @@ final class NativeInkBridge {
             collectPoints(event, index, true, pendingPoints, true);
             finishActiveStroke();
         }
-    }
-
-    private boolean isExcluded(float xPx, float yPx) {
-        final float x = xPx / cssPixelRatio;
-        final float y = yPx / cssPixelRatio;
-        final float[] rects = exclusionRectsCss;
-        for (int i = 0; i + 3 < rects.length; i += 4) {
-            if (x >= rects[i] && x < rects[i + 2] && y >= rects[i + 1] && y < rects[i + 3]) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void finishActiveStroke() {

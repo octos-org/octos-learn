@@ -1,0 +1,70 @@
+package cc.pitun.learn;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public final class NativeInkRegionsTest {
+    private static NativeInkRegions regions(String zones, String exclusions) {
+        final NativeInkRegions regions = new NativeInkRegions();
+        if (zones != null) regions.setZones(NativeInkRegions.parse(zones));
+        if (exclusions != null) regions.setExclusions(NativeInkRegions.parse(exclusions));
+        return regions;
+    }
+
+    @Test
+    public void withoutZonesAStrokeStartsAnywhereButOnAControl() {
+        final NativeInkRegions regions = regions(null, "[10,10,60,40]");
+        assertTrue(regions.mayStartAt(5, 5));
+        assertFalse(regions.mayStartAt(10, 10));
+        assertTrue(regions.mayStartAt(60, 40));
+    }
+
+    @Test
+    public void withZonesAStrokeStartsOnlyInABox() {
+        final NativeInkRegions regions = regions("[100,200,300,280,350,200,700,380]", null);
+        assertTrue(regions.mayStartAt(100, 200));
+        assertTrue(regions.mayStartAt(699.9f, 379.9f));
+        // The gap between the two boxes, and the edges that are already outside.
+        assertFalse(regions.mayStartAt(320, 240));
+        assertFalse(regions.mayStartAt(300, 240));
+        assertFalse(regions.mayStartAt(150, 280));
+        assertFalse(regions.mayStartAt(0, 0));
+    }
+
+    @Test
+    public void aControlOverABoxKeepsItsTouch() {
+        final NativeInkRegions regions = regions("[100,200,300,280]", "[250,200,300,240]");
+        assertTrue(regions.mayStartAt(240, 220));
+        assertFalse(regions.mayStartAt(260, 220));
+        assertTrue(regions.mayStartAt(260, 250));
+    }
+
+    @Test
+    public void anEmptyListIsNowhereAndNullIsAnywhereAgain() {
+        final NativeInkRegions regions = regions("[]", null);
+        assertFalse(regions.mayStartAt(150, 240));
+        regions.setZones(NativeInkRegions.parse("null"));
+        assertTrue(regions.mayStartAt(150, 240));
+    }
+
+    @Test
+    public void aMessageThatCannotBeReadIsNowhereForZonesAndNoControlForExclusions() {
+        for (String broken : new String[] {"", "{}", "[1,2,x,4]", "[1,2,3,4", "[1,,3,4]"}) {
+            assertFalse(broken, regions(broken, null).mayStartAt(2, 3));
+            assertTrue(broken, regions(null, broken).mayStartAt(2, 3));
+        }
+        assertArrayEquals(new float[0], NativeInkRegions.parse(null), 0f);
+        assertNull(NativeInkRegions.parse(" null "));
+    }
+
+    @Test
+    public void numbersAreReadAsThePageWritesThem() {
+        assertArrayEquals(new float[] {-12, 0.5f, 3e2f, 40}, NativeInkRegions.parse("[-12, 0.5,3e2,40]"), 0f);
+        // Left-over numbers are no rectangle.
+        assertArrayEquals(new float[] {1, 2, 3, 4}, NativeInkRegions.parse("[1,2,3,4,5,6]"), 0f);
+    }
+}

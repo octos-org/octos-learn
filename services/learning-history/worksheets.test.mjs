@@ -44,8 +44,8 @@ const read = (worksheetId, items) => call(`/${worksheetId}/submissions/sub-1/tra
 const status = (response, itemId) => response.body.submission.results.find(result => result.item_id === itemId).status;
 const count = table => store.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
-const SHEET = ["format", "version", "worksheet_id", "session_id", "pack_id", "pack_version", "language", "title", "created_at", "frame", "header", "footer", "sections", "items"];
-const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "choices", "answer_format", "blanks", "item_bbox", "answer_bbox", "scratch_bbox", "compact"];
+const SHEET = ["format", "version", "worksheet_id", "session_id", "pack_id", "pack_version", "language", "title", "created_at", "frame", "header", "footer", "pages", "overview", "sections", "items"];
+const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "choices", "answer_format", "blanks", "item_bbox", "prompt_bbox", "choices_bbox", "answer_bbox", "scratch_bbox", "result_bbox"];
 const RESULT = ["item_id", "status", "source", "recognized_text", "recognized_texts", "confidence", "lesson_turn_id", "revision", "explanation"];
 /**
  * A worksheet has the fields that are meant for the page and no other, down to its boxes, which are only measures. What
@@ -55,12 +55,13 @@ function assertPublic(worksheet) {
   const only = (value, fields) => assert.deepEqual(Object.keys(value).filter(key => !fields.includes(key)), []);
   const box = value => { assert.deepEqual(Object.keys(value).sort(), ["height", "width", "x", "y"]); assert.ok(Object.values(value).every(Number.isFinite)); };
   only(worksheet, SHEET);
-  [worksheet.frame, worksheet.header, worksheet.footer].forEach(box);
+  [worksheet.frame, worksheet.header, worksheet.footer, worksheet.overview].forEach(box);
+  for (const page of worksheet.pages) { only(page, ["page_id", "section_id", "bbox"]); box(page.bbox); }
   for (const section of worksheet.sections ?? []) { only(section, ["section_id", "title", "bbox"]); box(section.bbox); }
   for (const item of worksheet.items) {
     only(item, ITEM);
     for (const choice of item.choices ?? []) only(choice, ["choice_id", "text"]);
-    [item.item_bbox, ...(item.kind === "choice" ? [] : [item.answer_bbox, item.scratch_bbox])].forEach(box);
+    [item.item_bbox, item.prompt_bbox, item.kind === "choice" ? item.choices_bbox : item.answer_bbox, item.scratch_bbox, item.result_bbox].forEach(box);
   }
 }
 /** Results name nothing private either, and only a settled one is explained. */
@@ -90,23 +91,53 @@ test("a worksheet is created once per board and nothing sent before or after sub
   assertResultsPublic(graded.body.submission.results);
 });
 
-test("boxes never overlap and lie inside their question and the frame, for every question of the bank", () => {
-  const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
-  const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width + 1e-6 && a.y + a.height <= b.y + b.height + 1e-6;
+const apart = (a, b) => a.x + a.width <= b.x + 1e-6 || b.x + b.width <= a.x + 1e-6 || a.y + a.height <= b.y || b.y + b.height <= a.y;
+const allApart = boxes => boxes.forEach((box, index) => boxes.slice(index + 1).forEach(other => assert.ok(apart(box, other), JSON.stringify([box, other]))));
+/** The part of a page the app's bars, its title and its score leave free. */
+const free = ({ bbox }) => ({ x: bbox.x + 12, y: bbox.y + 88, width: 936, height: 396 });
+const pageOf = (pages, box) => pages.findIndex(page => inside(box, free(page)));
+
+/** Every page one TV screen, the bars left free on all of them, and nothing over anything else. */
+function assertPages({ pages, overview, items, frame, sections = [] }) {
+  pages.forEach(({ bbox }, at) => assert.deepEqual(bbox, { x: 0, y: at * 600, width: 960, height: 540 }));
+  assert.deepEqual(frame, { x: 0, y: 0, width: 960, height: pages.length * 600 - 60 });
+  allApart([...items.map(item => item.item_bbox), overview]);
+  assert.equal(pageOf(pages, overview), pages.length - 1);
+  // In the order they are numbered in, and no page without anything on it.
+  const on = items.map(item => pageOf(pages, item.item_bbox));
+  assert.ok(on.every((page, at) => page >= 0 && page >= (on[at - 1] ?? 0)));
+  assert.deepEqual([...new Set([...on, pages.length - 1])], pages.map((_, at) => at));
+  items.forEach((item, at) => assert.equal(pages[on[at]].section_id, item.section_id));
+  for (const section of sections) assert.ok(inside(section.bbox, pages.find(page => page.section_id === section.section_id).bbox));
+  for (const item of items) {
+    const parts = [item.prompt_bbox, item.kind === "choice" ? item.choices_bbox : item.answer_bbox, item.scratch_bbox, item.result_bbox];
+    parts.forEach(part => assert.ok(inside(part, item.item_bbox)));
+    allApart(parts);
+    assert.ok(item.scratch_bbox.width >= 150 && item.scratch_bbox.height >= 107, item.item_id);
+  }
+}
+
+test("every question of the bank has its boxes on a page, apart from each other", () => {
   // Every kind of warm-up, in even and odd numbers, with the widest numbers there are.
   const some = WARM_UPS.flatMap(family => [build(family, instances(family)[0]), build(family, instances(family).at(-1))]), sizes = [1, 3, 10, 14];
   const sheets = [composeSheet({ pack_id: "prototype-three", language: "zh-CN" }, {})];
   for (let at = 0; at < QUESTIONS.length; at += 5) sheets.push({ questions: QUESTIONS.slice(at, at + 5).map(family => build(family, instances(family).at(-1))) });
-  for (const sheet of [...sheets, ...sheets.map(({ questions }, at) => ({ language: "zh-CN", questions, warm_ups: some.slice(0, sizes[at % sizes.length]) }))]) {
-    const { frame, items, header, footer, sections = [] } = publicWorksheet(sheet, {});
-    const blocks = [header, ...sections.map(section => section.bbox), ...items.map(item => item.item_bbox), footer];
-    blocks.forEach((block, index) => { assert.ok(inside(block, frame)); blocks.slice(index + 1).forEach(other => assert.ok(apart(block, other))); });
-    for (const item of items.filter(candidate => candidate.kind !== "choice")) {
-      assert.ok(inside(item.answer_bbox, item.item_bbox) && inside(item.scratch_bbox, item.item_bbox));
-      assert.ok(apart(item.answer_bbox, item.scratch_bbox));
-      assert.ok(item.scratch_bbox.width >= (item.compact ? 200 : 300));
-      assert.equal(Boolean(item.compact), item.section_id === "warm_up");
-    }
+  for (const sheet of [...sheets, ...sheets.map(({ questions }, at) => ({ language: "zh-CN", questions, warm_ups: some.slice(0, sizes[at % sizes.length]) }))]) assertPages(publicWorksheet(sheet, {}));
+});
+
+test("any numbers of warm-ups and questions fill their pages: five and two to a page, and a look over all of it at the end", () => {
+  const question = (index, change = {}) => ({ kind: "calculation", answer_format: "number", accepted: [["7"]], prompt: `${index} + 4 = ?`, explanation: "7", ...change });
+  const choice = index => question(index, { kind: "choice", options: ["6", "7"], answer: "7" });
+  for (let warm = 0; warm <= 20; warm += 1) for (let main = 1; main <= 20; main += 1) {
+    const { items, pages, overview, ...sheet } = publicWorksheet({ language: "zh-CN", warm_ups: Array.from({ length: warm }, (_, at) => question(at)), questions: Array.from({ length: main }, (_, at) => at % 2 ? choice(at) : question(at)) }, {});
+    assertPages({ items, pages, overview, ...sheet });
+    const filled = Object.values(Object.groupBy(items, item => pageOf(pages, item.item_bbox))).map(on => on.length), full = (count, size) => Array.from({ length: Math.ceil(count / size) }, (_, at) => Math.min(size, count - at * size));
+    assert.deepEqual(filled, [...full(warm, 5), ...full(main, 2)], `${warm} and ${main}`);
+    // Under the last question when there is room for it, else on a page of its own.
+    assert.deepEqual([pages.length - filled.length, overview.height], main % 2 ? [0, 193] : [1, 396]);
+    const rows = Object.values(Object.groupBy(items.slice(0, 5).filter(item => item.section_id === "warm_up"), item => item.item_bbox.y)).map(row => row.length);
+    assert.deepEqual(rows, [[], [1], [2], [3], [2, 2], [3, 2]][Math.min(warm, 5)]);
   }
 });
 
@@ -115,6 +146,18 @@ test("choices are graded at submission, scratch work is not an answer, and writt
   const submitted = await submit(id, { choices: { q1: "b" }, ink: ink(stroke("s1", "q2"), stroke("s2", "q3", "scratch")) });
   assert.deepEqual(["q1", "q2", "q3"].map(item => status(submitted, item)), ["correct", "pending", "unanswered"]);
   assert.equal(submitted.body.submission.grading, "open");
+});
+
+test("work beside a choice is kept with it; it has no box for an answer, and before there were pages none at all", async () => {
+  const id = (await start()).body.worksheet.worksheet_id;
+  assert.equal((await submit(id, { choices: { q1: "b" }, ink: ink(stroke("s1", "q1")) })).status, 400);
+  const kept = await submit(id, { choices: { q1: "b" }, ink: ink(stroke("s1", "q1", "scratch")) });
+  assert.deepEqual([kept.status, status(kept, "q1"), kept.body.submission.ink.strokes.map(({ item_id, region }) => [item_id, region])], [200, "correct", [["q1", "scratch"]]]);
+  const row = store.db.prepare("SELECT public_json FROM worksheets").get(), old = JSON.parse(row.public_json);
+  delete old.items[0].scratch_bbox;
+  store.db.prepare("DELETE FROM worksheet_submissions").run();
+  store.db.prepare("UPDATE worksheets SET public_json=?").run(JSON.stringify(old));
+  assert.equal((await submit(id, { choices: { q1: "b" }, ink: ink(stroke("s1", "q1", "scratch")) })).status, 400);
 });
 
 test("submitting is idempotent; changed contents or a second submission are refused and change nothing", async () => {
@@ -373,7 +416,7 @@ test("warm-ups come before the questions in a part of their own, and are answere
   }
 });
 
-test("a sheet has as many warm-ups and questions as were asked for, short ones two to a row", async () => {
+test("a sheet has as many warm-ups and questions as were asked for", async () => {
   for (const [warmup_count, question_count, topic] of [[0, 1, "mixed"], [0, 20, "queues"], [1, 5, "mixed"], [10, 5, "mixed"], [20, 10, "patterns"], [20, 20, "reasoning"]]) {
     const board = `learn-${warmup_count}-${question_count}`, response = await quiz(board, { warmup_count, question_count, topic }), { worksheet } = response.body;
     assert.equal(response.status, 200, board);
@@ -381,12 +424,7 @@ test("a sheet has as many warm-ups and questions as were asked for, short ones t
     const warm = worksheet.items.filter(item => item.section_id === "warm_up"), main = worksheet.items.slice(warm.length);
     assert.deepEqual([warm.length, main.length, main.at(-1).label], [warmup_count, question_count, String(question_count)]);
     assert.equal("sections" in worksheet, warmup_count > 0);
-    const rows = Object.values(Object.groupBy(warm, item => item.item_bbox.y));
-    assert.equal(rows.length, Math.ceil(warmup_count / 2));
-    // From left to right, then down: the order they are numbered in.
-    assert.deepEqual(rows.flat().map(item => item.item_id), warm.map(item => item.item_id));
-    for (const [left, right] of rows) assert.ok(left.item_bbox.x < 100 && (!right || right.item_bbox.x > left.item_bbox.x + left.item_bbox.width));
-    assert.ok(main.every(item => !item.compact));
+    assertPages(worksheet);
     const keys = Object.values(keysOf(worksheet.worksheet_id));
     assert.equal(new Set(keys.map(key => key.instance_id)).size, warmup_count + question_count);
     for (const key of keys) assert.ok(!response.text.includes(key.explanation) && !response.text.includes(key.family_id));
@@ -396,12 +434,10 @@ test("a sheet has as many warm-ups and questions as were asked for, short ones t
 test("only a short question with one number to write shares a row", () => {
   const question = (prompt, change = {}) => ({ family_id: "x", instance_id: prompt, kind: "calculation", answer_format: "number", accepted: [["7"]], prompt, explanation: "7", ...change });
   const warm_ups = [question("3 + 4 = ?"), question("一道要读两遍才明白的、很长很长的热身题"), question("5 + 2 = ?"), question("6 + 1 = ?"), question("选一个", { kind: "choice", options: ["7", "8"], answer: "7" }), question("分一分", { answer_format: "row", blanks: ["每人", "还剩"] }), question("9 - 2 = ?")];
-  const { items } = publicWorksheet({ language: "zh-CN", warm_ups, questions: [question("1 + 6 = ?")] }, {});
-  assert.deepEqual(items.map(item => Boolean(item.compact)), [true, false, true, true, false, false, true, false]);
-  const tops = items.map(item => item.item_bbox.y);
-  assert.equal(tops[2], tops[3]);
-  assert.deepEqual([...new Set(tops)], [...new Set(tops)].sort((a, b) => a - b));
-  items.forEach((item, at) => { const next = items[at + 1]; if (next && next.item_bbox.y !== item.item_bbox.y) assert.ok(next.item_bbox.y >= item.item_bbox.y + item.item_bbox.height); });
+  const sheet = publicWorksheet({ language: "zh-CN", warm_ups, questions: [question("1 + 6 = ?")] }, {});
+  assertPages(sheet);
+  assert.deepEqual(sheet.items.map(item => item.item_bbox.width === 936), [false, true, false, false, true, true, false, true]);
+  assert.equal(sheet.items[2].item_bbox.y, sheet.items[3].item_bbox.y);
 });
 
 test("which warm-ups a sheet has is the business of the pack for the learner's own stage", () => {

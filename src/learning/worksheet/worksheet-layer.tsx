@@ -1,80 +1,19 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ArrowDown, Check, Lightbulb, Pencil, RotateCcw } from "lucide-react";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import type { WhiteboardRect } from "../whiteboard-placement";
-import { answerLine, answerParts, isSettled, isWrittenItem, recognizedTexts, unansweredItems, worksheetScores, type Worksheet, type WorksheetInk, type WorksheetItem, type WorksheetItemResult, type WorksheetSubmission, type WorksheetWrittenItem } from "./worksheet-contract";
+import { answerLine, isPaged, isSettled, isWrittenItem, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 import { rowDividers } from "./worksheet-composite";
-import { questionName } from "./worksheet-lesson";
-import { footerBox, itemLift, leadsTo, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
+import { footerBox, hasNext, placeIn, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
+import { WorksheetPager, WorksheetPages } from "./worksheet-pages";
+import { Confirmation, FrozenInk, Score } from "./worksheet-parts";
+import { useHandIn, type WorksheetHandIn } from "./use-hand-in";
 import type { WorksheetController } from "./use-worksheet";
 import "./worksheet.css";
 
 /** The lesson explaining a question: being prepared, or on the board. */
 export type WorksheetLessonState = "asking" | "ready";
-
-const place = (rect: WhiteboardRect, frame: WhiteboardRect): CSSProperties =>
-  ({ left: rect.x - frame.x, top: rect.y - frame.y, width: rect.width, height: rect.height });
-
-/** The strokes as they were at submission: plain paths, no editor behind them. They go with their question's boxes. */
-function FrozenInk({ worksheet, submitted, ink }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk }) {
-  const { frame } = shownSheet(worksheet, submitted);
-  return (
-    <svg className="learning-worksheet-ink" data-testid="worksheet-frozen-ink" aria-label={tr("交卷时的笔迹")} role="img"
-      width={frame.width} height={frame.height} viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}>
-      {ink.strokes.map((stroke) => (
-        <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} transform={`translate(0 ${-itemLift(worksheet, stroke.item_id, submitted)})`}>
-          {stroke.paths.map((path, index) => (
-            <path key={index} d={path.d} fill={path.fill} stroke={path.stroke} strokeWidth={path.stroke_width} strokeLinecap="round" strokeLinejoin="round" />
-          ))}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-/** What came of it: each part of the worksheet for itself, once every question is settled. */
-function Score({ worksheet, submission, reading }: { worksheet: Worksheet; submission: WorksheetSubmission; reading: boolean }) {
-  const open = submission.results.filter((result) => !isSettled(result)).length;
-  if (open) return <span>{reading ? tr("正在批改…") : tr("还有 {{v0}} 题要你确认", { v0: open })}</span>;
-  return (
-    <strong>{worksheetScores(worksheet, submission.results).map(({ title, right, total }) =>
-      title ? `${title} ${right}/${total}` : tr("答对 {{v0}}/{{v1}} 题", { v0: right, v1: total })).join(" · ")}</strong>
-  );
-}
-
-/** What the learner says they wrote: one field, or one for each blank of a row. */
-function Confirmation({ item, result, unreadable, unsaved, readerUnavailable, focus = false, onConfirm }: {
-  item: WorksheetWrittenItem; result: WorksheetItemResult; unreadable: boolean; unsaved: boolean; readerUnavailable: boolean; focus?: boolean; onConfirm: (texts: string[]) => Promise<void>;
-}) {
-  const read = recognizedTexts(result), parts = answerParts(item);
-  const [texts, setTexts] = useState(() => Array.from({ length: parts }, (_, index) => read[index] ?? ""));
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const complete = texts.every((text) => text.trim());
-  return (
-    <form className="learning-worksheet-confirm" data-testid={`worksheet-confirm-${item.item_id}`} onSubmit={(event) => {
-      event.preventDefault();
-      if (!complete || sending) return;
-      setSending(true);
-      setSent(true);
-      void onConfirm(texts).finally(() => setSending(false));
-    }}>
-      {sent && unsaved && !sending ? <p role="alert">{tr("暂时没能记下来，请再点一次“就是它”。")}</p> : <p>{unreadable ? (parts > 1 ? tr("每一格请只写一个数") : tr("请只写一个数")) : focus ? tr("你写的是几？") 
-        : read.length ? tr("我看到的是这个数，对吗？") : readerUnavailable ? tr("现在用的模型看不了手写，请把你写的答案填进来。") : tr("我没看清，你写的是几？")}</p>}
-      <div>
-        {texts.map((text, index) => (
-          <label key={index}>{item.blanks ? <span>{item.blanks[index]}</span> : null}
-            <input value={text} inputMode="decimal" autoComplete="off" maxLength={24} autoFocus={focus && index === 0} onFocus={(event) => event.target.select()}
-              onChange={(event) => setTexts((current) => current.map((old, at) => at === index ? event.target.value : old))}
-              aria-label={item.blanks ? tr("{{v0}}“{{v1}}”我写的数", { v0: questionName(item), v1: item.blanks[index]! }) : tr("{{v0}}我写的数", { v0: questionName(item) })} />
-          </label>
-        ))}
-        <button type="submit" disabled={!complete || sending}>{tr("就是它")}</button>
-      </div>
-    </form>
-  );
-}
 
 function ItemResult({ item, result, controller, lesson, explainDisabled, onExplain, onViewLesson }: {
   item: WorksheetItem; result: WorksheetItemResult; controller: WorksheetController;
@@ -120,70 +59,81 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
   </>);
 }
 
-/**
- * The worksheet on the board: a dashed frame at fixed world coordinates. While it is answered the learner's ink lies
- * over it; after submission it shows the strokes as they were and takes no more ink.
- */
-export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered, refused, lessons, explainDisabled, onShowItem, onSubmit, onExplain, onViewLesson }: {
+export interface WorksheetViewProps {
   controller: WorksheetController;
-  /** A writing tool is on: the printed parts then refuse ink, and with no tool they let the board be moved. */
-  writing: boolean;
   /** The learner's saved ink: until it is back, the worksheet cannot be handed in. */
   ink: "restoring" | "ready" | "failed";
   onRetryInk: () => void;
   answered: readonly string[];
-  /** The learner just tried to write outside every box. */
-  refused: boolean;
   lessons: Readonly<Record<string, WorksheetLessonState>>;
   explainDisabled: boolean;
-  /** Moves the board to a question: with a pen in hand, dragging writes. */
-  onShowItem: (itemId: string) => void;
-  onSubmit: () => Promise<void>;
   onExplain: (itemId: string) => void;
   onViewLesson: (itemId: string) => void;
+}
+
+/** The worksheet: on the board at its own coordinates, and with pages also the bar that turns them, over the board. */
+export function WorksheetView({ host, page, shown, endAction, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
+  /** The board's layer it is drawn on. */
+  host: HTMLElement;
+  /** The page the learner is at. */
+  page: number;
+  /** The learner is at the worksheet, not at a lesson beside it. */
+  shown: boolean;
+  /** What the bar offers at the end once the worksheet is handed in. */
+  endAction?: ReactNode;
+  onTurn: (page: number) => void;
+  /** Moves the board to a question. */
+  onShowItem: (itemId: string) => void;
+  /** On a worksheet without pages: moves the board on from a question. */
+  onNext: (itemId: string) => void;
+  onSubmit: () => Promise<void>;
 }) {
   useLocale();
+  const { controller, ink, answered } = view, { worksheet } = controller;
+  const handIn = useHandIn({ controller, ready: ink === "ready", answered, onSubmit });
+  if (!isPaged(worksheet)) return createPortal(<WorksheetLayer {...view} handIn={handIn} onNext={onNext} />, host);
+  return <>
+    {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} onShowItem={onShowItem} />, host)}
+    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready"} handIn={handIn} endAction={endAction} onTurn={onTurn} /> : null}
+  </>;
+}
+
+/**
+ * A worksheet from before there were pages: one long strip. While it is answered the learner's ink lies over it; after
+ * submission it shows the strokes as they were and takes no more ink.
+ */
+function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled, handIn, onNext, onExplain, onViewLesson }: WorksheetViewProps & {
+  handIn: WorksheetHandIn; onNext: (itemId: string) => void;
+}) {
   const { submission, frozenInk, phase, choices, problem } = controller;
   const worksheet = controller.worksheet && shownSheet(controller.worksheet, phase === "submitted");
-  const [warnedFor, setWarnedFor] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   if (!worksheet) return null;
-  const { frame } = worksheet;
+  const { frame } = worksheet, { missing, warned, submitting } = handIn;
   const answering = phase === "answering";
-  const printed = writing ? { "data-oll-ink-input": "ignore" } : {};
-  const missing = unansweredItems(worksheet, choices, answered);
-  const warned = missing.length > 0 && warnedFor === missing.join();
-  const submit = () => {
-    if (ink !== "ready") return;
-    if (missing.length && !warned) { setWarnedFor(missing.join()); return; }
-    setSubmitting(true);
-    void onSubmit().finally(() => setSubmitting(false));
-  };
   return (
     <section className={`learning-worksheet is-${phase}`} data-testid="learning-worksheet" aria-label={worksheet.title}
-      style={{ left: frame.x, top: frame.y, width: frame.width, height: sheetHeight(worksheet, phase === "submitted") }} {...(answering ? {} : printed)}>
-      <header style={place(worksheet.header, frame)} {...printed}>
+      style={{ left: frame.x, top: frame.y, width: frame.width, height: sheetHeight(worksheet, phase === "submitted") }}>
+      <header style={placeIn(worksheet.header, frame)}>
         <h2>{worksheet.title}</h2>
-        <p data-testid="worksheet-score">{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} /> : !answering ? null : refused ? <span role="status">{tr("请写在答案框或草稿框里")}</span>
-          : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在左边的框里，草稿写在右边。")}</p>
+        <p data-testid="worksheet-score">{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} /> : !answering ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在左边的框里，草稿写在右边。")}</p>
       </header>
-      {worksheet.sections?.map((section) => <h3 key={section.section_id} data-testid={`worksheet-section-${section.section_id}`} style={place(section.bbox, frame)} {...printed}><span>{section.title}</span></h3>)}
+      {worksheet.sections?.map((section) => <h3 key={section.section_id} data-testid={`worksheet-section-${section.section_id}`} style={placeIn(section.bbox, frame)}><span>{section.title}</span></h3>)}
       {worksheet.items.map((item) => {
-        const next = leadsTo(worksheet, item);
+        const next = answering && hasNext(worksheet, item);
         const result = submission?.results.find((candidate) => candidate.item_id === item.item_id);
         const written = isWrittenItem(item);
         return (
-          <article key={item.item_id} className={item.compact ? "is-compact" : undefined} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={place(item.item_bbox, frame)}>
-            <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }} {...printed}><b>{item.label}</b><span>{item.prompt}</span>
-              {answering && next ? <button type="button" data-testid={`worksheet-next-${item.item_id}`} aria-label={tr("下一题")} onClick={() => onShowItem(next.item_id)}>{item.compact ? null : tr("下一题")}<ArrowDown size={18} aria-hidden="true" /></button> : null}</div>
+          <article key={item.item_id} className={item.compact ? "is-compact" : undefined} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={placeIn(item.item_bbox, frame)}>
+            <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }}><b>{item.label}</b><span>{item.prompt}</span>
+              {next ? <button type="button" data-testid={`worksheet-next-${item.item_id}`} aria-label={tr("下一题")} onClick={() => onNext(item.item_id)}>{item.compact ? null : tr("下一题")}<ArrowDown size={18} aria-hidden="true" /></button> : null}</div>
             {written ? (<>
-              <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={place(item.answer_bbox, item.item_bbox)}>
+              <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
                 {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 12px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
                 {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
               </div>
-              <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={place(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div>
+              <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={placeIn(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div>
             </>) : (
-              <div className="learning-worksheet-choices" role="radiogroup" aria-label={item.prompt} style={{ gridTemplateColumns: `repeat(${item.choices.length}, 1fr)` }} {...printed}>
+              <div className="learning-worksheet-choices" role="radiogroup" aria-label={item.prompt} style={{ gridTemplateColumns: `repeat(${item.choices.length}, 1fr)` }}>
                 {item.choices.map((choice) => (
                   <button key={choice.choice_id} type="button" role="radio" aria-checked={choices[item.item_id] === choice.choice_id} disabled={!answering}
                     onClick={() => controller.choose(item.item_id, choice.choice_id)}>{choice.text}</button>
@@ -199,7 +149,7 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
           </article>
         );
       })}
-      <footer style={place(footerBox(worksheet, phase === "submitted"), frame)} {...printed}>
+      <footer style={placeIn(footerBox(worksheet, phase === "submitted"), frame)}>
         {problem === "open" || problem === "submit" || problem === "read" ? (
           <p role="alert">{problem === "open" ? tr("暂时打不开这份练习，写过的都还在。") : problem === "submit" ? tr("还没交上去，写的都还在。") : tr("暂时没能批改，写的都还在。")}
             <button type="button" onClick={() => void controller.retry()}><RotateCcw size={18} aria-hidden="true" />{tr("重试")}</button></p>
@@ -208,7 +158,7 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
               {ink === "failed" ? <button type="button" onClick={onRetryInk}><RotateCcw size={18} aria-hidden="true" />{tr("重试")}</button> : null}</p>
           ) : answering ? (<>
             <span role="status">{problem === "too_large" ? tr("写得太多，这次没能交上去。擦掉一些草稿，再交一次。") : problem === "refused" ? tr("这次没能交上去，写的都还在。检查一下，再交一次。") : warned ? tr("还有 {{v0}} 题没有答案。再点一次就交卷，交卷后不能改。", { v0: missing.length }) : ""}</span>
-            <button type="button" className="is-primary" data-testid="worksheet-submit" disabled={submitting} onClick={submit}><Check size={20} aria-hidden="true" />{warned ? tr("仍要交卷") : tr("交卷")}</button>
+            <button type="button" className="is-primary" data-testid="worksheet-submit" disabled={submitting} onClick={handIn.press}><Check size={20} aria-hidden="true" />{warned ? tr("仍要交卷") : tr("交卷")}</button>
           </>) : phase === "submitting" ? <span role="status">{tr("正在交卷…")}</span>
             : phase === "restoring" ? <span role="status">{tr("正在打开练习…")}</span>
               // Also here, where the learner has just handed it in.
