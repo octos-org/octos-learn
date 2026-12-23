@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getToken } from "@/api/client";
+import { getSelectedProfileId, getToken } from "@/api/client";
 import { getLocale } from "@/i18n";
 import { getLearningSession } from "../learning-session-store";
 import { useSignedInToken } from "../history/use-signed-in-token";
 import { isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { answerCrops, planComposite, renderComposite } from "./worksheet-composite";
-import { mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
+import { answerParts, isWrittenItem, mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
 import { hasWorksheetDraft, loadWorksheetDraft, saveWorksheetDraft, worksheetOutbox } from "./worksheet-draft";
-import { worksheetPrototypeEnabled } from "./worksheet-entry";
-import { failedTranscription, parseTranscription, stubTranscriber, transcriptionRequest, unreadItems, type WorksheetTranscriber } from "./worksheet-transcription";
+import { worksheetPrototypeEnabled, type WorksheetRequest } from "./worksheet-entry";
+import { coachReader } from "./worksheet-reader";
+import { failedTranscription, parseTranscription, ReaderUnavailable, transcriptionRequest, unreadItems, type WorksheetTranscriber } from "./worksheet-transcription";
 
 /** `submit`: it may or may not have arrived. `refused`, `too_large`: it was not taken, and can be changed and handed in again. */
 export type WorksheetProblem = "open" | "submit" | "refused" | "too_large" | "read" | "confirm";
@@ -27,6 +28,8 @@ export interface WorksheetController {
   /** Questions being read now. */
   readingItems: readonly string[];
   problem: WorksheetProblem | null;
+  /** The configured model cannot read the handwriting, so the learner types what they wrote. */
+  readerUnavailable: boolean;
   /** A question whose confirmation was not a number. */
   unreadableItemId: string | null;
   /** Started on another device: what was written there is not here. */
@@ -36,7 +39,8 @@ export interface WorksheetController {
   submit(ink: WorksheetInk): Promise<void>;
   /** Tries again whatever failed: opening, sending the same submission, or reading. */
   retry(itemId?: string): Promise<void>;
-  confirm(itemId: string, text: string): Promise<void>;
+  /** What the learner says they wrote: one text, or one for each blank of a row. */
+  confirm(itemId: string, texts: readonly string[]): Promise<void>;
   linkLesson(itemId: string, turnId: string): void;
 }
 
@@ -51,12 +55,13 @@ interface View {
   phase: WorksheetController["phase"];
   readingItems: readonly string[];
   problem: WorksheetProblem | null;
+  readerUnavailable: boolean;
   unreadableItemId: string | null;
   startedElsewhere: boolean;
 }
 const blankView = (wanted: boolean): View => ({
   owner: null, worksheet: null, submission: null, sentInk: null, choices: {}, activeItemId: undefined,
-  phase: wanted ? "restoring" : "none", readingItems: [], problem: null, unreadableItemId: null, startedElsewhere: false,
+  phase: wanted ? "restoring" : "none", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false,
 });
 
 /**
@@ -74,18 +79,27 @@ interface Session {
   waiting: WorksheetSubmissionRequest | null;
 }
 
-/** One image for all questions asked about; each is settled by the service, or stays to be tried again. */
-async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmission, itemIds: readonly string[]) {
+/**
+ * One reading for all questions asked about; each is settled by the service, or stays to be tried again. `again`: the
+ * learner asked for another look. Handwriting goes out only while the profile selected here is the worksheet's own
+ * account: one login can have several profiles, and requests are sent for the selected one.
+ */
+async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmission, itemIds: readonly string[], again = false) {
   const wanted = itemIds.filter((itemId) => !session.reading.has(itemId));
   if (!wanted.length || !session.live()) return;
   wanted.forEach((itemId) => session.reading.add(itemId));
   session.update({ readingItems: [...session.reading], problem: null });
-  const request = transcriptionRequest(sheet, sent, wanted);
+  const request = transcriptionRequest(sheet, sent, wanted), { owner } = session.api;
+  const live = () => session.live() && [null, owner].includes(getSelectedProfileId());
   try {
-    const reading = await (async () => {
-      const image = await renderComposite(planComposite(answerCrops(sheet, sent.ink, wanted)), sent.submission_id);
-      return parseTranscription(await session.transcriber.transcribe(request, image), request);
-    })().catch(() => failedTranscription(request));
+    const image = () => renderComposite(planComposite(answerCrops(sheet, sent.ink, wanted)), sent.submission_id);
+    const reading = await (async () => parseTranscription(await session.transcriber.read(request, { owner, image, live, again }), request))().catch((error: unknown) => {
+      // The board was closed or the account changed meanwhile: that is no failure to read, and is taken up again later.
+      if (!live()) return null;
+      if (error instanceof ReaderUnavailable) session.update({ readerUnavailable: true });
+      return failedTranscription(request);
+    });
+    if (!reading) return;
     // Recorded even if the board was closed meanwhile, so the same ink need not be read twice. It is still the same
     // account's: the service interface refuses anything else.
     const state = await session.api.transcription(reading);
@@ -131,33 +145,34 @@ async function send(session: Session, sheet: Worksheet, request: WorksheetSubmis
  * the unfinished answers. On a board not known here to have one, the service is asked once, in the background: it may
  * have been started on another device. A new board, and any board while the prototype is off, asks nothing.
  */
-export function useWorksheet({ sessionId, packId, onStarted, connect = openWorksheetApi, transcriber: suppliedTranscriber }: {
+export function useWorksheet({ sessionId, request, onStarted, connect = openWorksheetApi, transcriber: suppliedTranscriber }: {
   sessionId: string;
-  packId?: string;
+  /** The worksheet to put on this board. The same object for as long as the board is open. */
+  request?: WorksheetRequest;
   /** The board now holds a worksheet and must be kept. */
   onStarted?: () => void;
   /** Opens the service for the account signed in with this login. */
   connect?: (token: string | null) => Promise<WorksheetApi>;
   transcriber?: WorksheetTranscriber;
 }): WorksheetController {
-  const transcriber = useMemo(() => suppliedTranscriber ?? stubTranscriber(), [suppliedTranscriber]);
+  const transcriber = useMemo(() => suppliedTranscriber ?? coachReader(sessionId), [sessionId, suppliedTranscriber]);
   const token = useSignedInToken();
   const [firstToken] = useState(token);
   // The worksheet was asked for by the account that opened the board, not by one that signs in later.
-  const pack = token === firstToken ? packId : undefined;
+  const wanted = token === firstToken ? request : undefined;
   const stored = () => worksheetPrototypeEnabled() && hasWorksheetDraft(sessionId);
   /** A board of this device's list that may hold a worksheet from another device. Course boards never do. */
   const mayHaveOne = () => {
     const record = worksheetPrototypeEnabled() ? getLearningSession(sessionId) : null;
     return record !== null && record.status !== "provisional" && !record.source;
   };
-  const [view, setView] = useState(() => blankView(Boolean(pack) || stored()));
-  const [opens, setOpens] = useState(() => Boolean(pack) || stored() || mayHaveOne());
+  const [view, setView] = useState(() => blankView(Boolean(wanted) || stored()));
+  const [opens, setOpens] = useState(() => Boolean(wanted) || stored() || mayHaveOne());
   const [viewToken, setViewToken] = useState(token);
   if (viewToken !== token) {
     setViewToken(token);
-    setView(blankView(Boolean(pack) || stored()));
-    setOpens(Boolean(pack) || stored() || mayHaveOne());
+    setView(blankView(Boolean(wanted) || stored()));
+    setOpens(Boolean(wanted) || stored() || mayHaveOne());
   }
   const [attempt, setAttempt] = useState(0);
   const sessionRef = useRef<Session | null>(null);
@@ -184,8 +199,8 @@ export function useWorksheet({ sessionId, packId, onStarted, connect = openWorks
       const draft = loadWorksheetDraft(api.owner, sessionId);
       if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere) });
       let state = await api.forSession(sessionId);
-      if (!draft && !pack && state.worksheet && !state.submission) update({ startedElsewhere: true });
-      if (!state.worksheet && pack && live()) state = await api.create(sessionId, pack, getLocale());
+      if (!draft && !wanted && state.worksheet && !state.submission) update({ startedElsewhere: true });
+      if (!state.worksheet && wanted && live()) state = await api.create(sessionId, wanted, getLocale());
       if (!live()) return;
       const sheet = state.worksheet;
       if (!sheet) { update({ worksheet: null, phase: "none" }); return; }
@@ -199,9 +214,9 @@ export function useWorksheet({ sessionId, packId, onStarted, connect = openWorks
       if (waiting) await send(session, sheet, waiting);
       else update({ phase: "answering" });
       // On a board not known to have a worksheet, not being able to ask is no problem of the learner's.
-    })().catch(() => update((current) => current.worksheet || pack ? { problem: "open" } : { phase: "none" }));
+    })().catch(() => update((current) => current.worksheet || wanted ? { problem: "open" } : { phase: "none" }));
     return () => { open = false; };
-  }, [attempt, connect, pack, sessionId, token, transcriber, opens]);
+  }, [attempt, connect, wanted, sessionId, token, transcriber, opens]);
 
   /** The open session, if it is the one these values came from. */
   const session = useCallback(() => {
@@ -232,15 +247,21 @@ export function useWorksheet({ sessionId, packId, onStarted, connect = openWorks
     if (phase === "submitting") {
       const waiting = open.waiting ?? await worksheetOutbox.load(open.api.owner, worksheet).catch(() => undefined);
       if (waiting && open.live()) await send(open, worksheet, waiting);
-    } else if (submission) await read(open, worksheet, submission, itemId ? [itemId] : unreadItems(submission.results));
+    } else if (submission) await read(open, worksheet, submission, itemId ? [itemId] : unreadItems(submission.results), Boolean(itemId));
   }, [phase, session, submission, worksheet]);
 
-  const confirm = useCallback(async (itemId: string, text: string) => {
+  const confirm = useCallback(async (itemId: string, texts: readonly string[]) => {
     const open = session();
-    if (!open || !worksheet || !submission) return;
+    const item = worksheet?.items.find((candidate) => candidate.item_id === itemId), known = submission?.results.find((candidate) => candidate.item_id === itemId);
+    if (!open || !worksheet || !submission || !item || !isWrittenItem(item) || !known) return;
     open.update({ unreadableItemId: null, problem: null });
     try {
-      const state = await open.api.confirm(worksheet.worksheet_id, submission.submission_id, itemId, text);
+      const state = await open.api.confirm(worksheet.worksheet_id, submission.submission_id, { item_id: itemId, revision: known.revision,
+        ...(answerParts(item) > 1 ? { texts: [...texts] } : { text: texts[0] ?? "" }) }).catch(async (error: unknown) => {
+        // The result changed meanwhile, here or on another device: the learner sees how it is now.
+        if (!(error instanceof WorksheetRequestError && error.status === 409)) throw error;
+        return { ...await open.api.forSession(worksheet.session_id), unreadable: undefined };
+      });
       open.update((current) => ({
         ...(state.unreadable ? { unreadableItemId: itemId } : {}),
         ...(state.submission ? { submission: mergeSubmission(current.submission, state.submission) } : {}),
@@ -264,8 +285,8 @@ export function useWorksheet({ sessionId, packId, onStarted, connect = openWorks
   const activate = useCallback((itemId: string) => setView((current) => ({ ...current, activeItemId: itemId })), []);
 
   return useMemo(() => {
-    const { sentInk, readingItems, problem, unreadableItemId } = view;
-    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, unreadableItemId, startedElsewhere,
+    const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId } = view;
+    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere,
       choose, activate, submit, retry, confirm, linkLesson };
   }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, choose, activate, submit, retry, confirm, linkLesson]);
 }

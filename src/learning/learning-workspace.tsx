@@ -177,6 +177,8 @@ import { componentScoresSupport, componentSignalFields, componentSignalTrace, re
 import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
 import { useWorksheet } from "./worksheet/use-worksheet";
+import { useWorksheetStart } from "./worksheet/worksheet-start";
+import type { QuizChoice, WorksheetRequest } from "./worksheet/worksheet-entry";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
 import type { WorksheetLessonState } from "./worksheet/worksheet-layer";
 import { JevAdmissionDebugger } from "./jev-admission-debugger";
@@ -385,7 +387,9 @@ export interface LearningWorkspaceProps {
   courseAccessMode?: "preview" | "instance";
   onStartCourseInteraction?: () => void;
   /** The worksheet to put on this board, when it was opened for one. */
-  worksheetPack?: string;
+  worksheetRequest?: WorksheetRequest;
+  /** Leaves for a new board with the worksheet the learner chose. */
+  onStartWorksheet?: (choice: QuizChoice) => void;
 }
 
 function inkPlaybackRunStorageKey(sessionId: string): string {
@@ -496,7 +500,8 @@ export function LearningWorkspace({
   coursePack,
   courseAccessMode = "instance",
   onStartCourseInteraction,
-  worksheetPack,
+  worksheetRequest,
+  onStartWorksheet,
 }: LearningWorkspaceProps) {
   useLocale();
   const { isJevDebuggerVisible, isTraceInspectorVisible } = useDebugSettings();
@@ -700,7 +705,7 @@ export function LearningWorkspace({
     saveCourseRegions(sessionId, courseRegions);
   }, [courseRegions, sessionId]);
   // The worksheet beside the lessons, if this board has one, and whether the learner went back to it.
-  const worksheet = useWorksheet({ sessionId, packId: worksheetPack, onStarted: onWhiteboardActivity });
+  const worksheet = useWorksheet({ sessionId, request: worksheetRequest, onStarted: onWhiteboardActivity });
   const [worksheetFocus, setWorksheetFocus] = useState({ sequence: 0, active: false });
   const worksheetFocusedRef = useRef(false);
   /** A first lesson that arrives while the learner is at the worksheet waits there instead of starting. */
@@ -1374,6 +1379,8 @@ export function LearningWorkspace({
     lessonLanguage: Locale = getLocale(),
     // The context built when a thinking question's card was pressed.
     lessonContext?: string,
+    // The subject, when the page knows it for certain: nothing then has to guess it from the words.
+    subject?: "math",
   ) => {
     // The teacher is fixed when the question is submitted; switching later
     // does not change a lesson already being generated.
@@ -1404,7 +1411,8 @@ export function LearningWorkspace({
     // Only the learner's handwriting: the lesson's subject stays behind with the lesson.
     const subjectPlugins = subjectPluginFields.current.get(actionId);
     const subjectSignal = subjectPlugins
-      ? resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, visualContext?.handwritingOnly ? [] : boardLessonPlugins(), subjectPlugins)
+      ? subject ? resolveSubjectSignal(undefined, [subject], subjectPlugins)
+        : resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, visualContext?.handwritingOnly ? [] : boardLessonPlugins(), subjectPlugins)
       : undefined;
     subjectAnswers.current.delete(turnId);
     // Exactly one of component_scores and component_scores_unavailable, when
@@ -3596,7 +3604,7 @@ export function LearningWorkspace({
     onLearnerInput?.(text);
     try {
       await startDirectLessonGeneration(turnId, text, "text", undefined, clientTiming, language,
-        worksheetLessonContext(item, result, worksheet.choices));
+        worksheetLessonContext(item, result, worksheet.choices), "math");
     } catch (cause) {
       recordFailedRequest(historyRecorder, turnId);
       setWhiteboardQuestionStatus(turnId, "failed");
@@ -3639,6 +3647,8 @@ export function LearningWorkspace({
   // The board is the worksheet's until it is handed in: questions wait, unless the worksheet cannot be reached.
   const worksheetHoldsBoard = worksheet.phase === "answering"
     || ((worksheet.phase === "restoring" || worksheet.phase === "submitting") && !worksheet.problem);
+
+  const worksheetStart = useWorksheetStart(coursePreview ? undefined : onStartWorksheet);
 
   // One way there and one way back: at the worksheet the top bar offers the lesson instead.
   const backToWorksheet = worksheet.worksheet && (!worksheetFocus.active || learnerCameraHeld) ? (
@@ -4148,6 +4158,7 @@ export function LearningWorkspace({
           (voiceEnabled &&
             (conv.state === "thinking" || conv.state === "speaking"))
         }
+        quickAction={worksheetStart.button}
         onMic={handleTeacherClick}
         onToggleCamera={conv.toggleCamera}
         onSendText={sendText}
@@ -4157,6 +4168,14 @@ export function LearningWorkspace({
           current.filter((reference) => reference.id !== id),
         )}
       /> : null}
+
+      {worksheetStart.panel}
+      {/* No board occlusion: it is gone when the worksheet comes, and the camera must not make room for it. */}
+      {worksheetRequest && !worksheet.worksheet && worksheet.phase === "restoring" ? (
+        <div className="learning-worksheet-opening" data-testid="worksheet-opening" data-oll-ink-input="ignore" role={worksheet.problem ? "alert" : "status"}>
+          {worksheet.problem ? <>{tr("暂时出不了试卷，请检查网络。")}<button type="button" onClick={() => void worksheet.retry()}>{tr("重试")}</button></> : tr("正在出卷…")}
+        </div>
+      ) : null}
 
       {(sendError ||
         fileListError ||

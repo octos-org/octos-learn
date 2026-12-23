@@ -36,7 +36,7 @@ function integer(search, name, fallback, max = Number.MAX_SAFE_INTEGER) {
   return value;
 }
 
-export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", databasePath = join(homedir(), ".octos-learn/learning/history.sqlite"), analysisControlDirectory = join(dirname(databasePath), "analysis-host-controls"), fetchImpl = fetch, store: suppliedStore, sharedStore, mappings = TOPIC_MAPPINGS, worksheets = false } = {}) {
+export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", databasePath = join(homedir(), ".octos-learn/learning/history.sqlite"), analysisControlDirectory = join(dirname(databasePath), "analysis-host-controls"), fetchImpl = fetch, store: suppliedStore, sharedStore, mappings = TOPIC_MAPPINGS, worksheets = false, worksheetRandom = Math.random } = {}) {
   const base = new URL(octosBaseUrl).origin;
   let storage = suppliedStore;
   // `sharedStore` opens a store another product handler also uses; its opener closes it.
@@ -87,7 +87,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
       // A prototype: its routes exist only where they are turned on, as its entry in the page does.
       if (path[0] === "worksheets" && worksheets) {
         if (expectedOwner === undefined) throw new HttpError(400, "A worksheet request must name its account");
-        const result = new WorksheetStore(store()).serve(owner, request.method, path.slice(1), url.searchParams,
+        const result = new WorksheetStore(store(), { random: worksheetRandom }).serve(owner, request.method, path.slice(1), url.searchParams,
           request.method === "POST" ? await limitedJson(request, 8 * 1024 * 1024) : undefined);
         if (!result) throw new HttpError(404, "Unknown worksheet endpoint");
         send(200, { profile_id: owner, ...result });

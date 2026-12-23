@@ -75,7 +75,7 @@ import {
 } from "./learning-session-store";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
-import { requestedWorksheetPack, worksheetPrototypeEnabled } from "./worksheet/worksheet-entry";
+import { quizHref, requestedWorksheet, WORKSHEET_PARAMETERS, worksheetPrototypeEnabled, type QuizChoice } from "./worksheet/worksheet-entry";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
 import {
@@ -289,10 +289,10 @@ export function LearningPage() {
     window.location.search,
   ).get("course-title")?.trim() || undefined, []);
   // A worksheet starts on a board of its own.
-  const [worksheetPack] = useState(() => requestedWorksheetPack(window.location.search));
-  const newBoardRequested = useMemo(() => Boolean(worksheetPack) || new URLSearchParams(
+  const [worksheetRequest] = useState(() => requestedWorksheet(window.location.search));
+  const newBoardRequested = useMemo(() => Boolean(worksheetRequest) || new URLSearchParams(
     window.location.search,
-  ).get("new-board") === "1", [worksheetPack]);
+  ).get("new-board") === "1", [worksheetRequest]);
   // A suggested question for a new board only fills the input box.
   const newBoardDraft = useMemo(() => {
     const draft = newBoardRequested ? new URLSearchParams(window.location.search).get("draft")?.trim() : undefined;
@@ -389,7 +389,7 @@ export function LearningPage() {
     const url = new URL(window.location.href);
     url.searchParams.delete("new-board");
     url.searchParams.delete("draft");
-    url.searchParams.delete("worksheet");
+    WORKSHEET_PARAMETERS.forEach((name) => url.searchParams.delete(name));
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   }, [newBoardRequested]);
   const [record, setRecord] = useState<LearningSessionRecord>(
@@ -704,6 +704,8 @@ export function LearningPage() {
     navigate(destination);
   }, [navigate]);
 
+  const startWorksheet = useCallback((choice: QuizChoice) => void leaveTo(quizHref(choice)), [leaveTo]);
+
   const finishAndLeave = useCallback(async () => {
     if (leavingRef.current) return;
     leavingRef.current = true;
@@ -793,7 +795,8 @@ export function LearningPage() {
               key={`${record.id}:${coursePackLoad.source?.pack.archiveSha256 ?? "live"}`}
               sessionId={record.id}
               initialDraft={newBoardDraft}
-              worksheetPack={record.id === initialEntry.record.id ? worksheetPack : undefined}
+              worksheetRequest={record.id === initialEntry.record.id ? worksheetRequest : undefined}
+              onStartWorksheet={worksheetPrototypeEnabled() ? startWorksheet : undefined}
               playbackMode={
                 reviewSessionId === record.id ? "review" : "live"
               }

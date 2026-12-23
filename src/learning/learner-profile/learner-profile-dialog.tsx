@@ -27,7 +27,7 @@ export function LearnerProfileDialog({ title, intro, submitLabel, onDone }: {
     return () => { if (before instanceof HTMLElement) before.focus(); };
   }, []);
   return (
-    <dialog ref={dialog} className="learner-profile-dialog" aria-labelledby={titleId} data-testid="learner-profile-dialog"
+    <dialog ref={dialog} className="learner-profile-dialog" aria-labelledby={titleId} data-testid="learner-profile-dialog" data-oll-ink-input="ignore"
       onCancel={(event) => { event.preventDefault(); finish(null); }}>
       <header><h2 id={titleId}>{title}</h2><p>{intro}</p></header>
       <LearnerProfileForm account={account} view={view} save={save} submitLabel={submitLabel} onSaved={finish}

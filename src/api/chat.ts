@@ -1,10 +1,14 @@
 import { buildApiHeaders } from "./client";
 import { API_BASE } from "@/lib/constants";
 
-/** Upload files to the server. Returns array of server-side file paths. */
+/**
+ * Upload files to the server. Returns array of server-side file paths. `profileId` names the profile they are of,
+ * whichever one is selected when the request goes out; `signal` stops an upload that hangs.
+ */
 export async function uploadFiles(
   files: File[],
   audioUploadMode?: "recording" | "upload",
+  { profileId, signal }: { profileId?: string; signal?: AbortSignal } = {},
 ): Promise<string[]> {
   const form = new FormData();
   if (audioUploadMode) {
@@ -16,8 +20,9 @@ export async function uploadFiles(
 
   const resp = await fetch(`${API_BASE}/api/upload`, {
     method: "POST",
-    headers: buildApiHeaders(),
+    headers: buildApiHeaders({}, profileId),
     body: form,
+    signal,
   });
 
   if (!resp.ok) {

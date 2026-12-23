@@ -150,6 +150,7 @@ import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
 import { WorksheetLayer, type WorksheetLessonState } from "../worksheet/worksheet-layer";
 import type { Worksheet } from "../worksheet/worksheet-contract";
+import { itemView } from "../worksheet/worksheet-geometry";
 import type { WorksheetController } from "../worksheet/use-worksheet";
 
 type LearningInkState = InkRuntimeState & {
@@ -1342,11 +1343,7 @@ export function LearningWhiteboard({
     const sheet = controller?.worksheet;
     const item = sheet?.items.find((candidate) => candidate.item_id === (itemId ?? controller?.activeItemId)) ?? sheet?.items[0];
     if (!sheet || !item) return null;
-    // While answering, the first question is shown with the title and the last with the button that hands it in.
-    const answering = controller?.phase !== "submitted";
-    const top = answering && item === sheet.items[0] ? sheet.header.y : item.item_bbox.y;
-    const bottom = answering && item === sheet.items.at(-1) ? sheet.footer.y + sheet.footer.height : item.item_bbox.y + item.item_bbox.height;
-    return { ...item.item_bbox, y: top, height: bottom - top };
+    return itemView(sheet, item, controller?.phase === "submitted");
   }, []);
   const worksheetItemsShownRef = useRef(0);
   const showWorksheetItem = useCallback((itemId: string) => {

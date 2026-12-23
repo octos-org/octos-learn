@@ -9,6 +9,8 @@ const KEPT = 200;
 const INK_PREFIX = "octos-learning-ink:v1:";
 export const SESSION_LIST_PREFIX = "octos_learning_sessions_v2:";
 export const WORKSHEET_DRAFT_PREFIX = "octos-learning-worksheet:v2:";
+/** The reading of a worksheet's handwriting that was begun last, by account and board. */
+export const WORKSHEET_READING_PREFIX = "octos-learning-worksheet-reading:v1:";
 export const WORKSHEET_SUBMISSION_PREFIX = "octos-learning-worksheet-submission:v2:";
 
 /** "account:board"; an account has no colon in its name. */

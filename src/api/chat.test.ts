@@ -153,3 +153,17 @@ describe("uploadFiles — no duplicated 401/403 reaper (M12 Phase D-4 follow-up)
     expect(hrefWrites.length).toBe(0);
   });
 });
+
+describe("uploadFiles — whose files they are", () => {
+  it("names the profile it was given, not the one selected here, and can be stopped", async () => {
+    localStorage.setItem("selected_profile", "bob");
+    const fetchMock = vi.fn(async () => Response.json(["uploads/a.txt"]));
+    vi.stubGlobal("fetch", fetchMock);
+    const { signal } = new AbortController();
+    await uploadFiles([makeFile()], undefined, { profileId: "alice", signal });
+    await uploadFiles([makeFile()]);
+    const sent = (fetchMock.mock.calls as unknown as [string, RequestInit][]).map(([, init]) => init);
+    expect(sent.map((init) => (init.headers as Record<string, string>)["X-Profile-Id"])).toEqual(["alice", "bob"]);
+    expect(sent.map((init) => init.signal)).toEqual([signal, undefined]);
+  });
+});

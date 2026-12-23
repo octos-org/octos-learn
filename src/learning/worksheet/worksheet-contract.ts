@@ -8,7 +8,10 @@ export type WorksheetRegion = "answer" | "scratch";
 
 interface WorksheetItemBase {
   item_id: string;
+  /** As printed beside the question: "3", or "热身 1". */
   label: string;
+  /** The part of the worksheet it is in, when that is divided. */
+  section_id?: string;
   prompt: string;
   item_bbox: WhiteboardRect;
 }
@@ -18,11 +21,17 @@ export interface WorksheetChoiceItem extends WorksheetItemBase {
 }
 export interface WorksheetWrittenItem extends WorksheetItemBase {
   kind: "fill_blank" | "calculation";
-  answer_format: "number";
+  /** `row`: one answer in several parts, such as a quotient and what is left over. Its box is divided evenly. */
+  answer_format: "number" | "fraction" | "row";
+  /** The names of a row's parts, left to right. */
+  blanks?: string[];
   answer_bbox: WhiteboardRect;
   scratch_bbox: WhiteboardRect;
 }
 export type WorksheetItem = WorksheetChoiceItem | WorksheetWrittenItem;
+
+/** A named part of a worksheet: the warm-ups, or the questions proper. Each is counted for itself. */
+export interface WorksheetSection { section_id: string; title: string; bbox: WhiteboardRect }
 
 /** All boxes are world coordinates, fixed when the worksheet was created. */
 export interface Worksheet {
@@ -38,6 +47,7 @@ export interface Worksheet {
   frame: WhiteboardRect;
   header: WhiteboardRect;
   footer: WhiteboardRect;
+  sections?: WorksheetSection[];
   items: WorksheetItem[];
 }
 
@@ -55,7 +65,13 @@ export interface WorksheetItemResult {
   item_id: string;
   status: WorksheetItemStatus;
   source?: "choice" | "recognition" | "learner";
+  /** What was read or confirmed; for a row, one text for each blank. */
   recognized_text?: string;
+  recognized_texts?: string[];
+  /** Counted up by the service with every change of this result. */
+  revision: number;
+  /** How the question is solved. Sent only once the question is settled. */
+  explanation?: string;
   confidence?: "high" | "medium" | "low";
   lesson_turn_id?: string;
 }
@@ -70,6 +86,8 @@ export interface WorksheetSubmission {
 export interface WorksheetState { worksheet: Worksheet | null; submission: WorksheetSubmission | null }
 export interface WorksheetSubmissionRequest { submission_id: string; choices: Record<string, string>; ink: WorksheetInk }
 
+/** How the reader tells questions apart: by their place on the sheet. What is printed beside them can be any text. */
+export const readerLabel = (worksheet: Worksheet, item: WorksheetItem): string => String(worksheet.items.indexOf(item) + 1);
 export const isWrittenItem = (item: WorksheetItem): item is WorksheetWrittenItem => item.kind !== "choice";
 
 const contains = (rect: WhiteboardRect, point: { x: number; y: number }) => point.x >= rect.x && point.y >= rect.y
@@ -91,22 +109,40 @@ export function unansweredItems(worksheet: Worksheet, choices: Record<string, st
     .map((item) => item.item_id);
 }
 
-/** How far an item has come. The service only ever moves it forward: a settled item never changes again. */
-const PROGRESS: Record<WorksheetItemStatus, number> = { pending: 0, service_error: 1, unclear: 2, unanswered: 3, incorrect: 3, correct: 3 };
+const OPEN: readonly WorksheetItemStatus[] = ["pending", "unclear", "service_error"];
+export const isSettled = (result: Pick<WorksheetItemResult, "status">): boolean => !OPEN.includes(result.status);
+/** The parts of a written answer, for reading and for confirming: one, or one for each blank of a row. */
+export const answerParts = (item: WorksheetWrittenItem): number => item.blanks?.length ?? 1;
+export const recognizedTexts = (result: WorksheetItemResult): string[] => result.recognized_texts ?? (result.recognized_text === undefined ? [] : [result.recognized_text]);
+/** What the learner answered, as one line: "每人 6，还剩 1". Empty when nothing was: a row's names are no answer. */
+export function answerLine(item: WorksheetItem, result: WorksheetItemResult): string {
+  const texts = recognizedTexts(result);
+  if (!texts.some((text) => text.trim())) return "";
+  return item.kind !== "choice" && item.blanks ? item.blanks.map((blank, index) => `${blank} ${texts[index] ?? ""}`.trim()).join("，") : texts.join("");
+}
+
+/** How many questions are right, for each part of the worksheet that has a name, or for the whole of it. */
+export function worksheetScores(worksheet: Worksheet, results: readonly WorksheetItemResult[]): { title?: string; right: number; total: number }[] {
+  const parts: { section_id?: string; title?: string }[] = worksheet.sections ?? [{}];
+  return parts.map(({ section_id, title }) => {
+    const items = worksheet.items.filter((item) => item.section_id === section_id);
+    return { title, total: items.length, right: items.filter((item) => results.some((result) => result.item_id === item.item_id && result.status === "correct")).length };
+  });
+}
 
 /**
  * What the page knows of a submission together with one more answer from the service. Each request about one item is
- * answered with all of them as they were then, and answers can arrive out of order, so every item keeps its furthest
- * state. A lesson the page has linked is newer than one in an answer.
+ * answered with all of them as they were then, and answers can arrive out of order, so every item keeps its latest
+ * revision. A lesson the page has linked is newer than one in an answer.
  */
 export function mergeSubmission(current: WorksheetSubmission | null, incoming: WorksheetSubmission): WorksheetSubmission {
   if (current?.submission_id !== incoming.submission_id) return incoming;
   const results = incoming.results.map((result) => {
     const known = current.results.find((candidate) => candidate.item_id === result.item_id);
     if (!known) return result;
-    const furthest = PROGRESS[known.status] > PROGRESS[result.status] ? known : result;
+    const latest = known.revision > result.revision ? known : result;
     const lesson = known.lesson_turn_id ?? result.lesson_turn_id;
-    return lesson === undefined ? furthest : { ...furthest, lesson_turn_id: lesson };
+    return lesson === undefined ? latest : { ...latest, lesson_turn_id: lesson };
   });
-  return { ...incoming, results, grading: results.some((result) => PROGRESS[result.status] < 3) ? "open" : "complete" };
+  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open" };
 }

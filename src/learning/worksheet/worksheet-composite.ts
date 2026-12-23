@@ -1,8 +1,10 @@
 import type { WhiteboardRect } from "../whiteboard-placement";
-import { isWrittenItem, type Worksheet, type WorksheetInk, type WorksheetInkPath, type WorksheetInkStroke } from "./worksheet-contract";
+import { answerParts, isWrittenItem, readerLabel, type Worksheet, type WorksheetInk, type WorksheetInkPath, type WorksheetInkStroke, type WorksheetWrittenItem } from "./worksheet-contract";
 
 /** One question's answer box as it is cut from the board: the box, grown to hold a stroke that left it. */
-export interface WorksheetCrop { item_id: string; label: string; source: WhiteboardRect; strokes: WorksheetInkStroke[] }
+export interface WorksheetCrop { item_id: string; label: string; source: WhiteboardRect; strokes: WorksheetInkStroke[];
+  /** Where a row's box is divided, across the board. */
+  dividers: number[] }
 export interface WorksheetComposite {
   width: number;
   height: number;
@@ -23,6 +25,10 @@ const union = (a: WhiteboardRect, b: WhiteboardRect): WhiteboardRect => {
   return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
 };
 
+/** Where the lines between a row's parts are, across the board. */
+export const rowDividers = (item: WorksheetWrittenItem): number[] =>
+  Array.from({ length: answerParts(item) - 1 }, (_, index) => item.answer_bbox.x + item.answer_bbox.width * (index + 1) / answerParts(item));
+
 /** The answer boxes with ink in them. Scratch work is never part of what is read as an answer. */
 export function answerCrops(worksheet: Worksheet, ink: WorksheetInk, itemIds: readonly string[],
   measure: (paths: WorksheetInkPath[]) => WhiteboardRect | null = measurePaths): WorksheetCrop[] {
@@ -31,7 +37,7 @@ export function answerCrops(worksheet: Worksheet, ink: WorksheetInk, itemIds: re
     const strokes = ink.strokes.filter((stroke) => stroke.item_id === item.item_id && stroke.region === "answer");
     if (!strokes.length) return [];
     const drawn = measure(strokes.flatMap((stroke) => stroke.paths));
-    return [{ item_id: item.item_id, label: item.label, source: drawn ? union(item.answer_bbox, drawn) : item.answer_bbox, strokes }];
+    return [{ item_id: item.item_id, label: readerLabel(worksheet, item), source: drawn ? union(item.answer_bbox, drawn) : item.answer_bbox, strokes, dividers: rowDividers(item) }];
   });
 }
 
@@ -91,6 +97,13 @@ export async function renderComposite(composite: WorksheetComposite, submissionI
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(label, label_box.x + label_box.width / 2, label_box.y + label_box.height / 2);
+    for (const x of crop.dividers) {
+      const across = image.x + (x - crop.source.x) * composite.scale;
+      context.beginPath();
+      context.moveTo(across, frame.y);
+      context.lineTo(across, frame.y + frame.height);
+      context.stroke();
+    }
     context.save();
     context.beginPath();
     context.rect(image.x, image.y, image.width, image.height);

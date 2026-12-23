@@ -1,4 +1,4 @@
-import { WORKSHEET_DRAFT_PREFIX as PREFIX, WORKSHEET_SUBMISSION_PREFIX, isDeletedBoard } from "../deleted-boards";
+import { WORKSHEET_DRAFT_PREFIX as PREFIX, WORKSHEET_READING_PREFIX, WORKSHEET_SUBMISSION_PREFIX, isDeletedBoard } from "../deleted-boards";
 import { learningDocument } from "../learning-document-store";
 import type { Worksheet, WorksheetSubmissionRequest } from "./worksheet-contract";
 
@@ -25,11 +25,29 @@ export function saveWorksheetDraft(owner: string, draft: WorksheetDraft, storage
   if (isDeletedBoard(owner, draft.worksheet.session_id)) return;
   try { storage.setItem(key(owner, draft.worksheet.session_id), JSON.stringify(draft)); } catch { /* Kept in memory; the service still has the worksheet. */ }
 }
+/**
+ * The job that reads a submission, kept from the moment it is known to have started: after a reload it is asked for by
+ * name, and is not begun and paid for a second time.
+ */
+const readingKey = (owner: string, sessionId: string) => `${WORKSHEET_READING_PREFIX}${owner}:${sessionId}`;
+export const worksheetReadingJob = {
+  load(owner: string, sessionId: string, submissionId: string, storage: Storage = localStorage): string | undefined {
+    try {
+      const value = JSON.parse(storage.getItem(readingKey(owner, sessionId)) ?? "null") as { submission_id?: unknown; job_id?: unknown } | null;
+      return value?.submission_id === submissionId && typeof value.job_id === "string" ? value.job_id : undefined;
+    } catch { return undefined; }
+  },
+  save(owner: string, sessionId: string, submissionId: string, jobId: string, storage: Storage = localStorage): void {
+    if (isDeletedBoard(owner, sessionId)) return;
+    try { storage.setItem(readingKey(owner, sessionId), JSON.stringify({ submission_id: submissionId, job_id: jobId })); } catch { /* The board's list of jobs has it too. */ }
+  },
+};
 /** The drafts of a board, whichever account they are of. */
 const draftKeys = (sessionId: string, storage: Storage) => Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? "")
   .filter((name) => name.startsWith(PREFIX) && name.slice(name.indexOf(":", PREFIX.length) + 1) === sessionId);
 export function removeWorksheetDraft(owner: string, sessionId: string, storage: Storage = localStorage): void {
   storage.removeItem(key(owner, sessionId));
+  storage.removeItem(readingKey(owner, sessionId));
   storage.removeItem(`octos-learning-worksheet:v1:${sessionId}`); // From before drafts named their account; nothing reads it.
 }
 /** A board with a worksheet is kept like one with handwriting, even before the server lists it. */
