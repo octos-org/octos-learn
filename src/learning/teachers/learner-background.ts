@@ -1,9 +1,13 @@
 import { getLocale, localizedCatalog, tr } from "@/i18n";
 import { cutText } from "../clip-text";
 import type { LearningMap, LearningRunSummary } from "../history/history-api";
+import { learnerProfileHeader } from "../learner-profile/learner-profile-labels";
+import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { domainLabel, subjectLabel, topicLabel } from "../map/taxonomy-labels";
 
 export interface LearnerBackgroundSources {
+  /** What the account says about its learner; absent until it is filled in. */
+  profile?: LearnerProfileFields | null;
   /** Octos long-term memory (`memory/overview`), already processed by Octos. */
   memory?: { long_term: string; long_term_updated_at?: string } | null;
   /** Recent learning runs from the product history service. */
@@ -21,6 +25,7 @@ const MAP_STATE: Record<LearningMap["topics"][number]["state"], string> = locali
  * counts are program-computed and playback is never described as mastery. */
 export function buildLearnerContext(sources: LearnerBackgroundSources, asOf: Date): string | undefined {
   const sections: string[] = [];
+  if (sources.profile) sections.push(learnerProfileHeader(sources.profile));
   const memory = sources.memory?.long_term?.trim();
   if (memory) {
     const clipped = memory.length > MAX_MEMORY_CHARS ? tr("{{v0}}…（已截断）", { v0: cutText(memory, MAX_MEMORY_CHARS) }) : memory;

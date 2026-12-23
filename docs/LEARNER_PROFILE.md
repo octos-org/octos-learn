@@ -1,0 +1,32 @@
+# 学生档案（账号级）
+
+学生在读几年级、还没学过什么、喜欢什么风格的题。选填；不填时，课程请求与之前逐字相同。
+
+## 数据
+
+保存在产品服务的 SQLite（`services/learning-history/`，表 `learner_profiles`），每个账号一份。字段、可选值和校验都在 `services/learning-history/learner-profile-contract.mjs`，前后端共用。
+
+| 字段 | 值 |
+|---|---|
+| `region_curriculum` | `cn_mainland`（默认）、`sg_moe`、`us_ccss`、`uk_national`、`ib_international` |
+| `grade_term` | `<年级>_<autumn\|spring>`，如 `primary_2_spring`；年级为 `kindergarten`、`primary_1`–`6`、`junior_1`–`3`、`senior_1`–`3` |
+| `age` | 选填，3–99 |
+| `excluded_skills` | 还没学过的能力，取自 `SKILLS`：`multiplication`、`division`、`remainders`、`parentheses`、`fractions`、`decimals`、`negative_numbers`、`equations` |
+| `challenge_style` | `foundation`、`thinking`（默认）、`olympiad` |
+| `notes` | 选填，单行，最多 120 个字符；只用来举例子，不参与任何筛选 |
+
+- `SKILLS` 是唯一的一份能力清单，以后题目的前置要求也用它。已有的 id 只增加，不改名、不删除。
+- 年级按 12 个学年保存，按课程体系显示名称；英国 Year 13 暂时不能选。
+
+## 接口
+
+`GET` / `PUT /api/learn/history/learner-profile`，必须带 `X-Learning-Owner`（缺少时 400，与登录账号不符时 409）。
+
+- `GET` 返回 `{ profile_id, learner_profile }`，没填过时 `learner_profile` 为 `null`。
+- `PUT` 的内容是上表各字段加 `base_revision`（没填过时为 0）。版本过期时返回 409 和 `{ profile_id, status: "conflict", learner_profile }`，其中是当前保存的内容。
+
+## 前端
+
+- `src/learning/learner-profile/learner-profile-sync.ts`：按账号保存的本机副本与离线修改。没网时先用本机的，联网后补交；如果这期间别的设备已经改过，以先存到账号的为准。
+- 入口：新建本机账号后的一步（可跳过），以及“设置 → 学生档案”。`useLearnerProfilePrompt()` 供需要档案的功能使用：已填时直接返回，没填时先弹出表单，跳过则返回 `null`。
+- 课程：`learnerProfileHeader()` 把档案写成一小段（不含兴趣时约 60–100 字），放在 `learner_background` 最前面。它和记忆、学习记录一起在白板空闲时读取，提交问题时不等待，也不增加模型调用。

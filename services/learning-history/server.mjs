@@ -240,6 +240,17 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
           if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["teacher_id", "base_revision"].includes(key))) throw new HttpError(400, "Invalid teacher choice");
           send(200, { profile_id: owner, ...store().chooseTeacher(owner, body.teacher_id, body.base_revision) });
         }
+      } else if (path.length === 1 && path[0] === "learner-profile" && !url.search && ["GET", "PUT"].includes(request.method)) {
+        if (expectedOwner === undefined) throw new HttpError(400, "A learner profile request must name its account");
+        if (request.method === "GET") send(200, { profile_id: owner, learner_profile: store().learnerProfile(owner) });
+        else {
+          const body = await limitedJson(request, 4096);
+          if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Invalid learner profile");
+          const { base_revision: baseRevision, ...fields } = body;
+          const result = store().saveLearnerProfile(owner, fields, baseRevision);
+          // With what is stored now, which tells it from the 409 of a changed account.
+          send(result.status === "conflict" ? 409 : 200, { profile_id: owner, ...result });
+        }
       } else if (path.length === 1 && path[0] === "title" && !url.search && request.method === "PUT") {
         const body = await limitedJson(request, 1024);
         if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 1 || typeof body.title_id !== "string") throw new HttpError(400, "Invalid title");

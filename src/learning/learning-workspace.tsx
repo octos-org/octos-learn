@@ -4,6 +4,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { useLearningHistoryRecorder } from "./history/use-learning-history";
 import { openHistoryApi } from "./history/history-api";
 import { LearnerBackgroundCache } from "./teachers/learner-background";
+import { LEARNER_PROFILE_CHANGE_EVENT, readLearnerProfile } from "./learner-profile/learner-profile-sync";
 import { lessonContextSupport, type LessonContextField } from "./teachers/lesson-context-support";
 import { classroomTeacher } from "./teachers/classroom-teacher";
 import { useLessonTeachers } from "./teachers/lesson-teachers";
@@ -538,14 +539,15 @@ export function LearningWorkspace({
   }, []);
   const learnerBackground = useMemo(() => new LearnerBackgroundCache(async (token) => {
     const history = openHistoryApi(token);
-    const [memory, runs, map] = await Promise.allSettled([
+    const [memory, runs, map, profile] = await Promise.allSettled([
       // Only reuse an existing connection; never open one just for this.
       getAnyConnectedBridge() ? getMyMemory() : Promise.resolve(null),
       history.then((api) => api.runs()),
       history.then((api) => api.learningMap()),
+      history.then(readLearnerProfile),
     ]);
     return { memory: memory.status === "fulfilled" ? memory.value : null, runs: runs.status === "fulfilled" ? runs.value.runs : null,
-      map: map.status === "fulfilled" ? map.value : null };
+      map: map.status === "fulfilled" ? map.value : null, profile: profile.status === "fulfilled" ? profile.value : null };
   }, { currentAccount: getToken }), []);
   const runtime = useOminixRuntimeSummary();
   const modelConfigured = useContext(LearningModelContext);
@@ -1333,6 +1335,15 @@ export function LearningWorkspace({
     backgroundStaleRef.current = false;
     void learnerBackground.refresh(getToken(), force);
   }, [historyClassroomBusy, historyRecorder, learnerBackground]);
+  useEffect(() => {
+    // Filled in or changed while this board is open: the next lesson uses it.
+    const changed = () => {
+      if (classroomBusyRef.current || !historyRecorder) backgroundStaleRef.current = true;
+      else void learnerBackground.refresh(getToken(), true);
+    };
+    window.addEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
+    return () => window.removeEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
+  }, [historyRecorder, learnerBackground]);
   const handleTurnComplete = useCallback((turnId: string) => {
     pendingVoiceSelectionRef.current = null;
     const thread = threads.find((candidate) => candidate.id === turnId);

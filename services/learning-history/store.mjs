@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname } from "node:path";
 import { canonicalHistoryJson, historyCourseKey, validateHistoryEvent, HISTORY_BATCH_LIMIT, HistoryValidationError } from "./event-contract.mjs";
+import { validateLearnerProfile } from "./learner-profile-contract.mjs";
 import { validateCourseMaterial } from "./course-material.mjs";
 import { createAnalysisSchema, enqueueAnalysis, deleteAnalysisRun } from "./topic-analysis-store.mjs";
 import { createReportCommentSchema, deleteReportComments } from "./report-comments.mjs";
@@ -89,6 +90,10 @@ export class HistoryStore {
         owner TEXT PRIMARY KEY, teacher_id TEXT NOT NULL,
         revision INTEGER NOT NULL, updated_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS learner_profiles(
+        owner TEXT PRIMARY KEY, profile_json TEXT NOT NULL,
+        revision INTEGER NOT NULL, updated_at TEXT NOT NULL
+      );
     `);
     createAnalysisSchema(this.db);
     createReportCommentSchema(this.db);
@@ -157,6 +162,29 @@ export class HistoryStore {
         .run(owner, teacherId, revision, this.now());
       this.db.exec("COMMIT");
       return { status: "saved", choice: this.teacherChoice(owner) };
+    } catch (error) { this.db.exec("ROLLBACK"); throw error; }
+  }
+
+  /** What the account says about its learner, or null until it is filled in. */
+  learnerProfile(owner) {
+    const row = this.db.prepare("SELECT profile_json,revision,updated_at FROM learner_profiles WHERE owner=?").get(owner);
+    return row ? { owner, revision: row.revision, ...JSON.parse(row.profile_json), updated_at: row.updated_at } : null;
+  }
+  // A write names the revision it was made from (0: none yet), so an older device never undoes a newer change. The same
+  // content sent again after a lost reply is not a conflict: it is what is stored.
+  saveLearnerProfile(owner, candidate, baseRevision) {
+    const profile = JSON.stringify(validateLearnerProfile(candidate));
+    if (!Number.isSafeInteger(baseRevision) || baseRevision < 0) throw new HistoryValidationError("Invalid learner profile revision");
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const current = this.db.prepare("SELECT profile_json,revision FROM learner_profiles WHERE owner=?").get(owner);
+      const same = current?.profile_json === profile, stale = (current?.revision ?? 0) !== baseRevision;
+      if (!same && !stale) {
+        this.db.prepare("INSERT INTO learner_profiles(owner,profile_json,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(owner) DO UPDATE SET profile_json=excluded.profile_json,revision=excluded.revision,updated_at=excluded.updated_at")
+          .run(owner, profile, baseRevision + 1, this.now());
+      }
+      this.db.exec("COMMIT");
+      return { status: stale && !same ? "conflict" : "saved", learner_profile: this.learnerProfile(owner) };
     } catch (error) { this.db.exec("ROLLBACK"); throw error; }
   }
 

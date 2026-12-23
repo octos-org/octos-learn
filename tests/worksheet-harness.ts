@@ -6,7 +6,9 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Locator, type Page, type WebSocketRoute } from "@playwright/test";
+import type { LearnerProfile } from "../services/learning-history/learner-profile-contract.mjs";
 import { createHistoryHandler } from "../services/learning-history/server.mjs";
+import { HistoryStore } from "../services/learning-history/store.mjs";
 
 export const lesson = (title: string, latex: string, beats = 2) => ({
   dsl: "octos.lesson", version: "0.1", profile: "authoring",
@@ -34,12 +36,17 @@ export class Harness {
   /** The next worksheet requests to fail, by the end of their address: as a lost connection, or with a status. */
   failing: string[] = [];
   refusing: { end: string; status: number }[] = [];
+  /** The learner profile service cannot be reached. */
+  profileOffline = false;
+  private store!: { learnerProfile(owner: string): LearnerProfile | null; close(): void };
+  profileOf(owner: string) { return this.store.learnerProfile(owner); }
   private server!: Server;
   private handler!: ReturnType<typeof createHistoryHandler>;
   private root = mkdtempSync(join(tmpdir(), "worksheet-e2e-"));
 
   async start() {
-    this.handler = createHistoryHandler({ databasePath: join(this.root, "history.sqlite"), worksheets: true,
+    this.store = new HistoryStore(join(this.root, "history.sqlite"));
+    this.handler = createHistoryHandler({ sharedStore: () => this.store, analysisControlDirectory: join(this.root, "controls"), worksheets: true,
       fetchImpl: (async (_url: string, options: RequestInit) => Response.json({ profile: { id: accountOf((options.headers as Record<string, string>).authorization) } })) as typeof fetch });
     this.server = createServer((request, response) => void this.handler(request, response));
     await new Promise<void>((resolve) => this.server.listen(0, "127.0.0.1", resolve));
@@ -47,7 +54,14 @@ export class Harness {
   async stop() {
     await new Promise((resolve) => this.server.close(resolve));
     this.handler.close();
+    this.store.close();
     rmSync(this.root, { recursive: true, force: true });
+  }
+  /** A first start: nobody is signed in, and a profile can be made on this machine without a password. */
+  async beforeFirstProfile(page: Page) {
+    await page.addInitScript(() => { if (!sessionStorage.getItem("first-start")) { sessionStorage.setItem("first-start", "1"); localStorage.removeItem("octos_session_token"); } });
+    await page.route("**/api/auth/status", (route) => route.fulfill({ json: { bootstrap_mode: false, email_login_enabled: false, admin_token_login_enabled: false, allow_self_registration: false, local_solo_enabled: true, solo_profile_exists: false } }));
+    await page.route("**/api/auth/solo/create", (route) => route.fulfill({ json: { token: "octos-learn-e2e", user_id: "learner", email: "learner@example.test", name: "Learner" } }));
   }
   finishLatest(body: unknown) {
     const job = this.jobs.at(-1)!;
@@ -72,6 +86,12 @@ export class Harness {
       const response = await answer.text();
       this.worksheet.push({ url: url.pathname, request: request.postData() ?? "", response, status: answer.status });
       return route.fulfill({ status: answer.status, contentType: "application/json", body: response });
+    });
+    await page.route("**/api/learn/history/learner-profile", async (route) => {
+      if (this.profileOffline) return route.abort("connectionfailed");
+      const request = route.request(), sent = request.headers();
+      const answer = await fetch(`${base}/api/learn/history/learner-profile`, { method: request.method(), headers: { authorization: sent.authorization ?? "", "x-learning-owner": sent["x-learning-owner"] ?? "", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) });
+      return route.fulfill({ status: answer.status, contentType: "application/json", body: await answer.text() });
     });
     await page.route("**/api/my/profile", (route) => route.fulfill({ json: {
       id: accountOf(route.request().headers().authorization), name: "Learner", enabled: true,
@@ -108,7 +128,7 @@ export class Harness {
         switch (frame.method) {
           case "session/open": return reply(frame.id, { opened: { session_id: params.session_id, active_profile_id: "learner", capabilities: { supported_features: ["skill.actions.v1", "skill.action_jobs.v1", "event.file_attached.v1", "projection.envelope.v2"] } } });
           case "session/files.list": return reply(frame.id, { files: files().map((file) => ({ filename: file.path.split("/").at(-1), path: file.path, size_bytes: 1000, modified_at: new Date(Date.UTC(2026, 11, 20, 0, file.at)).toISOString() })) });
-          case "skill/action/list": return reply(frame.id, { actions: ["learning.lesson.generate"].map((id) => ({ id, input_schema: { properties: { learner_request: {}, current_lesson: {} } } })) });
+          case "skill/action/list": return reply(frame.id, { actions: ["learning.lesson.generate"].map((id) => ({ id, input_schema: { properties: { learner_request: {}, current_lesson: {}, learner_background: {} } } })) });
           case "skill/action/invoke": {
             const args = params.arguments as Record<string, unknown>;
             this.invokes.push({ action: String(params.action_id), args });

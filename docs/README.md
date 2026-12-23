@@ -6,6 +6,8 @@
 
 - [Instrument plan](INSTRUMENT_PLAN.md): the current direction for interactive components (owner, 2026-11-30). Two lanes, instruments and need-cards; instruments first, across all subjects; why the direction changed; the work in order (the figure instrument, data charts in the shared plugin, function plot and number line extensions, then the other subjects); the rules that bind the work; what is only on the owner's machine. Written so an agent on another machine can take over. Supporting files in `instrument-plan/`: the process draft, the survey of math's missing instruments, the figure paper test and the frozen map of 449 math teaching needs. Status of the math work up to 2026-11-29: [MATH_WORK_STACK.md](MATH_WORK_STACK.md); repository map and earlier conventions: [MATH_EXPRESSIVENESS_HANDOFF.md](MATH_EXPRESSIVENESS_HANDOFF.md).
 
+- [学生档案](LEARNER_PROFILE.md)：账号级的年级、未学能力与题目风格；字段、接口、离线同步，以及怎样进入课程背景。
+
 - [白板响指整理彩蛋](SNAP_NEAT_EASTER_EGG.md)：隔空书写后框选公式，手型＋响指触发原地机器排版替换；0.079 声音门槛、一次撤销恢复、保存与验证边界。
 
 - [响指手型试验](GESTURE_SNAP_TRIAL.md)：本机 `/gesture-lab`，摄像头骨架、中指/食指捏合对照，以及可选的短促声音配对；无需 ASR。

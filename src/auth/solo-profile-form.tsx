@@ -2,6 +2,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { tr, translateStatus } from "@/i18n";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { LearnerProfileDialog } from "@/learning/learner-profile/learner-profile-dialog";
 import { useAuth } from "./auth-context";
 
 /**
@@ -10,8 +11,9 @@ import { useAuth } from "./auth-context";
  * — a local, password-free profile should not make a first-time user fill
  * out three fields and a username regex.
  *
- * Renders a real <form> so Enter submits. On success calls `onDone` if
- * provided, otherwise navigates to `/`.
+ * Renders a real <form> so Enter submits. On success it offers the learner
+ * profile once, which can be skipped, and then calls `onDone` if provided,
+ * otherwise navigates to `/`.
  */
 export function SoloProfileForm({ onDone }: { onDone?: () => void }) {
   useLocale();
@@ -21,6 +23,7 @@ export function SoloProfileForm({ onDone }: { onDone?: () => void }) {
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [created, setCreated] = useState(false);
 
   const trimmed = name.trim();
   const nameOk = trimmed.length > 0 && trimmed.length <= 128;
@@ -35,14 +38,17 @@ export function SoloProfileForm({ onDone }: { onDone?: () => void }) {
     setSubmitting(true);
     try {
       await soloCreate({ name: trimmed });
-      if (onDone) onDone();
-      else navigate("/", { replace: true });
+      setCreated(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : tr("Could not create profile"));
       setSubmitting(false);
     }
   }
 
+  if (created) return (
+    <LearnerProfileDialog title={tr("先认识一下你")} intro={tr("点几下就好，不填也能直接开始。以后在“设置 → 学生档案”里随时可以改。")} submitLabel={tr("保存并开始")}
+      onDone={() => { if (onDone) onDone(); else navigate("/", { replace: true }); }} />
+  );
   return (
     <form
       className="space-y-4"
