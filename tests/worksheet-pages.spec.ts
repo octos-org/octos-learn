@@ -1,5 +1,5 @@
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
-import { atRest, Harness, lesson, turnTo, write } from "./worksheet-harness";
+import { atRest, Harness, lesson, panTo, turnTo, write } from "./worksheet-harness";
 
 const SHOTS = process.env.WORKSHEET_SHOTS;
 const PROFILE = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" };
@@ -119,6 +119,37 @@ test("a finger outside the boxes moves the paper and two size it, without a trac
   expect(await sheet(page).boundingBox()).toEqual(still);
 });
 
+test("two quick taps on the way to the last page do not hand in a finished worksheet", async ({ page }) => {
+  await begin(page, 0, 2);
+  for (const id of ["q1", "q2"]) {
+    await turnTo(page, id);
+    const question = page.getByTestId(`worksheet-item-${id}`), choice = question.getByRole("radio").first();
+    if (await choice.count()) await choice.click();
+    else await write(page, page.getByTestId(`worksheet-answer-${id}`), [[.4, .3], [.6, .8]]);
+  }
+  if (await page.getByTestId("worksheet-next-page").count() === 0) await page.getByTestId("worksheet-previous-page").click();
+  await settled(page);
+  const pages = await page.locator(".learning-worksheet-page").count(), label = page.getByTestId("worksheet-page");
+  while (!(await label.innerText()).includes(`第 ${pages - 1} /`)) { await page.getByTestId("worksheet-next-page").click(); await page.waitForTimeout(100); }
+  await settled(page);
+  const button = await boxOf(page, "worksheet-next-page"), x = button.x + button.width / 2, y = button.y + button.height / 2;
+  // Two presses of their own, not a double press.
+  await page.evaluate(() => { const seen = window as unknown as { __details: number[] }; seen.__details = []; window.addEventListener("click", (event) => seen.__details.push(event.detail), true); });
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(120);
+  await expect(page.getByTestId("worksheet-submit")).toBeDisabled();
+  await page.mouse.click(x + 12, y);
+  await page.waitForTimeout(150);
+  await page.mouse.click(x, y);
+  expect((await page.evaluate(() => (window as unknown as { __details: number[] }).__details)).every((detail) => detail === 1)).toBe(true);
+  await settled(page);
+  await filled(page, pages);
+  expect(await page.locator("[data-testid^='worksheet-go-'][data-state='missing']").count()).toBe(0);
+  await expect(page.getByTestId("worksheet-frozen-ink")).toHaveCount(0);
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
+});
+
 test("the last page shows every question, leads to it, and offers another worksheet once this one is handed in", async ({ page }) => {
   await begin(page, 6, 4);
   await write(page, page.getByTestId("worksheet-answer-w1"), [[.4, .3], [.6, .8]]);
@@ -196,6 +227,19 @@ test("the teacher is a small portrait under the page, and is back beside a lesso
   await filled(page, 2);
   const second = await explain("w2", "第二课", 24);
   await filled(page, 1);
+  // From the lesson by hand to the last page, and from there to a question: that is back at the worksheet.
+  await page.getByRole("button", { name: "回到讲解" }).click();
+  await expect(page.getByTestId("worksheet-pager")).toHaveCount(0);
+  await settled(page);
+  await page.getByRole("button", { name: "浏览白板" }).click();
+  const go = page.getByTestId("worksheet-go-q1");
+  await panTo(page, go);
+  await expect(page.getByTestId("worksheet-pager")).toHaveCount(0);
+  await go.click();
+  await settled(page);
+  await filled(page, 2);
+  await expect(page.getByTestId("worksheet-pager")).toBeVisible();
+  await expect.poll(async () => Math.round((await teacher.boundingBox())!.width)).toBe(40);
   const added = second.filter((card) => !known.has(card.id)), old = second.filter((card) => known.has(card.id));
   // Larger than a screen, both of them (down the board, or in columns on a TV); and neither in the other's way, nor on the paper.
   const span = (all: Box[], from: "x" | "y", size: "width" | "height") => Math.max(...all.map((card) => card[from] + card[size])) - Math.min(...all.map((card) => card[from]));

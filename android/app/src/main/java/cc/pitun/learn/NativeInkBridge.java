@@ -15,10 +15,10 @@ final class NativeInkBridge {
     private final NativeInkOverlayView overlay;
     private final RectF inkBoundsPx = new RectF();
     private final NativeInkRegions regions = new NativeInkRegions();
+    private final NativeInkPointer drawing = new NativeInkPointer(regions);
 
     private boolean enabled;
     private float cssPixelRatio = 1f;
-    private int activeMotionPointerId = -1;
     private int activeStrokeId = -1;
     private String activePointerType = "touch";
     private int nextStrokeId = 1;
@@ -57,7 +57,7 @@ final class NativeInkBridge {
             enabled = captureEnabled;
             overlay.configure(color, (float) widthCss * cssPixelRatio);
             if (!enabled) {
-                activeMotionPointerId = -1;
+                drawing.release();
                 activeStrokeId = -1;
                 pendingPoints = new JSONArray();
                 overlay.clearAll();
@@ -108,7 +108,7 @@ final class NativeInkBridge {
     public void cancel(int pointerId) {
         webView.post(() -> {
             if (pointerId == activeStrokeId) {
-                activeMotionPointerId = -1;
+                drawing.release();
                 activeStrokeId = -1;
             }
             overlay.clear(pointerId);
@@ -119,14 +119,18 @@ final class NativeInkBridge {
         if (!enabled) return;
         final int action = event.getActionMasked();
 
-        if (action == MotionEvent.ACTION_DOWN) {
+        // The first contact of a gesture: a stroke whose end never came is over.
+        if (action == MotionEvent.ACTION_DOWN && activeStrokeId >= 0) finishActiveStroke();
+        // A palm may have landed first, or stay down between strokes: while nothing
+        // is being drawn, a later contact begins a stroke as well.
+        if (action == MotionEvent.ACTION_DOWN
+                || (action == MotionEvent.ACTION_POINTER_DOWN && !drawing.drawing())) {
             final int index = event.getActionIndex();
             if (event.getToolType(index) == MotionEvent.TOOL_TYPE_MOUSE) return;
             final float x = event.getX(index);
             final float y = event.getY(index);
             if (!inkBoundsPx.contains(x, y)
-                    || !regions.mayStartAt(x / cssPixelRatio, y / cssPixelRatio)) return;
-            activeMotionPointerId = event.getPointerId(index);
+                    || !drawing.down(event.getPointerId(index), x / cssPixelRatio, y / cssPixelRatio)) return;
             activeStrokeId = nextStrokeId++;
             if (nextStrokeId == Integer.MAX_VALUE) nextStrokeId = 1;
             activePointerType = pointerType(event.getToolType(index));
@@ -139,14 +143,14 @@ final class NativeInkBridge {
             return;
         }
 
-        if (activeMotionPointerId < 0 || activeStrokeId < 0) return;
-        final int index = event.findPointerIndex(activeMotionPointerId);
+        if (!drawing.drawing() || activeStrokeId < 0) return;
+        final int index = event.findPointerIndex(drawing.id());
 
         if (action == MotionEvent.ACTION_CANCEL) {
             dispatchBatch("cancel", activeStrokeId, activePointerType, new JSONArray());
             pendingPoints = new JSONArray();
             overlay.clear(activeStrokeId);
-            activeMotionPointerId = -1;
+            drawing.release();
             activeStrokeId = -1;
             return;
         }
@@ -174,7 +178,7 @@ final class NativeInkBridge {
         dispatchBatch("up", activeStrokeId, activePointerType, pendingPoints);
         pendingPoints = new JSONArray();
         // Keep native ink visible until JavaScript commits and acknowledges it.
-        activeMotionPointerId = -1;
+        drawing.release();
         activeStrokeId = -1;
     }
 
@@ -243,7 +247,7 @@ final class NativeInkBridge {
     private void failActiveStroke() {
         pendingPoints = new JSONArray();
         overlay.clearAll();
-        activeMotionPointerId = -1;
+        drawing.release();
         activeStrokeId = -1;
     }
 

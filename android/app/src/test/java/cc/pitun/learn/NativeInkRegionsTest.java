@@ -53,7 +53,12 @@ public final class NativeInkRegionsTest {
 
     @Test
     public void aMessageThatCannotBeReadIsNowhereForZonesAndNoControlForExclusions() {
-        for (String broken : new String[] {"", "{}", "[1,2,x,4]", "[1,2,3,4", "[1,,3,4]"}) {
+        for (String broken : new String[] {
+                "", "{}", "[1,2,x,4]", "[1,2,3,4", "[1,,3,4]", "[1,2,3,4,]",
+                // One rectangle that is whole does not save the rest.
+                "[1,1,9,9,5]", "[1,1,9,9,5,6,7]", "[1,1,9,9,5,6,7,x]",
+                "[1,1,9,Infinity]", "[-Infinity,1,9,9]", "[1,1,9,9,NaN,1,2,3]", "[1,1,9,1e99]",
+                "[1,1,9f,9]", "[1,1,9,0x1p9]", "[[1,1,9,9]]"}) {
             assertFalse(broken, regions(broken, null).mayStartAt(2, 3));
             assertTrue(broken, regions(null, broken).mayStartAt(2, 3));
         }
@@ -64,7 +69,6 @@ public final class NativeInkRegionsTest {
     @Test
     public void numbersAreReadAsThePageWritesThem() {
         assertArrayEquals(new float[] {-12, 0.5f, 3e2f, 40}, NativeInkRegions.parse("[-12, 0.5,3e2,40]"), 0f);
-        // Left-over numbers are no rectangle.
-        assertArrayEquals(new float[] {1, 2, 3, 4}, NativeInkRegions.parse("[1,2,3,4,5,6]"), 0f);
+        assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6, 7, 8}, NativeInkRegions.parse("[1,2,3,4,5,6,7,8]"), 0f);
     }
 }

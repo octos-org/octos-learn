@@ -35,27 +35,30 @@ export function worksheetInkStore(base: InkDocumentStore, ledger: WorksheetInkLe
   };
 }
 
-/** A box on the board as it is on the screen now, cut at the edge of the board. Whole px inside it, so a press there is in it. */
-function onScreen(box: WhiteboardRect, camera: BoardCamera, board: InkZone): InkZone[] {
+const hasRoom = (zone: InkZone) => zone.right > zone.left && zone.bottom > zone.top;
+/** A box on the board as it is on the screen now, cut at the edge of the board. */
+function onScreen(box: WhiteboardRect, camera: BoardCamera, board: InkZone): InkZone {
   const left = board.left + camera.panX + box.x * camera.scale, top = board.top + camera.panY + box.y * camera.scale;
-  const zone = { left: Math.ceil(Math.max(left, board.left)), top: Math.ceil(Math.max(top, board.top)),
-    right: Math.floor(Math.min(left + box.width * camera.scale, board.right)), bottom: Math.floor(Math.min(top + box.height * camera.scale, board.bottom)) };
-  return zone.right > zone.left && zone.bottom > zone.top ? [zone] : [];
+  return { left: Math.max(left, board.left), top: Math.max(top, board.top), right: Math.min(left + box.width * camera.scale, board.right), bottom: Math.min(top + box.height * camera.scale, board.bottom) };
 }
+/** Whole px inside it, so a press there is in it. */
+const inward = ({ left, top, right, bottom }: InkZone): InkZone => ({ left: Math.ceil(left), top: Math.ceil(top), right: Math.floor(right), bottom: Math.floor(bottom) });
+/** Whole px around it, so a press in it is there. */
+const outward = ({ left, top, right, bottom }: InkZone): InkZone => ({ left: Math.floor(left), top: Math.floor(top), right: Math.ceil(right), bottom: Math.ceil(bottom) });
 /** While a worksheet is answered the pen writes in its boxes only; anywhere else it moves the board. */
 export const worksheetInkZones = (worksheet: Worksheet, camera: BoardCamera, board: InkZone): InkZone[] =>
-  writingBoxes(worksheet).flatMap(({ box }) => onScreen(box, camera, board));
+  writingBoxes(worksheet).map(({ box }) => inward(onScreen(box, camera, board))).filter(hasRoom);
 /**
  * Once it is handed in, the board's own ink goes round the worksheet: a pen on the paper moves the board. Null, for
- * anywhere, as long as none of the worksheet is on screen.
+ * anywhere, as long as none of the worksheet is on screen, not even a part of a pixel.
  */
 export function inkZonesBeside(worksheet: Worksheet, camera: BoardCamera, board: InkZone): InkZone[] | null {
-  const [paper] = onScreen(worksheet.frame, camera, board);
-  if (!paper) return null;
+  const seen = onScreen(worksheet.frame, camera, board), paper = outward(seen);
+  if (!hasRoom(seen)) return null;
   return [
     { left: board.left, top: board.top, right: board.right, bottom: paper.top }, { left: board.left, top: paper.bottom, right: board.right, bottom: board.bottom },
     { left: board.left, top: paper.top, right: paper.left, bottom: paper.bottom }, { left: paper.right, top: paper.top, right: board.right, bottom: paper.bottom },
-  ].filter((zone) => zone.right > zone.left && zone.bottom > zone.top);
+  ].filter(hasRoom);
 }
 
 interface NativeBatch { action?: string; pointerId?: number; points?: { x: number; y: number }[] }
@@ -119,6 +122,16 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
     return worksheetRegionAt(worksheet, view.viewportToBoard({ x: clientX - rect.left, y: clientY - rect.top }));
   };
 
+  /**
+   * The box a stroke of the APK begins in, by where it lies on the board: its messages can come long after the touch,
+   * when the board has moved, and it is added only once the page's own event of the touch has come too.
+   */
+  const nativeStart = (element: SVGGElement): WorksheetInkOwner | null => {
+    if (!hostWindow.OctosNativeInk) return null;
+    const start = /^\s*M\s*(-?[\d.]+)[ ,]\s*(-?[\d.]+)/iu.exec(element.querySelector('path[fill="none"]')?.getAttribute("d") ?? "");
+    return start && worksheetRegionAt(worksheet, { x: Number(start[1]), y: Number(start[2]) });
+  };
+
   const readUpdate = ink.getVectorInkUpdate.bind(ink);
   const drain = () => {
     const update = readUpdate();
@@ -137,9 +150,11 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
       strokes.set(id, { z: z_index, element });
       forMirror.upsert.add(id);
       if (ledger.has(id) || element.querySelector('[data-octos-ink-origin="ai"]')) continue;
-      const owner = erased.length ? strokeOfPiece(element, erased) : ended;
+      const native = erased.length ? null : nativeStart(element);
+      const owner = erased.length ? strokeOfPiece(element, erased) : native ?? ended;
       if (!erased.length) ended = null;
       if (owner) ledger.set(id, { item_id: owner.item_id, region: owner.region });
+      if (native && starts.size === 0) onActiveItem?.(native.item_id);
     }
     onAnswered?.([...new Set([...strokes.keys()].flatMap((id) => {
       const owner = ledger.get(id);
@@ -202,7 +217,8 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
       if (first && target && !target.closest('[data-oll-ink-input="ignore"],[contenteditable="true"],a,button,input,select,textarea')) {
         const owner = ownerAt(first.x, first.y);
         // Outside the boxes only an older APK draws; the runtime has it take the line back.
-        if (owner) begin(pointerId, owner);
+        // Not yet the question in hand: the runtime may find that the touch was the board's.
+        if (owner) starts.set(pointerId, owner);
       }
     } else if (batch?.action === "up") end(pointerId);
     // The runtime drops a stroke the APK cancelled: it is neither shown nor handed in.

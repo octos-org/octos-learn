@@ -8,6 +8,8 @@ import { rowDividers } from "./worksheet-composite";
 import { footerBox, hasNext, placeIn, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
 import { WorksheetPager, WorksheetPages } from "./worksheet-pages";
 import { Confirmation, FrozenInk, Score } from "./worksheet-parts";
+import { useArrival } from "./use-arrival";
+import { useConfirmation } from "./use-confirmation";
 import { useHandIn, type WorksheetHandIn } from "./use-hand-in";
 import type { WorksheetController } from "./use-worksheet";
 import "./worksheet.css";
@@ -21,6 +23,7 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
 }) {
   /** The result the learner said was misread; it is over as soon as that result changes. */
   const [misread, setMisread] = useState<number | null>(null);
+  const { sending, confirm } = useConfirmation(controller, item.item_id);
   if (controller.readingItems.includes(item.item_id)) return <p className="learning-worksheet-status" role="status">{tr("正在看你写的答案…")}</p>;
   const retry = controller.readerUnavailable ? null : (
     <button type="button" onClick={() => void controller.retry(item.item_id)}><RotateCcw size={18} aria-hidden="true" />{tr("再看一次")}</button>
@@ -28,7 +31,7 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
   const confirmation = (focus = false) => isWrittenItem(item) ? (
     <Confirmation key={`${result.revision}:${focus}`} item={item} result={result} focus={focus} unreadable={controller.unreadableItemId === item.item_id}
       unsaved={controller.problem === "confirm"} readerUnavailable={controller.readerUnavailable}
-      onConfirm={(texts) => controller.confirm(item.item_id, texts)} />
+      sending={sending} onConfirm={confirm} />
   ) : null;
   if (!isSettled(result)) return (
     <div className="learning-worksheet-status is-open" data-status={result.status}>
@@ -82,7 +85,7 @@ export function WorksheetView({ host, page, shown, endAction, onTurn, onShowItem
   /** What the bar offers at the end once the worksheet is handed in. */
   endAction?: ReactNode;
   onTurn: (page: number) => void;
-  /** Moves the board to a question. */
+  /** Goes back to the worksheet, to a question. */
   onShowItem: (itemId: string) => void;
   /** On a worksheet without pages: moves the board on from a question. */
   onNext: (itemId: string) => void;
@@ -91,10 +94,11 @@ export function WorksheetView({ host, page, shown, endAction, onTurn, onShowItem
   useLocale();
   const { controller, ink, answered } = view, { worksheet } = controller;
   const handIn = useHandIn({ controller, ready: ink === "ready", answered, onSubmit });
+  const arrived = useArrival(host, page);
   if (!isPaged(worksheet)) return createPortal(<WorksheetLayer {...view} handIn={handIn} onNext={onNext} />, host);
   return <>
     {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} onShowItem={onShowItem} />, host)}
-    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready"} handIn={handIn} endAction={endAction} onTurn={onTurn} /> : null}
+    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready" && arrived} handIn={handIn} endAction={endAction} onTurn={onTurn} /> : null}
   </>;
 }
 

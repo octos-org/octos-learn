@@ -32,22 +32,23 @@ export function Score({ worksheet, submission, reading }: { worksheet: Worksheet
 }
 
 /** What the learner says they wrote: one field, or one for each blank of a row. */
-export function Confirmation({ item, result, unreadable, unsaved, readerUnavailable, focus = false, onConfirm, onCancel }: {
-  item: WorksheetWrittenItem; result: WorksheetItemResult; unreadable: boolean; unsaved: boolean; readerUnavailable: boolean; focus?: boolean; onConfirm: (texts: string[]) => Promise<void>;
+export function Confirmation({ item, result, unreadable, unsaved, readerUnavailable, sending, focus = false, onConfirm, onCancel }: {
+  item: WorksheetWrittenItem; result: WorksheetItemResult; unreadable: boolean; unsaved: boolean; readerUnavailable: boolean; focus?: boolean;
+  /** An answer to this question is on its way (`useConfirmation`), from here or from elsewhere. */
+  sending: boolean;
+  onConfirm: (texts: string[]) => void;
   onCancel?: () => void;
 }) {
   const read = recognizedTexts(result), parts = answerParts(item);
   const [texts, setTexts] = useState(() => Array.from({ length: parts }, (_, index) => read[index] ?? ""));
-  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const complete = texts.every((text) => text.trim());
   return (
     <form className="learning-worksheet-confirm" data-testid={`worksheet-confirm-${item.item_id}`} onSubmit={(event) => {
       event.preventDefault();
       if (!complete || sending) return;
-      setSending(true);
       setSent(true);
-      void onConfirm(texts).finally(() => setSending(false));
+      onConfirm(texts);
     }}>
       {sent && unsaved && !sending ? <p role="alert">{tr("暂时没能记下来，请再点一次“就是它”。")}</p> : <p>{unreadable ? (parts > 1 ? tr("每一格请只写一个数") : tr("请只写一个数")) : focus ? tr("你写的是几？") 
         : read.length ? tr("我看到的是这个数，对吗？") : readerUnavailable ? tr("现在用的模型看不了手写，请把你写的答案填进来。") : tr("我没看清，你写的是几？")}</p>}

@@ -365,6 +365,7 @@ describe("worksheet ink", () => {
       (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
     batch("down", 1, 60, 450); batch("up", 1, 60, 460);
     batch("down", 2, 370, 500); batch("move", 2, 60, 450); batch("up", 2, 60, 460);
+    expect(probe.onActiveItem).not.toHaveBeenCalled();
     // The real runtime takes the second back (it is outside the zones); this one keeps it, and it is nobody's.
     expect(probe.committed).toEqual(["n1", "n2"]);
     expect(probe.ledger.has("n2")).toBe(false);
@@ -374,6 +375,19 @@ describe("worksheet ink", () => {
     batch("down", 4, 700, 500); batch("up", 4, 700, 510);
     expect(probe.ledger.get("n4")).toEqual({ item_id: "b", region: "scratch" });
     expect(probe.ledger.has("n3")).toBe(false);
+  });
+  it("gives a native stroke to the box it lies in, however late it comes and wherever the board is by then", () => {
+    const probe = setup(true);
+    const batch = (action: string, pointerId: number, x: number, y: number) =>
+      (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
+    // Added once the page's own event has come, after another stroke's end.
+    batch("down", 1, 370, 500);
+    probe.add("late", "1", "M700,500L710,505");
+    expect(probe.ledger.get("late")).toEqual({ item_id: "b", region: "scratch" });
+    batch("cancel", 1, 370, 500);
+    probe.add("next", "2", "M 60 450 Q 62 452 64 455");
+    expect(probe.ledger.get("next")).toEqual({ item_id: "b", region: "answer" });
+    expect(probe.onActiveItem.mock.calls).toEqual([["b"], ["b"]]);
   });
   it("stores owners with the ink, and opens a document only after its last save", async () => {
     const records = new Map<string, InkDocumentRecord>();
@@ -524,6 +538,16 @@ describe("a worksheet with short questions side by side", () => {
     const moved = step(larger, true);
     expect(moved.scale).toBe(1);
     expect(moved.item.item_id).toBe("w3");
+    // The answer box in sight is not the question: with its scratch box, or its lower edge, cut off it is still ahead.
+    const beside = { scale: 1, panX: 24 - 508, panY: 92 - 172 }, w3 = at(pairs, "w3"), w5 = at(pairs, "w5");
+    if (w3.kind === "choice") throw new Error("w3 is written");
+    expect(nextStripView(pairs, at(pairs, "w1"), beside, true, screen, free, .8).item.item_id).toBe("w3");
+    const cut = { ...screen, width: 32 + w3.scratch_bbox.x + 60 }, narrow = { ...free, x: 0, width: w3.scratch_bbox.x + 60, y: 0, height: 520 };
+    expect(w3.answer_bbox.x + w3.answer_bbox.width).toBeLessThan(narrow.width);
+    expect(nextStripView(pairs, at(pairs, "w2"), { scale: 1, panX: 0, panY: -w3.item_bbox.y }, true, cut, narrow, .8).item.item_id).toBe("w3");
+    // Whole at the very edge it is seen, whatever the rounding.
+    const { y, height } = w5.item_bbox, exact = { x: 0, y: 0, width: 960, height };
+    expect(nextStripView(pairs, at(pairs, "w4"), { scale: 1, panX: 0, panY: -y - .3 }, true, screen, exact, .8).item.item_id).toBe("q1");
     // So large that no question fits: back to the worksheet's own.
     expect(step({ scale: 2.2, panX: 0, panY: -300 }, true).scale).toBe(start.scale);
   });
@@ -592,5 +616,9 @@ describe("a worksheet of pages", () => {
     expect(inkZonesBeside(paged, { panX: 0, panY: 0, scale: 1 }, board)).toEqual([]);
     expect(inkZonesBeside(paged, { panX: -900, panY: 0, scale: 1 }, board)).toEqual([{ left: 60, top: 0, right: 960, bottom: 540 }]);
     expect(inkZonesBeside(paged, { panX: -960, panY: 0, scale: 1 }, board)).toBeNull();
+    // Whatever is partly paper is the paper's, down to a strip thinner than a pixel.
+    expect(inkZonesBeside(paged, { panX: -899.6, panY: 0, scale: 1 }, board)).toEqual([{ left: 61, top: 0, right: 960, bottom: 540 }]);
+    expect(inkZonesBeside(paged, { panX: -959.6, panY: 0, scale: 1 }, board)).toEqual([{ left: 1, top: 0, right: 960, bottom: 540 }]);
+    expect(inkZonesBeside(paged, { panX: 959.6, panY: 10.4, scale: 1 }, board)).toEqual([{ left: 0, top: 0, right: 960, bottom: 10 }, { left: 0, top: 10, right: 959, bottom: 540 }]);
   });
 });

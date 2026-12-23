@@ -94,9 +94,7 @@ export function leadsTo(sheet: Worksheet, item: WorksheetItem, inView: (item: Wo
   while (next < sheet.items.length && inView(sheet.items[next]!)) next += 1;
   return sheet.items[next];
 }
-/** What has to be on screen of a question for it to be seen: where it is answered. */
-export const answerPlace = (item: WorksheetItem): WhiteboardRect => isWrittenItem(item) ? item.answer_bbox : questionBox(item);
-/** A question without the room kept for its result. */
+/** A question without the room kept for its result: what has to be on screen of it for it to be seen. */
 export const questionBox = (item: WorksheetItem): WhiteboardRect => ({ ...item.item_bbox, height: unmarkedBottom(item) - item.item_bbox.y });
 
 /**
@@ -116,8 +114,8 @@ export function itemView(sheet: Worksheet, item: WorksheetItem, submitted: boole
   return { ...across, y: top, height: end - top };
 }
 
-const within = (inner: WhiteboardRect, outer: WhiteboardRect) => inner.x >= outer.x && inner.y >= outer.y
-  && inner.x + inner.width <= outer.x + outer.width && bottom(inner) <= bottom(outer);
+const within = (inner: WhiteboardRect, outer: WhiteboardRect, slack = 0) => inner.x >= outer.x - slack && inner.y >= outer.y - slack
+  && inner.x + inner.width <= outer.x + outer.width + slack && bottom(inner) <= bottom(outer) + slack;
 export interface BoardCamera { panX: number; panY: number; scale: number }
 /** The part of the board seen in a part of the screen. */
 export const seenThrough = (camera: BoardCamera, screen: WhiteboardRect): WhiteboardRect => ({ x: (screen.x - camera.panX) / camera.scale,
@@ -139,7 +137,7 @@ export function stripView(sheet: Worksheet, item: WorksheetItem, screen: { width
 }
 /** Where "next" leads on such a worksheet from what the learner sees now. A scale of their own is kept while the question fits at it. */
 export function nextStripView(sheet: Worksheet, item: WorksheetItem, camera: BoardCamera, theirs: boolean, screen: { width: number; height: number }, free: WhiteboardRect, largest: number): { item: WorksheetItem; rect: WhiteboardRect; scale: number } {
-  const seen = seenThrough(camera, free), next = leadsTo(sheet, item, (candidate) => within(answerPlace(candidate), seen)) ?? sheet.items.at(-1)!;
+  const seen = seenThrough(camera, free), next = leadsTo(sheet, item, (candidate) => within(questionBox(candidate), seen, 1)) ?? sheet.items.at(-1)!;
   const alone = questionBox(next);
   return theirs && alone.width * camera.scale <= free.width && alone.height * camera.scale <= free.height
     ? { item: next, rect: centred(alone, camera.scale, screen, free), scale: camera.scale } : { item: next, ...stripView(sheet, next, screen, free, largest) };

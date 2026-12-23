@@ -3881,7 +3881,7 @@ export function LearningWorkspace({
 
   return (
     <div className={atWorksheetPage ? "learning-workspace is-at-worksheet-page" : atWorksheet ? "learning-workspace is-at-worksheet" : "learning-workspace"}>
-      {historyRecorder && <div className="learning-history-sync-status" data-learning-board-occlusion={atWorksheet ? undefined : ""} role="status">
+      {historyRecorder && <div className="learning-history-sync-status" data-learning-board-occlusion={atWorksheet ? undefined : ""} data-oll-ink-input="ignore" role="status">
         {history.localStatus.error || history.status.error || (historySavingShown ? tr("课堂记录保存中…") : history.status.syncing ? tr("学习记录同步中…") : history.status.pending ? tr("学习记录已保存在本机，等待同步") : history.status.conversationPending ? tr("学习记录已同步，问答仍待交给老师") : !history.status.checked ? tr("正在确认记录同步状态…") : tr("学习记录已同步"))}
         {(history.localStatus.error || history.status.error || history.status.pending || history.status.conversationPending > 0) && <button onClick={() => { void history.coordinator?.retry(); }}>{tr("重试同步")}</button>}
       </div>}
@@ -4048,7 +4048,7 @@ export function LearningWorkspace({
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
             shown: atWorksheet, endAction: worksheetStart.button,
             explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
-            onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson,
+            onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson, onReturn: returnToWorksheet,
           }}
           loadingState={whiteboardLoadingState}
           questions={replayingWithoutStudentAdditions || !selectionStateReady

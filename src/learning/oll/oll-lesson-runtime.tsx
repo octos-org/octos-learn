@@ -766,6 +766,8 @@ export interface WhiteboardWorksheet {
   explainDisabled: boolean;
   onExplain: (itemId: string) => void;
   onViewLesson: (itemId: string) => void;
+  /** The learner goes back to the worksheet, wherever they are: `focus` is bumped. */
+  onReturn: () => void;
   /** Bumped when the learner asks to go back to the worksheet; `active` until they return to a lesson. */
   focus: { sequence: number; active: boolean };
   /** The learner is at the worksheet rather than at a lesson: its bar and its chrome are shown. */
@@ -1386,11 +1388,13 @@ export function LearningWhiteboard({
     if (view && camera) camera.returnToWorksheet({ key: `worksheet-move:${worksheetMovesRef.current}`, ...view }, camera.isOnWorksheet());
   }, []);
   const turnWorksheetPage = useCallback((page: number) => { toWorksheetPage(page); moveOnWorksheet(worksheetView()); }, [moveOnWorksheet, toWorksheetPage, worksheetView]);
+  // Also from a lesson, with the board moved to the worksheet by hand: from here on the learner is at the worksheet.
+  const returnToWorksheet = worksheet?.onReturn;
   const showWorksheetItem = useCallback((itemId: string) => {
     worksheetControllerRef.current?.activate(itemId);
     toPageOfItem(itemId);
-    moveOnWorksheet(worksheetView());
-  }, [moveOnWorksheet, toPageOfItem, worksheetView]);
+    returnToWorksheet?.();
+  }, [returnToWorksheet, toPageOfItem]);
   // On a worksheet without pages: on from this question, past every one the learner sees already.
   const showNextWorksheetItem = useCallback((itemId: string) => {
     const sheet = worksheetSheetRef.current, view = mountedRef.current?.view, viewport = viewportRef.current;

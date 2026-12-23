@@ -251,6 +251,8 @@ for (const apk of ["this one", "an older one"] as const) test(`worksheet: the pe
   if (apk === "this one") {
     // Told where the boxes are, so nothing is ever drawn elsewhere: the scratch box beside the choices is one of them.
     for (const box of [answer(page, "q2"), scratch(page, "q2"), scratch(page, "q1")]) await expect.poll(async () => over((await pen()).zones.at(-1)!, box)).toBe(true);
+    // The line about saving lies over the board, not on it: a box may be moved under it.
+    await expect.poll(async () => over((await pen()).rects, page.locator(".learning-history-sync-status"))).toBe(true);
     for (const text of ["q1", "q2"]) expect(await over((await pen()).zones.at(-1)!, item(page, text).locator(".learning-worksheet-prompt"))).toBe(false);
     // While the page glides away nothing may be written, and then only where the boxes are now.
     const told = (await pen()).zones.length;

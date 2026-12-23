@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorksheetController } from "./use-worksheet";
 import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
@@ -126,6 +126,33 @@ describe("a worksheet of pages", () => {
     fireEvent.click(screen.getByTestId("worksheet-submit"), { detail: 1 });
     expect(last.onSubmit).toHaveBeenCalledTimes(1);
   });
+  it("is not handed in by a quick second tap on the button that led to the last page", () => {
+    vi.useFakeTimers();
+    try {
+      const host = document.body.appendChild(document.createElement("div")), onSubmit = vi.fn(async () => undefined), onTurn = vi.fn();
+      let left = 0;
+      host.getBoundingClientRect = () => ({ left, top: 0, width: 960 }) as DOMRect;
+      const view = (page: number) => <WorksheetView host={host} page={page} shown controller={controller({ worksheet: pagedFixture(), choices: { q1: "x" } })} ink="ready" answered={["w1", "w2", "q2"]} lessons={{}} explainDisabled={false}
+        onSubmit={onSubmit} onRetryInk={vi.fn()} onTurn={onTurn} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
+      const { rerender } = render(view(1)), submit = () => fireEvent.click(screen.getByTestId("worksheet-submit"), { detail: 1 });
+      fireEvent.click(screen.getByTestId("worksheet-next-page"), { detail: 1 });
+      expect(onTurn).toHaveBeenCalledWith(2);
+      rerender(view(2));
+      submit();
+      act(() => { vi.advanceTimersByTime(400); });
+      submit();
+      // Still moving after the usual time.
+      for (let step = 0; step < 20; step += 1) { left -= 5; act(() => { vi.advanceTimersByTime(60); }); }
+      submit();
+      expect(onSubmit).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(200); });
+      submit();
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      // There and back again: once more it waits.
+      rerender(view(1)); rerender(view(2));
+      expect(screen.getByTestId("worksheet-submit")).toHaveProperty("disabled", true);
+    } finally { vi.useRealTimers(); }
+  });
   it("has no bar at a lesson, and cannot be handed in before the saved ink is back", () => {
     answering({ shown: false });
     expect(screen.queryByTestId("worksheet-pager")).toBeNull();
@@ -150,7 +177,8 @@ describe("a worksheet of pages", () => {
     const { onExplain } = marked([...right("w1", "q1"), { item_id: "w2", status: "incorrect", source: "recognition", recognized_text: "90" }, { item_id: "q2", status: "unclear" }]);
     expect(line("w1")).toBeNull();
     expect(line("w2")!.textContent).toBe("老师看到的是90改一下讲解这道题");
-    expect(line("q2")!.textContent).toBe("老师没看清改一下讲解这道题");
+    // Nothing to explain before the learner has said what it is.
+    expect(line("q2")!.textContent).toBe("老师没看清改一下");
     expect(screen.getAllByRole("img", { name: "答对了" })).toHaveLength(2);
     expect(screen.getByRole("radio", { checked: true }).querySelector("svg")).toBeTruthy();
     fireEvent.click(screen.getByTestId("worksheet-explain-w2"));
@@ -177,6 +205,25 @@ describe("a worksheet of pages", () => {
     expect(line("q2")!.textContent).toContain("每人 6，还剩 1");
     fireEvent.click(screen.getByTestId("worksheet-accept-q2"));
     expect(confirm).toHaveBeenCalledWith("q2", ["6", "1"]);
+  });
+  it("sends one answer at a time: the reading as it was is not offered while it is put right, nor on its way", async () => {
+    let finish!: () => void;
+    const confirm = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    marked([...right("w1", "w2", "q1"), { item_id: "q2", status: "unclear", recognized_texts: ["6", "1"], confidence: "medium" }], { confirm });
+    fireEvent.click(screen.getByTestId("worksheet-misread-q2"));
+    expect(screen.queryByTestId("worksheet-accept-q2")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "就是它" })).toHaveLength(1);
+    expect(screen.queryByTestId("worksheet-explain-q2")).toBeNull();
+    fireEvent.change(screen.getAllByRole("textbox")[1]!, { target: { value: "2" } });
+    const form = screen.getByTestId("worksheet-confirm-q2");
+    act(() => { fireEvent.submit(form); fireEvent.submit(form); });
+    // Closed meanwhile, the old reading is back in sight, but cannot overtake what was typed.
+    fireEvent.click(screen.getByRole("button", { name: "不改了" }));
+    expect(screen.getByTestId("worksheet-accept-q2")).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByTestId("worksheet-accept-q2"));
+    expect(confirm.mock.calls).toEqual([["q2", ["6", "2"]]]);
+    await act(async () => finish());
+    expect(screen.getByTestId("worksheet-accept-q2")).toHaveProperty("disabled", false);
   });
   it("lets the learner type when nothing can read it, and look again when that merely failed", () => {
     const retry = vi.fn(async () => undefined);

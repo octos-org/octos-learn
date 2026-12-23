@@ -6,6 +6,7 @@ import { rowDividers } from "./worksheet-composite";
 import { itemsOnPage, placeIn } from "./worksheet-geometry";
 import { questionName } from "./worksheet-lesson";
 import { Confirmation, FrozenInk, Score } from "./worksheet-parts";
+import { useConfirmation } from "./use-confirmation";
 import type { WorksheetHandIn } from "./use-hand-in";
 import type { WorksheetController } from "./use-worksheet";
 import type { WorksheetLessonState, WorksheetViewProps } from "./worksheet-layer";
@@ -36,11 +37,13 @@ function ResultLine({ item, result, controller, lesson, explainDisabled, onExpla
 }) {
   /** The result being put right; that is over as soon as it changes. */
   const [correcting, setCorrecting] = useState<number | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const { sending, confirm } = useConfirmation(controller, item.item_id);
   if (controller.readingItems.includes(item.item_id)) return <p className="learning-worksheet-line" role="status" style={placeIn(item.result_bbox!, item.item_bbox)}><span>{tr("正在看你写的答案…")}</span></p>;
   const open = !isSettled(result), read = answerLine(item, result), texts = recognizedTexts(result);
   const mayCorrect = isWrittenItem(item) && (open || result.status === "incorrect" && result.source === "recognition");
-  const explain = lesson === "asking" ? <span role="status">{tr("正在准备讲解…")}</span> : (
+  const editing = mayCorrect && correcting === result.revision;
+  // Until it is known what the learner wrote there is nothing to explain, and the service takes no lesson for it.
+  const explain = open && !lesson ? null : lesson === "asking" ? <span role="status">{tr("正在准备讲解…")}</span> : (
     <button type="button" data-testid={`worksheet-explain-${item.item_id}`} disabled={!lesson && explainDisabled} onClick={lesson ? onViewLesson : onExplain}>
       <Lightbulb size={14} aria-hidden="true" />{lesson ? tr("看讲解") : tr("讲解这道题")}</button>
   );
@@ -52,22 +55,22 @@ function ResultLine({ item, result, controller, lesson, explainDisabled, onExpla
         : read ? <><small>{result.source === "learner" ? tr("你写的是") : tr("老师看到的是")}</small><b title={read}>{read}</b></>
           : controller.readerUnavailable ? tr("老师看不了手写") : result.status === "unclear" ? tr("老师没看清") : tr("还没有批改")}</span>
       {open && read && texts.every((text) => text.trim()) ? (
-        <button type="button" data-testid={`worksheet-accept-${item.item_id}`} disabled={confirming}
-          onClick={() => { setConfirming(true); void controller.confirm(item.item_id, texts).finally(() => setConfirming(false)); }}>{tr("就是它")}</button>
+        // Not beside the box where the reading is being put right, which has a button of this name for what is typed.
+        editing ? null : <button type="button" data-testid={`worksheet-accept-${item.item_id}`} disabled={sending} onClick={() => confirm(texts)}>{tr("就是它")}</button>
       ) : open && result.status !== "unclear" && !controller.readerUnavailable ? (
         <button type="button" aria-label={tr("再看一次")} onClick={() => void controller.retry(item.item_id)}><RotateCcw size={14} aria-hidden="true" /></button>
       ) : null}
-      {mayCorrect ? <button type="button" data-testid={`worksheet-misread-${item.item_id}`} aria-expanded={correcting === result.revision}
+      {mayCorrect ? <button type="button" data-testid={`worksheet-misread-${item.item_id}`} aria-expanded={editing}
         onClick={() => setCorrecting((current) => current === result.revision ? null : result.revision)}><Pencil size={13} aria-hidden="true" />{tr("改一下")}</button> : null}
       {explain}
     </div>
-    {mayCorrect && correcting === result.revision ? (
+    {editing ? (
       // Over the scratch box, so that what the learner wrote as their answer stays in sight.
       <div className="learning-worksheet-popover" data-worksheet-editing={item.item_id} role="dialog" aria-label={tr("{{v0}}我写的数", { v0: questionName(item) })}
         onKeyDown={(event) => { if (event.key === "Escape") setCorrecting(null); }}
         style={placeIn({ x, y, width, height: item.item_bbox.y + item.item_bbox.height - 4 - y }, item.item_bbox)}>
         <Confirmation item={item} result={result} focus unreadable={controller.unreadableItemId === item.item_id} unsaved={controller.problem === "confirm"}
-          readerUnavailable={controller.readerUnavailable} onConfirm={(answer) => controller.confirm(item.item_id, answer)} onCancel={() => setCorrecting(null)} />
+          readerUnavailable={controller.readerUnavailable} sending={sending} onConfirm={confirm} onCancel={() => setCorrecting(null)} />
       </div>
     ) : null}
   </>);
@@ -184,7 +187,9 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
 
 /** Turns the pages, and hands in on the last one. It lies over the strip every page leaves free at the bottom. */
 export function WorksheetPager({ page, pages, phase, ready, handIn, endAction, onTurn }: {
-  page: number; pages: number; phase: WorksheetController["phase"]; ready: boolean; handIn: WorksheetHandIn; endAction?: ReactNode; onTurn: (page: number) => void;
+  page: number; pages: number; phase: WorksheetController["phase"];
+  /** It can be handed in: the saved ink is back, and the board rests on this page. The next page's button was in the same place a moment ago. */
+  ready: boolean; handIn: WorksheetHandIn; endAction?: ReactNode; onTurn: (page: number) => void;
 }) {
   return (
     <nav className="learning-worksheet-pager" data-testid="worksheet-pager" data-oll-ink-input="ignore" aria-label={tr("翻页")}>
@@ -192,7 +197,7 @@ export function WorksheetPager({ page, pages, phase, ready, handIn, endAction, o
       <span data-testid="worksheet-page" aria-live="polite">{tr("第 {{v0}} / {{v1}} 页", { v0: page + 1, v1: pages })}</span>
       {page < pages - 1 ? <button key="next" type="button" className="is-go" data-testid="worksheet-next-page" onClick={() => onTurn(page + 1)}>{tr("下一屏")}<ChevronDown size={18} aria-hidden="true" /></button>
         : phase === "submitted" ? endAction ?? null
-          // The next page's button was in this place a moment ago: a double press on that is no wish to hand in.
+          // A double press is one wish: it does not also answer the warning about what is still open.
           : <button key="submit" type="button" className="is-go" data-testid="worksheet-submit" disabled={phase !== "answering" || !ready || handIn.submitting} onClick={(event) => { if (event.detail < 2) handIn.press(); }}>
             <Check size={18} aria-hidden="true" />{phase === "submitting" ? tr("正在交卷…") : handIn.warned ? tr("仍要交卷") : tr("交卷")}</button>}
     </nav>
