@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CourseLauncher } from "./course-launcher";
 import {
+  adoptLearningSession,
   createProvisionalLearningSession,
   createCoursePackLearningInstance,
   getLearningSession,
@@ -316,6 +317,27 @@ describe("shared course launcher", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: new RegExp(tr("开始互动").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") })).toBeTruthy());
     expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("/api/learn/history/sessions/"),
       expect.objectContaining({ method: "DELETE", body: JSON.stringify({ delete_octos_session: true }) }));
+  });
+
+  it("takes a board off the list it was deleted from, though another account signs in meanwhile", async () => {
+    auth.token = "token";
+    localStorage.setItem("octos_session_token", "token");
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("crypto", webcrypto);
+    for (const account of ["bob", "alice"]) {
+      localStorage.setItem("selected_profile", account);
+      adoptLearningSession({ id: "learn-1", status: "paused", title: "同一块白板", createdAt: 1, updatedAt: 1 });
+    }
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "DELETE") localStorage.setItem("selected_profile", "bob");
+      return String(input).endsWith("/api/my/profile") ? Response.json({ id: "alice" }) : Response.json(init?.method === "DELETE" ? {} : catalog([release]));
+    }));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    showLauncher("/");
+    fireEvent.click(await screen.findByRole("button", { name: tr("删除 {{v0}}", { v0: "同一块白板" }) }));
+    await waitFor(() => expect(localStorage.getItem("octos-learning-deleted-boards:v2")).toBe('["alice:learn-1"]'));
+    expect(localStorage.getItem("octos_learning_sessions_v2:alice")).toBe("[]");
+    expect(getLearningSession("learn-1")).toMatchObject({ title: "同一块白板" });
   });
 
   it("keeps a course instance when its deletion cannot be persisted without a login", async () => {

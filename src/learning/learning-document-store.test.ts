@@ -125,6 +125,34 @@ describe('IndexedDB learning documents', () => {
     for (const key of [shared, ...of('bob')]) expect(await store.learningDocument.load(key)).toBeUndefined();
   });
 
+  it("deletes for the account that asked, not for the one signed in by the time it is done", async () => {
+    const store = await import('./learning-document-store');
+    const sessions = await import('./learning-session-store');
+    const { isDeletedBoard } = await import('./deleted-boards');
+    const ink = 'octos-learning-ink:v1:learn-1', of = (account: string) => `${ink}:worksheet:${account}:w-${account}`;
+    const draft = (account: string) => `octos-learning-worksheet:v2:${account}:learn-1`;
+    for (const account of ['alice', 'bob']) {
+      localStorage.setItem('selected_profile', account);
+      sessions.adoptLearningSession({ id: 'learn-1', status: 'active', title: account, createdAt: 1, updatedAt: 1 });
+      localStorage.setItem(draft(account), '{}');
+      await store.learningDocument.save(of(account), record);
+    }
+    await store.learningDocument.save(ink, record);
+    sessions.deleteLearningSession('learn-1', 'alice', 'alice'); // Bob is signed in now.
+    expect([isDeletedBoard('alice', 'learn-1'), isDeletedBoard('bob', 'learn-1')]).toEqual([true, false]);
+    expect(sessions.getLearningSession('learn-1')).toMatchObject({ title: 'bob' });
+    expect([localStorage.getItem(draft('alice')), localStorage.getItem(draft('bob'))]).toEqual([null, '{}']);
+    expect(await store.learningDocument.load(of('alice'))).toBeUndefined();
+    const later = { ...record, svg: '<svg id="later"/>' };
+    for (const key of [ink, of('bob')]) {
+      expect(await store.learningDocument.load(key)).toEqual(record);
+      await store.learningDocument.save(key, later);
+      expect(await store.learningDocument.load(key)).toEqual(later);
+    }
+    localStorage.setItem('selected_profile', 'alice');
+    expect(sessions.getLearningSession('learn-1')).toBeNull();
+  });
+
   it('finishes a deletion that could not finish, when the page is opened again', async () => {
     const first = await import('./learning-document-store');
     const key = 'octos-learning-ink:v1:learn-1:worksheet:alice:w1';
