@@ -5,6 +5,7 @@ import { topicCatalog } from "./topic-catalog.mjs";
 import { BANK_ID, MIXED, QUESTIONS, STYLES, TOPICS, build, instances, pickQuestions } from "./worksheet-bank/index.mjs";
 import { CURATED } from "./worksheet-bank/curated.mjs";
 import { FAMILIES } from "./worksheet-bank/families.mjs";
+import { WARM_UPS, pickWarmUps } from "./worksheet-bank/warm-ups.mjs";
 import { WORKSHEET_TOPICS } from "./worksheet-request.mjs";
 
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -252,13 +253,118 @@ test("a mistake put right since, and a reading that was never settled, bring not
   assert.equal(often([...remember([question], NOW + DAY, "unclear"), ...wrong]), 60);
 });
 
-test("a topic used up this week starts over with what was asked longest ago", () => {
-  const families = QUESTIONS.filter(family => family.topic === "patterns");
+const everyInstance = families => families.flatMap(family => instances(family).map(instance => build(family, instance)));
+
+test("a question of this week never comes back while there is another one left, in its topic or outside it", () => {
+  const patterns = QUESTIONS.filter(family => family.topic === "patterns"), one = family => instances(family).length === 1;
+  const week = history => new Set(history.map(entry => entry.instance_id));
+  // Every fixed question of the bank was asked yesterday: only families with new numbers are left.
+  const fixed = remember(everyInstance(QUESTIONS.filter(one)), NOW - DAY);
+  for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const size of [5, 10]) for (const seed of range(1, 20)) {
+    const sheet = pickQuestions({ size, style, topic, history: fixed, now: NOW, random: chance(seed) });
+    assert.ok(sheet.every(question => !week(fixed).has(question.instance_id)), `${topic} ${size}`);
+    assert.equal(new Set(sheet.map(question => question.family_id)).size, size);
+    if (topic !== MIXED) assert.equal(sheet.filter(question => question.topic === topic).length, 5, "the topic's own first");
+  }
+  // Only choices are left of the topic: they are taken, although a sheet is mostly written.
+  const isChoice = family => build(family, instances(family)[0]).kind === "choice";
+  const noWriting = remember(everyInstance(patterns.filter(family => !isChoice(family))), NOW - DAY);
+  const choices = pickQuestions({ size: 5, style: "thinking", topic: "patterns", history: noWriting, now: NOW, random: chance(1) });
+  assert.ok(choices.every(question => !week(noWriting).has(question.instance_id)));
+  assert.equal(choices.filter(question => question.topic === "patterns").length, patterns.filter(isChoice).length);
+  // Nothing at all is left of it.
+  const all = remember(everyInstance(patterns), NOW - DAY);
+  assert.ok(pickQuestions({ size: 5, style: "thinking", topic: "patterns", history: all, now: NOW, random: chance(1) }).every(question => question.topic !== "patterns"));
+});
+
+test("a bank used up this week starts over with what was asked longest ago", () => {
   let at = NOW;
-  const history = families.flatMap(family => instances(family).flatMap(instance => remember([build(family, instance)], at += 1000))).reverse();
+  const order = [...QUESTIONS].sort((a, b) => Number(b.topic === "patterns") - Number(a.topic === "patterns"));
+  const history = everyInstance(order).flatMap(question => remember([question], at += 1000)).reverse();
   const sheet = pickQuestions({ size: 5, style: "thinking", topic: "patterns", history, now: at + 1000, random: chance(1) });
   assert.equal(new Set(sheet.map(question => question.family_id)).size, 5);
-  assert.ok(sheet.some(question => question.instance_id === instances(families[0])[0].instance_id));
+  assert.ok(sheet.every(question => question.topic === "patterns"));
+  assert.ok(sheet.some(question => question.instance_id === instances(order[0])[0].instance_id));
+});
+
+test("where a weekday stands among the choices says nothing about whether it is right", () => {
+  const family = FAMILIES.find(({ family_id }) => family_id === "pattern-weekday"), names = "一二三四五六日", all = everyInstance([family]);
+  const day = option => names.indexOf(option.at(-1));
+  const places = [0, 0, 0, 0];
+  // What a child could go by without counting: the one in the middle of the others, the only one alone, the first, the last.
+  const guesses = { between: 0, alone: 0 };
+  for (const { options, answer } of all) {
+    places[options.indexOf(answer)] += 1;
+    const has = (option, step) => options.some(other => day(other) === (day(option) + step + 7) % 7);
+    const right = which => { const found = options.filter(which); return found.includes(answer) ? 1 / found.length : 0; };
+    guesses.between += right(option => has(option, 1) && has(option, -1));
+    guesses.alone += right(option => !has(option, 1) && !has(option, -1));
+  }
+  for (const some of places) assert.ok(Math.abs(some / all.length - .25) < .05, places.join());
+  for (const [guess, some] of Object.entries(guesses)) assert.ok(some / all.length < .3, `${guess}: ${some / all.length}`);
+});
+
+/** Counted out: no operator of the language is used on two of the printed numbers but adding and taking away one. */
+const COUNT = {
+  "+": (a, b) => { for (let step = 0; step < b; step += 1) a += 1; return a; },
+  "-": (a, b) => { for (let step = 0; step < b; step += 1) a -= 1; return a; },
+  "×": (rows, columns) => { let dots = 0; for (let row = 0; row < rows; row += 1) for (let column = 0; column < columns; column += 1) dots += 1; return dots; },
+  "÷": (dots, rows) => { let times = 0; while (dots > 0) { for (let taken = 0; taken < rows; taken += 1) dots -= 1; times += 1; } assert.equal(dots, 0, "nothing left over"); return times; },
+};
+/** What a printed sum comes to: multiplying and dividing before adding and taking away, as the term teaches it. */
+function solveSum(prompt) {
+  const parts = /^算一算：(\d+(?: [-+×÷] \d+){1,2})$/u.exec(prompt)[1].split(" ").map(part => /\d/u.test(part) ? Number(part) : part);
+  for (const signs of ["×÷", "+-"]) for (let at = 1; at < parts.length;) {
+    if (signs.includes(parts[at])) parts.splice(at - 1, 3, COUNT[parts[at]](parts[at - 1], parts[at + 1])); else at += 2;
+  }
+  return only(parts, prompt);
+}
+
+test("every warm-up is right, within what the term expects at a glance, and explained", () => {
+  assert.equal(new Set([...QUESTIONS, ...WARM_UPS].map(family => family.family_id)).size, QUESTIONS.length + WARM_UPS.length);
+  const topics = new Map(topicCatalog().list().map(topic => [topic.id, topic])), prompts = new Set(), signs = new Set();
+  let asked = 0;
+  for (const family of WARM_UPS) {
+    assert.match(topics.get(family.taxonomy_topic_id)?.subject ?? "", /^Math/u, family.family_id);
+    assert.ok(instances(family).length >= 28, family.family_id);
+    for (const question of everyInstance([family])) {
+      const { prompt, explanation, accepted } = question, answer = solveSum(prompt);
+      assert.deepEqual([question.kind, question.answer_format, accepted], ["calculation", "number", [[String(answer)]]], prompt);
+      assert.ok(answer >= 2 && answer <= 100, prompt);
+      const [, sum] = prompt.split("："), numbers = printed(sum);
+      for (const sign of sum.match(/[-+×÷]/gu)) signs.add(sign);
+      assert.ok(numbers.every(number => number <= 99), prompt);
+      for (const [, a, sign, b] of sum.matchAll(/(\d+) ([×÷]) (\d+)/gu)) assert.ok(sign === "×" ? a >= 2 && a <= 9 && b >= 2 && b <= 9 : b >= 2 && b <= 9 && a / b >= 2 && a / b <= 9, prompt);
+      assert.ok(checkEquations(explanation) >= 1, explanation);
+      assert.ok(explanation.includes(String(answer)) && explanation.length <= 60 && !/undefined|NaN/u.test(prompt + explanation), explanation);
+      prompts.add(prompt);
+      asked += 1;
+    }
+  }
+  assert.equal(prompts.size, asked, "different numbers, different prompts");
+  assert.deepEqual([...signs].sort(), ["+", "-", "×", "÷"].sort());
+  // The rhymes, as they are learnt by heart.
+  const rhymes = Object.fromEntries(everyInstance(WARM_UPS.filter(({ family_id }) => family_id === "warm-up-times")).map(({ prompt, explanation }) => [prompt.split("：")[1], /口诀：(.+?)。/u.exec(explanation)[1]]));
+  assert.deepEqual(["2 × 3", "5 × 2", "4 × 3", "4 × 5", "7 × 6", "9 × 9"].map(sum => rhymes[sum]), ["二三得六", "二五一十", "三四十二", "四五二十", "六七四十二", "九九八十一"]);
+});
+
+test("a sheet warms up with adding or subtracting, the tables, and two steps, and not with the same sum twice a week", () => {
+  let history = [];
+  for (const turn of range(0, 41)) {
+    const now = NOW + turn * DAY / 3, warmUps = pickWarmUps({ history, now, random: chance(turn) });
+    assert.deepEqual(warmUps.map(({ prompt }) => (prompt.match(/[-+×÷]/gu)).length), [1, 1, 2]);
+    assert.match(warmUps[0].prompt, /[-+]/u);
+    assert.match(warmUps[1].prompt, /[×÷]/u);
+    const week = new Set(history.filter(entry => Date.parse(entry.created_at) > now - 7 * DAY).map(entry => entry.instance_id));
+    for (const { instance_id } of warmUps) assert.ok(!week.has(instance_id), instance_id);
+    history = [...remember(warmUps, now), ...history];
+  }
+  assert.deepEqual(pickWarmUps({ now: NOW, random: chance(5) }), pickWarmUps({ now: NOW, random: chance(5) }));
+  // Warm-ups, right or wrong, are no reason to ask one question of the bank rather than another.
+  const wrong = history.map(entry => ({ ...entry, status: "incorrect" }));
+  for (const seed of range(1, 20)) assert.deepEqual(pickQuestions({ size: 5, style: "thinking", topic: MIXED, history: wrong, now: NOW + 15 * DAY, random: chance(seed) }), pickQuestions({ size: 5, style: "thinking", topic: MIXED, now: NOW + 15 * DAY, random: chance(seed) }));
+  // All asked this week: they go round again instead of running out.
+  assert.equal(pickWarmUps({ history: remember(everyInstance(WARM_UPS), NOW), now: NOW, random: chance(1) }).length, 3);
 });
 
 test("the bank is named, and thousands of questions were checked", () => {

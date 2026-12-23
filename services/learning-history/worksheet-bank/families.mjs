@@ -269,7 +269,8 @@ const PATTERNS = [
       const weeks = Math.floor(days / 7), left = days % 7, name = index => `星期${WEEKDAYS[index % 7]}`, then = (today + left) % 7;
       return {
         prompt: `今天是${name(today)}。从明天开始数，第 ${days} 天是星期几？`,
-        options: [then, then + 1, then + 3, then + 6].map(index => index % 7).sort((a, b) => a - b).map(name), answer: name(then),
+        // Four days in a row, the right one in any of the four places: where it stands says nothing.
+        options: [0, 1, 2, 3].map(place => name(then + 7 - (weeks + today) % 4 + place)), answer: name(then),
         explanation: `每过 7 天，又回到${name(today)}。${left
           ? `${days} ÷ 7 = ${weeks}……${left}，过完 ${weeks} 个星期，再往后数 ${left} 天，就是${name(then)}。`
           : `${days} ÷ 7 = ${weeks}，正好过完 ${weeks} 个星期，所以还是${name(then)}。`}`,

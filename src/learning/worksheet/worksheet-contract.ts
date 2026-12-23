@@ -8,7 +8,10 @@ export type WorksheetRegion = "answer" | "scratch";
 
 interface WorksheetItemBase {
   item_id: string;
+  /** As printed beside the question: "3", or "热身 1". */
   label: string;
+  /** The part of the worksheet it is in, when that is divided. */
+  section_id?: string;
   prompt: string;
   item_bbox: WhiteboardRect;
 }
@@ -27,6 +30,9 @@ export interface WorksheetWrittenItem extends WorksheetItemBase {
 }
 export type WorksheetItem = WorksheetChoiceItem | WorksheetWrittenItem;
 
+/** A named part of a worksheet: the warm-ups, or the questions proper. Each is counted for itself. */
+export interface WorksheetSection { section_id: string; title: string; bbox: WhiteboardRect }
+
 /** All boxes are world coordinates, fixed when the worksheet was created. */
 export interface Worksheet {
   format: "octos.worksheet";
@@ -41,6 +47,7 @@ export interface Worksheet {
   frame: WhiteboardRect;
   header: WhiteboardRect;
   footer: WhiteboardRect;
+  sections?: WorksheetSection[];
   items: WorksheetItem[];
 }
 
@@ -79,6 +86,8 @@ export interface WorksheetSubmission {
 export interface WorksheetState { worksheet: Worksheet | null; submission: WorksheetSubmission | null }
 export interface WorksheetSubmissionRequest { submission_id: string; choices: Record<string, string>; ink: WorksheetInk }
 
+/** How the reader tells questions apart: by their place on the sheet. What is printed beside them can be any text. */
+export const readerLabel = (worksheet: Worksheet, item: WorksheetItem): string => String(worksheet.items.indexOf(item) + 1);
 export const isWrittenItem = (item: WorksheetItem): item is WorksheetWrittenItem => item.kind !== "choice";
 
 const contains = (rect: WhiteboardRect, point: { x: number; y: number }) => point.x >= rect.x && point.y >= rect.y
@@ -105,10 +114,20 @@ export const isSettled = (result: Pick<WorksheetItemResult, "status">): boolean 
 /** The parts of a written answer, for reading and for confirming: one, or one for each blank of a row. */
 export const answerParts = (item: WorksheetWrittenItem): number => item.blanks?.length ?? 1;
 export const recognizedTexts = (result: WorksheetItemResult): string[] => result.recognized_texts ?? (result.recognized_text === undefined ? [] : [result.recognized_text]);
-/** What the learner answered, as one line: "每人 6，还剩 1". */
+/** What the learner answered, as one line: "每人 6，还剩 1". Empty when nothing was: a row's names are no answer. */
 export function answerLine(item: WorksheetItem, result: WorksheetItemResult): string {
   const texts = recognizedTexts(result);
+  if (!texts.some((text) => text.trim())) return "";
   return item.kind !== "choice" && item.blanks ? item.blanks.map((blank, index) => `${blank} ${texts[index] ?? ""}`.trim()).join("，") : texts.join("");
+}
+
+/** How many questions are right, for each part of the worksheet that has a name, or for the whole of it. */
+export function worksheetScores(worksheet: Worksheet, results: readonly WorksheetItemResult[]): { title?: string; right: number; total: number }[] {
+  const parts: { section_id?: string; title?: string }[] = worksheet.sections ?? [{}];
+  return parts.map(({ section_id, title }) => {
+    const items = worksheet.items.filter((item) => item.section_id === section_id);
+    return { title, total: items.length, right: items.filter((item) => results.some((result) => result.item_id === item.item_id && result.status === "correct")).length };
+  });
 }
 
 /**

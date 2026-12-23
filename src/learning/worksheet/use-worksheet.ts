@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getToken } from "@/api/client";
+import { getSelectedProfileId, getToken } from "@/api/client";
 import { getLocale } from "@/i18n";
 import { getLearningSession } from "../learning-session-store";
 import { useSignedInToken } from "../history/use-signed-in-token";
@@ -80,25 +80,22 @@ interface Session {
 }
 
 /**
- * One image for all questions asked about; each is settled by the service, or stays to be tried again. `again`: the
- * learner asked for another look, so what an earlier reading found is not used.
+ * One reading for all questions asked about; each is settled by the service, or stays to be tried again. `again`: the
+ * learner asked for another look. Handwriting goes out only while the profile selected here is the worksheet's own
+ * account: one login can have several profiles, and requests are sent for the selected one.
  */
 async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmission, itemIds: readonly string[], again = false) {
   const wanted = itemIds.filter((itemId) => !session.reading.has(itemId));
   if (!wanted.length || !session.live()) return;
   wanted.forEach((itemId) => session.reading.add(itemId));
   session.update({ readingItems: [...session.reading], problem: null });
-  const request = transcriptionRequest(sheet, sent, wanted);
+  const request = transcriptionRequest(sheet, sent, wanted), { owner } = session.api;
+  const live = () => session.live() && [null, owner].includes(getSelectedProfileId());
   try {
-    const reading = await (async () => {
-      // A reading begun before this page was opened, if it can be had; else a new one.
-      const earlier = again ? undefined : await session.transcriber.recover?.(request).catch(() => undefined);
-      if (earlier) return parseTranscription(earlier, request);
-      const image = await renderComposite(planComposite(answerCrops(sheet, sent.ink, wanted)), sent.submission_id);
-      return parseTranscription(await session.transcriber.transcribe(request, image, session.live), request);
-    })().catch((error: unknown) => {
+    const image = () => renderComposite(planComposite(answerCrops(sheet, sent.ink, wanted)), sent.submission_id);
+    const reading = await (async () => parseTranscription(await session.transcriber.read(request, { owner, image, live, again }), request))().catch((error: unknown) => {
       // The board was closed or the account changed meanwhile: that is no failure to read, and is taken up again later.
-      if (!session.live()) return null;
+      if (!live()) return null;
       if (error instanceof ReaderUnavailable) session.update({ readerUnavailable: true });
       return failedTranscription(request);
     });
@@ -250,8 +247,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     if (phase === "submitting") {
       const waiting = open.waiting ?? await worksheetOutbox.load(open.api.owner, worksheet).catch(() => undefined);
       if (waiting && open.live()) await send(open, worksheet, waiting);
-    } else if (submission) await read(open, worksheet, submission, itemId ? [itemId] : unreadItems(submission.results),
-      submission.results.some((result) => result.item_id === itemId && result.status === "service_error"));
+    } else if (submission) await read(open, worksheet, submission, itemId ? [itemId] : unreadItems(submission.results), Boolean(itemId));
   }, [phase, session, submission, worksheet]);
 
   const confirm = useCallback(async (itemId: string, texts: readonly string[]) => {

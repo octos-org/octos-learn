@@ -1,4 +1,4 @@
-import type { Worksheet, WorksheetItemResult, WorksheetSubmission } from "./worksheet-contract";
+import { readerLabel, type Worksheet, type WorksheetItemResult, type WorksheetSubmission } from "./worksheet-contract";
 
 /**
  * Reading handwritten answers, as one request with one image. The reader is told which questions are in the image and
@@ -32,14 +32,23 @@ export interface WorksheetTranscription {
 }
 /** Reading cannot work with what is installed: the model takes no images, or Learning Coach cannot read worksheets yet. */
 export class ReaderUnavailable extends Error {}
+export interface WorksheetReadingOptions {
+  /** The account the handwriting is of. It is sent as this account's, whichever one is selected by then. */
+  owner: string;
+  /** Makes the only image, with a name of its own every time. Asked for only when a new reading is needed. */
+  image: () => Promise<File>;
+  /** Whether the board is still open for this very account. Once it is not, nothing more is sent. */
+  live: () => boolean;
+  /** The learner asked for another look: a question an earlier reading failed at is then read anew. */
+  again: boolean;
+}
 export interface WorksheetTranscriber {
-  /** What an earlier reading of this submission found, waiting for one still running. Undefined when there is none to use. */
-  recover?(request: WorksheetTranscriptionRequest): Promise<unknown>;
   /**
-   * `image` is the only image, with a name of its own on every attempt. The reply is checked by the caller. `live` tells
-   * whether the learner is still the same; if not, nothing more may be sent.
+   * What is written in the boxes asked about. A reading of this submission that was begun before is used, or waited
+   * for; a new one is begun only when it is certain that there is none. It ends in any case, within a fixed time, by
+   * failing if need be. The reply is checked by the caller.
    */
-  transcribe(request: WorksheetTranscriptionRequest, image: File, live: () => boolean): Promise<unknown>;
+  read(request: WorksheetTranscriptionRequest, options: WorksheetReadingOptions): Promise<unknown>;
 }
 
 export function transcriptionRequest(worksheet: Worksheet, submission: WorksheetSubmission, itemIds: readonly string[]): WorksheetTranscriptionRequest {
@@ -47,7 +56,7 @@ export function transcriptionRequest(worksheet: Worksheet, submission: Worksheet
     format: "octos.worksheet-transcription-request", version: 1,
     worksheet_id: worksheet.worksheet_id, submission_id: submission.submission_id,
     items: worksheet.items.flatMap((item) => item.kind !== "choice" && itemIds.includes(item.item_id)
-      ? [{ item_id: item.item_id, label: item.label, answer_format: item.answer_format, ...(item.blanks ? { blanks: item.blanks.length } : {}) }] : []),
+      ? [{ item_id: item.item_id, label: readerLabel(worksheet, item), answer_format: item.answer_format, ...(item.blanks ? { blanks: item.blanks.length } : {}) }] : []),
   };
 }
 

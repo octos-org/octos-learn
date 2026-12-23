@@ -307,9 +307,22 @@ It does not add another authentication system or process the teacher's memory.
 These instructions describe a candidate release; implementation and acceptance
 status are tracked in [the phase-two implementation record](personalized-teachers-phase2/IMPLEMENTATION.md).
 
-1. Install the matching `services/product-server.mjs`, `services/byok/*.mjs`
-   and `services/learning-history/*.mjs` together, preserving their relative
-   paths. Copying only the old BYOK directory leaves its new import missing.
+1. Install the product service's files together, from the root of the matching
+   release, keeping their relative paths. Copy the directories whole, with
+   everything under them: `services/learning-history/worksheet-bank/` is loaded
+   when the service starts, also while worksheets are off, and three files under
+   `src/` are read then too. With any of them missing the service does not start
+   at all. `services/product-server.test.mjs` runs this very command and starts
+   the service from the copy, so keep it here and in one piece:
+
+   ```bash
+   RELEASE=/opt/octos-learn
+   tar -cf - --exclude '*.test.mjs' --exclude '*.fixture.sql' --exclude '*.d.mts' \
+     services/product-server.mjs services/byok services/learning-history services/learner-lessons \
+     src/learning/map/topic-names-zh.json src/learning/map/topic-names-en.json src/i18n/messages/en.json \
+     | tar -xf - -C "$RELEASE"
+   ```
+
    Use Node with both `node:sqlite` `DatabaseSync` and `backup` available;
    the production host was checked read-only with Node 22.23.2.
 2. Before restarting the service, create `/var/lib/octos-learn/learning`

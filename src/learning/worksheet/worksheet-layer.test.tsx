@@ -75,4 +75,21 @@ describe("a marked worksheet", () => {
     expect(screen.getByRole("textbox")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "再看一次" })).toBeNull();
   });
+  it("says how each part went once all of it is settled, and how much is left before that", () => {
+    const { worksheet, submission } = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "incorrect", source: "learner" }]);
+    const mark = () => screen.getByTestId("worksheet-score").textContent;
+    show("ready", { worksheet, submission, phase: "submitted" });
+    expect(mark()).toBe("答对 1/2 题");
+    cleanup();
+    worksheet!.sections = [{ section_id: "warm_up", title: "热身", bbox: { x: 20, y: 100, width: 960, height: 44 } }, { section_id: "main", title: "正卷", bbox: { x: 20, y: 330, width: 960, height: 44 } }];
+    Object.assign(worksheet!.items[0]!, { section_id: "warm_up", label: "热身 1" });
+    worksheet!.items[1]!.section_id = "main";
+    show("ready", { worksheet, submission, phase: "submitted" });
+    expect(mark()).toBe("热身 1/1 · 正卷 0/1");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["热身", "正卷"]);
+    cleanup();
+    const open = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "unclear" }]);
+    show("ready", { ...open, phase: "submitted" });
+    expect(mark()).toBe("还有 1 题要你确认");
+  });
 });

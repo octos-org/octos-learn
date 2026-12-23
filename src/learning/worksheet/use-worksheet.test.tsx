@@ -9,11 +9,12 @@ import { flushLearningDocumentWrites, learningDocument } from "../learning-docum
 import { loadWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import type { WorksheetItemStatus, WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
 import type { WorksheetRequest } from "./worksheet-entry";
-import { ReaderUnavailable, type WorksheetTranscriber } from "./worksheet-transcription";
+import { ReaderUnavailable, type WorksheetReadingOptions, type WorksheetTranscriptionRequest } from "./worksheet-transcription";
 
-vi.mock("./worksheet-composite", () => ({ answerCrops: () => [], planComposite: () => ({}), renderComposite: async () => new File(["x"], "sheet.png") }));
+const { renderComposite } = vi.hoisted(() => ({ renderComposite: vi.fn(async () => new File(["x"], "sheet.png")) }));
+vi.mock("./worksheet-composite", () => ({ answerCrops: () => [], planComposite: () => ({}), renderComposite }));
 
-const reading = { transcribe: vi.fn(async (request: { worksheet_id: string; submission_id: string; items: { item_id: string }[] }) => ({ format: "octos.worksheet-transcription", version: 1, worksheet_id: request.worksheet_id, submission_id: request.submission_id,
+const reading = { read: vi.fn<(request: WorksheetTranscriptionRequest, options: WorksheetReadingOptions) => Promise<unknown>>(async (request) => ({ format: "octos.worksheet-transcription", version: 1, worksheet_id: request.worksheet_id, submission_id: request.submission_id,
   items: request.items.map(({ item_id }) => ({ item_id, status: "read", text: "42", confidence: "high" })) })) };
 function service(state: WorksheetState = { worksheet: null, submission: null }, owner = "alice") {
   const held = { state };
@@ -27,7 +28,7 @@ function service(state: WorksheetState = { worksheet: null, submission: null }, 
   };
   return { api: api as unknown as WorksheetApi & typeof api, held };
 }
-const QUIZ: WorksheetRequest = { pack_id: "cn-g2-spring-math", size: 5, style: "thinking", topic: "mixed" };
+const QUIZ: WorksheetRequest = { pack_id: "cn-g2-spring-math", size: 5, style: "thinking", topic: "mixed", warm_up: true };
 const mount = (api: WorksheetApi, pack?: string, onStarted = vi.fn()) => {
   const connect = async () => api;
   return renderHook(() => useWorksheet({ sessionId: "learn-sheet", request: pack ? QUIZ : undefined, onStarted, connect, transcriber: reading }));
@@ -43,7 +44,7 @@ const held = <T,>() => { let release!: (value: T) => void; const answer = new Pr
 
 describe("useWorksheet", () => {
   afterEach(cleanup);
-  beforeEach(() => { localStorage.clear(); vi.stubGlobal("indexedDB", new IDBFactory()); reading.transcribe.mockClear(); });
+  beforeEach(() => { localStorage.clear(); renderComposite.mockClear(); vi.stubGlobal("indexedDB", new IDBFactory()); reading.read.mockClear(); });
 
   it("does nothing on a board that has no worksheet and was not asked for one", async () => {
     const { api } = service();
@@ -70,7 +71,7 @@ describe("useWorksheet", () => {
     await waitFor(() => expect(again.result.current.submission?.grading).toBe("complete"));
     expect(again.result.current.phase).toBe("submitted");
     expect(again.result.current.frozenInk?.strokes).toHaveLength(1);
-    expect(reading.transcribe).toHaveBeenCalledTimes(1);
+    expect(reading.read).toHaveBeenCalledTimes(1);
     act(() => again.result.current.choose("a", "y"));
     expect(again.result.current.choices).toEqual({ a: "x" });
   });
@@ -101,7 +102,7 @@ describe("useWorksheet", () => {
 
   it("reports a reader that failed to the service, and lets one question be read again", async () => {
     const { api, held } = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]));
-    reading.transcribe.mockRejectedValueOnce(new Error("reader down"));
+    reading.read.mockRejectedValueOnce(new Error("reader down"));
     api.transcription.mockImplementationOnce(async () => (held.state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error", revision: 2 }])));
     const { result } = mount(api, "pack");
     await waitFor(() => expect(result.current.submission?.results[1]!.status).toBe("service_error"));
@@ -218,28 +219,46 @@ describe("useWorksheet", () => {
     expect(result.current).toMatchObject({ problem: null, submission: { results: [{}, { status: "correct" }] } });
   });
 
-  it("uses what an earlier reading found, and a new image only when there is none or the learner asks again", async () => {
-    const recover = vi.fn<() => Promise<unknown>>(async () => undefined);
-    const reader: WorksheetTranscriber = { recover, transcribe: reading.transcribe as never };
-    const pending = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]);
-    const show = (api: WorksheetApi) => { const connect = async () => api; return renderHook(() => useWorksheet({ sessionId: "learn-sheet", request: QUIZ, connect, transcriber: reader })); };
-    recover.mockResolvedValueOnce({ format: "octos.worksheet-transcription", version: 1, worksheet_id: "sheet-1", submission_id: "sub-1", items: [{ item_id: "b", status: "read", text: "42", confidence: "high" }] });
-    const first = service(pending), one = show(first.api);
+  it("asks the reader for unread questions by itself, for another look only when the learner does, and makes no image it does not need", async () => {
+    const first = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }])), one = mount(first.api, "pack");
     await waitFor(() => expect(first.api.transcription).toHaveBeenCalledTimes(1));
-    expect(reading.transcribe).not.toHaveBeenCalled();
+    expect(reading.read.mock.calls[0]![1]).toMatchObject({ owner: "alice", again: false });
+    expect(renderComposite).not.toHaveBeenCalled();
     one.unmount();
 
-    const second = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error" }])), two = show(second.api);
+    const second = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error" }])), two = mount(second.api, "pack");
     await waitFor(() => expect(two.result.current.phase).toBe("submitted"));
-    recover.mockClear();
+    expect(reading.read).toHaveBeenCalledTimes(1);
     await act(() => two.result.current.retry("b"));
-    expect(recover).not.toHaveBeenCalled();
-    expect(reading.transcribe).toHaveBeenCalledTimes(1);
+    expect(reading.read.mock.calls[1]![1]).toMatchObject({ owner: "alice", again: true });
+    await reading.read.mock.calls[1]![1].image();
+    expect(renderComposite).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets handwriting go only while its own account's profile is selected, though the login stays the same", async () => {
+    signIn("alice");
+    const select = (profile: string) => { localStorage.setItem("selected_profile", profile); window.dispatchEvent(new Event("octos:identity-changed")); };
+    select("alice");
+    const { api } = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]));
+    const stopped = held<never>();
+    reading.read.mockReturnValueOnce(stopped.answer.then(() => { throw new Error("stopped"); }) as never);
+    const { result: open } = mountShared({ alice: api }, "pack");
+    await waitFor(() => expect(reading.read).toHaveBeenCalledTimes(1));
+    const { live, owner } = reading.read.mock.calls[0]![1];
+    expect([owner, live()]).toEqual(["alice", true]);
+    act(() => select("bob"));
+    expect(live()).toBe(false);
+    await act(async () => { stopped.release(undefined as never); await stopped.answer; });
+    // No failure to read either: nothing is recorded, and the question can be read once the profile is back.
+    expect(api.transcription).not.toHaveBeenCalled();
+    act(() => select("alice"));
+    await act(() => open.current.retry("b"));
+    expect(open.current.submission?.results[1]!.status).toBe("correct");
   });
 
   it("says so when the model cannot read, and leaves a reading that a closed board interrupted for next time", async () => {
     const state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]);
-    reading.transcribe.mockRejectedValueOnce(new ReaderUnavailable("no vision"));
+    reading.read.mockRejectedValueOnce(new ReaderUnavailable("no vision"));
     const { api } = service(state);
     const { result, unmount } = mount(api, "pack");
     await waitFor(() => expect(result.current.readerUnavailable).toBe(true));
@@ -247,9 +266,9 @@ describe("useWorksheet", () => {
     unmount();
 
     const closing = held<never>(), next = service(state);
-    reading.transcribe.mockReturnValueOnce(closing.answer.then(() => { throw new Error("closed"); }) as never);
+    reading.read.mockReturnValueOnce(closing.answer.then(() => { throw new Error("closed"); }) as never);
     const other = mount(next.api, "pack");
-    await waitFor(() => expect(reading.transcribe).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(reading.read).toHaveBeenCalledTimes(2));
     other.unmount();
     await act(async () => { closing.release(undefined as never); await closing.answer; });
     expect(next.api.transcription).not.toHaveBeenCalled();

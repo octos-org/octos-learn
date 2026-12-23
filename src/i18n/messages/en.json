@@ -1036,7 +1036,7 @@
   "请只写一个数": "Please enter just one number",
   "我看到的是这个数，对吗？": "This is the number I see. Is it right?",
   "我没看清，你写的是几？": "I couldn't read it. What number did you write?",
-  "第 {{v0}} 题我写的数": "The number I wrote for question {{v0}}",
+  "{{v0}}我写的数": "The number I wrote for {{v0}}",
   "就是它": "That's it",
   "正在看你写的答案…": "Reading your answer…",
   "再看一次": "Read it again",
@@ -1063,7 +1063,7 @@
   "正在交卷…": "Handing in…",
   "正在打开练习…": "Opening the worksheet…",
   "回到练习": "Back to worksheet",
-  "请讲解练习第 {{v0}} 题：{{v1}}": "Please explain worksheet question {{v0}}: {{v1}}",
+  "请讲解练习{{v0}}：{{v1}}": "Please explain worksheet {{v0}}: {{v1}}",
   "学生刚做完一份练习，现在问的是其中一题。": "The learner has just finished a worksheet and is asking about one of its questions.",
   "题目：{{v0}}": "Question: {{v0}}",
   "选项：{{v0}}": "Choices: {{v0}}",
@@ -3796,7 +3796,7 @@
   "只能删除当前登录的账号，这样它的学生档案才会一起删除。请用要删除的账号登录后再试。": "Only the account signed in now can be deleted, so that its learner profile is deleted with it. Sign in with the account you want to delete and try again.",
   "每一格请只写一个数": "Write just one number in each blank",
   "你写的是几？": "What did you write?",
-  "第 {{v0}} 题“{{v1}}”我写的数": "The number I wrote for “{{v1}}” in question {{v0}}",
+  "{{v0}}“{{v1}}”我写的数": "The number I wrote for “{{v1}}” in {{v0}}",
   "不改了": "Leave it",
   "我看到的是：{{v0}}": "I read: {{v0}}",
   "我写的不是这个": "That's not what I wrote",
@@ -3813,5 +3813,10 @@
   "出张试卷": "New worksheet",
   "小测 · {{v0}} 题": "Quiz · {{v0}} questions",
   "专题": "Topic",
-  "现在的题目是中文的，按小学二年级下学期准备。": "For now the questions are in Chinese, for Grade 2 (spring term)."
+  "现在的题目是中文的，按小学二年级下学期准备。": "For now the questions are in Chinese, for Grade 2 (spring term).",
+  "包含热身题": "Include warm-up questions",
+  "正在批改…": "Marking…",
+  "还有 {{v0}} 题要你确认": "{{v0}} left for you to confirm",
+  "答对 {{v0}}/{{v1}} 题": "{{v0}}/{{v1}} right",
+  "第 {{v0}} 题": "question {{v0}}"
 }

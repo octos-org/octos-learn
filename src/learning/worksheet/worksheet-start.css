@@ -17,6 +17,9 @@
 .worksheet-start label > span { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid #b9cbc7; border-radius: 12px; background: #fff; color: #174f49; }
 .worksheet-start label > input:checked + span { border-color: #176b62; background: #dff1ed; font-weight: 600; }
 .worksheet-start label > input:focus-visible + span, .worksheet-start footer button:focus-visible { outline: 3px solid #e2a13a; outline-offset: 2px; }
+.worksheet-start label.worksheet-start-toggle { align-items: center; width: fit-content; min-height: 44px; margin-top: 10px; gap: 10px; }
+.worksheet-start label.worksheet-start-toggle > input { position: static; width: 22px; height: 22px; opacity: 1; accent-color: #176b62; }
+.worksheet-start label.worksheet-start-toggle > span, .worksheet-start label.worksheet-start-toggle > input:checked + span { min-height: 0; padding: 0; border: 0; background: transparent; color: #23312f; font-weight: 400; }
 .worksheet-start-note { margin-top: 12px; }
 .worksheet-start footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .worksheet-start footer button { min-height: 48px; padding: 0 22px; border: 2px solid #b9cbc7; border-radius: 14px; background: #fff; color: #174f49; font-size: 16px; font-weight: 600; cursor: pointer; }

@@ -57,6 +57,9 @@ export function createWorksheetSchema(db) {
   add("worksheets", "request_json", "TEXT");
   add("worksheet_results", "revision", "INTEGER NOT NULL DEFAULT 0");
   add("worksheet_results", "recognized_texts", "TEXT");
+  // A key first named its one answer in `completion`; a question can have several, and several parts, since.
+  db.exec(`UPDATE worksheet_answer_keys SET key_json=json_remove(json_set(key_json,'$.accepted',json_array(json_array(json_extract(key_json,'$.completion.answer')))),'$.completion')
+    WHERE json_type(key_json,'$.completion.answer')='text' AND json_type(key_json,'$.accepted') IS NULL`);
 }
 
 /** Called inside the caller's transaction when a board is deleted. */
@@ -121,14 +124,14 @@ export class WorksheetStore {
 
   /** The board's worksheet, created once: asking again returns the same one. */
   create(owner, body) {
-    fields(body, ["session_id", "pack_id", "language", "size", "style", "topic"], "Invalid worksheet request");
+    fields(body, ["session_id", "pack_id", "language", "size", "style", "topic", "warm_up"], "Invalid worksheet request");
     const { session_id: _session, ...request } = body;
     const sessionId = id(body.session_id, "Invalid worksheet board");
     if (!LANGUAGES.includes(body.language)) invalid("Invalid worksheet language");
     return this.transaction(() => {
       if (this.db.prepare("SELECT 1 FROM deleted_sessions WHERE owner=? AND session_id=?").get(owner, sessionId)) throw new WorksheetConflict("This board was deleted");
       const worksheetId = randomUUID(), createdAt = this.store.now();
-      const sheet = composeSheet(request, { history: () => this.history(owner), now: Date.parse(createdAt), random: this.random }) ?? invalid("Unknown worksheet");
+      const sheet = composeSheet(request, { profile: this.store.learnerProfile(owner), history: this.history(owner), now: Date.parse(createdAt), random: this.random }) ?? invalid("Unknown worksheet");
       const existing = this.forSession(owner, sessionId);
       if (existing.worksheet) return existing;
       const worksheet = publicWorksheet(sheet, { worksheetId, sessionId, createdAt });

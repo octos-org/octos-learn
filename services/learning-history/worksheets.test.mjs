@@ -5,10 +5,12 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
+import { DatabaseSync } from "node:sqlite";
 import { createHistoryHandler } from "./server.mjs";
 import { HistoryStore } from "./store.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
 import { BANK_ID, QUESTIONS, TOPICS, build, instances } from "./worksheet-bank/index.mjs";
+import { WARM_UPS } from "./worksheet-bank/warm-ups.mjs";
 import { checkNumericAnswer, parseNumericAnswer } from "./numeric-answer.mjs";
 
 let root, store, handler, server, base;
@@ -42,18 +44,30 @@ const read = (worksheetId, items) => call(`/${worksheetId}/submissions/sub-1/tra
 const status = (response, itemId) => response.body.submission.results.find(result => result.item_id === itemId).status;
 const count = table => store.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
-/** Every key and value in a payload, to look for an answer anywhere in it. */
-function* walk(value) {
-  if (Array.isArray(value)) for (const item of value) yield* walk(item);
-  else if (value && typeof value === "object") for (const [key, item] of Object.entries(value)) { yield ["key", key]; yield* walk(item); }
-  else yield ["value", value];
+const SHEET = ["format", "version", "worksheet_id", "session_id", "pack_id", "pack_version", "language", "title", "created_at", "frame", "header", "footer", "sections", "items"];
+const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "choices", "answer_format", "blanks", "item_bbox", "answer_bbox", "scratch_bbox"];
+const RESULT = ["item_id", "status", "source", "recognized_text", "recognized_texts", "confidence", "lesson_turn_id", "revision", "explanation"];
+/**
+ * A worksheet has the fields that are meant for the page and no other, down to its boxes, which are only measures. What
+ * is in the fields is not compared with the answers: a box may well be 200 wide where 200 is right.
+ */
+function assertPublic(worksheet) {
+  const only = (value, fields) => assert.deepEqual(Object.keys(value).filter(key => !fields.includes(key)), []);
+  const box = value => { assert.deepEqual(Object.keys(value).sort(), ["height", "width", "x", "y"]); assert.ok(Object.values(value).every(Number.isFinite)); };
+  only(worksheet, SHEET);
+  [worksheet.frame, worksheet.header, worksheet.footer].forEach(box);
+  for (const section of worksheet.sections ?? []) { only(section, ["section_id", "title", "bbox"]); box(section.bbox); }
+  for (const item of worksheet.items) {
+    only(item, ITEM);
+    for (const choice of item.choices ?? []) only(choice, ["choice_id", "text"]);
+    [item.item_bbox, ...(item.kind === "choice" ? [] : [item.answer_bbox, item.scratch_bbox])].forEach(box);
+  }
 }
-function assertNoAnswers(body) {
-  const keys = store.db.prepare("SELECT key_json FROM worksheet_answer_keys").all().map(({ key_json }) => JSON.parse(key_json));
-  const numbers = keys.flatMap(key => key.accepted?.flat() ?? []);
-  for (const [kind, value] of walk(body)) {
-    if (kind === "key") assert.ok(!["key", "keys", "answer", "answers", "expected", "completion", "accepted", "correct_choice", "solution", "explanation", "unit", "params", "family_id", "instance_id", "topic", "level", "token"].includes(value), `field ${value}`);
-    else assert.ok(!numbers.includes(String(value)), `value ${value}`);
+/** Results name nothing private either, and only a settled one is explained. */
+function assertResultsPublic(results) {
+  for (const result of results) {
+    assert.deepEqual(Object.keys(result).filter(key => !RESULT.includes(key)), []);
+    assert.equal("explanation" in result, ["correct", "incorrect", "unanswered"].includes(result.status), result.item_id);
   }
 }
 
@@ -61,31 +75,30 @@ test("a worksheet is created once per board and nothing sent before or after sub
   const created = await start();
   assert.equal(created.status, 200);
   assert.deepEqual(created.body.worksheet.items.map(item => item.kind), ["choice", "fill_blank", "calculation"]);
-  assertNoAnswers(created.body);
+  assertPublic(created.body.worksheet);
   const again = await start();
   assert.equal(again.body.worksheet.worksheet_id, created.body.worksheet.worksheet_id);
   assert.deepEqual((await call("?session_id=learn-board")).body.worksheet, created.body.worksheet);
   assert.equal(count("worksheet_answer_keys"), 3);
   const id = created.body.worksheet.worksheet_id;
   const submitted = await submit(id, { choices: { q1: "a" }, ink: ink(stroke("s1", "q2")) });
-  // What is still open carries nothing; what is settled brings its explanation and no other private part.
-  assertNoAnswers(submitted.body.submission.results.filter(result => result.status === "pending"));
-  assertNoAnswers(submitted.body.submission.results.map(({ explanation: _explanation, ...result }) => result));
+  assertResultsPublic(submitted.body.submission.results);
   assert.deepEqual(submitted.body.submission.results.map(result => Boolean(result.explanation)), [true, false, true]);
   const graded = await read(id, [{ item_id: "q2", status: "read", text: "41", confidence: "high" }]);
   assert.equal(status(graded, "q2"), "incorrect");
   assert.match(graded.body.submission.results[1].explanation, /50 - 36 = 14/u);
-  assertNoAnswers(graded.body.submission.results.map(({ explanation: _explanation, ...result }) => result));
+  assertResultsPublic(graded.body.submission.results);
 });
 
 test("boxes never overlap and lie inside their question and the frame, for every question of the bank", () => {
   const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
   const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  const warm_ups = WARM_UPS.slice(0, 3).map(family => build(family, instances(family)[0]));
   const sheets = [composeSheet({ pack_id: "prototype-three", language: "zh-CN" }, {})];
   for (let at = 0; at < QUESTIONS.length; at += 5) sheets.push({ questions: QUESTIONS.slice(at, at + 5).map(family => build(family, instances(family).at(-1))) });
-  for (const sheet of sheets) {
-    const { frame, items, header, footer } = publicWorksheet(sheet, {});
-    const blocks = [header, ...items.map(item => item.item_bbox), footer];
+  for (const sheet of [...sheets, ...sheets.map(({ questions }) => ({ language: "zh-CN", questions, warm_ups }))]) {
+    const { frame, items, header, footer, sections = [] } = publicWorksheet(sheet, {});
+    const blocks = [header, ...sections.map(section => section.bbox), ...items.map(item => item.item_bbox), footer];
     blocks.forEach((block, index) => { assert.ok(inside(block, frame)); blocks.slice(index + 1).forEach(other => assert.ok(apart(block, other))); });
     for (const item of items.filter(candidate => candidate.kind !== "choice")) {
       assert.ok(inside(item.answer_bbox, item.item_bbox) && inside(item.scratch_bbox, item.item_bbox));
@@ -245,8 +258,7 @@ test("a quiz has five questions from the bank, says nothing of their answers, an
   const { worksheet } = created.body;
   assert.equal(worksheet.items.length, 5);
   assert.deepEqual([worksheet.title, worksheet.pack_id, worksheet.language], ["综合小测", BANK_ID, "zh-CN"]);
-  assertNoAnswers({ ...worksheet, items: worksheet.items.map(({ prompt: _prompt, choices: _choices, label: _label, ...item }) => item) });
-  for (const [kind, value] of walk(created.body)) if (kind === "key") assert.ok(!["accepted", "answer", "options", "explanation", "unit", "params", "family_id", "instance_id", "topic", "level", "taxonomy_topic_id", "rubric_version", "style"].includes(value), value);
+  assertPublic(worksheet);
   assert.doesNotMatch(created.text, /[a-z]+-[a-z]+-[a-z]+:|interval-|queue-|pattern-/u);
   assert.deepEqual(JSON.parse(store.db.prepare("SELECT request_json FROM worksheets").get().request_json), { pack_id: BANK_ID, language: "zh-CN", size: 5, style: "thinking", topic: "mixed", profile_revision: 1 });
   for (const key of Object.values(keysOf(worksheet.worksheet_id))) for (const field of ["family_id", "instance_id", "params", "topic", "level", "taxonomy_topic_id", "rubric_version", "explanation"]) assert.ok(field in key, field);
@@ -261,7 +273,7 @@ test("a quiz of one topic keeps to it; a request it cannot be made from is refus
     assert.equal(worksheet.title, `${TOPICS[topic]}小测`);
     assert.ok(Object.values(keysOf(worksheet.worksheet_id)).every(key => key.topic === topic));
   }
-  for (const change of [{ size: 7 }, { size: "5" }, { size: undefined }, { style: "olympiad" }, { topic: "constructor" }, { topic: undefined }, { answers: true }, { language: "fr" }]) assert.equal((await quiz("learn-bad", change)).status, 400, JSON.stringify(change));
+  for (const change of [{ size: 7 }, { size: "5" }, { size: undefined }, { style: "olympiad" }, { topic: "constructor" }, { topic: undefined }, { answers: true }, { language: "fr" }, { warm_up: "yes" }, { warm_up: 3 }]) assert.equal((await quiz("learn-bad", change)).status, 400, JSON.stringify(change));
   assert.equal((await call("", "POST", { session_id: "learn-bad", pack_id: "prototype-three", language: "zh-CN", size: 5 })).status, 400);
 });
 
@@ -335,4 +347,85 @@ test("a database from before revisions is brought up to date", async () => {
   const known = (await call("?session_id=learn-board")).body.submission.results[1];
   assert.deepEqual([known.status, known.revision], ["pending", 0]);
   assert.equal(status(await confirm(id, "q2", 0, { text: "14" }), "q2"), "correct");
+});
+
+test("warm-ups come before the questions in a part of their own, and are answered and marked like them", async () => {
+  store.saveLearnerProfile("alice", { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" }, 0);
+  const { worksheet } = (await quiz("learn-board", { warm_up: true })).body, { worksheet_id: id } = worksheet;
+  assertPublic(worksheet);
+  assert.deepEqual(worksheet.sections.map(({ section_id, title }) => [section_id, title]), [["warm_up", "热身"], ["main", "正卷"]]);
+  assert.deepEqual(worksheet.items.map(({ section_id, item_id, label }) => [section_id, item_id, label]), [
+    ...[1, 2, 3].map(n => ["warm_up", `w${n}`, `热身 ${n}`]), ...[1, 2, 3, 4, 5].map(n => ["main", `q${n}`, String(n)])]);
+  const keys = keysOf(id);
+  assert.ok(["w1", "w2", "w3"].every(item => keys[item].topic === "arithmetic" && keys[item].section_id === "warm_up" && keys[item].pack_id === BANK_ID));
+  assert.ok(["q1", "q2", "q3", "q4", "q5"].every(item => Object.hasOwn(TOPICS, keys[item].topic) && keys[item].section_id === "main"));
+  await submit(id, { ink: ink(stroke("s1", "w1"), stroke("s2", "w2"), stroke("s3", "w3", "scratch")) });
+  const graded = await read(id, [{ item_id: "w1", status: "read", text: keys.w1.accepted[0][0], confidence: "high" }, { item_id: "w2", status: "read", text: "1", confidence: "high" }]);
+  assert.deepEqual(["w1", "w2", "w3"].map(item => status(graded, item)), ["correct", "incorrect", "unanswered"]);
+  assert.equal(resultOf(graded, "w2").explanation, keys.w2.explanation);
+  assertResultsPublic(graded.body.submission.results);
+  // Left out when they are not wanted, or not mentioned; then nothing is divided.
+  for (const [board, change] of [["learn-plain", { warm_up: false }], ["learn-silent", {}]]) {
+    const plain = (await quiz(board, change)).body.worksheet;
+    assert.deepEqual([plain.items.length, "sections" in plain, plain.items[0].label, "section_id" in plain.items[0]], [5, false, "1", false]);
+  }
+});
+
+test("which warm-ups a sheet has is the business of the pack for the learner's own stage", () => {
+  const question = (family_id, prompt) => ({ family_id, instance_id: family_id, kind: "calculation", answer_format: "number", accepted: [["7"]], prompt, explanation: "7" });
+  const pack = (pack_id, grade_term, language, warmUps, region_curriculum = "cn_mainland") => ({ pack_id, pack_version: "1", language, stages: [{ region_curriculum, grade_term }],
+    compose: ({ language: _page, ...rest }) => Object.keys(rest).length ? null : { language, title: pack_id, questions: [question(`${pack_id}-main`, "?")] }, ...(warmUps ? { warmUps: () => warmUps.map(name => question(name, name)) } : {}) });
+  const packs = [pack("second", "primary_2_spring", "zh-CN", ["a", "b", "c"]), pack("fourth", "primary_4_autumn", "zh-CN", ["x"]), pack("bare", "primary_5_autumn", "zh-CN"), pack("us", "primary_4_autumn", "en-US", ["u", "v"], "us_ccss")];
+  const warmUps = (pack_id, region_curriculum, grade_term) => composeSheet({ pack_id, language: "zh-CN", warm_up: true }, { profile: grade_term ? { region_curriculum, grade_term } : null }, packs).warm_ups.map(({ family_id, pack_id: from }) => `${from}:${family_id}`);
+  assert.deepEqual(warmUps("second", "cn_mainland", "primary_2_spring"), ["second:a", "second:b", "second:c"]);
+  // Another number of them, from another pack, and nothing else had to change.
+  assert.deepEqual(warmUps("second", "cn_mainland", "primary_4_autumn"), ["fourth:x"]);
+  // No profile, a stage no pack is for, a pack without any, or one in another language: the sheet's own pack.
+  assert.deepEqual(warmUps("second"), ["second:a", "second:b", "second:c"]);
+  assert.deepEqual(warmUps("second", "uk_national", "primary_2_spring"), ["second:a", "second:b", "second:c"]);
+  assert.deepEqual(warmUps("second", "cn_mainland", "primary_5_autumn"), ["second:a", "second:b", "second:c"]);
+  assert.deepEqual(warmUps("second", "us_ccss", "primary_4_autumn"), ["second:a", "second:b", "second:c"]);
+  assert.deepEqual(warmUps("bare", "cn_mainland", "primary_5_autumn"), []);
+  const us = publicWorksheet(composeSheet({ pack_id: "us", language: "zh-CN", warm_up: true }, { profile: { region_curriculum: "us_ccss", grade_term: "primary_4_autumn" } }, packs), {});
+  assert.deepEqual([us.sections.map(section => section.title), us.items.map(item => item.label)], [["Warm-up", "Main questions"], ["Warm-up 1", "Warm-up 2", "1"]]);
+});
+
+test("no worksheet carries anything private, whatever its numbers happen to be", async () => {
+  let seed = 1;
+  const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  for (let turn = 0; turn < 150; turn += 1) {
+    const sheet = composeSheet({ pack_id: BANK_ID, language: "zh-CN", size: 5, style: "thinking", topic: "mixed", warm_up: turn % 2 === 0 }, { history: [], now: 0, random });
+    const worksheet = publicWorksheet(sheet, { worksheetId: "sheet", sessionId: "learn-board", createdAt: "2026-01-01T00:00:00.000Z" }), text = JSON.stringify(worksheet);
+    assertPublic(worksheet);
+    for (const { key } of answerKeys(sheet)) { assert.ok(!text.includes(key.family_id)); assert.ok(!text.includes(key.explanation)); }
+  }
+});
+
+test("worksheets from before the question bank are still marked, by reading and by hand", async () => {
+  store.close();
+  const file = join(root, "legacy.sqlite"), before = new DatabaseSync(file);
+  before.exec(await readFile(new URL("./worksheets-legacy.fixture.sql", import.meta.url), "utf8"));
+  before.close();
+  const reopen = () => {
+    store = new HistoryStore(file);
+    handler = createHistoryHandler({ store, worksheets: true, fetchImpl: async () => Response.json({ profile: { id: "alice" } }) });
+  };
+  reopen();
+  const known = await call("?session_id=learn-legacy"), { worksheet_id: id } = known.body.worksheet;
+  assert.deepEqual(known.body.submission.results.map(({ item_id, status: state, revision }) => [item_id, state, revision]), [["q1", "correct", 0], ["q2", "pending", 0], ["q3", "unclear", 0]]);
+  const graded = await read(id, [{ item_id: "q2", status: "read", text: "14", confidence: "high" }]);
+  assert.equal(graded.status, 200, graded.text);
+  assert.equal(status(graded, "q2"), "correct");
+  const confirmed = await confirm(id, "q3", 0, { text: "35" });
+  assert.deepEqual([confirmed.status, status(confirmed, "q3"), confirmed.body.submission.grading], [200, "correct", "complete"]);
+  // One that was still open is handed in and marked too, also after the database was opened a second time.
+  store.close();
+  reopen();
+  const open = (await call("?session_id=learn-legacy-open")).body.worksheet.worksheet_id;
+  await call(`/${open}/submissions`, "POST", { submission_id: "sub-2", choices: {}, ink: ink(stroke("s1", "q3")) });
+  const wrong = await call(`/${open}/submissions/sub-2/transcription`, "POST", reading(open, [{ item_id: "q3", status: "read", text: "45", confidence: "high" }], "sub-2"));
+  assert.deepEqual([wrong.status, status(wrong, "q3")], [200, "incorrect"]);
+  const keys = Object.values(keysOf(open));
+  assert.ok(keys.every(key => !("completion" in key)));
+  assert.deepEqual(keys.map(key => key.accepted), [undefined, [["14"]], [["35"]]]);
 });

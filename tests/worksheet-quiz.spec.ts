@@ -57,7 +57,7 @@ async function handIn(page: Page) {
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeVisible();
 }
 
-test("the first worksheet: the button asks for the profile, goes straight on to the choice, and gives five questions with no answers", async ({ page }) => {
+test("the first worksheet: the button asks for the profile, goes straight on to the choice, and gives three warm-ups and five questions with no answers", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
   await openPanel(page);
   await expect(page.getByTestId("learner-profile-dialog")).toBeVisible();
@@ -68,25 +68,35 @@ test("the first worksheet: the button asks for the profile, goes straight on to 
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).getByRole("radio", { name: "夯实基础" })).toBeChecked();
   await expect(panel(page).getByRole("radio", { name: "综合" })).toBeChecked();
+  await expect(panel(page).getByRole("checkbox", { name: "包含热身题" })).toBeChecked();
   const [box, view] = [(await panel(page).locator("section").boundingBox())!, page.viewportSize()!];
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(view.height);
   await shot(page, "1-panel-tv");
   await begin(page);
   expect(new URL(page.url()).search).toBe("");
-  await expect(page.locator("[data-testid^='worksheet-item-']")).toHaveCount(5);
+  await expect(page.locator("[data-testid^='worksheet-item-']")).toHaveCount(8);
+  await expect(sheet(page).getByRole("heading", { level: 3 })).toHaveText(["热身", "正卷"]);
+  await expect(page.locator(".learning-worksheet-prompt > b")).toHaveText(["热身 1", "热身 2", "热身 3", "1", "2", "3", "4", "5"]);
   await expect(page.locator(".learning-input-dock")).toHaveCount(0);
   // The first question is whole on a small page: its prompt clear of the pen tools, its answer box inside the page.
-  const [prompt, answerBox, tools] = await Promise.all([page.locator(".learning-worksheet-prompt").first(), item(page, "q1").locator(".learning-worksheet-box, .learning-worksheet-choices").first(), page.locator(".learning-ink-toolbar")].map(async (part) => (await part.boundingBox())!)) as [Box, Box, Box];
+  const [prompt, answerBox, tools] = await Promise.all([page.locator(".learning-worksheet-prompt").first(), item(page, "w1").locator(".learning-worksheet-box, .learning-worksheet-choices").first(), page.locator(".learning-ink-toolbar")].map(async (part) => (await part.boundingBox())!)) as [Box, Box, Box];
   expect(prompt.y).toBeGreaterThanOrEqual(tools.y + tools.height);
   expect(answerBox.x).toBeGreaterThanOrEqual(0);
   expect(answerBox.y + answerBox.height).toBeLessThanOrEqual(540);
   await shot(page, "2-quiz-tv");
+  // From the last warm-up on to the questions: their first comes with the name of their part, clear of the pen tools.
+  for (const id of ["w1", "w2", "w3"]) { await page.getByTestId(`worksheet-next-${id}`).click(); await page.waitForTimeout(100); await atRest(page, sheet(page)); }
+  const heading = (await page.getByTestId("worksheet-section-main").locator("span").boundingBox())!, first = (await item(page, "q1").locator(".learning-worksheet-box, .learning-worksheet-choices").first().boundingBox())!;
+  expect(heading.y).toBeGreaterThanOrEqual(74); // under the top bar
+  expect(heading.x).toBeGreaterThanOrEqual(tools.x + tools.width);
+  expect(first.y + first.height).toBeLessThanOrEqual(540);
+  await shot(page, "2b-main-tv");
 
   // Nothing that reached the page says what is right, how it is solved, or which question of the bank it is.
   const answers = h.answers();
   for (const { response } of h.worksheet) {
-    expect(response).not.toMatch(/"(?:accepted|answer|explanation|choice_key|params|family_id|instance_id|unit|level|topic)"/u);
+    expect(response).not.toMatch(/"(?:accepted|answer|explanation|choice_key|params|family_id|instance_id|unit|level|topic|section|pack)"/u);
     for (const key of Object.values(answers)) { expect(response).not.toContain(key.explanation); expect(response).not.toContain(key.family_id); }
   }
   // Reloading brings back the same quiz, not another one.
@@ -110,11 +120,15 @@ test("a skipped profile still leads to the choice; Escape and a press outside cl
   await page.getByTestId("worksheet-start-button").click();
   await panel(page).getByRole("radio", { name: "排队与重叠" }).check();
   await panel(page).getByRole("radio", { name: "夯实基础" }).check();
+  await panel(page).getByRole("checkbox", { name: "包含热身题" }).uncheck();
   await begin(page);
+  // Without warm-ups there is only the title, and the five questions.
   await expect(sheet(page).getByRole("heading")).toHaveText("排队与重叠小测");
+  await expect(page.locator(".learning-worksheet-prompt > b")).toHaveText(["1", "2", "3", "4", "5"]);
   await openPanel(page);
   await expect(panel(page).getByRole("radio", { name: "排队与重叠" })).toBeChecked();
   await expect(panel(page).getByRole("radio", { name: "夯实基础" })).toBeChecked();
+  await expect(panel(page).getByRole("checkbox", { name: "包含热身题" })).not.toBeChecked();
 });
 
 test("the whole loop: written, read once in the background, marked, put right, and explained on the right", async ({ page }) => {
@@ -125,13 +139,14 @@ test("the whole loop: written, read once in the background, marked, put right, a
   await openPanel(page);
   await panel(page).getByRole("radio", { name: EVERY_KIND.topic }).check();
   await begin(page);
-  const answers = h.answers(), ids = Object.keys(answers);
+  const answers = h.answers(), ids = Object.keys(answers), warmUps = ids.filter((id) => id.startsWith("w")), main = ids.filter((id) => !warmUps.includes(id));
   const choice = ids.find((id) => answers[id]!.kind === "choice")!, row = ids.find((id) => answers[id]!.blanks)!;
-  const [sure, misread, wrong] = ids.filter((id) => id !== choice && id !== row) as [string, string, string];
+  const [sure, misread, wrong] = main.filter((id) => id !== choice && id !== row) as [string, string, string];
   const right = (id: string) => answers[id]!.accepted![0]!;
   h.readings = {
     [sure]: { status: "read", text: right(sure)[0]!, confidence: "high" }, [misread]: { status: "read", text: "97", confidence: "high" },
     [wrong]: { status: "read", text: "96", confidence: "high" }, [row]: { status: "read", texts: [right(row)[0]!, "95"], confidence: "medium" },
+    ...Object.fromEntries(warmUps.map((id) => [id, { status: "read", text: right(id)[0]!, confidence: "high" }])),
   };
   h.holdReadings = true;
   await fill(page);
@@ -150,6 +165,9 @@ test("the whole loop: written, read once in the background, marked, put right, a
   const { args, image } = h.readingJobs[0]!;
   expect(image.subarray(1, 4).toString("latin1")).toBe("PNG");
   expect((args.items as { item_id: string }[]).map(({ item_id }) => item_id).sort()).toEqual(ids.filter((id) => id !== choice).sort());
+  // The reader knows the questions by their place on the sheet, warm-ups or not.
+  expect((args.items as { item_id: string; label: string }[]).map(({ item_id, label }) => [item_id, label])).toEqual(ids.flatMap((id, index) => id === choice ? [] : [[id, String(index + 1)]]));
+  expect(h.uploadedFor).toEqual(["learner"]);
   expect((args.items as { item_id: string; blanks?: number }[]).find(({ item_id }) => item_id === row)).toMatchObject({ answer_format: "row", blanks: 2 });
   for (const id of ids) expect(JSON.stringify(args)).not.toContain(answers[id]!.explanation);
   if (SHOTS) (await import("node:fs")).writeFileSync(`${SHOTS}/4-composite.png`, image);
@@ -159,6 +177,7 @@ test("the whole loop: written, read once in the background, marked, put right, a
   await expect(page.getByTestId(`worksheet-explanation-${row}`)).toHaveCount(0);
   for (const { response } of h.worksheet) expect(response).not.toContain(answers[row]!.explanation);
 
+  await expect(sheet(page).locator("header")).toContainText("还有 1 题要你确认");
   // Read with confidence, but wrongly: one press, the number, done.
   await panTo(page, item(page, misread));
   await expect(item(page, misread)).toContainText("我看到的是：97");
@@ -175,6 +194,11 @@ test("the whole loop: written, read once in the background, marked, put right, a
   await page.keyboard.press("Enter");
   await expect(item(page, row)).toContainText("答对了");
   await expect(page.getByTestId(`worksheet-explanation-${row}`)).toHaveText(answers[row]!.explanation);
+
+  // Warm-ups are counted for themselves, not into the five; it is said at both ends of the sheet.
+  await expect(sheet(page).locator("footer")).toHaveText("热身 3/3 · 正卷 3/5");
+  await shot(page, "6b-score");
+  await expect(page.getByTestId("worksheet-score")).toHaveText("热身 3/3 · 正卷 3/5");
 
   // One lesson, on the right, asked for as math with what the learner wrote; the answer is in neither text.
   await panTo(page, item(page, wrong));
@@ -236,6 +260,51 @@ test("a reading that failed once can be tried again, with a new image", async ({
   await expect(item(page, id)).toContainText("答对了");
   expect(new Set(h.readingJobs.map((job) => job.filename)).size).toBe(h.readingJobs.length);
   expect((h.readingJobs.at(-1)!.args.items as unknown[])).toHaveLength(1);
+});
+
+test("a reading that cannot be looked up again is not sent twice; the learner can type meanwhile, and it is found later", async ({ page }) => {
+  h.saveProfile(PROFILE);
+  h.holdReadings = true;
+  await openPanel(page);
+  await begin(page);
+  await fill(page);
+  await handIn(page);
+  await expect.poll(() => h.readingJobs.length).toBe(1);
+  h.jobsUnreachable = true;
+  const answers = h.answers();
+  h.readings = Object.fromEntries(Object.entries(answers).flatMap(([id, key]) => key.accepted ? [[id, { status: "read" as const, confidence: "high" as const, ...(key.blanks ? { texts: key.accepted[0] } : { text: key.accepted[0]![0] }) }]] : []));
+  h.finishReadings();
+  await page.reload();
+  await expect(page.getByTestId("worksheet-confirm-w1").getByRole("textbox")).toBeVisible();
+  await panTo(page, item(page, "w1"));
+  await page.getByTestId("worksheet-confirm-w1").getByRole("textbox").fill(answers.w1!.accepted![0]![0]!);
+  await page.keyboard.press("Enter");
+  await expect(item(page, "w1")).toContainText("答对了");
+  h.jobsUnreachable = false;
+  await panTo(page, item(page, "w2"));
+  await item(page, "w2").getByRole("button", { name: "再看一次" }).click();
+  await expect(item(page, "w2")).toContainText("答对了");
+  expect([h.readingJobs.length, h.uploadedFor.length]).toEqual([1, 1]);
+});
+
+test("an upload that hangs ends in typing the answer; with another profile selected, no handwriting leaves at all", async ({ page }) => {
+  test.setTimeout(90_000);
+  h.saveProfile(PROFILE);
+  h.holdUploads = true;
+  await openPanel(page);
+  await begin(page);
+  await fill(page);
+  await handIn(page);
+  await expect(item(page, "w1")).toContainText("正在看你写的答案");
+  await expect(page.getByTestId("worksheet-confirm-w1")).toBeVisible({ timeout: 30_000 });
+  expect([h.uploadedFor, h.readingJobs]).toEqual([["learner"], []]);
+  // The same login, another of its profiles.
+  h.holdUploads = false;
+  await page.evaluate(() => { localStorage.setItem("selected_profile", "sibling"); });
+  await panTo(page, item(page, "w1"));
+  await item(page, "w1").getByRole("button", { name: "再看一次" }).click();
+  await page.waitForTimeout(1500);
+  expect([h.uploadedFor, h.readingJobs]).toEqual([["learner"], []]);
 });
 
 test("a quiz that cannot be made says so and can be asked for again", async ({ page }) => {

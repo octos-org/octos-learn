@@ -44,6 +44,12 @@ export class Harness {
   holdReadings = false;
   /** Every image handed to the reader, with its request. */
   readingJobs: ReadingJob[] = [];
+  /** The profile each image was sent for. */
+  uploadedFor: string[] = [];
+  /** Uploads that never come to an end. */
+  holdUploads = false;
+  /** The board's earlier jobs cannot be asked for. */
+  jobsUnreachable = false;
   private uploads = new Map<string, Buffer>();
   /** Every worksheet request the page made, with what the service answered. */
   worksheet: Exchange[] = [];
@@ -148,6 +154,8 @@ export class Harness {
       return file ? route.fulfill({ json: file.body }) : route.fulfill({ status: 404, body: "not found" });
     });
     await page.route("**/api/upload", (route) => {
+      this.uploadedFor.push(route.request().headers()["x-profile-id"] ?? "");
+      if (this.holdUploads) return;
       const body = route.request().postDataBuffer()!, start = body.indexOf("\r\n\r\n") + 4, name = /filename="([^"]+)"/u.exec(body.subarray(0, start).toString("latin1"))![1]!;
       // The real upload keeps the first file of a name and quietly skips the rest.
       if (this.uploads.has(name)) return route.fulfill({ json: [] });
@@ -188,8 +196,10 @@ export class Harness {
             this.jobs.push(job);
             return reply(frame.id, { action_id: params.action_id, ok: true, queued: 1, jobs: [wire(job)] });
           }
-          case "skill/action/job/list": return reply(frame.id, { jobs: params.action_id === READ ? this.readingJobs.map(wireReading) : this.jobs.map(wire) });
+          case "skill/action/job/list": if (this.jobsUnreachable && params.action_id === READ) return fail(frame.id, "temporarily unavailable");
+            return reply(frame.id, { jobs: params.action_id === READ ? this.readingJobs.map(wireReading) : this.jobs.map(wire) });
           case "skill/action/job/read": {
+            if (this.jobsUnreachable) return fail(frame.id, "temporarily unavailable");
             const reading = this.readingJobs.find((job) => job.job_id === params.job_id);
             if (reading) return reply(frame.id, { job: wireReading(reading) });
             return reply(frame.id, { job: wire(this.jobs.find((job) => job.job_id === params.job_id) ?? this.jobs.at(-1)!) });
@@ -206,10 +216,10 @@ export class Harness {
 export async function panTo(page: Page, target: Locator) {
   const view = page.viewportSize()!;
   await expect(target).toBeVisible();
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
     const box = (await target.boundingBox())!;
     const step = (away: number, most: number) => Math.max(-most, Math.min(most, away));
-    const dx = step(view.width / 2 - box.x - box.width / 2, 400), dy = step(view.height / 2 - box.y - box.height / 2, 200);
+    const dx = step(view.width / 2 - box.x - box.width / 2, 400), dy = step(view.height / 2 - box.y - box.height / 2, view.height * .4);
     if (Math.abs(dx) < 40 && Math.abs(dy) < 40) return;
     // From the empty board left of the worksheet, or from the middle once a lesson has moved the view.
     const from = { x: dx < -40 ? view.width * .7 : 60, y: view.height * .5 };

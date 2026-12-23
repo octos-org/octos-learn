@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InkDocumentRecord, InkRuntime } from "octos-lesson-language/ink-runtime";
-import { mergeSubmission, unansweredItems, worksheetRegionAt } from "./worksheet-contract";
+import { mergeSubmission, unansweredItems, worksheetRegionAt, worksheetScores, type Worksheet, type WorksheetItem } from "./worksheet-contract";
 import { answerCrops, planComposite } from "./worksheet-composite";
 import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import { quizHref, requestedWorksheet } from "./worksheet-entry";
-import { footerBox, itemView, sheetHeight } from "./worksheet-geometry";
+import { footerBox, itemView, resultCovers, sheetHeight } from "./worksheet-geometry";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkStore, type WorksheetInkLedger } from "./worksheet-ink";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet-lesson";
@@ -35,7 +35,8 @@ describe("worksheet entry", () => {
     expect(requestedWorksheet("?worksheet=toString")).toBeUndefined();
     expect(requestedWorksheet("")).toBeUndefined();
     const choice = { size: 5, style: "foundation", topic: "queues" } as const;
-    expect(requestedWorksheet(new URL(quizHref(choice), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice });
+    for (const warm_up of [true, false]) expect(requestedWorksheet(new URL(quizHref({ ...choice, warm_up }), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice, warm_up });
+    expect(requestedWorksheet("?worksheet=quiz&size=5&style=foundation&topic=queues")).toMatchObject({ warm_up: true });
     for (const bad of ["size=6&style=thinking&topic=mixed", "size=5&style=olympiad&topic=mixed", "size=5&style=thinking&topic=toString", "style=thinking&topic=mixed"]) expect(requestedWorksheet(`?worksheet=quiz&${bad}`), bad).toBeUndefined();
     vi.stubEnv("DEV", false);
     expect(requestedWorksheet("?worksheet=prototype")).toBeUndefined();
@@ -153,6 +154,15 @@ describe("worksheet reading contract", () => {
     const [crop] = answerCrops(row, inkFixture(["s1", "b", "answer"]), ["b"], () => null);
     expect(crop!.dividers).toEqual([190]);
     expect(worksheetLessonContext(row.items[1]!, { item_id: "b", status: "incorrect", revision: 2, recognized_texts: ["3", "2"], explanation: "每人 4 颗。" }, {})).toContain("学生的答案：每人 3，还剩 2");
+  });
+  it("takes no answer from the names of a row that was left empty", () => {
+    const row = structuredClone(sheet.items[1]!);
+    Object.assign(row, { answer_format: "row", blanks: ["红队", "蓝队"] });
+    for (const texts of [undefined, ["", " "]]) {
+      const context = worksheetLessonContext(row, { item_id: "b", status: "unanswered", revision: 1, ...(texts ? { recognized_texts: texts } : {}) }, {});
+      expect(context).toContain("学生没有作答。");
+      expect(context).not.toContain("红队");
+    }
   });
   it("refuses a reply to anything else", () => {
     for (const bad of [null, { ...reply([]), submission_id: "sub-2" }, reply([]), reply([{ item_id: "a", status: "unclear" }]),
@@ -383,4 +393,45 @@ describe("what the camera shows of a worksheet", () => {
     expect(footerBox(sheet, true)).toEqual(sheet.footer);
     expect(sheetHeight(sheet, true)).toBe(sheet.frame.height);
   });
+});
+
+describe("a worksheet with warm-ups", () => {
+  const box = (y: number, height: number) => ({ x: 20, y, width: 960, height });
+  const written = (item_id: string, label: string, section_id: string, y: number) => ({ item_id, label, section_id, kind: "calculation" as const, prompt: "算一算：7 × 8", answer_format: "number" as const,
+    item_bbox: box(y, 520), answer_bbox: { x: 40, y: y + 92, width: 300, height: 200 }, scratch_bbox: { x: 400, y: y + 92, width: 540, height: 240 } });
+  const divided: Worksheet = { ...sheet, frame: { x: 0, y: 0, width: 1000, height: 1920 }, footer: box(1820, 80),
+    sections: [{ section_id: "warm_up", title: "热身", bbox: box(120, 44) }, { section_id: "main", title: "正卷", bbox: box(1240, 44) }],
+    items: [written("w1", "热身 1", "warm_up", 172), written("w2", "热身 2", "warm_up", 700), written("q1", "1", "main", 1292)] };
+  const [w1, w2, q1] = divided.items as [WorksheetItem, WorksheetItem, WorksheetItem];
+  const settled = (item_id: string, status: "correct" | "incorrect" | "unanswered") => ({ item_id, status, revision: 1 });
+
+  it("counts each part for itself, and an undivided one as a whole", () => {
+    expect(worksheetScores(divided, [settled("w1", "correct"), settled("w2", "unanswered"), settled("q1", "correct")])).toEqual([{ title: "热身", right: 1, total: 2 }, { title: "正卷", right: 1, total: 1 }]);
+    expect(worksheetScores(sheet, [settled("a", "correct"), settled("b", "incorrect")])).toEqual([{ title: undefined, right: 1, total: 2 }]);
+  });
+  it("tells the reader each question by its place, in the request and in the image, whatever it is called on the page", () => {
+    const submission = { ...submittedFixture([{ item_id: "w1", status: "pending" }]).submission!, ink: inkFixture(["s1", "w1", "answer"], ["s2", "w2", "answer"], ["s3", "q1", "answer"]) };
+    const labels = transcriptionRequest(divided, submission, ["w2", "q1"]).items.map((item) => item.label);
+    expect(labels).toEqual(["2", "3"]);
+    expect(answerCrops(divided, submission.ink, ["w2", "q1"], () => null).map((crop) => crop.label)).toEqual(labels);
+    for (const label of labels) expect(label).toMatch(/^[A-Za-z0-9]{1,4}$/u);
+  });
+  it("is asked about by name", () => {
+    expect(worksheetLessonRequest(w1)).toBe("请讲解练习“热身 1”：算一算：7 × 8");
+    expect(worksheetLessonRequest(q1)).toBe("请讲解练习第 1 题：算一算：7 × 8");
+  });
+  it("shows the first question of a part together with the part's name", () => {
+    expect(itemView(divided, w1, false).y).toBe(divided.header.y);
+    expect(itemView(divided, w2, false).y).toBe(700);
+    expect(itemView(divided, q1, false).y).toBe(1240);
+    expect(itemView(divided, q1, true)).toEqual(q1.item_bbox);
+  });
+});
+
+it("keeps an older worksheet's boxes free of the button, though it has less room for results", () => {
+  const last = { ...sheet.items[1]!, item_bbox: { x: 32, y: 798, width: 936, height: 460 }, answer_bbox: { x: 56, y: 898, width: 300, height: 200 }, scratch_bbox: { x: 388, y: 898, width: 556, height: 336 } } as WorksheetItem;
+  const older: Worksheet = { ...sheet, frame: { x: 0, y: 0, width: 1000, height: 1380 }, footer: { x: 32, y: 1282, width: 936, height: 74 }, items: [sheet.items[0]!, last] };
+  expect(footerBox(older, false).y).toBeGreaterThanOrEqual(898 + 336);
+  expect(footerBox(older, false).y).toBeLessThanOrEqual(1282);
+  expect(resultCovers(last)).toBe(true);
 });

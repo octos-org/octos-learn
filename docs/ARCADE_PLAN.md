@@ -494,7 +494,7 @@ public/arcade/      recognizer model and runtime files, textures, audio (lazy-fe
 docs/arcade/        model card, evaluation and device reports, asset licences, style guide
 ```
 
-**Shared logic lives under `services/`.** Only `services/product-server.mjs`, `services/byok/*.mjs` and `services/learning-history/*.mjs` are deployed to the server (`PUBLIC_DEPLOYMENT_RUNBOOK.md`). The client imports these modules from `services/`, as `src/learning/history/device-queue.ts` already does with `event-contract.mjs`.
+**Shared logic lives under `services/`.** Only the files named in `PUBLIC_DEPLOYMENT_RUNBOOK.md` are deployed to the server. The client imports these modules from `services/`, as `src/learning/history/device-queue.ts` already does with `event-contract.mjs`.
 
 ### 7.2 Routing, loading, gating and the feature flag
 

@@ -17,6 +17,7 @@
 .learning-worksheet > header,
 .learning-worksheet > footer,
 .learning-worksheet > article,
+.learning-worksheet > h3,
 .learning-worksheet-box,
 .learning-worksheet-result {
   position: absolute;
@@ -25,10 +26,15 @@
 .learning-worksheet h2 { margin: 0; font-size: 34px; line-height: 44px; font-weight: 700; }
 .learning-worksheet > header p { margin: 0; min-height: 30px; font-size: 20px; line-height: 30px; color: #5b6b68; }
 .learning-worksheet > header p > span { color: #a4501f; font-weight: 600; }
+.learning-worksheet > header p > strong, .learning-worksheet > footer > strong { color: #176b62; font-size: 24px; }
+.learning-worksheet > h3 { display: flex; align-items: center; margin: 0; padding: 0 24px; color: #176b62; font-size: 24px; line-height: 44px; font-weight: 700; }
+/* The name is in the middle: on a small page the pen tools lie over the left end. */
+.learning-worksheet > h3::before, .learning-worksheet > h3::after { content: ""; flex: 1; border-top: 2px solid #bcd9d3; }
+.learning-worksheet > h3 > span { padding: 0 20px; }
 .learning-worksheet > article { border-radius: 20px; }
 .learning-worksheet > article[data-active] { background: rgba(23, 107, 98, .06); }
 .learning-worksheet-prompt { display: flex; box-sizing: border-box; align-items: center; gap: 16px; padding: 0 24px; font-size: 28px; line-height: 38px; }
-.learning-worksheet-prompt > b { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #176b62; color: #fff; font-size: 24px; line-height: 44px; text-align: center; }
+.learning-worksheet-prompt > b { flex: none; box-sizing: border-box; min-width: 44px; height: 44px; padding: 0 13px; border-radius: 22px; background: #176b62; color: #fff; font-size: 24px; line-height: 44px; text-align: center; }
 .learning-worksheet-prompt > span { flex: 1; min-width: 0; }
 .learning-worksheet-box { border-radius: 14px; background: #fff; }
 .learning-worksheet-box.is-answer { border: 3px solid #176b62; }
@@ -44,6 +50,7 @@
 .learning-worksheet button.is-primary { min-width: 160px; border-color: #176b62; background: #176b62; color: #fff; }
 .learning-worksheet > footer { display: flex; align-items: center; justify-content: flex-end; gap: 20px; font-size: 20px; }
 .learning-worksheet > footer p { display: flex; align-items: center; gap: 16px; margin: 0; color: #a4501f; }
+.learning-worksheet-result.is-over { padding: 0 12px; border-radius: 14px; background: rgba(255, 253, 248, .94); }
 .learning-worksheet-result { left: 24px; right: 24px; bottom: 0; z-index: 1; font-size: 20px; }
 .learning-worksheet-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 52px; margin: 0; font-size: 20px; line-height: 28px; }
 .learning-worksheet-status.is-open { flex-wrap: nowrap; align-items: flex-end; }

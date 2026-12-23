@@ -46,6 +46,8 @@ function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; p
         <header><h2 id={titleId}>{tr("出张试卷")}</h2><p>{tr("小测 · {{v0}} 题", { v0: choice.size })}</p></header>
         {group(tr("题目风格"), "style", WORKSHEET_STYLES, styleLabel)}
         {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], topicLabel)}
+        <label className="worksheet-start-toggle"><input type="checkbox" checked={choice.warm_up} data-testid="worksheet-start-warm-up"
+          onChange={(event) => { const { checked } = event.target; setChoice((current) => ({ ...current, warm_up: checked })); }} /><span>{tr("包含热身题")}</span></label>
         {writtenFor(profile) && getLocale() === "zh-CN" ? null : <p className="worksheet-start-note">{tr("现在的题目是中文的，按小学二年级下学期准备。")}</p>}
         <footer>
           <button type="button" onClick={onClose}>{tr("取消")}</button>

@@ -27,7 +27,7 @@ describe("starting a worksheet", () => {
     fireEvent.click(screen.getByText("思维进阶"));
     fireEvent.click(screen.getByText("排队与重叠"));
     fireEvent.click(screen.getByTestId("worksheet-start"));
-    expect(onStart).toHaveBeenCalledWith({ size: 5, style: "thinking", topic: "queues" });
+    expect(onStart).toHaveBeenCalledWith({ size: 5, style: "thinking", topic: "queues", warm_up: true });
     cleanup();
     render(<Bar onStart={vi.fn()} />);
     await open();
@@ -36,6 +36,23 @@ describe("starting a worksheet", () => {
     expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
     await open();
     expect(chosen()).toEqual(["foundation", "mixed"]);
+  });
+
+  it("includes warm-ups unless they are switched off, and remembers that", async () => {
+    const onStart = vi.fn(), box = () => screen.getByRole("checkbox", { name: "包含热身题", hidden: true }) as HTMLInputElement;
+    render(<Bar onStart={onStart} />);
+    await open();
+    expect(box().checked).toBe(true);
+    fireEvent.click(box());
+    fireEvent.click(screen.getByTestId("worksheet-start"));
+    expect(onStart).toHaveBeenCalledWith({ size: 5, style: "foundation", topic: "mixed", warm_up: false });
+    cleanup();
+    render(<Bar onStart={onStart} />);
+    await open();
+    expect(box().checked).toBe(false);
+    act(() => signIn("bob"));
+    await open();
+    expect(box().checked).toBe(true);
   });
 
   it("goes on after a skipped profile, and opens nothing for an account that signed in meanwhile", async () => {
@@ -67,12 +84,19 @@ describe("starting a worksheet", () => {
   });
 
   it("follows a changed profile style, takes the style below for the hardest one, and survives damaged storage", () => {
-    rememberChoice("alice", profile, { size: 5, style: "thinking", topic: "patterns" });
-    expect(rememberedChoice("alice", profile)).toEqual({ size: 5, style: "thinking", topic: "patterns" });
-    expect(rememberedChoice("alice", { ...profile, challenge_style: "olympiad" })).toEqual({ size: 5, style: "thinking", topic: "patterns" });
-    rememberChoice("alice", { ...profile, challenge_style: "thinking" }, { size: 5, style: "thinking", topic: "patterns" });
-    expect(rememberedChoice("alice", profile)).toEqual({ size: 5, style: "foundation", topic: "patterns" });
+    const styled = (challenge_style: LearnerProfileFields["challenge_style"]) => ({ ...profile, challenge_style });
+    const chose = { size: 5, topic: "patterns", warm_up: false } as const;
+    rememberChoice("alice", profile, { ...chose, style: "thinking" });
+    expect(rememberedChoice("alice", profile)).toEqual({ ...chose, style: "thinking" });
+    rememberChoice("alice", styled("thinking"), { ...chose, style: "thinking" });
+    expect(rememberedChoice("alice", profile)).toEqual({ ...chose, style: "foundation" });
+    // Both of these give the same questions, but going from one to the other is still a change of mind.
+    for (const [before, after] of [["thinking", "olympiad"], ["olympiad", "thinking"]] as const) {
+      rememberChoice("alice", styled(before), { ...chose, style: "foundation" });
+      expect(rememberedChoice("alice", styled(before)).style).toBe("foundation");
+      expect(rememberedChoice("alice", styled(after)).style).toBe("thinking");
+    }
     localStorage.setItem("octos-learn-worksheet-choice:v1:alice", '{"topic":"constructor"}');
-    expect(rememberedChoice("alice", profile)).toEqual({ size: 5, style: "foundation", topic: "mixed" });
+    expect(rememberedChoice("alice", profile)).toEqual({ size: 5, style: "foundation", topic: "mixed", warm_up: true });
   });
 });

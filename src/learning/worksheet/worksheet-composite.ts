@@ -1,5 +1,5 @@
 import type { WhiteboardRect } from "../whiteboard-placement";
-import { answerParts, isWrittenItem, type Worksheet, type WorksheetInk, type WorksheetInkPath, type WorksheetInkStroke, type WorksheetWrittenItem } from "./worksheet-contract";
+import { answerParts, isWrittenItem, readerLabel, type Worksheet, type WorksheetInk, type WorksheetInkPath, type WorksheetInkStroke, type WorksheetWrittenItem } from "./worksheet-contract";
 
 /** One question's answer box as it is cut from the board: the box, grown to hold a stroke that left it. */
 export interface WorksheetCrop { item_id: string; label: string; source: WhiteboardRect; strokes: WorksheetInkStroke[];
@@ -37,7 +37,7 @@ export function answerCrops(worksheet: Worksheet, ink: WorksheetInk, itemIds: re
     const strokes = ink.strokes.filter((stroke) => stroke.item_id === item.item_id && stroke.region === "answer");
     if (!strokes.length) return [];
     const drawn = measure(strokes.flatMap((stroke) => stroke.paths));
-    return [{ item_id: item.item_id, label: item.label, source: drawn ? union(item.answer_bbox, drawn) : item.answer_bbox, strokes, dividers: rowDividers(item) }];
+    return [{ item_id: item.item_id, label: readerLabel(worksheet, item), source: drawn ? union(item.answer_bbox, drawn) : item.answer_bbox, strokes, dividers: rowDividers(item) }];
   });
 }
 

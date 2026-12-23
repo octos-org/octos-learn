@@ -2,9 +2,10 @@ import { tr } from "@/i18n";
 import { clip } from "../clip-text";
 import { answerLine, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 
+/** What a question is called in a sentence: 第 3 题, or by its label when that is more than a number. */
+export const questionName = (item: WorksheetItem): string => /^\d+$/u.test(item.label) ? tr("第 {{v0}} 题", { v0: item.label }) : `“${item.label}”`;
 /** The request as the learner would say it, shown on the board as their question. It never carries an answer. */
-export const worksheetLessonRequest = (item: WorksheetItem): string =>
-  tr("请讲解练习第 {{v0}} 题：{{v1}}", { v0: item.label, v1: clip(item.prompt, 240) });
+export const worksheetLessonRequest = (item: WorksheetItem): string => tr("请讲解练习{{v0}}：{{v1}}", { v0: questionName(item), v1: clip(item.prompt, 240) });
 
 /**
  * What the lesson is told besides the request: the question, what this learner answered and how it was marked. The
