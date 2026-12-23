@@ -43,6 +43,7 @@ import {
   type LearningSessionRecord,
 } from "./learning-session-store";
 import { discoverServerLearningSessions } from "./learning-session-sync";
+import { findWorksheetBoards } from "./worksheet/worksheet-boards";
 import { learningSessionHref } from "./learning-history";
 import { groupCoursePacks } from "./course-collections";
 import { AcademyHeader } from "./academy/academy-header";
@@ -377,6 +378,9 @@ export function CourseLauncher() {
       .catch(() => {
         // Local whiteboards remain available while the server is offline.
       });
+    void findWorksheetBoards()
+      .then(() => { if (active) setSessions(listLearningSessions().filter((session) => session.source?.mode !== "preview")); })
+      .catch(() => { /* The rest of the list does not depend on it. */ });
     return () => {
       active = false;
     };

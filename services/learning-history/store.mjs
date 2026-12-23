@@ -94,6 +94,7 @@ export class HistoryStore {
         owner TEXT PRIMARY KEY, profile_json TEXT NOT NULL,
         revision INTEGER NOT NULL, updated_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS learner_profile_deletions(owner TEXT PRIMARY KEY, revision INTEGER NOT NULL);
     `);
     createAnalysisSchema(this.db);
     createReportCommentSchema(this.db);
@@ -170,6 +171,10 @@ export class HistoryStore {
     const row = this.db.prepare("SELECT profile_json,revision,updated_at FROM learner_profiles WHERE owner=?").get(owner);
     return row ? { owner, revision: row.revision, ...JSON.parse(row.profile_json), updated_at: row.updated_at } : null;
   }
+  /** What the next write must be made from. It goes on counting after a deletion, so no older change fits again. */
+  learnerProfileRevision(owner) {
+    return Number(this.db.prepare("SELECT MAX(COALESCE((SELECT revision FROM learner_profiles WHERE owner=?),0),COALESCE((SELECT revision FROM learner_profile_deletions WHERE owner=?),0)) AS n").get(owner, owner).n);
+  }
   // A write names the revision it was made from (0: none yet), so an older device never undoes a newer change. The same
   // content sent again after a lost reply is not a conflict: it is what is stored.
   saveLearnerProfile(owner, candidate, baseRevision) {
@@ -177,14 +182,25 @@ export class HistoryStore {
     if (!Number.isSafeInteger(baseRevision) || baseRevision < 0) throw new HistoryValidationError("Invalid learner profile revision");
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      const current = this.db.prepare("SELECT profile_json,revision FROM learner_profiles WHERE owner=?").get(owner);
-      const same = current?.profile_json === profile, stale = (current?.revision ?? 0) !== baseRevision;
+      const current = this.db.prepare("SELECT profile_json FROM learner_profiles WHERE owner=?").get(owner);
+      const same = current?.profile_json === profile, stale = this.learnerProfileRevision(owner) !== baseRevision;
       if (!same && !stale) {
         this.db.prepare("INSERT INTO learner_profiles(owner,profile_json,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(owner) DO UPDATE SET profile_json=excluded.profile_json,revision=excluded.revision,updated_at=excluded.updated_at")
           .run(owner, profile, baseRevision + 1, this.now());
       }
       this.db.exec("COMMIT");
-      return { status: stale && !same ? "conflict" : "saved", learner_profile: this.learnerProfile(owner) };
+      return { status: stale && !same ? "conflict" : "saved", revision: this.learnerProfileRevision(owner), learner_profile: this.learnerProfile(owner) };
+    } catch (error) { this.db.exec("ROLLBACK"); throw error; }
+  }
+  /** The account is being deleted. Only a number stays, against a change still waiting on some device. */
+  deleteLearnerProfile(owner) {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      this.db.prepare("INSERT INTO learner_profile_deletions(owner,revision) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET revision=excluded.revision")
+        .run(owner, this.learnerProfileRevision(owner) + 1);
+      this.db.prepare("DELETE FROM learner_profiles WHERE owner=?").run(owner);
+      this.db.exec("COMMIT");
+      return { status: "deleted", revision: this.learnerProfileRevision(owner), learner_profile: null };
     } catch (error) { this.db.exec("ROLLBACK"); throw error; }
   }
 

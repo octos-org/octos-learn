@@ -31,6 +31,8 @@ export interface LearningSessionRecord {
   createdAt: number;
   updatedAt: number;
   source?: CoursePackSessionSource;
+  /** The account has a worksheet on this board, which may never have been opened on this device. */
+  worksheet?: true;
 }
 
 const CURRENT_KEY_PREFIX = "octos_learning_current_session_v2:";
@@ -392,6 +394,21 @@ export function deleteLearningSession(id: string, owner: string | null, listed =
   removeWorksheetDraft(account, id);
   void purgeDeletedBoardDocuments().catch(() => undefined);
   return removeLearningSession(id, listed);
+}
+
+/** The boards the account has a worksheet on. `complete` when there are no others. */
+export function listWorksheetSessions(boards: LearningSessionRecord[], complete: boolean): void {
+  const ids = new Set(boards.map((board) => board.id));
+  boards.forEach(adoptLearningSession);
+  const records = readRecords();
+  const next = records.map((record): LearningSessionRecord => {
+    if (ids.has(record.id)) return record.worksheet ? record : { ...record, worksheet: true };
+    if (!complete || !record.worksheet) return record;
+    const { worksheet: _gone, ...rest } = record;
+    void _gone;
+    return rest;
+  });
+  if (next.some((record, index) => record !== records[index])) writeRecords(next);
 }
 
 export function adoptLearningSession(

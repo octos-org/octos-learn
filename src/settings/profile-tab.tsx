@@ -27,6 +27,9 @@ import {
   type Profile,
 } from "./settings-api";
 import { ConfirmDialog } from "./confirm-dialog";
+import { getToken } from "@/api/client";
+import { openHistoryApi } from "@/learning/history/history-api";
+import { deleteLearnerProfile, forgetLearnerProfile } from "@/learning/learner-profile/learner-profile-sync";
 
 // ── Labels (no hardcoded user-visible strings in JSX) ──
 
@@ -193,7 +196,13 @@ export function ProfileTab({
   const handleDeleteProfile = async () => {
     setDeleteProfileError(null);
     try {
-      await deleteAdminProfile(profile.id);
+      const token = getToken();
+      const history = token ? await openHistoryApi(token) : null;
+      // Before the account, which takes the login with it. The service only answers for the account signed in.
+      const learner = history?.owner === profile.id ? await deleteLearnerProfile(history) : null;
+      try { await deleteAdminProfile(profile.id); }
+      catch (err) { await learner?.putBack(); throw err; }
+      forgetLearnerProfile(profile.id);
       onNavigateBack?.();
     } catch (err) {
       setDeleteProfileError(formatSettingsError(err, LABELS.deleteProfileFailed));

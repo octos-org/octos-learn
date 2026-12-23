@@ -25,6 +25,7 @@ import { TeachWatchPage } from "./learning/teach/teach-watch-page";
 import { TeachLessonsPage } from "./learning/teach/teach-lessons-page";
 import { TeachLessonPlayerPage } from "./learning/teach/teach-lesson-player-page";
 import { AwardHost } from "./learning/academy/award-host";
+import { LearnerProfileSender } from "./learning/learner-profile/use-learner-profile";
 import { lazy, Suspense } from "react";
 
 const AvatarLabPage = lazy(() => import("./learning/avatar/avatar-lab-page"));
@@ -117,6 +118,7 @@ export function App() {
         <AppRoutes />
         <CapabilitySettingsDialog />
         <AwardHost />
+        <LearnerProfileSender />
       </AuthProvider>
     </BrowserRouter>
   );

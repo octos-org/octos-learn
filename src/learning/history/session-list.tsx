@@ -4,14 +4,23 @@ import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { adoptLearningSession, listLearningSessions, type LearningSessionRecord } from "../learning-session-store";
 import { discoverServerLearningSessions } from "../learning-session-sync";
+import { findWorksheetBoards } from "../worksheet/worksheet-boards";
+import { useSelectedProfile, useSignedInToken } from "./use-signed-in-token";
+
+interface SessionListProps { currentId?: string; onSelect: (session: LearningSessionRecord) => void; onNew: () => void }
+const saved = () => listLearningSessions().filter(s => s.source?.mode !== "preview");
 
 /** Every saved board and course lesson, newest first, after picking up the
- * ones another device saved. Course previews are not lessons and stay out. */
-export function SessionList({ currentId, onSelect, onNew }: {
-  currentId?: string; onSelect: (session: LearningSessionRecord) => void; onNew: () => void;
-}) {
+ * ones another device saved. Course previews are not lessons and stay out.
+ * With another account it starts over: nothing found for one is shown to the next. */
+export function SessionList(props: SessionListProps) {
+  const token = useSignedInToken(), profile = useSelectedProfile();
+  return <AccountSessions key={`${profile ?? ""} ${token ?? ""}`} {...props} />;
+}
+
+function AccountSessions({ currentId, onSelect, onNew }: SessionListProps) {
   useLocale();
-  const [sessions, setSessions] = useState(() => listLearningSessions().filter(s => s.source?.mode !== "preview"));
+  const [sessions, setSessions] = useState(saved);
   const [query, setQuery] = useState("");
   const [syncing, setSyncing] = useState(true);
   const [error, setError] = useState(false);
@@ -20,8 +29,9 @@ export function SessionList({ currentId, onSelect, onNew }: {
     void discoverServerLearningSessions().then(found => {
       if (!active) return;
       found.forEach(adoptLearningSession);
-      setSessions(listLearningSessions().filter(s => s.source?.mode !== "preview"));
+      setSessions(saved());
     }).catch(() => { if (active) setError(true); }).finally(() => { if (active) setSyncing(false); });
+    void findWorksheetBoards().then(() => { if (active) setSessions(saved()); }).catch(() => { /* The rest of the list does not depend on it. */ });
     return () => { active = false; };
   }, []);
   const visible = sessions.filter(s => s.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));

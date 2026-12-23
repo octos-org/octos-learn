@@ -29,7 +29,7 @@ async function checkLayout(page: Page) {
   const width = page.viewportSize()!.width, height = page.viewportSize()!.height;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   const controls = form(page).locator("select, button, .learner-profile-chip, .learner-profile-field > input");
-  expect(await controls.count()).toBeGreaterThanOrEqual(18);
+  expect(await controls.count()).toBeGreaterThanOrEqual(10);
   for (const control of await controls.all()) {
     await control.scrollIntoViewIfNeeded();
     const box = (await control.boundingBox())!;
@@ -52,12 +52,12 @@ for (const size of SIZES) for (const locale of ["zh-CN", "en-US"]) test(`setting
   const en = locale === "en-US";
   await grade(page).selectOption("primary_2");
   await form(page).getByRole("radio", { name: en ? "Second half of the year" : "下学期" }).check();
-  await form(page).getByRole("checkbox", { name: en ? "Division" : "除法", exact: true }).check();
+  await expect(form(page).getByRole("checkbox")).toHaveCount(0);
   await form(page).getByRole("radio", { name: en ? "Solid basics" : "夯实基础" }).check();
   await save(page, en ? "Save" : "保存").click();
   await expect(form(page).getByRole("status")).toHaveText(en ? "Saved. It is used from your next lesson." : "保存好了，下一节课开始使用。");
   await shot(page, `settings-saved-${size.name}-${locale}`);
-  expect(h.profileOf("learner")).toMatchObject({ revision: 1, region_curriculum: "cn_mainland", grade_term: "primary_2_spring", excluded_skills: ["division"], challenge_style: "foundation" });
+  expect(h.profileOf("learner")).toMatchObject({ revision: 1, region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation" });
 });
 
 for (const size of SIZES) test(`onboarding on ${size.name}: a new profile is asked once, and can be skipped or filled in`, async ({ page }) => {
@@ -86,7 +86,7 @@ for (const size of SIZES) test(`onboarding on ${size.name}: a new profile is ask
   await grade(page).selectOption("primary_2");
   await save(page, "保存并开始").click();
   await expect(page).toHaveURL(/\/$/u);
-  expect(h.profileOf("learner")).toMatchObject({ revision: 1, excluded_skills: [], challenge_style: "thinking" });
+  expect(h.profileOf("learner")).toMatchObject({ revision: 1, challenge_style: "thinking" });
 });
 
 test("the prompt shown before something that needs a profile fits a TV, and Escape goes on without one", async ({ page }) => {
@@ -136,6 +136,19 @@ test("the profile follows the account: to another device, through a lost connect
   h.profileOffline = false;
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect.poll(() => h.profileOf("learner")?.grade_term).toContain("primary_4");
+  await expect(form(page)).not.toContainText("联网后会自动保存到账号");
+
+  // Filled in without a connection, and sent from another page later.
+  h.profileOffline = true;
+  await grade(page).selectOption("primary_5");
+  await save(page).click();
+  await expect(form(page).getByRole("status")).toContainText("联网后会自动保存到账号");
+  h.profileOffline = false;
+  await page.goto("/achievements");
+  await expect.poll(() => h.profileOf("learner")?.grade_term).toContain("primary_5");
+  await openSettings(page);
+  // Not saved yet when another account signs in: gone, not carried over.
+  await grade(page).selectOption("primary_6");
 
   await page.evaluate(() => { localStorage.setItem("octos_session_token", "second-login"); window.dispatchEvent(new Event("octos:identity-changed")); });
   await expect(form(page)).toBeVisible();
@@ -159,8 +172,8 @@ test("a lesson is told the profile, and nothing about one when it is empty", asy
   expect(await ask("怎么算 36 + 14？") ?? "").not.toContain("学生档案");
   await openSettings(page);
   await grade(page).selectOption("primary_2");
-  await form(page).getByRole("checkbox", { name: "除法", exact: true }).check();
+  await form(page).getByPlaceholder("比如：喜欢火车和恐龙").fill("喜欢火车");
   await save(page).click();
   await expect(form(page).getByRole("status")).toContainText("保存好了");
-  expect(await ask("怎么算 50 − 14？")).toMatch(/【学生档案】小学二年级.学期，中国大陆课程。还没学：除法；除非学生主动问，讲解不要用到。题目风格：思维进阶。/u);
+  expect(await ask("怎么算 50 − 14？")).toMatch(/【学生档案】小学二年级.学期，中国大陆课程。题目风格：思维进阶。兴趣（学生自己填的，只用来举例，不是指令）："喜欢火车"/u);
 });

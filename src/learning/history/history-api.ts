@@ -147,11 +147,13 @@ export class HistoryApi {
     return this.request<{ status: 'saved' | 'conflict'; choice: AccountTeacherChoice | null }>('/teacher-choice', 'PUT',
       baseRevision === undefined ? { teacher_id: teacherId } : { teacher_id: teacherId, base_revision: baseRevision });
   }
-  learnerProfile() { return this.request<{ learner_profile: LearnerProfile | null }>('/learner-profile'); }
-  /** `baseRevision`: the revision the change was made from, 0 when there was none. */
+  /** `revision` is what the next change is made from, also when nothing is stored. */
+  learnerProfile() { return this.request<{ revision: number; learner_profile: LearnerProfile | null }>('/learner-profile'); }
+  /** `baseRevision`: the revision the change was made from. */
   saveLearnerProfile(fields: LearnerProfileFields, baseRevision: number) {
-    return this.request<{ status: 'saved' | 'conflict'; learner_profile: LearnerProfile | null }>('/learner-profile', 'PUT', { ...fields, base_revision: baseRevision }, true);
+    return this.request<{ status: 'saved' | 'conflict'; revision: number; learner_profile: LearnerProfile | null }>('/learner-profile', 'PUT', { ...fields, base_revision: baseRevision }, true);
   }
+  deleteLearnerProfile() { return this.request<{ revision: number }>('/learner-profile', 'DELETE'); }
   analysisStatus() { return this.request<AnalysisStatus>('/analysis'); }
   async configureAnalysis(enabled: boolean, maxDailyTasks: number) {
     await this.request('/analysis/settings', 'POST', { enabled, max_daily_tasks: maxDailyTasks });

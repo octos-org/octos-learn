@@ -240,9 +240,10 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
           if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).some(key => !["teacher_id", "base_revision"].includes(key))) throw new HttpError(400, "Invalid teacher choice");
           send(200, { profile_id: owner, ...store().chooseTeacher(owner, body.teacher_id, body.base_revision) });
         }
-      } else if (path.length === 1 && path[0] === "learner-profile" && !url.search && ["GET", "PUT"].includes(request.method)) {
+      } else if (path.length === 1 && path[0] === "learner-profile" && !url.search && ["GET", "PUT", "DELETE"].includes(request.method)) {
         if (expectedOwner === undefined) throw new HttpError(400, "A learner profile request must name its account");
-        if (request.method === "GET") send(200, { profile_id: owner, learner_profile: store().learnerProfile(owner) });
+        if (request.method === "GET") send(200, { profile_id: owner, revision: store().learnerProfileRevision(owner), learner_profile: store().learnerProfile(owner) });
+        else if (request.method === "DELETE") send(200, { profile_id: owner, ...store().deleteLearnerProfile(owner) });
         else {
           const body = await limitedJson(request, 4096);
           if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Invalid learner profile");

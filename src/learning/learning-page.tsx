@@ -75,7 +75,7 @@ import {
 } from "./learning-session-store";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
-import { requestedWorksheetPack } from "./worksheet/worksheet-entry";
+import { requestedWorksheetPack, worksheetPrototypeEnabled } from "./worksheet/worksheet-entry";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
 import {
@@ -451,11 +451,14 @@ export function LearningPage() {
       }
 
       const adopted = discovered.map((session) => adoptLearningSession(session));
+      // Known from the list of boards, not asked for here: opening a board does not wait for worksheets.
+      const holdsWorksheet = (session: LearningSessionRecord) => Boolean(session.worksheet) && worksheetPrototypeEnabled();
       const keepIds = new Set(adopted.map((session) => session.id));
       for (const local of listLearningSessions()) {
         if (local.source?.kind === "course-pack") continue;
         if (
           !keepIds.has(local.id)
+          && !holdsWorksheet(local)
           && !hasDurableLocalWhiteboardContent(local.id)
         ) {
           removeLearningSession(local.id);
@@ -472,6 +475,7 @@ export function LearningPage() {
       const currentWasRemoved =
         current.status !== "provisional"
         && !keepIds.has(current.id)
+        && !holdsWorksheet(current)
         && !currentHasLocalWhiteboard;
       if (
         (currentWasRemoved ||

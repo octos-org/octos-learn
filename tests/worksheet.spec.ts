@@ -468,6 +468,6 @@ test("a board opened without a worksheet has none and asks for none", async ({ p
   await expect(page.getByRole("button", { name: "书写笔迹" })).toBeVisible();
   await expect(page.getByTestId("learning-worksheet")).toHaveCount(0);
   await expect(page.getByTestId("back-to-worksheet")).toHaveCount(0);
-  // Only the list of boards is asked for; nothing about this new one.
-  expect(h.worksheet.filter(({ url }) => !url.endsWith("/worksheets"))).toEqual([]);
+  // Nor for the list of them: opening a board does not wait for that.
+  expect(h.worksheet).toEqual([]);
 });

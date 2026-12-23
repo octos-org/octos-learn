@@ -539,16 +539,15 @@ export function LearningWorkspace({
   }, []);
   const learnerBackground = useMemo(() => new LearnerBackgroundCache(async (token) => {
     const history = openHistoryApi(token);
-    const [memory, runs, map, profile] = await Promise.allSettled([
+    const [memory, runs, map] = await Promise.allSettled([
       // Only reuse an existing connection; never open one just for this.
       getAnyConnectedBridge() ? getMyMemory() : Promise.resolve(null),
       history.then((api) => api.runs()),
       history.then((api) => api.learningMap()),
-      history.then(readLearnerProfile),
     ]);
     return { memory: memory.status === "fulfilled" ? memory.value : null, runs: runs.status === "fulfilled" ? runs.value.runs : null,
-      map: map.status === "fulfilled" ? map.value : null, profile: profile.status === "fulfilled" ? profile.value : null };
-  }, { currentAccount: getToken }), []);
+      map: map.status === "fulfilled" ? map.value : null };
+  }, { currentAccount: getToken, loadProfile: async (token, show) => readLearnerProfile(await openHistoryApi(token), show) }), []);
   const runtime = useOminixRuntimeSummary();
   const modelConfigured = useContext(LearningModelContext);
   // Voice readiness also reports false before the profile runtime starts.
@@ -1337,10 +1336,7 @@ export function LearningWorkspace({
   }, [historyClassroomBusy, historyRecorder, learnerBackground]);
   useEffect(() => {
     // Filled in or changed while this board is open: the next lesson uses it.
-    const changed = () => {
-      if (classroomBusyRef.current || !historyRecorder) backgroundStaleRef.current = true;
-      else void learnerBackground.refresh(getToken(), true);
-    };
+    const changed = () => { if (historyRecorder) void learnerBackground.refreshProfile(getToken(), true); };
     window.addEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
     return () => window.removeEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
   }, [historyRecorder, learnerBackground]);

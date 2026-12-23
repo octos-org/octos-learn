@@ -4,11 +4,12 @@ import { tr } from "@/i18n";
 import { openHistoryApi } from "../history/history-api";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { LearnerProfileDialog } from "./learner-profile-dialog";
-import { learnerProfileOnDevice, readLearnerProfile } from "./learner-profile-sync";
+import { learnerProfileOnDevice, syncLearnerProfile } from "./learner-profile-sync";
 
 /**
  * For something that works better with a profile: `ask()` gives it at once when it is filled in, and otherwise shows
- * the form first. It gives null when the learner skips it, or when nobody is signed in. Render `dialog` where it is used.
+ * the form first. It gives null when the learner skips it, when nobody is signed in, or when
+ * another account signs in before it is done. Render `dialog` where it is used.
  */
 export function useLearnerProfilePrompt(): { ask: () => Promise<LearnerProfileFields | null>; dialog: ReactNode } {
   const [waiting, setWaiting] = useState<{ done: (profile: LearnerProfileFields | null) => void } | null>(null);
@@ -17,7 +18,8 @@ export function useLearnerProfilePrompt(): { ask: () => Promise<LearnerProfileFi
   const ask = useCallback(async () => {
     const token = getToken();
     if (!token) return null;
-    const known = await openHistoryApi(token).then((api) => learnerProfileOnDevice(api.owner).fields ?? readLearnerProfile(api)).catch(() => null);
+    const known = await openHistoryApi(token).then(async (api) => learnerProfileOnDevice(api.owner).fields ?? (await syncLearnerProfile(api)).fields).catch(() => null);
+    if (getToken() !== token) return null;
     if (known) return known;
     pending.current?.(null);
     return new Promise<LearnerProfileFields | null>((resolve) => {

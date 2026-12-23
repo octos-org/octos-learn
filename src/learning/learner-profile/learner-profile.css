@@ -5,8 +5,7 @@
 .learner-profile-field { display: block; flex: 1 1 170px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .learner-profile-field.is-narrow { flex: 0 1 110px; }
 .learner-profile-field > span, .learner-profile-field > legend { display: block; margin-bottom: 6px; padding: 0; color: var(--color-text-strong); font-weight: 600; }
-.learner-profile-field > p, .learner-profile-field > small { display: block; margin: 0 0 8px; color: var(--color-muted); font-size: 13px; line-height: 1.5; }
-.learner-profile-field > small { margin: 6px 0 0; }
+.learner-profile-field > small { display: block; margin: 6px 0 0; color: var(--color-muted); font-size: 13px; line-height: 1.5; }
 .learner-profile-field select, .learner-profile-field > input {
   width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-outline); border-radius: 8px;
   background-color: var(--color-surface); color: var(--color-text-strong); font: inherit;

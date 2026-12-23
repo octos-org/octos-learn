@@ -5,37 +5,44 @@ import { tr } from "@/i18n";
 import type { LearnerProfile, LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { HistoryApi, HistoryRequestError } from "../history/history-api";
 import { LearnerProfileForm } from "./learner-profile-form";
-import { LEARNER_PROFILE_CHANGE_EVENT, learnerProfileOnDevice, readLearnerProfile, saveLearnerProfile, syncLearnerProfile, type LearnerProfileApi } from "./learner-profile-sync";
-import { useLearnerProfile } from "./use-learner-profile";
+import { deleteLearnerProfile, LEARNER_PROFILE_CHANGE_EVENT, learnerProfileOnDevice, readLearnerProfile, saveLearnerProfile, sendWaitingLearnerProfile, syncLearnerProfile, type LearnerProfileApi, type LearnerProfileSaved } from "./learner-profile-sync";
+import { LearnerProfileSender, useLearnerProfile } from "./use-learner-profile";
 import { useLearnerProfilePrompt } from "./use-learner-profile-prompt";
 
 const opened = vi.hoisted(() => ({ api: null as unknown }));
 vi.mock("../history/history-api", async (original) => ({ ...await original<object>(), openHistoryApi: async () => { if (!opened.api) throw new TypeError("offline"); return opened.api; } }));
 
-const fields = (change: Partial<LearnerProfileFields> = {}): LearnerProfileFields => ({ region_curriculum: "cn_mainland", grade_term: "primary_2_spring", excluded_skills: ["division"], challenge_style: "thinking", ...change });
+const fields = (change: Partial<LearnerProfileFields> = {}): LearnerProfileFields => ({ region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking", ...change });
 /** One account's copy in the service, which any device can change. */
 class Account {
   stored: LearnerProfile | null = null;
+  revision = 0;
+  reads = 0;
   fails: Error | null = null;
   sent: { fields: LearnerProfileFields; base: number }[] = [];
   readonly owner: string;
   constructor(owner = "alice") { this.owner = owner; }
-  put(next: LearnerProfileFields) { this.stored = { owner: this.owner, revision: (this.stored?.revision ?? 0) + 1, updated_at: "x", ...next }; }
+  put(next: LearnerProfileFields) { this.stored = { owner: this.owner, revision: ++this.revision, updated_at: "x", ...next }; }
   api: LearnerProfileApi = {
     owner: "",
-    learnerProfile: async () => { if (this.fails) throw this.fails; return { learner_profile: this.stored }; },
+    learnerProfile: async () => { this.reads++; if (this.fails) throw this.fails; return { revision: this.revision, learner_profile: this.stored }; },
     saveLearnerProfile: async (next, base) => {
       if (this.fails) throw this.fails;
       this.sent.push({ fields: next, base });
-      if ((this.stored?.revision ?? 0) !== base) return { status: "conflict", learner_profile: this.stored };
+      if (this.revision !== base) return { status: "conflict", revision: this.revision, learner_profile: this.stored };
       this.put(next);
-      return { status: "saved", learner_profile: this.stored };
+      return { status: "saved", revision: this.revision, learner_profile: this.stored };
     },
+    deleteLearnerProfile: async () => { if (this.fails) throw this.fails; this.stored = null; return { revision: ++this.revision }; },
   };
 }
 const account = (owner = "alice") => { const made = new Account(owner); (made.api as { owner: string }).owner = owner; return made; };
+const KEY = "octos-learn-learner-profile:v1:alice";
+const signIn = (token: string) => { localStorage.setItem("octos_session_token", token); window.dispatchEvent(new Event("octos:identity-changed")); };
+/** Storage that is full from now on. */
+const fullStorage = () => vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
 beforeEach(() => { localStorage.clear(); localStorage.setItem("octos_session_token", "token"); opened.api = null; });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("the learner profile on a device", () => {
   it("is read from the account, kept for later, and announced once when it changes", async () => {
@@ -47,7 +54,7 @@ describe("the learner profile on a device", () => {
     window.removeEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
     expect(changed).toHaveBeenCalledOnce();
     alice.fails = new TypeError("offline");
-    expect(await readLearnerProfile(alice.api)).toEqual(fields());
+    expect(learnerProfileOnDevice("alice").fields).toEqual(fields());
     expect(learnerProfileOnDevice("bob").fields).toBeNull();
   });
 
@@ -74,11 +81,11 @@ describe("the learner profile on a device", () => {
 
   it("does not let an answer that was asked for earlier replace what was saved since", async () => {
     const alice = account();
-    let answer!: (value: { learner_profile: null }) => void;
-    const slow = { ...alice.api, learnerProfile: () => new Promise<{ learner_profile: null }>((resolve) => { answer = resolve; }) };
+    let answer!: (value: { revision: number; learner_profile: null }) => void;
+    const slow = { ...alice.api, learnerProfile: () => new Promise<{ revision: number; learner_profile: null }>((resolve) => { answer = resolve; }) };
     const reading = syncLearnerProfile(slow);
     await saveLearnerProfile(alice.api, fields(), 0);
-    answer({ learner_profile: null });
+    answer({ revision: 0, learner_profile: null });
     expect(await reading).toMatchObject({ fields: fields(), revision: 1 });
   });
 
@@ -87,6 +94,95 @@ describe("the learner profile on a device", () => {
     alice.fails = new HistoryRequestError(400, "refused");
     await expect(saveLearnerProfile(alice.api, fields(), 0)).rejects.toThrow("refused");
     expect(learnerProfileOnDevice("alice")).toEqual({ fields: null, revision: 0, pending: false });
+  });
+
+  it("is only read for a lesson: nothing is sent, stored or announced", async () => {
+    const alice = account(), show = vi.fn(), changed = vi.fn();
+    window.addEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
+    await readLearnerProfile(alice.api, show);
+    alice.put(fields());
+    await readLearnerProfile(alice.api, show);
+    expect(show.mock.calls.map(([profile]) => profile)).toEqual([null, null, null, fields()]);
+    expect([localStorage.getItem(KEY), alice.reads, changed.mock.calls.length]).toEqual([null, 2, 0]);
+    // A change still waiting here is used, and left for the page or the app to send.
+    alice.fails = new TypeError("offline");
+    await saveLearnerProfile(alice.api, fields({ age: 8 }), 1);
+    alice.fails = null; show.mockClear();
+    const waiting = localStorage.getItem(KEY);
+    await readLearnerProfile(alice.api, show);
+    window.removeEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
+    expect(show.mock.calls).toEqual([[fields({ age: 8 })]]);
+    expect([alice.sent, alice.reads, localStorage.getItem(KEY)]).toEqual([[], 2, waiting]);
+  });
+
+  it("sends what is waiting once there is a connection, and otherwise asks nothing", async () => {
+    const alice = account(), open = vi.fn(async () => alice.api);
+    await sendWaitingLearnerProfile("token", open);
+    expect(open).not.toHaveBeenCalled();
+    alice.fails = new TypeError("offline");
+    await saveLearnerProfile(alice.api, fields(), 0);
+    opened.api = alice.api;
+    render(<LearnerProfileSender />);
+    await act(async () => undefined);
+    alice.fails = null;
+    await act(async () => { window.dispatchEvent(new Event("online")); });
+    await waitFor(() => expect(alice.stored).toMatchObject(fields()));
+    expect(learnerProfileOnDevice("alice").pending).toBe(false);
+    // Another account's stays where it is.
+    await saveLearnerProfile({ ...alice.api, saveLearnerProfile: async () => { throw new TypeError("offline"); } }, fields({ age: 9 }), 1);
+    const bob = account("bob");
+    await sendWaitingLearnerProfile("token", async () => bob.api);
+    expect([bob.sent, learnerProfileOnDevice("alice").pending]).toEqual([[], true]);
+  });
+
+  it("uses what the account answers though there is no room to keep it", async () => {
+    const alice = account(); alice.put(fields());
+    fullStorage();
+    expect(await syncLearnerProfile(alice.api)).toEqual({ fields: fields(), revision: 1, pending: false });
+    expect(await saveLearnerProfile(alice.api, fields({ age: 8 }), 1)).toMatchObject({ status: "saved", view: { fields: fields({ age: 8 }), revision: 2 } });
+  });
+
+  it("does not trust what is in storage: only a real profile is used, and only its own fields", () => {
+    const at = (value: unknown) => { localStorage.setItem(KEY, typeof value === "string" ? value : JSON.stringify(value)); return learnerProfileOnDevice("alice"); };
+    const none = { fields: null, revision: 0, pending: false };
+    for (const value of ["{", "7", "null", { saved: { grade_term: "primary_2_spring" } }, { saved: fields(), revision: "1" }]) expect(at(value)).toEqual(none);
+    for (const wrong of [{ grade_term: "primary_9_spring" }, { region_curriculum: "x" }, { notes: "a\nb" }, { notes: "x".repeat(121) }, { age: "8" }]) {
+      expect(at({ saved: { ...fields(), ...wrong }, revision: 3 })).toEqual({ ...none, revision: 3 });
+      expect(at({ saved: fields(), revision: 3, pending: { fields: { ...fields(), ...wrong }, base_revision: 3 } })).toEqual({ fields: fields(), revision: 3, pending: false });
+    }
+    expect(at({ saved: { ...fields(), more: "x" }, revision: 1 }).fields).toEqual(fields());
+  });
+
+  it("goes with its account: from the service, from this device, and for good", async () => {
+    const alice = account(); alice.put(fields());
+    await syncLearnerProfile(alice.api);
+    alice.fails = new TypeError("offline");
+    await saveLearnerProfile(alice.api, fields({ age: 8 }), 1);
+    alice.fails = null;
+    let answer!: () => void;
+    localStorage.removeItem(KEY);
+    const reading = syncLearnerProfile({ ...alice.api, learnerProfile: () => new Promise((resolve) => { answer = () => resolve({ revision: 1, learner_profile: { owner: "alice", revision: 1, updated_at: "x", ...fields() } }); }) });
+    await deleteLearnerProfile(alice.api);
+    // An answer that was still on its way does not bring it back.
+    answer(); expect((await reading).fields).toBeNull();
+    expect([alice.stored, localStorage.getItem(KEY)]).toEqual([null, null]);
+    // Neither does a change made without a connection, here or on another device.
+    for (const base of [0, 1]) {
+      expect(await saveLearnerProfile(alice.api, fields(), base)).toEqual({ status: "conflict", view: { fields: null, revision: 2, pending: false } });
+    }
+    expect(alice.stored).toBeNull();
+    // The same name, used again.
+    expect(await saveLearnerProfile(alice.api, fields(), (await syncLearnerProfile(alice.api)).revision)).toMatchObject({ status: "saved" });
+  });
+
+  it("stays when its account could not be deleted, and stops nothing where the service has no profiles", async () => {
+    const alice = account(); alice.put(fields());
+    await (await deleteLearnerProfile(alice.api)).putBack();
+    expect(alice.stored).toMatchObject(fields());
+    alice.fails = new HistoryRequestError(404, "unknown");
+    await expect(deleteLearnerProfile(alice.api)).resolves.toBeTruthy();
+    alice.fails = new HistoryRequestError(502, "down");
+    await expect(deleteLearnerProfile(alice.api)).rejects.toThrow("down");
   });
 
   it("tells a stale write from a changed account, both answered with 409", async () => {
@@ -104,36 +200,68 @@ describe("the learner profile form", () => {
   const submit = async () => { await act(async () => { fireEvent.click(screen.getByRole("button", { name: tr("保存") })); }); };
   it("asks for a year of school, then saves exactly what was chosen", async () => {
     const save = vi.fn(async (next: LearnerProfileFields) => ({ status: "saved" as const, view: { fields: next, revision: 1, pending: false } }));
-    render(<LearnerProfileForm view={null} save={save} />);
+    render(<LearnerProfileForm account="token" view={null} save={save} />);
     await submit();
     expect(screen.getByRole("alert").textContent).toBe(tr("请先选年级"));
     fireEvent.change(grade(), { target: { value: "primary_2" } });
     fireEvent.click(screen.getByRole("radio", { name: tr("下学期") }));
-    fireEvent.click(screen.getByRole("checkbox", { name: tr("小数") }));
-    fireEvent.click(screen.getByRole("checkbox", { name: tr("除法") }));
+    expect(screen.queryByRole("checkbox")).toBeNull();
     fireEvent.change(screen.getByLabelText(tr("年龄（选填）")), { target: { value: "8岁" } });
     fireEvent.change(screen.getByPlaceholderText(tr("比如：喜欢火车和恐龙")), { target: { value: `  ${"x".repeat(117)}😀y` } });
     await submit();
-    expect(save).toHaveBeenCalledExactlyOnceWith({ region_curriculum: "cn_mainland", grade_term: "primary_2_spring", age: 8, excluded_skills: ["division", "decimals"], challenge_style: "thinking", notes: "x".repeat(117) }, 0);
+    expect(save).toHaveBeenCalledExactlyOnceWith({ region_curriculum: "cn_mainland", grade_term: "primary_2_spring", age: 8, challenge_style: "thinking", notes: "x".repeat(117) }, 0);
     expect(screen.getByRole("status").textContent).toBe(tr("保存好了，下一节课开始使用。"));
   });
 
   it("takes a newer profile while untouched, and keeps what was typed once touched", () => {
     const at = (grade_term: LearnerProfileFields["grade_term"], revision: number) => ({ fields: fields({ grade_term }), revision, pending: false });
     const save = vi.fn();
-    const { rerender } = render(<LearnerProfileForm view={null} save={save} />);
-    rerender(<LearnerProfileForm view={at("primary_2_spring", 1)} save={save} />);
+    const { rerender } = render(<LearnerProfileForm account="token" view={null} save={save} />);
+    rerender(<LearnerProfileForm account="token" view={at("primary_2_spring", 1)} save={save} />);
     expect(grade().value).toBe("primary_2");
     fireEvent.change(grade(), { target: { value: "primary_3" } });
-    rerender(<LearnerProfileForm view={at("primary_5_autumn", 2)} save={save} />);
+    rerender(<LearnerProfileForm account="token" view={at("primary_5_autumn", 2)} save={save} />);
     expect(grade().value).toBe("primary_3");
+  });
+
+  it("no longer says it will be saved once it is, or once another device's is shown instead", async () => {
+    const view = (change: Partial<LearnerProfileFields>, revision: number, pending = false) => ({ fields: fields({ grade_term: "primary_3_spring", ...change }), revision, pending });
+    for (const [after, said] of [[view({}, 2), tr("保存好了，下一节课开始使用。")], [view({ challenge_style: "olympiad" }, 5), tr("档案刚在别的设备上改过，现在显示的是最新内容。需要的话改好再保存一次。")]] as const) {
+      const save = vi.fn(async () => ({ status: "queued" as const, view: view({}, 1, true) }));
+      const { container, rerender } = render(<LearnerProfileForm account="token" view={{ fields: fields(), revision: 1, pending: false }} save={save} />);
+      fireEvent.change(grade(), { target: { value: "primary_3" } });
+      await submit();
+      expect(container.textContent).toContain(tr("先存在这台设备上了，联网后会自动保存到账号。"));
+      rerender(<LearnerProfileForm account="token" view={view({}, 1, true)} save={save} />);
+      expect(container.textContent).toContain(tr("先存在这台设备上了，联网后会自动保存到账号。"));
+      rerender(<LearnerProfileForm account="token" view={after} save={save} />);
+      expect(container.textContent).not.toContain(tr("先存在这台设备上了，联网后会自动保存到账号。"));
+      expect(container.textContent).toContain(said);
+      cleanup();
+    }
+  });
+
+  it("starts over for another account, also while the first one's answers are being saved", async () => {
+    let finish!: () => void;
+    const alices = vi.fn(() => new Promise<LearnerProfileSaved>((resolve) => { finish = () => resolve({ status: "saved", view: { fields: fields({ grade_term: "primary_6_spring" }), revision: 1, pending: false } }); }));
+    const bobs = vi.fn(async (next: LearnerProfileFields) => ({ status: "saved" as const, view: { fields: next, revision: 1, pending: false } })), onSaved = vi.fn();
+    const { rerender } = render(<LearnerProfileForm account="alice" view={null} save={alices} onSaved={onSaved} />);
+    fireEvent.change(grade(), { target: { value: "primary_6" } });
+    fireEvent.change(screen.getByPlaceholderText(tr("比如：喜欢火车和恐龙")), { target: { value: "Alice's trains" } });
+    await submit();
+    rerender(<LearnerProfileForm account="bob" view={null} save={bobs} onSaved={onSaved} />);
+    await act(async () => finish());
+    expect([grade().value, (screen.getByPlaceholderText(tr("比如：喜欢火车和恐龙")) as HTMLInputElement).value]).toEqual(["", ""]);
+    expect(onSaved).not.toHaveBeenCalled();
+    await submit();
+    expect(bobs).not.toHaveBeenCalled(); // Nothing chosen yet.
   });
 
   it("shows what another device saved after a conflict, and keeps the answers when saving fails", async () => {
     const theirs = { fields: fields({ grade_term: "primary_4_autumn" }), revision: 5, pending: false };
     const save = vi.fn().mockRejectedValueOnce(new Error("no")).mockResolvedValueOnce({ status: "conflict", view: theirs });
     const onSaved = vi.fn();
-    render(<LearnerProfileForm view={{ fields: fields(), revision: 1, pending: false }} save={save} onSaved={onSaved} />);
+    render(<LearnerProfileForm account="token" view={{ fields: fields(), revision: 1, pending: false }} save={save} onSaved={onSaved} />);
     fireEvent.change(grade(), { target: { value: "primary_3" } });
     await submit();
     expect([grade().value, screen.getByRole("alert").textContent]).toEqual(["primary_3", tr("没能保存，填的内容还在。请再试一次。")]);
@@ -161,6 +289,47 @@ describe("asking for the profile", () => {
     fireEvent.click(await screen.findByTestId("learner-profile-skip"));
     expect(await asked).toBeNull();
     await waitFor(() => expect(screen.queryByTestId("learner-profile-dialog")).toBeNull());
+  });
+
+  it("closes without an answer when another account signs in, and saves nothing for either", async () => {
+    const alice = account(), bob = account("bob"); opened.api = alice.api;
+    let ask!: () => Promise<LearnerProfileFields | null>;
+    const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
+    render(<Host />);
+    let asked!: Promise<LearnerProfileFields | null>;
+    await act(async () => { asked = ask(); });
+    fireEvent.change(await screen.findByTestId("learner-profile-grade"), { target: { value: "primary_6" } });
+    opened.api = bob.api;
+    await act(async () => signIn("other"));
+    expect(await asked).toBeNull();
+    expect(screen.queryByTestId("learner-profile-dialog")).toBeNull();
+    expect([alice.sent, bob.sent]).toEqual([[], []]);
+  });
+
+  it("does not answer with the profile of an account that has left", async () => {
+    const alice = account(); alice.put(fields());
+    let answer!: () => void;
+    opened.api = { ...alice.api, learnerProfile: () => new Promise((resolve) => { answer = () => resolve({ revision: 1, learner_profile: alice.stored }); }) };
+    const { result } = renderHook(() => useLearnerProfilePrompt());
+    let asked!: Promise<LearnerProfileFields | null>;
+    await act(async () => { asked = result.current.ask(); });
+    signIn("other"); answer();
+    expect(await asked).toBeNull();
+    expect(result.current.dialog).toBeNull();
+  });
+
+  it("does not save one account's answers once another has signed in", async () => {
+    const alice = account();
+    let ready!: () => void;
+    const open = vi.fn(async (): Promise<LearnerProfileApi> => alice.api);
+    const { result } = renderHook(() => useLearnerProfile(open));
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    open.mockReturnValueOnce(new Promise((resolve) => { ready = () => resolve(alice.api); }));
+    const saving = result.current.save(fields(), 0);
+    act(() => signIn("other"));
+    ready();
+    await expect(saving).rejects.toThrow("account changed");
+    expect([alice.sent, localStorage.getItem(KEY)]).toEqual([[], null]);
   });
 
   it("never shows one account's profile to the next", async () => {

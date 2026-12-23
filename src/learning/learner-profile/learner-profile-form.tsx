@@ -1,19 +1,19 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { cutText } from "../clip-text";
-import { AGE_RANGE, CHALLENGE_STYLES, CURRICULA, DEFAULT_CHALLENGE_STYLE, DEFAULT_CURRICULUM, GRADES, NOTES_LIMIT, SKILLS, TERMS,
-  type ChallengeStyle, type Curriculum, type Grade, type LearnerProfileFields, type SkillId, type Term } from "../../../services/learning-history/learner-profile-contract.mjs";
-import { cleanNotes, curriculumLabel, gradeLabel, skillLabel, splitGradeTerm, styleHint, styleLabel, termLabel } from "./learner-profile-labels";
+import { AGE_RANGE, CHALLENGE_STYLES, CURRICULA, DEFAULT_CHALLENGE_STYLE, DEFAULT_CURRICULUM, GRADES, NOTES_LIMIT, TERMS,
+  type ChallengeStyle, type Curriculum, type Grade, type LearnerProfileFields, type Term } from "../../../services/learning-history/learner-profile-contract.mjs";
+import { cleanNotes, curriculumLabel, gradeLabel, splitGradeTerm, styleHint, styleLabel, termLabel } from "./learner-profile-labels";
 import type { LearnerProfileSaved, LearnerProfileView } from "./learner-profile-sync";
 import "./learner-profile.css";
 
-interface Draft { curriculum: Curriculum; grade: Grade | ""; term: Term; age: string; excluded: SkillId[]; style: ChallengeStyle; notes: string }
+interface Draft { curriculum: Curriculum; grade: Grade | ""; term: Term; age: string; style: ChallengeStyle; notes: string }
 /** August to January is the first half of a school year in most places. */
 const termNow = (month = new Date().getMonth()): Term => month >= 7 || month === 0 ? "autumn" : "spring";
 const draftOf = (fields: LearnerProfileFields | null | undefined): Draft => fields
-  ? { curriculum: fields.region_curriculum, ...splitGradeTerm(fields.grade_term), age: fields.age === undefined ? "" : String(fields.age), excluded: fields.excluded_skills, style: fields.challenge_style, notes: fields.notes ?? "" }
-  : { curriculum: DEFAULT_CURRICULUM, grade: "", term: termNow(), age: "", excluded: [], style: DEFAULT_CHALLENGE_STYLE, notes: "" };
+  ? { curriculum: fields.region_curriculum, ...splitGradeTerm(fields.grade_term), age: fields.age === undefined ? "" : String(fields.age), style: fields.challenge_style, notes: fields.notes ?? "" }
+  : { curriculum: DEFAULT_CURRICULUM, grade: "", term: termNow(), age: "", style: DEFAULT_CHALLENGE_STYLE, notes: "" };
 
 type Notice = "grade" | "age" | "failed" | LearnerProfileSaved["status"];
 const noticeText = (notice: Notice): string => ({
@@ -22,19 +22,30 @@ const noticeText = (notice: Notice): string => ({
   queued: tr("先存在这台设备上了，联网后会自动保存到账号。"), conflict: tr("档案刚在别的设备上改过，现在显示的是最新内容。需要的话改好再保存一次。"),
 })[notice];
 
-/**
- * The whole profile on one page. `view` may still be loading, or change under it: what the learner has already touched
- * is never replaced, and saving it then asks the account, which knows if another device was first.
- */
-export function LearnerProfileForm({ view, save, onSaved, submitLabel, secondary }: {
+const same = (a: LearnerProfileView | null, b: LearnerProfileView | null) => JSON.stringify(a?.fields ?? null) === JSON.stringify(b?.fields ?? null);
+
+interface FormProps {
+  /** The login the profile belongs to. With another one, the form starts over. */
+  account: string | null;
   view: LearnerProfileView | null;
   save: (fields: LearnerProfileFields, revision: number) => Promise<LearnerProfileSaved>;
   /** Saved to the account, or kept on this device until it can be. */
   onSaved?: (fields: LearnerProfileFields) => void;
   submitLabel?: string;
   secondary?: ReactNode;
-}) {
+}
+
+/** The whole profile on one page, for one account: nothing entered or still being saved for one reaches the next. */
+export const LearnerProfileForm = (props: FormProps) => <AccountForm key={props.account ?? ""} {...props} />;
+
+/**
+ * `view` may still be loading, or change under the form: what the learner has already touched is never replaced, and
+ * saving it then asks the account, which knows if another device was first.
+ */
+function AccountForm({ view, save, onSaved, submitLabel, secondary }: FormProps) {
   useLocale();
+  const shown = useRef(true);
+  useEffect(() => { shown.current = true; return () => { shown.current = false; }; }, []);
   const id = useId();
   const [offered, setOffered] = useState(view);
   /** What the answers were made from. */
@@ -45,7 +56,10 @@ export function LearnerProfileForm({ view, save, onSaved, submitLabel, secondary
   const [notice, setNotice] = useState<Notice | null>(null);
   if (view !== offered && !saving) {
     setOffered(view);
+    // What was waiting for a connection is saved, or gave way to what another device saved first.
+    if (notice === "queued" && view && !view.pending) setNotice(same(view, base) ? "saved" : "conflict");
     if (!touched) { setBase(view); setDraft(draftOf(view?.fields)); }
+    else if (same(view, base)) setBase(view);
   }
   const change = (part: Partial<Draft>) => { setDraft((current) => ({ ...current, ...part })); setTouched(true); setNotice(null); };
 
@@ -55,11 +69,11 @@ export function LearnerProfileForm({ view, save, onSaved, submitLabel, secondary
     if (!draft.grade) { setNotice("grade"); return; }
     const age = draft.age === "" ? undefined : Number(draft.age), notes = cleanNotes(draft.notes);
     if (age !== undefined && !(age >= AGE_RANGE.min && age <= AGE_RANGE.max)) { setNotice("age"); return; }
-    const fields: LearnerProfileFields = { region_curriculum: draft.curriculum, grade_term: `${draft.grade}_${draft.term}`, ...(age === undefined ? {} : { age }),
-      excluded_skills: SKILLS.filter((skill) => draft.excluded.includes(skill)), challenge_style: draft.style, ...(notes === undefined ? {} : { notes }) };
+    const fields: LearnerProfileFields = { region_curriculum: draft.curriculum, grade_term: `${draft.grade}_${draft.term}`, ...(age === undefined ? {} : { age }), challenge_style: draft.style, ...(notes === undefined ? {} : { notes }) };
     setSaving(true); setNotice(null);
     try {
       const { status, view: stored } = await save(fields, base?.revision ?? 0);
+      if (!shown.current) return;
       setBase(stored); setDraft(draftOf(stored.fields)); setTouched(false); setNotice(status);
       if (status !== "conflict") onSaved?.(fields);
     } catch { setNotice("failed"); }
@@ -86,12 +100,6 @@ export function LearnerProfileForm({ view, save, onSaved, submitLabel, secondary
               {CURRICULA.map((curriculum) => <option key={curriculum} value={curriculum}>{curriculumLabel(curriculum)}</option>)}
             </select></label>
         </div>
-        <fieldset className="learner-profile-field"><legend>{tr("哪些还没学过？")}</legend>
-          <p>{tr("点一下选中，讲解和题目会先避开它们。都学过就不用选。")}</p>
-          <div className="learner-profile-chips">{SKILLS.map((skill) => (
-            <label key={skill} className="learner-profile-chip"><input type="checkbox" checked={draft.excluded.includes(skill)}
-              onChange={(event) => change({ excluded: event.target.checked ? [...draft.excluded, skill] : draft.excluded.filter((other) => other !== skill) })} /><span>{skillLabel(skill)}</span></label>
-          ))}</div></fieldset>
         <fieldset className="learner-profile-field"><legend>{tr("题目风格")}</legend>
           <div className="learner-profile-styles">{CHALLENGE_STYLES.map((style) => (
             <label key={style} className="learner-profile-chip is-card"><input type="radio" name={`${id}-style`} checked={draft.style === style} onChange={() => change({ style })} />
