@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError } from "./event-contract.mjs";
 import { checkNumericAnswer } from "./numeric-answer.mjs";
-import { answerKeys, publicWorksheet, worksheetPack } from "./worksheet-packs.mjs";
+import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
 
 /** The request does not fit what is already stored: a second submission, or one identifier used for two contents. */
 export class WorksheetConflict extends Error {}
@@ -10,6 +10,8 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const LANGUAGES = ["zh-CN", "en-US"];
 const REGIONS = ["answer", "scratch"];
 const CONFIDENCES = ["high", "medium", "low"];
+/** An answer still to be settled; any other status is final but for a misreading put right. */
+const OPEN = ["pending", "unclear", "service_error"];
 const MAX_STROKES = 4000;
 const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]{1,200000}$/;
 const COLOR = /^(none|#[0-9a-fA-F]{3,8}|rgba?\([0-9., %]{1,60}\))$/;
@@ -48,6 +50,13 @@ export function createWorksheetSchema(db) {
       PRIMARY KEY(owner,worksheet_id,item_id)
     );
   `);
+  // Added after the first version of these tables.
+  const add = (table, column, type) => {
+    if (!db.prepare(`PRAGMA table_info(${table})`).all().some(({ name }) => name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  };
+  add("worksheets", "request_json", "TEXT");
+  add("worksheet_results", "revision", "INTEGER NOT NULL DEFAULT 0");
+  add("worksheet_results", "recognized_texts", "TEXT");
 }
 
 /** Called inside the caller's transaction when a board is deleted. */
@@ -80,8 +89,21 @@ function checkInk(ink, items) {
   return ink;
 }
 
+/** An answer as it is judged: without the unit its question asks in ("14 米", "第 3 天"). */
+function bare(text, unit) {
+  if (!unit) return text;
+  const ending = (unit === "分钟" ? ["分钟", "分"] : [unit]).find(candidate => text.endsWith(candidate));
+  return (ending ? text.slice(0, -ending.length) : text).replace(/^第/u, "").trim();
+}
+/** The number, or the numbers of a row, checked the way lessons do. Null when one of them is not a readable number. */
+function judge(key, texts) {
+  const checks = key.accepted.map(answers => answers.map((answer, index) => checkNumericAnswer({ kind: "numeric_answer", answer }, bare(texts[index] ?? "", key.unit))));
+  if (checks.some(row => row.some(check => !check.readable))) return null;
+  return checks.some(row => row.every(check => check.succeeded)) ? "correct" : "incorrect";
+}
+
 export class WorksheetStore {
-  constructor(store) { this.store = store; this.db = store.db; }
+  constructor(store, { random = Math.random } = {}) { this.store = store; this.db = store.db; this.random = random; }
 
   transaction(work) {
     this.db.exec("BEGIN IMMEDIATE");
@@ -89,21 +111,30 @@ export class WorksheetStore {
     catch (error) { this.db.exec("ROLLBACK"); throw error; }
   }
 
+  /** This learner's questions so far, newest first: what was asked, and how it went. */
+  history(owner) {
+    return this.db.prepare(`SELECT json_extract(k.key_json,'$.family_id') AS family_id, json_extract(k.key_json,'$.instance_id') AS instance_id, w.created_at, r.status
+      FROM worksheet_answer_keys k JOIN worksheets w ON w.owner=k.owner AND w.worksheet_id=k.worksheet_id
+      LEFT JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
+      WHERE k.owner=? AND json_extract(k.key_json,'$.family_id') IS NOT NULL ORDER BY w.created_at DESC, w.rowid DESC LIMIT 5000`).all(owner);
+  }
+
   /** The board's worksheet, created once: asking again returns the same one. */
   create(owner, body) {
-    fields(body, ["session_id", "pack_id", "language"], "Invalid worksheet request");
+    fields(body, ["session_id", "pack_id", "language", "size", "style", "topic"], "Invalid worksheet request");
+    const { session_id: _session, ...request } = body;
     const sessionId = id(body.session_id, "Invalid worksheet board");
-    const pack = worksheetPack(body.pack_id) ?? invalid("Unknown worksheet");
     if (!LANGUAGES.includes(body.language)) invalid("Invalid worksheet language");
     return this.transaction(() => {
       if (this.db.prepare("SELECT 1 FROM deleted_sessions WHERE owner=? AND session_id=?").get(owner, sessionId)) throw new WorksheetConflict("This board was deleted");
+      const worksheetId = randomUUID(), createdAt = this.store.now();
+      const sheet = composeSheet(request, { history: () => this.history(owner), now: Date.parse(createdAt), random: this.random }) ?? invalid("Unknown worksheet");
       const existing = this.forSession(owner, sessionId);
       if (existing.worksheet) return existing;
-      const worksheetId = randomUUID(), createdAt = this.store.now();
-      const worksheet = publicWorksheet(pack, { worksheetId, sessionId, language: body.language, createdAt });
-      this.db.prepare("INSERT INTO worksheets(owner,worksheet_id,session_id,pack_id,pack_version,public_json,created_at) VALUES(?,?,?,?,?,?,?)")
-        .run(owner, worksheetId, sessionId, pack.pack_id, pack.pack_version, JSON.stringify(worksheet), createdAt);
-      for (const { item_id, key } of answerKeys(pack)) {
+      const worksheet = publicWorksheet(sheet, { worksheetId, sessionId, createdAt });
+      this.db.prepare("INSERT INTO worksheets(owner,worksheet_id,session_id,pack_id,pack_version,public_json,created_at,request_json) VALUES(?,?,?,?,?,?,?,?)")
+        .run(owner, worksheetId, sessionId, sheet.pack_id, sheet.pack_version, JSON.stringify(worksheet), createdAt, JSON.stringify({ ...request, profile_revision: this.store.learnerProfileRevision(owner) }));
+      for (const { item_id, key } of answerKeys(sheet)) {
         this.db.prepare("INSERT INTO worksheet_answer_keys(owner,worksheet_id,item_id,key_json) VALUES(?,?,?,?)").run(owner, worksheetId, item_id, JSON.stringify(key));
       }
       return { worksheet, submission: null };
@@ -130,12 +161,16 @@ export class WorksheetStore {
   submission(owner, worksheetId) {
     const row = this.db.prepare("SELECT submission_id,choices_json,ink_json,submitted_at FROM worksheet_submissions WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
     if (!row) return null;
-    const results = this.db.prepare("SELECT item_id,status,source,recognized_text,confidence,lesson_turn_id FROM worksheet_results WHERE owner=? AND worksheet_id=? ORDER BY item_id").all(owner, worksheetId)
-      .map(result => Object.fromEntries(Object.entries(result).filter(([, value]) => value !== null)));
+    const results = this.db.prepare("SELECT item_id,status,source,recognized_text,recognized_texts,confidence,lesson_turn_id,revision FROM worksheet_results WHERE owner=? AND worksheet_id=? ORDER BY item_id").all(owner, worksheetId)
+      .map(({ recognized_texts: texts, ...result }) => ({
+        ...Object.fromEntries(Object.entries(result).filter(([, value]) => value !== null)), ...(texts ? { recognized_texts: JSON.parse(texts) } : {}),
+        // Only once the answer is settled: until then it would give the answer away.
+        ...(OPEN.includes(result.status) ? {} : { explanation: this.key(owner, worksheetId, result.item_id).explanation }),
+      }));
     return {
       submission_id: row.submission_id, submitted_at: row.submitted_at,
       choices: JSON.parse(row.choices_json), ink: JSON.parse(row.ink_json), results,
-      grading: results.some(result => ["pending", "unclear", "service_error"].includes(result.status)) ? "open" : "complete",
+      grading: results.some(result => OPEN.includes(result.status)) ? "open" : "complete",
     };
   }
 
@@ -149,10 +184,23 @@ export class WorksheetStore {
     return JSON.parse(row.key_json);
   }
 
-  result(owner, worksheetId, itemId, { status, source = null, text = null, confidence = null }) {
-    this.db.prepare(`INSERT INTO worksheet_results(owner,worksheet_id,item_id,status,source,recognized_text,confidence,updated_at) VALUES(?,?,?,?,?,?,?,?)
-      ON CONFLICT(owner,worksheet_id,item_id) DO UPDATE SET status=excluded.status,source=excluded.source,recognized_text=excluded.recognized_text,confidence=excluded.confidence,updated_at=excluded.updated_at`)
-      .run(owner, worksheetId, itemId, status, source, text, confidence, this.store.now());
+  /** Every change of a result counts its revision up, so that a page can tell which of two answers is the later one. */
+  result(owner, worksheetId, item, { status, source = null, texts = null, confidence = null }) {
+    const row = item.answer_format === "row";
+    this.db.prepare(`INSERT INTO worksheet_results(owner,worksheet_id,item_id,status,source,recognized_text,recognized_texts,confidence,updated_at,revision) VALUES(?,?,?,?,?,?,?,?,?,1)
+      ON CONFLICT(owner,worksheet_id,item_id) DO UPDATE SET status=excluded.status,source=excluded.source,recognized_text=excluded.recognized_text,recognized_texts=excluded.recognized_texts,
+        confidence=excluded.confidence,updated_at=excluded.updated_at,revision=worksheet_results.revision+1`)
+      .run(owner, worksheetId, item.item_id, status, source, texts && !row ? texts[0] : null, texts && row ? JSON.stringify(texts) : null, confidence, this.store.now());
+  }
+
+  /** What was written for an item, as it is sent: `text`, or for a row `texts`, one for each blank. Null when there is none. */
+  written(item, { text, texts }, message) {
+    const row = item.answer_format === "row", given = row ? texts : text === undefined ? undefined : [text];
+    if ((row ? text : texts) !== undefined) invalid(message);
+    if (given === undefined) return null;
+    if (!Array.isArray(given) || given.length !== (item.blanks?.length ?? 1) || given.some(one => typeof one !== "string" || one.length > 64)) invalid(message);
+    const trimmed = given.map(one => one.trim());
+    return trimmed.every(one => !one) ? null : trimmed;
   }
 
   /**
@@ -182,12 +230,12 @@ export class WorksheetStore {
       for (const item of worksheet.items) {
         if (item.kind === "choice") {
           const chosen = choices[item.item_id];
-          this.result(owner, worksheetId, item.item_id, chosen === undefined ? { status: "unanswered" }
+          this.result(owner, worksheetId, item, chosen === undefined ? { status: "unanswered" }
             : { status: chosen === this.key(owner, worksheetId, item.item_id).choice_id ? "correct" : "incorrect", source: "choice" });
         } else {
           // Only the answer box counts as an answer: work left in the scratch box is never taken for one.
           const answered = ink.strokes.some(stroke => stroke.item_id === item.item_id && stroke.region === "answer");
-          this.result(owner, worksheetId, item.item_id, { status: answered ? "pending" : "unanswered" });
+          this.result(owner, worksheetId, item, { status: answered ? "pending" : "unanswered" });
         }
       }
       return this.read(owner, worksheetId);
@@ -201,55 +249,60 @@ export class WorksheetStore {
     return submission;
   }
 
-  /** Checks a number the way lessons do. Null when the text is not one readable number. */
-  numeric(owner, worksheetId, itemId, text) {
-    const check = checkNumericAnswer(this.key(owner, worksheetId, itemId).completion, text);
-    return check.readable ? (check.succeeded ? "correct" : "incorrect") : null;
-  }
-
   /**
-   * Records what was read from the answer boxes. The reader never saw an answer; grading happens here. Only a number
-   * read with high confidence is graded; anything else waits for the learner to confirm it. An item already settled
-   * keeps its result, so the same reading may be sent again.
+   * Records what was read from the answer boxes. The reader never saw an answer; grading happens here. Only what was
+   * read with high confidence is graded; anything else waits for the learner to confirm it. An item already read or
+   * settled keeps its result, so the same reading may be sent again.
    */
   transcribe(owner, worksheetId, submissionId, body) {
     fields(body, ["format", "version", "worksheet_id", "submission_id", "items"], "Invalid worksheet reading");
     if (body.format !== "octos.worksheet-transcription" || body.version !== 1 || !Array.isArray(body.items)) invalid("Invalid worksheet reading");
     if (body.worksheet_id !== worksheetId || body.submission_id !== submissionId) throw new WorksheetConflict("This reading belongs to another submission");
     return this.transaction(() => {
-      const submission = this.openSubmission(owner, worksheetId, submissionId);
+      const submission = this.openSubmission(owner, worksheetId, submissionId), { items } = this.worksheet(owner, worksheetId);
       const seen = new Set();
-      for (const item of body.items) {
-        fields(item, ["item_id", "status", "text", "confidence"], "Invalid worksheet reading");
-        const current = submission.results.find(result => result.item_id === item.item_id) ?? invalid("Unknown worksheet item");
+      for (const reading of body.items) {
+        fields(reading, ["item_id", "status", "text", "texts", "confidence"], "Invalid worksheet reading");
+        const item = items.find(candidate => candidate.item_id === reading.item_id && candidate.kind !== "choice") ?? invalid("Unknown worksheet item");
+        const current = submission.results.find(result => result.item_id === item.item_id);
         if (seen.has(item.item_id)) invalid("Duplicate worksheet reading");
         seen.add(item.item_id);
-        if (!["read", "unclear", "service_error"].includes(item.status)) invalid("Invalid worksheet reading");
-        const text = item.text === undefined ? null : typeof item.text === "string" && item.text.length <= 64 ? item.text.trim() || null : invalid("Invalid worksheet reading");
-        const confidence = item.confidence === undefined ? null : CONFIDENCES.includes(item.confidence) ? item.confidence : invalid("Invalid worksheet reading");
-        if (item.status === "read" && (text === null || confidence === null)) invalid("A worksheet reading needs its text and confidence");
+        if (!["read", "unclear", "service_error"].includes(reading.status)) invalid("Invalid worksheet reading");
+        const texts = this.written(item, reading, "Invalid worksheet reading");
+        const confidence = reading.confidence === undefined ? null : CONFIDENCES.includes(reading.confidence) ? reading.confidence : invalid("Invalid worksheet reading");
+        if (reading.status === "read" && (texts === null || confidence === null)) invalid("A worksheet reading needs its text and confidence");
         if (!["pending", "service_error"].includes(current.status)) continue;
-        if (item.status === "service_error") { this.result(owner, worksheetId, item.item_id, { status: "service_error" }); continue; }
-        const graded = item.status === "read" && confidence === "high" ? this.numeric(owner, worksheetId, item.item_id, text) : null;
-        this.result(owner, worksheetId, item.item_id, { status: graded ?? "unclear", source: "recognition", text, confidence });
+        if (reading.status === "service_error") {
+          if (current.status !== "service_error") this.result(owner, worksheetId, item, { status: "service_error" });
+          continue;
+        }
+        const graded = reading.status === "read" && confidence === "high" ? judge(this.key(owner, worksheetId, item.item_id), texts) : null;
+        this.result(owner, worksheetId, item, { status: graded ?? "unclear", source: "recognition", texts, confidence });
       }
       return this.read(owner, worksheetId);
     });
   }
 
-  /** The learner says what they wrote, when it could not be read for certain. `unreadable`: not one number, nothing changes. */
+  /**
+   * The learner says what they wrote: when it could not be read for certain, when nothing could read it, or when it
+   * was read as something else and marked wrong. `revision` is the result the learner was looking at; if it has
+   * changed since, nothing is recorded (409). `unreadable`: not a number, nothing changes.
+   */
   confirm(owner, worksheetId, submissionId, body) {
-    fields(body, ["item_id", "text"], "Invalid worksheet confirmation");
-    if (typeof body.text !== "string" || body.text.length > 64) invalid("Invalid worksheet confirmation");
+    fields(body, ["item_id", "text", "texts", "revision"], "Invalid worksheet confirmation");
+    if (!Number.isSafeInteger(body.revision) || body.revision < 0) invalid("Invalid worksheet confirmation");
     return this.transaction(() => {
       const submission = this.openSubmission(owner, worksheetId, submissionId);
-      const current = submission.results.find(result => result.item_id === body.item_id) ?? invalid("Unknown worksheet item");
-      const text = body.text.trim();
-      if (["unclear", "service_error"].includes(current.status)) {
-        const graded = this.numeric(owner, worksheetId, body.item_id, text);
-        if (!graded) return { ...this.read(owner, worksheetId), unreadable: true };
-        this.result(owner, worksheetId, body.item_id, { status: graded, source: "learner", text });
-      } else if (current.source !== "learner" || current.recognized_text !== text) throw new WorksheetConflict("This item is already graded");
+      const item = this.worksheet(owner, worksheetId).items.find(candidate => candidate.item_id === body.item_id && candidate.kind !== "choice") ?? invalid("Unknown worksheet item");
+      const current = submission.results.find(result => result.item_id === item.item_id);
+      const texts = this.written(item, body, "Invalid worksheet confirmation");
+      // The same confirmation again: its answer was lost on the way.
+      if (current.source === "learner" && current.revision === body.revision + 1 && texts && JSON.stringify(texts) === JSON.stringify(current.recognized_texts ?? [current.recognized_text])) return this.read(owner, worksheetId);
+      if (current.revision !== body.revision) throw new WorksheetConflict("This item has changed");
+      if (!OPEN.includes(current.status) && !(current.status === "incorrect" && current.source === "recognition")) throw new WorksheetConflict("This item is already graded");
+      const graded = texts && judge(this.key(owner, worksheetId, item.item_id), texts);
+      if (!graded) return { ...this.read(owner, worksheetId), unreadable: true };
+      this.result(owner, worksheetId, item, { status: graded, source: "learner", texts });
       return this.read(owner, worksheetId);
     });
   }
