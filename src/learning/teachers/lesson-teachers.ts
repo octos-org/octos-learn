@@ -26,8 +26,8 @@ function writeLocal(owner: string, sessionId: string, teachers: LessonTeachers) 
   try { localStorage.setItem(storageKey(owner, sessionId), JSON.stringify(teachers)); } catch { /* the history service still has them */ }
 }
 
-export function forgetLessonTeachers(sessionId: string) {
-  try { localStorage.removeItem(storageKey(currentOwner(), sessionId)); } catch { /* nothing to forget */ }
+export function forgetLessonTeachers(sessionId: string, owner = currentOwner()) {
+  try { localStorage.removeItem(storageKey(owner, sessionId)); } catch { /* nothing to forget */ }
 }
 
 type State = { scope: string; asked: LessonTeachers; fetched: LessonTeachers; settled: boolean };

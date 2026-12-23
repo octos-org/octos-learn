@@ -43,16 +43,19 @@ const COURSE_PACK_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const COURSE_PACK_VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$/u;
 const SHA256 = /^[a-f0-9]{64}$/u;
 
-function accountStorageScope(): string {
-  return encodeURIComponent(getSelectedProfileId() ?? "anonymous");
+/** The account whose boards are listed now. */
+export const listedAccount = (): string => getSelectedProfileId() ?? "anonymous";
+
+function accountStorageScope(account = listedAccount()): string {
+  return encodeURIComponent(account);
 }
 
-function sessionStoreKey(): string {
-  return `${STORE_KEY_PREFIX}${accountStorageScope()}`;
+function sessionStoreKey(account?: string): string {
+  return `${STORE_KEY_PREFIX}${accountStorageScope(account)}`;
 }
 
-function currentSessionKey(): string {
-  return `${CURRENT_KEY_PREFIX}${accountStorageScope()}`;
+function currentSessionKey(account?: string): string {
+  return `${CURRENT_KEY_PREFIX}${accountStorageScope(account)}`;
 }
 
 function coursePackPreviousKey(): string {
@@ -168,10 +171,10 @@ function validLearningSessionRecord(
     validSource;
 }
 
-function readRecords(): LearningSessionRecord[] {
+function readRecords(account?: string): LearningSessionRecord[] {
   return loadRecoverableJson({
     storage: localStorage,
-    key: sessionStoreKey(),
+    key: sessionStoreKey(account),
     fallback: () => [],
     decode: (parsed) => {
       if (!Array.isArray(parsed)
@@ -183,9 +186,9 @@ function readRecords(): LearningSessionRecord[] {
   });
 }
 
-function writeRecords(records: LearningSessionRecord[]): boolean {
+function writeRecords(records: LearningSessionRecord[], account?: string): boolean {
   if (records.some((record) => !validLearningSessionRecord(record))) return false;
-  return writeRecoverableJson(localStorage, sessionStoreKey(), records);
+  return writeRecoverableJson(localStorage, sessionStoreKey(account), records);
 }
 
 function generateSessionId(now: number): string {
@@ -363,33 +366,32 @@ export function updateLearningSession(
   return updated;
 }
 
-export function removeLearningSession(id: string): LearningSessionRecord | null {
-  const records = readRecords();
+export function removeLearningSession(id: string, account = listedAccount()): LearningSessionRecord | null {
+  const records = readRecords(account);
   const removed = records.find((record) => record.id === id) ?? null;
   if (!removed) return null;
-  if (!writeRecords(records.filter((record) => record.id !== id))) return null;
-  const currentKey = currentSessionKey();
+  if (!writeRecords(records.filter((record) => record.id !== id), account)) return null;
+  const currentKey = currentSessionKey(account);
   if (localStorage.getItem(currentKey) === id) {
     localStorage.removeItem(currentKey);
   }
-  forgetLessonTeachers(id);
+  forgetLessonTeachers(id, account);
   return removed;
 }
 
 /**
  * The learner deleted this board: its handwriting, worksheet and any worksheet submission still waiting go with it, and
- * a save that comes later cannot bring them back. Another account's records of the same board stay. `owner` is the
- * signed-in account as the server names it; the list is of the selected profile, normally the same one.
- * `removeLearningSession` alone only takes a board off the list.
+ * a save that comes later cannot bring them back. Another account's records of the same board stay, also when that
+ * account has signed in since: `owner` is the account it was deleted from, as the server names it, and `listed` the one
+ * whose list it was on (`listedAccount()`, read before waiting for the server). `removeLearningSession` alone only takes
+ * a board off the list.
  */
-export function deleteLearningSession(id: string, owner?: string | null): LearningSessionRecord | null {
-  for (const account of new Set([owner ?? null, getSelectedProfileId() ?? "anonymous"])) {
-    if (account === null) continue;
-    markBoardDeleted(account, id);
-    removeWorksheetDraft(account, id);
-  }
+export function deleteLearningSession(id: string, owner: string | null, listed = listedAccount()): LearningSessionRecord | null {
+  const account = owner ?? listed;
+  markBoardDeleted(account, id);
+  removeWorksheetDraft(account, id);
   void purgeDeletedBoardDocuments().catch(() => undefined);
-  return removeLearningSession(id);
+  return removeLearningSession(id, listed);
 }
 
 export function adoptLearningSession(
