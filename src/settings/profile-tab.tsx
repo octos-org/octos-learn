@@ -198,10 +198,12 @@ export function ProfileTab({
     try {
       const token = getToken();
       const history = token ? await openHistoryApi(token) : null;
-      // Before the account, which takes the login with it. The service only answers for the account signed in.
-      const learner = history?.owner === profile.id ? await deleteLearnerProfile(history) : null;
+      // The service only answers for the account signed in, so the learner profile of another one would stay behind.
+      if (history?.owner !== profile.id) throw new Error(tr("只能删除当前登录的账号，这样它的学生档案才会一起删除。请用要删除的账号登录后再试。"));
+      // Before the account, which takes the login with it.
+      const learner = await deleteLearnerProfile(history);
       try { await deleteAdminProfile(profile.id); }
-      catch (err) { await learner?.putBack(); throw err; }
+      catch (err) { await learner.putBack(); throw err; }
       forgetLearnerProfile(profile.id);
       onNavigateBack?.();
     } catch (err) {

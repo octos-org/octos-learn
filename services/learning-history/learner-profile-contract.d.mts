@@ -20,4 +20,5 @@ export const CHALLENGE_STYLES: readonly ChallengeStyle[];
 export const DEFAULT_CHALLENGE_STYLE: ChallengeStyle;
 export const NOTES_LIMIT: number;
 export const AGE_RANGE: { readonly min: number; readonly max: number };
+export function storedLearnerProfile(json: string): LearnerProfileFields;
 export function validateLearnerProfile(candidate: unknown): LearnerProfileFields;

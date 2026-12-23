@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tr } from "@/i18n";
 import type { LearnerProfile, LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
-import { HistoryApi, HistoryRequestError } from "../history/history-api";
+import { HistoryAccountChanged, HistoryApi, HistoryRequestError } from "../history/history-api";
 import { LearnerProfileForm } from "./learner-profile-form";
 import { deleteLearnerProfile, LEARNER_PROFILE_CHANGE_EVENT, learnerProfileOnDevice, readLearnerProfile, saveLearnerProfile, sendWaitingLearnerProfile, syncLearnerProfile, type LearnerProfileApi, type LearnerProfileSaved } from "./learner-profile-sync";
 import { LearnerProfileSender, useLearnerProfile } from "./use-learner-profile";
@@ -183,6 +183,61 @@ describe("the learner profile on a device", () => {
     await expect(deleteLearnerProfile(alice.api)).resolves.toBeTruthy();
     alice.fails = new HistoryRequestError(502, "down");
     await expect(deleteLearnerProfile(alice.api)).rejects.toThrow("down");
+    // It was there to read, so not deleting it is a failure.
+    alice.fails = null;
+    await syncLearnerProfile(alice.api);
+    await expect(deleteLearnerProfile({ ...alice.api, deleteLearnerProfile: async () => { throw new HistoryRequestError(404, "unknown"); } })).rejects.toThrow("unknown");
+    expect(learnerProfileOnDevice("alice").fields).toEqual(fields());
+  });
+
+  it("drops a change that was being saved when another account signed in, and keeps one that only lost its connection", async () => {
+    const alice = account();
+    const cutShort = (failure: () => Error) => ({ ...alice.api, saveLearnerProfile: async () => { throw failure(); } });
+    for (const failure of [() => new HistoryRequestError(409, "another account's"), () => new HistoryAccountChanged(), () => { signIn("other"); return new TypeError("aborted"); }]) {
+      signIn("token");
+      await expect(saveLearnerProfile(cutShort(failure), fields(), 0)).rejects.toThrow();
+      expect(learnerProfileOnDevice("alice")).toEqual({ fields: null, revision: 0, pending: false });
+    }
+    signIn("token");
+    for (const failure of [() => new TypeError("offline"), () => new HistoryRequestError(503, "busy"), () => new HistoryRequestError(401, "login")]) {
+      expect(await saveLearnerProfile(cutShort(failure), fields(), 0)).toMatchObject({ status: "queued" });
+    }
+  });
+
+  it("stops reading for an account that has left", async () => {
+    let signal!: AbortSignal;
+    const fetcher = vi.fn((_url: unknown, init?: RequestInit) => new Promise<Response>((_, reject) => { signal = init!.signal!; signal.addEventListener("abort", () => reject(signal.reason as Error)); })) as unknown as typeof fetch;
+    const api = new HistoryApi({ owner: "alice", token: "token" }, fetcher), show = vi.fn();
+    const reading = Promise.allSettled([syncLearnerProfile(api)]);
+    window.dispatchEvent(new Event("octos:identity-changed"));
+    expect(signal.aborted).toBe(false); // Still the same login.
+    signIn("other");
+    expect(signal.aborted).toBe(true);
+    expect(await reading).toEqual([{ status: "rejected", reason: expect.any(HistoryAccountChanged) }]);
+    await expect(readLearnerProfile(api, show)).rejects.toThrow(HistoryAccountChanged);
+    expect([localStorage.getItem(KEY), vi.mocked(fetcher).mock.calls.length]).toEqual([null, 1]);
+  });
+
+  it("is not brought back by what another tab was still saving or reading when its account was deleted", async () => {
+    // Another tab: the same storage, and a module of its own.
+    vi.resetModules();
+    const other = await import("./learner-profile-sync");
+    expect(other.saveLearnerProfile).not.toBe(saveLearnerProfile);
+    const alice = account(); alice.put(fields());
+    let saved!: () => void, read!: () => void;
+    const slow: LearnerProfileApi = { ...alice.api,
+      saveLearnerProfile: (next) => { const answer = { status: "saved" as const, revision: 2, learner_profile: { owner: "alice", revision: 2, updated_at: "x", ...next } }; return new Promise((resolve) => { saved = () => resolve(answer); }); },
+      learnerProfile: () => { const answer = { revision: 1, learner_profile: alice.stored }; return new Promise((resolve) => { read = () => resolve(answer); }); } };
+    const reading = other.syncLearnerProfile(slow);
+    await deleteLearnerProfile(alice.api);
+    read();
+    expect((await reading).fields).toBeNull();
+    const saving = other.saveLearnerProfile(slow, fields({ age: 8 }), 1);
+    await vi.waitFor(() => expect(saved).toBeTruthy());
+    await deleteLearnerProfile(alice.api);
+    saved();
+    expect((await saving).view.fields).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
   });
 
   it("tells a stale write from a changed account, both answered with 409", async () => {
@@ -304,6 +359,32 @@ describe("asking for the profile", () => {
     expect(await asked).toBeNull();
     expect(screen.queryByTestId("learner-profile-dialog")).toBeNull();
     expect([alice.sent, bob.sent]).toEqual([[], []]);
+  });
+
+  it("gives nothing when another account signed in elsewhere and this page has not heard of it yet", async () => {
+    const alice = account(); opened.api = alice.api;
+    let ask!: () => Promise<LearnerProfileFields | null>;
+    const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
+    const later = (ms = 5) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
+    // Before the answers are sent, and while they are.
+    for (const during of [false, true]) {
+      localStorage.setItem("octos_session_token", "token"); localStorage.removeItem(KEY); alice.stored = null; alice.revision = 0;
+      const switched = () => localStorage.setItem("octos_session_token", "other"); // No event: it is still on its way.
+      opened.api = { ...alice.api, saveLearnerProfile: async (next: LearnerProfileFields, base: number) => { await later(); if (during) switched(); return alice.api.saveLearnerProfile(next, base); } };
+      const { unmount } = render(<Host />);
+      let asked!: Promise<LearnerProfileFields | null>;
+      await act(async () => { asked = ask(); });
+      fireEvent.change(await screen.findByTestId("learner-profile-grade"), { target: { value: "primary_6" } });
+      if (!during) switched();
+      const answered = vi.fn(); void asked.then(answered);
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: tr("保存") })); });
+      await act(() => later(20));
+      expect(answered.mock.calls.flat().filter(Boolean)).toEqual([]);
+      await act(async () => { window.dispatchEvent(new Event("storage")); });
+      expect(await asked).toBeNull();
+      unmount();
+    }
+    expect(alice.sent).toHaveLength(1);
   });
 
   it("does not answer with the profile of an account that has left", async () => {

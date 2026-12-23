@@ -37,7 +37,9 @@ export function useLearnerProfile(open: OpenLearnerProfile = openHistoryApi) {
     const api = await open(token);
     // Another account has signed in: these answers are not that account's, and nothing of them is kept.
     if (getToken() !== token) throw new Error("The account changed");
-    return saveLearnerProfile(api, fields, revision);
+    const saved = await saveLearnerProfile(api, fields, revision);
+    if (getToken() !== token) throw new Error("The account changed");
+    return saved;
   }, [open, token]);
   const reload = useCallback(() => { setLoaded({ token, phase: "loading", view: null }); setAttempt((count) => count + 1); }, [token]);
   const current: Loaded = !token ? { token, phase: "unavailable", view: null } : loaded.token === token ? loaded : { token, phase: "loading", view: null };

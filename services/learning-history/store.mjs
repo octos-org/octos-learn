@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, chmodSync } from "node:fs";
 import { dirname } from "node:path";
 import { canonicalHistoryJson, historyCourseKey, validateHistoryEvent, HISTORY_BATCH_LIMIT, HistoryValidationError } from "./event-contract.mjs";
-import { validateLearnerProfile } from "./learner-profile-contract.mjs";
+import { storedLearnerProfile, validateLearnerProfile } from "./learner-profile-contract.mjs";
 import { validateCourseMaterial } from "./course-material.mjs";
 import { createAnalysisSchema, enqueueAnalysis, deleteAnalysisRun } from "./topic-analysis-store.mjs";
 import { createReportCommentSchema, deleteReportComments } from "./report-comments.mjs";
@@ -169,7 +169,7 @@ export class HistoryStore {
   /** What the account says about its learner, or null until it is filled in. */
   learnerProfile(owner) {
     const row = this.db.prepare("SELECT profile_json,revision,updated_at FROM learner_profiles WHERE owner=?").get(owner);
-    return row ? { owner, revision: row.revision, ...JSON.parse(row.profile_json), updated_at: row.updated_at } : null;
+    return row ? { owner, revision: row.revision, ...storedLearnerProfile(row.profile_json), updated_at: row.updated_at } : null;
   }
   /** What the next write must be made from. It goes on counting after a deletion, so no older change fits again. */
   learnerProfileRevision(owner) {
@@ -183,7 +183,7 @@ export class HistoryStore {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const current = this.db.prepare("SELECT profile_json FROM learner_profiles WHERE owner=?").get(owner);
-      const same = current?.profile_json === profile, stale = this.learnerProfileRevision(owner) !== baseRevision;
+      const same = current !== undefined && JSON.stringify(storedLearnerProfile(current.profile_json)) === profile, stale = this.learnerProfileRevision(owner) !== baseRevision;
       if (!same && !stale) {
         this.db.prepare("INSERT INTO learner_profiles(owner,profile_json,revision,updated_at) VALUES(?,?,?,?) ON CONFLICT(owner) DO UPDATE SET profile_json=excluded.profile_json,revision=excluded.revision,updated_at=excluded.updated_at")
           .run(owner, profile, baseRevision + 1, this.now());

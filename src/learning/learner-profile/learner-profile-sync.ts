@@ -1,5 +1,5 @@
 import { getToken } from "@/api/client";
-import { HistoryRequestError, openHistoryApi, type HistoryApi } from "../history/history-api";
+import { HistoryAccountChanged, HistoryRequestError, openHistoryApi, type HistoryApi } from "../history/history-api";
 import { validateLearnerProfile, type LearnerProfile, type LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 
 /**
@@ -8,6 +8,7 @@ import { validateLearnerProfile, type LearnerProfile, type LearnerProfileFields 
  */
 export const LEARNER_PROFILE_CHANGE_EVENT = "octos-learn-learner-profile-change";
 const PREFIX = "octos-learn-learner-profile:v1:";
+const REMOVED = "octos-learn-learner-profile-removed:v1:";
 
 export type LearnerProfileApi = Pick<HistoryApi, "owner" | "learnerProfile" | "saveLearnerProfile" | "deleteLearnerProfile">;
 export type OpenLearnerProfile = (token: string) => Promise<LearnerProfileApi>;
@@ -68,26 +69,37 @@ function inTurn<T>(write: () => Promise<T>): Promise<T> {
   return work;
 }
 
-/** Sends the change waiting on this device, if there is one. A failure leaves it waiting. */
+/**
+ * Sends the change waiting on this device, if there is one. Without a connection it goes on waiting; one the account
+ * will never take, or that was cut short by another account signing in, is dropped.
+ */
 const sendPending = (api: LearnerProfileApi) => inTurn(async (): Promise<LearnerProfileSaved> => {
   const { pending } = stored(api.owner);
   if (!pending) return { status: "saved", view: learnerProfileOnDevice(api.owner) };
+  const token = getToken(), removed = removal(api.owner);
   const unchanged = () => JSON.stringify(stored(api.owner).pending) === JSON.stringify(pending);
   try {
     const answer = await api.saveLearnerProfile(pending.fields, pending.base_revision);
+    // Removed with its account in the meantime, perhaps in another tab: the answer must not bring it back.
+    if (removal(api.owner) !== removed) return { status: answer.status, view: learnerProfileOnDevice(api.owner) };
     const next: Stored = { ...storedOf(answer), ...(unchanged() ? {} : { pending: stored(api.owner).pending }) };
     keep(api.owner, next);
     return { status: answer.status, view: viewOf(next) };
   } catch (error) {
-    // It will never be taken as it is, so it must not be sent again and again.
-    if (refused(error) && unchanged()) keep(api.owner, { ...stored(api.owner), pending: undefined });
-    throw error;
+    const dropped = refused(error) || getToken() !== token;
+    if (dropped && unchanged()) keep(api.owner, { ...stored(api.owner), pending: undefined });
+    throw dropped ? new ChangeDropped(error) : error;
   }
 });
-const refused = (error: unknown) => error instanceof HistoryRequestError && [400, 413].includes(error.status);
+/** 409 here is a login that is no longer this account's; a newer profile is an answer, not a failure. */
+const refused = (error: unknown) => error instanceof HistoryAccountChanged || (error instanceof HistoryRequestError && [400, 409, 413].includes(error.status));
+/** The change is gone, and will not be sent later. */
+class ChangeDropped extends Error {
+  constructor(cause: unknown) { super(cause instanceof Error ? cause.message : String(cause)); }
+}
 
-/** How often each account's copy was removed from this device, so that an answer asked for before cannot restore it. */
-const removals = new Map<string, number>();
+/** Changes whenever the account's copy is removed from this device, in any tab, so that nothing asked for before then restores it. */
+function removal(owner: string): string | null { try { return localStorage.getItem(`${REMOVED}${owner}`); } catch { return null; } }
 
 /**
  * Brings this device and the account into agreement, for a page that shows the profile. Without a connection, what is
@@ -95,10 +107,10 @@ const removals = new Map<string, number>();
  */
 export async function syncLearnerProfile(api: LearnerProfileApi): Promise<LearnerProfileView> {
   if (stored(api.owner).pending) return (await sendPending(api)).view;
-  const before = raw(api.owner), removed = removals.get(api.owner);
+  const before = raw(api.owner), removed = removal(api.owner);
   const answer: Answer = await api.learnerProfile();
   // Something was saved or removed here while the request was out: it is newer than this answer.
-  if (raw(api.owner) !== before || removals.get(api.owner) !== removed) return learnerProfileOnDevice(api.owner);
+  if (raw(api.owner) !== before || removal(api.owner) !== removed) return learnerProfileOnDevice(api.owner);
   // Used even when this device has no room to keep it.
   keep(api.owner, storedOf(answer));
   return viewOf(storedOf(answer));
@@ -113,7 +125,7 @@ export async function saveLearnerProfile(api: LearnerProfileApi, fields: Learner
   }
   try { return await sendPending(api); }
   catch (error) {
-    if (refused(error)) throw error;
+    if (error instanceof ChangeDropped) throw error;
     return { status: "queued", view: learnerProfileOnDevice(api.owner) };
   }
 }
@@ -140,10 +152,10 @@ export async function readLearnerProfile(api: LearnerProfileApi, show: (profile:
 
 /** Removes an account's copy from this device, with any change still waiting to be sent. */
 export function forgetLearnerProfile(owner: string): void {
-  removals.set(owner, (removals.get(owner) ?? 0) + 1);
-  if (raw(owner) === null) return;
+  const had = raw(owner) !== null;
   localStorage.removeItem(storageKey(owner));
-  changed(owner);
+  try { localStorage.setItem(`${REMOVED}${owner}`, `${Date.now()}-${Math.random()}`); } catch { /* Only an answer on its way right now could still be kept. */ }
+  if (had) changed(owner);
 }
 
 /**
@@ -152,13 +164,15 @@ export function forgetLearnerProfile(owner: string): void {
  */
 export const deleteLearnerProfile = (api: LearnerProfileApi) => inTurn(async (): Promise<{ putBack: () => Promise<void> }> => {
   let putBack = async () => {};
-  try {
-    const fields = fieldsOf((await api.learnerProfile()).learner_profile);
+  const found = await api.learnerProfile().catch((error: unknown) => {
+    // A service without learner profiles has none to delete.
+    if (error instanceof HistoryRequestError && error.status === 404) return null;
+    throw error;
+  });
+  if (found) {
+    const fields = fieldsOf(found.learner_profile);
     const { revision } = await api.deleteLearnerProfile();
     if (fields) putBack = () => api.saveLearnerProfile(fields, revision).then(() => undefined, () => undefined);
-  } catch (error) {
-    // A service without learner profiles has none to delete.
-    if (!(error instanceof HistoryRequestError && error.status === 404)) throw error;
   }
   forgetLearnerProfile(api.owner);
   return { putBack };

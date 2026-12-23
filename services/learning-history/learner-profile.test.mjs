@@ -72,6 +72,20 @@ test("only known values are stored", async () => {
   assert.equal((await call("PUT", { base_revision: 0, ...profile({ notes: `${"x".repeat(118)}😀` }) })).status, 200);
 });
 
+test("a row an earlier version wrote gives a profile only, also in a conflict", async () => {
+  const old = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", age: 8, excluded_skills: ["x"], challenge_style: "thinking", notes: "喜欢火车" };
+  store.db.prepare("INSERT INTO learner_profiles(owner,profile_json,revision,updated_at) VALUES('alice',?,3,'then')").run(JSON.stringify(old));
+  const expected = { owner: "alice", revision: 3, ...profile(), updated_at: "then" };
+  assert.deepEqual((await call("GET")).body.learner_profile, expected);
+  const stale = await call("PUT", { base_revision: 1, ...profile({ challenge_style: "olympiad" }) });
+  assert.deepEqual([stale.status, stale.body.learner_profile], [409, expected]);
+  // The same answers sent again are what is stored.
+  const same = await call("PUT", { base_revision: 1, ...profile() });
+  assert.deepEqual([same.status, same.body.learner_profile], [200, expected]);
+  assert.equal((await call("PUT", { base_revision: 3, ...profile({ age: 9 }) })).status, 200);
+  assert.ok(!store.db.prepare("SELECT profile_json FROM learner_profiles").get().profile_json.includes("excluded_skills"));
+});
+
 test("stored identifiers may be added to, never changed", () => {
   assert.deepEqual(CURRICULA, ["cn_mainland", "sg_moe", "us_ccss", "uk_national", "ib_international"]);
   assert.ok(GRADE_TERMS.includes("primary_2_spring"));

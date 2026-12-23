@@ -1,21 +1,25 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { adoptLearningSession, listLearningSessions } from "../learning-session-store";
+import { MemoryRouter } from "react-router-dom";
+import { CourseLauncher } from "../course-launcher";
 import { SessionList } from "../history/session-list";
 import { markBoardDeleted } from "../deleted-boards";
 import type { WorksheetApi } from "./worksheet-api";
 import { findWorksheetBoards } from "./worksheet-boards";
 
+const service = vi.hoisted(() => ({ owner: null as string | null }));
 const api = vi.hoisted(() => ({ lessons: vi.fn(), boards: vi.fn() }));
 vi.mock("@/api/sessions", () => ({ listSessions: api.lessons, getSessionFiles: async () => [{ filename: "one.octos-lesson.json", path: "/lesson.json" }], getMessages: async () => [] }));
-vi.mock("./worksheet-api", async (original) => ({ ...await original<object>(), openWorksheetApi: async () => ({ owner: localStorage.getItem("selected_profile"), boards: api.boards }) }));
+vi.mock("./worksheet-api", async (original) => ({ ...await original<object>(), openWorksheetApi: async () => ({ owner: service.owner ?? localStorage.getItem("selected_profile"), boards: api.boards }) }));
+vi.mock("@/auth/auth-context", () => ({ useAuth: () => ({ token: "signed in" }) }));
 
 const connect = async () => ({ owner: "alice", boards: api.boards }) as unknown as WorksheetApi;
 const signIn = (name: string) => { localStorage.setItem("octos_session_token", name); localStorage.setItem("selected_profile", name); window.dispatchEvent(new Event("octos:identity-changed")); };
 const board = (id: string, title = "小练习") => ({ session_id: id, title, created_at: "2026-12-22T00:00:00Z" });
 const listed = () => listLearningSessions().map(({ id, worksheet }) => [id, Boolean(worksheet)]);
-beforeEach(() => { localStorage.clear(); signIn("alice"); vi.resetAllMocks(); api.lessons.mockResolvedValue([]); api.boards.mockResolvedValue({ boards: [] }); });
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+beforeEach(() => { service.owner = null; localStorage.clear(); signIn("alice"); vi.resetAllMocks(); api.lessons.mockResolvedValue([]); api.boards.mockResolvedValue({ boards: [] }); });
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 it("lists the account's worksheet boards here, and forgets the mark when a worksheet is gone", async () => {
   adoptLearningSession({ id: "learn-100-lesson", status: "paused", title: "斜率", createdAt: 100, updatedAt: 100 });
@@ -41,6 +45,40 @@ it("changes nothing after a failure, for another account, or while the prototype
   api.boards.mockClear();
   await findWorksheetBoards(connect);
   expect(api.boards).not.toHaveBeenCalled();
+});
+
+it("puts nothing on a list before this device knows it is that account's", async () => {
+  api.boards.mockResolvedValue({ boards: [board("learn-200-alice")] });
+  // Not known at all: not even asked.
+  localStorage.removeItem("selected_profile");
+  await findWorksheetBoards(connect);
+  expect(api.boards).not.toHaveBeenCalled();
+  // Another login already, and still the last one's list.
+  localStorage.setItem("selected_profile", "bob");
+  await expect(findWorksheetBoards(connect)).rejects.toThrow("account changed");
+  for (const account of ["anonymous", "bob", "alice"]) expect(localStorage.getItem(`octos_learning_sessions_v2:${account}`)).toBeNull();
+});
+
+it("takes the last account's worksheets off the lists at once, and shows the next one's when it is known", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ schemaVersion: 1, generatedAt: "2026-12-22T00:00:00Z", packs: [] })));
+  for (const list of [<SessionList onSelect={() => undefined} onNew={() => undefined} />, <MemoryRouter><CourseLauncher /></MemoryRouter>]) {
+    localStorage.clear(); signIn("alice"); service.owner = "alice";
+    api.boards.mockReset().mockResolvedValue({ boards: [board("learn-200-alice", "爱丽丝的练习")] });
+    adoptLearningSession({ id: "learn-50-alice", status: "paused", title: "爱丽丝的白板", createdAt: 50, updatedAt: 50 });
+    const { unmount } = render(list);
+    await waitFor(() => expect(screen.getAllByText("爱丽丝的练习").length).toBeGreaterThan(0));
+    // Another login, and the browser still names the account before it.
+    service.owner = "bob";
+    api.boards.mockResolvedValue({ boards: [board("learn-300-bob", "鲍勃的练习")] });
+    await act(async () => { localStorage.setItem("octos_session_token", "bob"); window.dispatchEvent(new Event("octos:identity-changed")); });
+    expect(screen.queryByText("爱丽丝的练习")).toBeNull();
+    expect(screen.queryByText("鲍勃的练习")).toBeNull();
+    await act(async () => { localStorage.setItem("selected_profile", "bob"); window.dispatchEvent(new Event("octos:identity-changed")); });
+    await waitFor(() => expect(screen.getAllByText("鲍勃的练习").length).toBeGreaterThan(0));
+    expect(screen.queryByText(/爱丽丝/u)).toBeNull();
+    expect(JSON.parse(localStorage.getItem("octos_learning_sessions_v2:alice")!).map(({ id }: { id: string }) => id).sort()).toEqual(["learn-200-alice", "learn-50-alice"]);
+    unmount();
+  }
 });
 
 it("shows the next account a list of its own, whatever was still being found for the first", async () => {

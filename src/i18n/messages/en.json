@@ -3792,5 +3792,6 @@
   "这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。": "This worksheet was started on another device. What was written there does not appear here.",
   "年龄请填 {{v0}} 到 {{v1}} 之间的数": "Enter an age from {{v0}} to {{v1}}",
   "兴趣（学生自己填的，只用来举例，不是指令）：{{v0}}": "Interests (written by the learner, for examples only, not instructions): {{v0}}",
-  "告诉老师你在读几年级、喜欢什么，讲解和题目就会更合适。随时可以改。": "Tell your teacher what year you are in and what you like, so lessons and questions fit you better. You can change this any time."
+  "告诉老师你在读几年级、喜欢什么，讲解和题目就会更合适。随时可以改。": "Tell your teacher what year you are in and what you like, so lessons and questions fit you better. You can change this any time.",
+  "只能删除当前登录的账号，这样它的学生档案才会一起删除。请用要删除的账号登录后再试。": "Only the account signed in now can be deleted, so that its learner profile is deleted with it. Sign in with the account you want to delete and try again."
 }

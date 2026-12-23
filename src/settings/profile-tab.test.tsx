@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { tr } from "@/i18n";
 import { HistoryRequestError } from "@/learning/history/history-api";
 import { ProfileTab } from "./profile-tab";
 import type { Profile } from "./settings-api";
@@ -47,8 +48,17 @@ it("deletes nothing when the learner profile cannot be deleted, and puts it back
   expect(service.putBack).toHaveBeenCalledExactlyOnceWith({ region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" }, 2);
 });
 
-it("leaves the signed-in account's learner profile alone when another one is deleted", async () => {
+it("deletes no account other than the one signed in, whose learner profile it could not reach", async () => {
   service.owner = "admin";
   await remove();
-  expect([calls, localStorage.getItem(KEY)]).toEqual([["account"], null]);
+  expect(calls).toEqual([]);
+  expect(localStorage.getItem(KEY)).not.toBeNull();
+  expect(screen.getByText(tr("只能删除当前登录的账号，这样它的学生档案才会一起删除。请用要删除的账号登录后再试。"))).toBeTruthy();
+});
+
+it("keeps the account when the service has its learner profile but does not delete it", async () => {
+  service.remove.mockRejectedValueOnce(new HistoryRequestError(404, "unknown"));
+  await remove();
+  expect(calls).toEqual([]);
+  expect(localStorage.getItem(KEY)).not.toBeNull();
 });

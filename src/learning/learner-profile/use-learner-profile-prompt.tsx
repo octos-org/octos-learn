@@ -23,7 +23,8 @@ export function useLearnerProfilePrompt(): { ask: () => Promise<LearnerProfileFi
     if (known) return known;
     pending.current?.(null);
     return new Promise<LearnerProfileFields | null>((resolve) => {
-      const done = (profile: LearnerProfileFields | null) => { pending.current = null; setWaiting(null); resolve(profile); };
+      // The page may not have heard yet that another account signed in elsewhere: these are not its answers.
+      const done = (profile: LearnerProfileFields | null) => { pending.current = null; setWaiting(null); resolve(getToken() === token ? profile : null); };
       pending.current = resolve;
       setWaiting({ done });
     });

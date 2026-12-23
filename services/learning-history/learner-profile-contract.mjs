@@ -19,6 +19,11 @@ export const NOTES_LIMIT = 120;
 export const AGE_RANGE = Object.freeze({ min: 3, max: 99 });
 
 const FIELDS = ["region_curriculum", "grade_term", "age", "challenge_style", "notes"];
+/** What is stored, without anything an earlier version kept that is no longer part of a profile. */
+export const storedLearnerProfile = json => {
+  const stored = JSON.parse(json);
+  return Object.fromEntries(FIELDS.filter(key => stored[key] !== undefined).map(key => [key, stored[key]]));
+};
 const invalid = message => { throw new HistoryValidationError(message); };
 const oneOf = (list, value, message) => typeof value === "string" && list.includes(value) ? value : invalid(message);
 
