@@ -222,7 +222,11 @@ export async function panTo(page: Page, target: Locator) {
     const dx = step(view.width / 2 - box.x - box.width / 2, 400), dy = step(view.height / 2 - box.y - box.height / 2, view.height * .4);
     if (Math.abs(dx) < 40 && Math.abs(dy) < 40) return;
     // From the empty board left of the worksheet, or from the middle once a lesson has moved the view.
-    const from = { x: dx < -40 ? view.width * .7 : 60, y: view.height * .5 };
+    // Higher or lower where a control is in the way: a drag that starts on one does not move the board.
+    const from = await page.evaluate(({ x, height }) => {
+      const free = [.5, .45, .55, .4, .6, .35].map((part) => height * part).find((y) => !document.elementFromPoint(x, y)?.closest("a,button,input,label,select,textarea"));
+      return { x, y: free ?? height * .5 };
+    }, { x: dx < -40 ? view.width * .7 : 60, height: view.height });
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x + dx, from.y + dy, { steps: 4 });

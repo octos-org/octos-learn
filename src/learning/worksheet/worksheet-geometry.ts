@@ -67,12 +67,19 @@ export function footerBox(sheet: Worksheet, submitted: boolean): WhiteboardRect 
 /** How much of the frame is drawn. */
 export const sheetHeight = (sheet: Worksheet, submitted: boolean) => sheet.frame.height - (sheet.footer.y - footerBox(sheet, submitted).y);
 
-/** The questions shown together with this one: a few rows of short ones, or the question alone. */
+/**
+ * The questions shown together with this one: a few rows of short ones, or the question alone. Only short ones that
+ * follow each other belong together: a long one between them is a view of its own, and is not passed over.
+ */
 function together(sheet: Worksheet, item: WorksheetItem, rows: number): WorksheetItem[] {
   if (!item.compact) return [item];
-  const part = sheet.items.filter((candidate) => candidate.compact && candidate.section_id === item.section_id);
-  const tops = [...new Set(part.map((candidate) => candidate.item_bbox.y))], view = (candidate: WorksheetItem) => Math.floor(tops.indexOf(candidate.item_bbox.y) / rows);
-  return part.filter((candidate) => view(candidate) === view(item));
+  const belongs = (candidate: WorksheetItem | undefined) => Boolean(candidate?.compact) && candidate!.section_id === item.section_id;
+  let from = sheet.items.indexOf(item), to = from + 1;
+  while (belongs(sheet.items[from - 1])) from -= 1;
+  while (belongs(sheet.items[to])) to += 1;
+  const run = sheet.items.slice(from, to), tops = [...new Set(run.map((candidate) => candidate.item_bbox.y))];
+  const view = (candidate: WorksheetItem) => Math.floor(tops.indexOf(candidate.item_bbox.y) / rows);
+  return run.filter((candidate) => view(candidate) === view(item));
 }
 /**
  * Where a question's button leads: past everything shown together with it. In a view of short ones only the last of the

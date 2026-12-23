@@ -475,6 +475,23 @@ describe("a worksheet with short questions side by side", () => {
       expect(itemLift(pairs, item.item_id, false)).toBe(0);
     }
   });
+  it("passes over no long question that stands between short ones", () => {
+    const down = (item: WorksheetItem, dy: number, item_id = item.item_id): WorksheetItem => {
+      const moved = <T extends { y: number }>(box: T) => ({ ...box, y: box.y + dy });
+      return item.kind === "choice" ? item : { ...item, item_id, item_bbox: moved(item.item_bbox), answer_bbox: moved(item.answer_bbox), scratch_bbox: moved(item.scratch_bbox) };
+    };
+    // Two, a long one, then three, the last of them alone in its row.
+    const long = { ...at(pairs, "q1"), section_id: "warm_up" };
+    const mixed: Worksheet = { ...pairs, sections: pairs.sections!.map((section) => section.section_id === "main" ? { ...section, bbox: { ...section.bbox, y: section.bbox.y + 600 } } : section), items: [at(pairs, "w1"), at(pairs, "w2"), down(long, 386 - long.item_bbox.y, "w3"), ...[0, 1, 2].map((index) => down(cell(index), 748, `w${index + 4}`)), down(at(pairs, "q1"), 600)] };
+    let shown: WorksheetItem | undefined = mixed.items[0];
+    const visited: string[] = [];
+    while (shown && visited.length < 9) {
+      const { y, height } = itemView(mixed, shown, false), inView = mixed.items.filter((item) => item.item_bbox.y >= y && item.item_bbox.y < y + height);
+      visited.push(inView.map((item) => item.item_id).join());
+      shown = inView.map((item) => leadsTo(mixed, item)).find(Boolean);
+    }
+    expect(visited).toEqual(["w1,w2", "w3", "w4,w5,w6", "q1"]);
+  });
   it("shows two rows at a time, and leads on past them from the top row of each view", () => {
     expect(pairs.items.map((item) => leadsTo(pairs, item)?.item_id)).toEqual([undefined, "w5", undefined, undefined, "q1", undefined]);
     const view = itemView(pairs, at(pairs, "w1"), false);

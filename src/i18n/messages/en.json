@@ -3815,7 +3815,7 @@
   "现在的题目是中文的，按小学二年级下学期准备。": "For now the questions are in Chinese, for Grade 2 (spring term).",
   "热身题（{{v0}}–{{v1}}）": "Warm-ups ({{v0}}–{{v1}})",
   "正卷题（{{v0}}–{{v1}}）": "Questions ({{v0}}–{{v1}})",
-  "热身题请填 {{v0}} 到 {{v1}}，正卷题请填 {{v2}} 到 {{v3}}": "Enter {{v0}} to {{v1}} warm-ups and {{v2}} to {{v3}} questions",
+  "请填整数：热身题 {{v0}} 到 {{v1}}，正卷题 {{v2}} 到 {{v3}}": "Enter whole numbers: {{v0}} to {{v1}} warm-ups, {{v2}} to {{v3}} questions",
   "每张试卷出几道题": "How long a worksheet is",
   "出试卷时先填好这两个数，每次都可以再改。热身题填 0 就没有热身。": "New worksheets start with these numbers, and you can change them each time. 0 leaves warm-ups out.",
   "正在批改…": "Marking…",

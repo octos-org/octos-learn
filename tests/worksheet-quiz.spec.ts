@@ -453,9 +453,12 @@ test("the numbers set in the settings are where the next worksheet starts, on an
     await expect(questionCount(device)).toHaveValue("8");
   }
   // Out of range: said in the panel, which still fits, and nothing is started.
-  await warmUpCount(page).fill("25");
-  await page.getByTestId("worksheet-start").click();
-  await expect(panel(page).getByRole("alert")).toHaveText("热身题请填 0 到 20，正卷题请填 1 到 20");
+  for (const text of ["-1", "1.5", "100", "1e1", "25"]) {
+    await warmUpCount(page).fill(text);
+    await page.getByTestId("worksheet-start").click();
+    await expect(panel(page).getByRole("alert")).toHaveText("请填整数：热身题 0 到 20，正卷题 1 到 20");
+    await expect(warmUpCount(page)).toHaveValue(text);
+  }
   await shot(page, "10-panel-wrong");
   const box = (await panel(page).locator("section").boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(0);
@@ -466,4 +469,90 @@ test("the numbers set in the settings are where the next worksheet starts, on an
   await expect(page.locator(".learning-worksheet-prompt > b")).toHaveText(["1"]);
   await expect(sheet(page).getByRole("heading", { level: 3 })).toHaveCount(0);
   await other.context().close();
+});
+
+test("a stroke that ran off the paper ends at its edge once handed in, and stays off the lesson side", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  h.saveProfile(PROFILE);
+  await openPanel(page);
+  await warmUpCount(page).fill("4");
+  await questionCount(page).fill("1");
+  await begin(page);
+  // From the scratch box of the right-hand question, straight on to far beyond the paper.
+  const paper = (await sheet(page).boundingBox())!, scratch = await boxOf(page, "worksheet-scratch-w2"), y = scratch.y + scratch.height * .6;
+  const reach = Math.min(1590, paper.x + paper.width + 300);
+  expect(reach - paper.x - paper.width).toBeGreaterThan(120);
+  await page.mouse.move(scratch.x + 30, y);
+  await page.mouse.down();
+  await page.mouse.move(reach, y, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(80);
+  /** Whether hiding the frozen ink changes anything in this part of the page. */
+  const hasInk = async (clip: Box) => {
+    const ink = page.getByTestId("worksheet-frozen-ink"), seen = await page.screenshot({ clip });
+    await ink.evaluate((element) => { element.style.visibility = "hidden"; });
+    const without = await page.screenshot({ clip });
+    await ink.evaluate((element) => { element.style.visibility = ""; });
+    return !seen.equals(without);
+  };
+  await page.getByTestId("worksheet-next-w2").click();
+  await page.waitForTimeout(100);
+  await atRest(page, sheet(page));
+  await page.getByTestId("worksheet-submit").click();
+  await handIn(page);
+  await expect(page.getByTestId("worksheet-explain-w2")).toBeVisible();
+  // The whole stroke was handed in: it goes on beyond the paper, which is as wide as the frozen ink's own frame.
+  const [stroke, paperWidth] = await page.getByTestId("worksheet-frozen-ink").evaluate((element) => {
+    const { x, width } = element.querySelector<SVGGElement>("[data-worksheet-item=w2]")!.getBBox();
+    return [x + width, (element as unknown as SVGSVGElement).viewBox.baseVal.width];
+  });
+  expect(stroke).toBeGreaterThan(paperWidth! + 100);
+  await panTo(page, item(page, "w2"));
+  await page.getByTestId("worksheet-explain-w2").click();
+  await expect.poll(() => h.invokes.length).toBe(1);
+  h.finishLatest(lesson("热身", "36+27", 1));
+  await expect(page.getByTestId("back-to-worksheet")).toBeVisible();
+  await expect(page.getByTestId("worksheet-explain-w2")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  await page.getByTestId("back-to-worksheet").click();
+  await page.waitForTimeout(400);
+  await atRest(page, sheet(page));
+  await panTo(page, item(page, "w2"));
+  await atRest(page, sheet(page));
+  const now = (await sheet(page).boundingBox())!, box = await boxOf(page, "worksheet-scratch-w2"), edge = now.x + now.width, row = { y: box.y, height: box.height };
+  expect(await hasInk({ x: box.x, width: box.width, ...row })).toBe(true);
+  expect(await hasInk({ x: edge + 2, width: 1600 - edge - 2, ...row })).toBe(false);
+  await shot(page, "11-overrun");
+});
+
+for (const online of [true, false]) test(`opened again with ${online ? "a slow" : "no"} connection, the board starts at the question in hand, where it now is`, async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  h.saveProfile({ ...PROFILE, default_warmup_count: 12 });
+  await openPanel(page);
+  await questionCount(page).fill("1");
+  await begin(page);
+  // Handed in on another device, or in another tab: here the worksheet is known only as it was being answered.
+  await write(page, page.getByTestId("worksheet-answer-w1"), [[.4, .35], [.5, .8]]);
+  await expect(item(page, "w1")).toHaveAttribute("data-active", "");
+  await page.waitForTimeout(400);
+  const made = h.worksheet.map(({ response }) => (JSON.parse(response) as { worksheet?: { worksheet_id: string } }).worksheet?.worksheet_id).find(Boolean)!;
+  const handedIn = await page.evaluate(async (id) => (await fetch(`/api/learn/history/worksheets/${id}/submissions`, { method: "POST", headers: { authorization: "Bearer octos-learn-e2e", "x-learning-owner": "learner", "content-type": "application/json" },
+    body: JSON.stringify({ submission_id: crypto.randomUUID(), choices: {}, ink: { format: "octos.worksheet-ink", version: 1, strokes: [] } }) })).status, made);
+  expect(handedIn).toBe(200);
+  await page.route((url) => url.pathname.startsWith("/api/learn/history/worksheets"), async (route) => {
+    if (!online) return route.abort("connectionfailed");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return route.fallback();
+  });
+  await page.reload();
+  await expect(online ? page.getByTestId("worksheet-explanation-w1") : page.getByText("暂时打不开这份练习，写过的都还在。")).toBeAttached();
+  await page.waitForTimeout(400);
+  await atRest(page, sheet(page));
+  await shot(page, `12-reopened-${online}`);
+  // Whole and in sight: its boxes, and under them its result.
+  for (const part of [page.getByTestId("worksheet-answer-w1"), ...(online ? [page.getByTestId("worksheet-explanation-w1")] : [])]) {
+    const box = (await part.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(46);
+    expect(box.y + box.height).toBeLessThanOrEqual(540);
+  }
 });

@@ -12,7 +12,7 @@ export const styleHint = (id: ChallengeStyle): string => ({
   foundation: tr("一步一步，把学过的练扎实"), thinking: tr("题目不难算，要多想一步"), olympiad: tr("有挑战的题，慢慢琢磨"),
 })[id];
 
-export const countsProblem = (): string => tr("热身题请填 {{v0}} 到 {{v1}}，正卷题请填 {{v2}} 到 {{v3}}", { v0: WARM_UP_COUNT.min, v1: WARM_UP_COUNT.max, v2: QUESTION_COUNT.min, v3: QUESTION_COUNT.max });
+export const countsProblem = (): string => tr("请填整数：热身题 {{v0}} 到 {{v1}}，正卷题 {{v2}} 到 {{v3}}", { v0: WARM_UP_COUNT.min, v1: WARM_UP_COUNT.max, v2: QUESTION_COUNT.min, v3: QUESTION_COUNT.max });
 
 const FIRST_YEAR = { primary: 1, junior: 7, senior: 10 };
 /** A year of school, named the way the learner's own system names it. */

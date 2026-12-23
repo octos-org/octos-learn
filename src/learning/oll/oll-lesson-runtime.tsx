@@ -1339,7 +1339,9 @@ export function LearningWhiteboard({
     followLesson("control");
   }, [followLessonRequest, followLesson]);
   // The worksheet's question in hand, framed close enough to read. Opened with no lesson beside it, it is where the
-  // board starts; with one, the board opens on the lesson as always.
+  // board starts; with one, the board opens on the lesson as always. A worksheet kept on this device is framed only once
+  // it is known whether it was handed in, for then its questions are elsewhere, or once that could not be found out; by
+  // then the learner may have moved the board, and keeps it where it is.
   const worksheetRect = useCallback((itemId?: string): WhiteboardRect | null => {
     const controller = worksheetControllerRef.current;
     const submitted = controller?.phase === "submitted", sheet = controller?.worksheet && shownSheet(controller.worksheet, submitted);
@@ -1357,12 +1359,13 @@ export function LearningWhiteboard({
     camera.returnToWorksheet({ key: `worksheet-item:${worksheetItemsShownRef.current}`, rect }, camera.isOnWorksheet());
   }, [worksheetRect]);
   const framedWorksheetRef = useRef<string | null>(null);
+  const worksheetSettled = Boolean(worksheet && (["answering", "submitted"].includes(worksheet.controller.phase) || worksheet.controller.problem));
   useEffect(() => {
-    if (!worksheetLayer || !worksheetSheet || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
+    if (!worksheetLayer || !worksheetSheet || !worksheetSettled || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
     framedWorksheetRef.current = worksheetSheet.worksheet_id;
     const rect = worksheetRect();
-    if (rect && questionsRef.current.length === 0) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, rect }, false);
-  }, [worksheetLayer, worksheetSheet, worksheetRect]);
+    if (rect && questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, rect }, false);
+  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetRect]);
   const worksheetFocusSequence = worksheet?.focus.sequence ?? 0;
   const handledWorksheetFocusRef = useRef(worksheetFocusSequence);
   useEffect(() => {

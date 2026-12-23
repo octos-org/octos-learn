@@ -279,13 +279,16 @@ describe("the learner profile form", () => {
     cleanup();
     render(<LearnerProfileForm account="token" view={view} save={save} counts />);
     expect([field("warm-ups").value, field("questions").value]).toEqual(["10", "8"]);
-    for (const [warmUps, questions] of [["21", "8"], ["", "8"], ["3", "0"], ["3", ""]] as const) {
+    const pasted = ["-1", "1.5", "100", "1e1", "+5", "5题", "1 0", "1²"];
+    for (const [warmUps, questions] of [["21", "8"], ["", "8"], ["3", "0"], ["3", ""], ...pasted.flatMap((text) => [[text, "8"], ["3", text]])] as [string, string][]) {
       type("warm-ups", warmUps); type("questions", questions);
       await submit();
-      expect(screen.getByRole("alert").textContent).toBe(tr("热身题请填 {{v0}} 到 {{v1}}，正卷题请填 {{v2}} 到 {{v3}}", { v0: 0, v1: 20, v2: 1, v3: 20 }));
+      // Never turned into another number: what was put in is still there to be corrected.
+      expect([field("warm-ups").value, field("questions").value]).toEqual([warmUps, questions]);
+      expect(screen.getByRole("alert").textContent).toBe(tr("请填整数：热身题 {{v0}} 到 {{v1}}，正卷题 {{v2}} 到 {{v3}}", { v0: 0, v1: 20, v2: 1, v3: 20 }));
     }
     expect(save).toHaveBeenCalledTimes(1);
-    type("warm-ups", "0"); type("questions", "20");
+    type("warm-ups", " 0 "); type("questions", "２０");
     await submit();
     expect(save).toHaveBeenLastCalledWith(fields({ default_warmup_count: 0, default_question_count: 20 }), 1);
     cleanup();

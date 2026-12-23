@@ -10,7 +10,7 @@ import { useSignedInToken } from "../history/use-signed-in-token";
 import { countsProblem, styleLabel } from "../learner-profile/learner-profile-labels";
 import { useLearnerProfilePrompt } from "../learner-profile/use-learner-profile-prompt";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
-import { countOf, countText, type QuizChoice } from "./worksheet-entry";
+import { countOf, type QuizChoice } from "./worksheet-entry";
 import "./worksheet-start.css";
 
 const topicLabel = (id: QuizChoice["topic"]): string => ({
@@ -53,7 +53,7 @@ function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; p
   };
   const count = (field: keyof typeof counts, label: string, valid: boolean, testId: string) => (
     <label><span>{label}</span><input value={counts[field]} inputMode="numeric" autoComplete="off" aria-invalid={checked && !valid} aria-describedby={wrong ? `${name}-wrong` : undefined} data-testid={testId}
-      onFocus={(event) => event.target.select()} onChange={(event) => { const text = countText(event.target.value); setCounts((current) => ({ ...current, [field]: text })); }}
+      onFocus={(event) => event.target.select()} onChange={(event) => { const text = event.target.value; setCounts((current) => ({ ...current, [field]: text })); }}
       onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing && !starting) start(); }} /></label>
   );
   // The dialog covers the board, so that a pen on it never draws behind the panel.

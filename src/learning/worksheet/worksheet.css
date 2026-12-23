@@ -74,4 +74,6 @@
 .is-compact .learning-worksheet-explanation { margin-top: 6px; padding-left: 10px; font-size: 17px; line-height: 25px; }
 .is-compact .learning-worksheet-confirm > p { font-size: 17px; line-height: 24px; }
 .is-compact .learning-worksheet-confirm input { width: 110px; height: 44px; font-size: 22px; }
-.learning-worksheet-ink { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+/* Cut at the edge of the paper: a stroke that ran off it must not lie over a lesson beside the worksheet, also not over
+   one that was there before the ink moved up with its box. What is stored and read stays whole. */
+.learning-worksheet-ink { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: none; }

@@ -14,11 +14,15 @@ export interface QuizChoice { style: WorksheetStyle; topic: WorksheetTopic | typ
 export type WorksheetRequest = { pack_id: "prototype-three" } | ({ pack_id: typeof WORKSHEET_BANK_ID } & QuizChoice);
 
 const one = <T,>(list: readonly T[], value: unknown): T | undefined => list.find((candidate) => String(candidate) === value);
-/** What was typed into a number field: digits only, no more than a count can have. */
-export const countText = (text: string): string => text.normalize("NFKC").replace(/\D/gu, "").slice(0, 2);
-/** The count a text stands for, if it is one that can be asked for. */
+/** The digits a Chinese input method types, as plain ones. */
+const plainDigits = (text: string) => text.replace(/[０-９]/gu, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xfee0));
+/**
+ * The count a text stands for, if it is one that can be asked for. The whole text has to be that number: nothing is left
+ * out of it to make it fit, so "-1", "1.5" and "100" are no counts.
+ */
 export const countOf = (range: CountRange, text: unknown): number | undefined => {
-  const count = typeof text === "string" && /^\d{1,2}$/u.test(text) ? Number(text) : undefined;
+  const digits = typeof text === "string" ? plainDigits(text).trim() : "";
+  const count = /^[0-9]+$/u.test(digits) ? Number(digits) : undefined;
   return isCount(range, count) ? count : undefined;
 };
 export const styleAndTopic = (value: { style?: unknown; topic?: unknown }): Pick<QuizChoice, "style" | "topic"> | undefined => {

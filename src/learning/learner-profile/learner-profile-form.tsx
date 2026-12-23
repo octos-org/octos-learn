@@ -5,7 +5,7 @@ import { cutText } from "../clip-text";
 import { AGE_RANGE, CHALLENGE_STYLES, CURRICULA, DEFAULT_CHALLENGE_STYLE, DEFAULT_CURRICULUM, GRADES, NOTES_LIMIT, TERMS,
   type ChallengeStyle, type Curriculum, type Grade, type LearnerProfileFields, type Term } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { QUESTION_COUNT, WARM_UP_COUNT } from "../../../services/learning-history/worksheet-request.mjs";
-import { countOf, countText } from "../worksheet/worksheet-entry";
+import { countOf } from "../worksheet/worksheet-entry";
 import { cleanNotes, countsProblem, curriculumLabel, gradeLabel, splitGradeTerm, styleHint, styleLabel, termLabel } from "./learner-profile-labels";
 import type { LearnerProfileSaved, LearnerProfileView } from "./learner-profile-sync";
 import "./learner-profile.css";
@@ -92,7 +92,7 @@ function AccountForm({ view, save, onSaved, submitLabel, secondary, counts = fal
   const count = (field: "warmUps" | "questions", label: string, valid: boolean) => (
     <label className="learner-profile-field is-count"><span>{label}</span>
       <input value={draft[field]} inputMode="numeric" autoComplete="off" aria-invalid={notice === "counts" && !valid} aria-describedby={`${id}-counts`} data-testid={`learner-profile-${field === "warmUps" ? "warm-ups" : "questions"}`}
-        onChange={(event) => change({ [field]: countText(event.target.value) })} /></label>
+        onChange={(event) => change({ [field]: event.target.value })} /></label>
   );
   const problem = notice !== null && notice !== "saved" && notice !== "queued";
   return (

@@ -45,15 +45,19 @@ describe("starting a worksheet", () => {
     render(<Bar onStart={onStart} />);
     await open();
     expect([field("warm-ups").value, field("questions").value]).toEqual(["10", "8"]);
-    for (const [warmUps, questions, wrong] of [["21", "5", "warm-ups"], ["", "5", "warm-ups"], ["3", "0", "questions"], ["3", "21", "questions"], ["3", "", "questions"]] as const) {
+    const pasted = ["-1", "1.5", "100", "1e1", "+5", "5题", "1 0", "1²"];
+    for (const [warmUps, questions, wrong] of [["21", "5", "warm-ups"], ["", "5", "warm-ups"], ["3", "0", "questions"], ["3", "21", "questions"], ["3", "", "questions"],
+      ...pasted.flatMap((text) => [[text, "5", "warm-ups"], ["3", text, "questions"]])] as [string, string, string][]) {
       type("warm-ups", warmUps); type("questions", questions);
       fireEvent.click(screen.getByTestId("worksheet-start"));
-      expect(screen.getByRole("alert", { hidden: true }).textContent).toBe("热身题请填 0 到 20，正卷题请填 1 到 20");
+      expect(screen.getByRole("alert", { hidden: true }).textContent).toBe("请填整数：热身题 0 到 20，正卷题 1 到 20");
       expect(document.activeElement).toBe(field(wrong));
+      // Never turned into another number: what was put in is still there to be corrected.
+      expect([field("warm-ups").value, field("questions").value]).toEqual([warmUps, questions]);
       expect(["warm-ups", "questions"].filter((id) => field(id).getAttribute("aria-invalid") === "true")).toEqual([wrong]);
     }
     expect(onStart).not.toHaveBeenCalled();
-    type("warm-ups", "0"); type("questions", "２0题");
+    type("warm-ups", " 0 "); type("questions", "２０");
     expect(screen.queryByRole("alert", { hidden: true })).toBeNull();
     fireEvent.keyDown(field("questions"), { key: "Enter" });
     expect(onStart).toHaveBeenCalledExactlyOnceWith({ style: "foundation", topic: "mixed", warmup_count: 0, question_count: 20 });

@@ -60,9 +60,12 @@ for (const size of SIZES) for (const locale of ["zh-CN", "en-US"]) test(`setting
   expect(h.profileOf("learner")).toMatchObject({ revision: 1, region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation", default_warmup_count: 3, default_question_count: 5 });
   // How long a worksheet is: any number in range, and a clear word about any other.
   const [warmUps, questions] = [page.getByTestId("learner-profile-warm-ups"), page.getByTestId("learner-profile-questions")];
-  await warmUps.fill("21");
-  await save(page, en ? "Save" : "保存").click();
-  await expect(form(page).getByRole("alert")).toHaveText(en ? "Enter 0 to 20 warm-ups and 1 to 20 questions" : "热身题请填 0 到 20，正卷题请填 1 到 20");
+  for (const text of ["-1", "1.5", "100", "1e1", "21"]) {
+    await warmUps.fill(text);
+    await save(page, en ? "Save" : "保存").click();
+    await expect(form(page).getByRole("alert")).toHaveText(en ? "Enter whole numbers: 0 to 20 warm-ups, 1 to 20 questions" : "请填整数：热身题 0 到 20，正卷题 1 到 20");
+    await expect(warmUps).toHaveValue(text);
+  }
   await warmUps.fill("0");
   await questions.fill("12");
   await warmUps.scrollIntoViewIfNeeded();
