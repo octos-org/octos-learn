@@ -58,17 +58,22 @@ public final class NativeInkRegionsTest {
                 // One rectangle that is whole does not save the rest.
                 "[1,1,9,9,5]", "[1,1,9,9,5,6,7]", "[1,1,9,9,5,6,7,x]",
                 "[1,1,9,Infinity]", "[-Infinity,1,9,9]", "[1,1,9,9,NaN,1,2,3]", "[1,1,9,1e99]",
-                "[1,1,9f,9]", "[1,1,9,0x1p9]", "[[1,1,9,9]]"}) {
+                "[1,1,9f,9]", "[1,1,9,0x1p9]", "[[1,1,9,9]]",
+                "[01,1,9,9]", "[1,1,09.0,9]", "[-01,1,9,9]", "[1,1,9,.9e1]", "[1,1,9.,9]", "[1,1,+9,9]",
+                // Only a blank, a tab and line ends may stand around a value.
+                "\0[1,1,9,9]", "[1,1,9,9]\0", "[1,\0001,9,9]", "[1,1,9\f,9]", "[1,1,9,9\u000b]", "[1,1,9,\u00a09]"}) {
             assertFalse(broken, regions(broken, null).mayStartAt(2, 3));
             assertTrue(broken, regions(null, broken).mayStartAt(2, 3));
         }
         assertArrayEquals(new float[0], NativeInkRegions.parse(null), 0f);
         assertNull(NativeInkRegions.parse(" null "));
+        assertArrayEquals(new float[0], NativeInkRegions.parse("\0null"), 0f);
     }
 
     @Test
     public void numbersAreReadAsThePageWritesThem() {
         assertArrayEquals(new float[] {-12, 0.5f, 3e2f, 40}, NativeInkRegions.parse("[-12, 0.5,3e2,40]"), 0f);
         assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6, 7, 8}, NativeInkRegions.parse("[1,2,3,4,5,6,7,8]"), 0f);
+        assertArrayEquals(new float[] {0, -0.5f, 10, 0.09f}, NativeInkRegions.parse("\t[ 0 ,\r\n-0.5,\t10, 9E-2 ]\n"), 0f);
     }
 }

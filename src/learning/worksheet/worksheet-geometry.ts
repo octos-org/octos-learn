@@ -150,6 +150,11 @@ export const pageOfItem = (sheet: PagedWorksheet, itemId: string | undefined): n
   const item = sheet.items.find((candidate) => candidate.item_id === itemId);
   return Math.max(0, item ? sheet.pages.findIndex((page) => within(item.item_bbox, page.bbox)) : 0);
 };
+/** Whether a page is in the middle of the screen, where every move to it ends. */
+export function isCentred({ bbox }: PagedWorksheet["pages"][number], camera: BoardCamera, screen: { width: number; height: number }): boolean {
+  const x = camera.panX + (bbox.x + bbox.width / 2) * camera.scale, y = camera.panY + (bbox.y + bbox.height / 2) * camera.scale;
+  return Math.abs(x - screen.width / 2) <= 1 && Math.abs(y - screen.height / 2) <= 1;
+}
 /** The page that fills most of what is seen of the board; null when no page is. */
 export function pageInView(sheet: PagedWorksheet, seen: WhiteboardRect): number | null {
   const shown = sheet.pages.map(({ bbox }) => Math.max(0, Math.min(bbox.x + bbox.width, seen.x + seen.width) - Math.max(bbox.x, seen.x))

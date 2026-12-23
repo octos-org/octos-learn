@@ -150,6 +150,77 @@ test("two quick taps on the way to the last page do not hand in a finished works
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
 });
 
+test("a finger that stops the board on its way to the last page does not make it ready to hand in", async ({ page }) => {
+  await begin(page, 5, 1);
+  await expect(page.locator(".learning-worksheet-page")).toHaveCount(2);
+  const submit = page.getByTestId("worksheet-submit"), top = async () => (await sheet(page).boundingBox())!.y, from = await top();
+  await page.getByTestId("worksheet-next-page").click();
+  await page.waitForTimeout(60);
+  const session = await page.context().newCDPSession(page);
+  await touch(session, "touchStart", [[700, 100]]);
+  await page.waitForTimeout(1300);
+  const stopped = await top();
+  expect(stopped).toBeLessThan(from - 5);
+  expect(stopped).toBeGreaterThan(from - 590);
+  await expect(submit).toBeDisabled();
+  await touch(session, "touchEnd", []);
+  await settled(page);
+  await filled(page, 2);
+  await expect(submit).toBeEnabled();
+  // Taken there by hand, the board rests where the learner wants it.
+  await page.getByTestId("worksheet-previous-page").click();
+  await settled(page);
+  await page.getByRole("button", { name: "浏览白板" }).click();
+  await page.mouse.move(700, 480); await page.mouse.down(); await page.mouse.move(700, 60, { steps: 5 }); await page.mouse.up();
+  await expect(page.getByTestId("worksheet-page")).toHaveText("第 2 / 2 页");
+  await expect(submit).toBeEnabled();
+});
+
+for (const apk of ["this one", "an older one"] as const) test(`two strokes at one place of the screen, on two pages and told late, keep their boxes (the APK: ${apk})`, async ({ page }) => {
+  await page.addInitScript((zones) => {
+    Object.assign(window, { OctosNativeInk: { configure() {}, acknowledge() {}, cancel() {}, setExclusionRects() {}, ...(zones ? { setInkZones() {} } : {}) }, __downs: [] });
+    window.addEventListener("pointerdown", (event) => { if (event.pointerType === "touch") (window as unknown as { __downs: number[] }).__downs.push(event.timeStamp); }, true);
+  }, apk === "this one");
+  await begin(page, 2, 2);
+  const session = await page.context().newCDPSession(page);
+  // An answer box on page 1 and the scratch box that is in the same place on page 2.
+  const answer = await boxOf(page, "worksheet-answer-w2");
+  await turnTo(page, "q1");
+  const scratch = await boxOf(page, "worksheet-scratch-q1");
+  const left = Math.max(answer.x, scratch.x), right = Math.min(answer.x + answer.width, scratch.x + scratch.width), y = Math.max(answer.y, scratch.y) + 20;
+  expect(right - left).toBeGreaterThan(50);
+  const x = left + 10;
+  // The answer lies flat and the scratch stands upright, so that neither can pass for the other.
+  for (const [id, dx, dy] of [["w2", 30, 2], ["q1", 2, 30]] as const) {
+    await turnTo(page, id);
+    await page.waitForTimeout(250);
+    await touch(session, "touchStart", [[x, y]]);
+    await touch(session, "touchMove", [[x + dx, y + dy]]);
+    await touch(session, "touchEnd", []);
+  }
+  expect(await page.getByTestId("worksheet-page").innerText()).toContain("第 2 /");
+  // Only now the APK's messages, by its own clock.
+  await page.evaluate(([x, y]) => {
+    const { __octosNativeInkBatch: batch, __downs: downs } = window as unknown as { __octosNativeInkBatch(batch: unknown): void; __downs: number[] };
+    downs.forEach((down, index) => ["down", "move", "up"].forEach((action, step) => batch({ action, pointerId: index + 1, pointerType: "touch", points: [{ x: x! + step * (index ? 1 : 15), y: y! + step * (index ? 15 : 1), pressure: .5, time: 9_000_000 + down + step * 8 }] })));
+  }, [x, y]);
+  await expect.poll(() => inkCount(page)).toBe(2);
+  h.holdReadings = true;
+  if (await page.getByTestId("worksheet-next-page").count()) { await turnTo(page, "q2"); if (await page.getByTestId("worksheet-next-page").count()) await page.getByTestId("worksheet-next-page").click(); }
+  await page.getByTestId("worksheet-submit").click();
+  await page.waitForTimeout(600);
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
+  const kept = await page.locator("[data-worksheet-item]").evaluateAll((all) => all.map((one) => { const { dataset } = one as SVGGElement, { width, height } = (one as SVGGElement).getBBox(); return `${dataset.worksheetItem} ${dataset.worksheetInkRegion} ${width > height ? "flat" : "upright"}`; }).sort());
+  expect(kept).toEqual(["q1 scratch upright", "w2 answer flat"]);
+  // What is read is the answer box alone: with the other stroke in it, the picture would reach down to the next page.
+  await expect.poll(() => h.readingJobs.length).toBe(1);
+  const { args, image } = h.readingJobs[0]!;
+  expect((args.items as { item_id: string }[]).map((item) => item.item_id)).toEqual(["w2"]);
+  expect(image.readUInt32BE(20)).toBeLessThan(image.readUInt32BE(16));
+  if (SHOTS) (await import("node:fs")).writeFileSync(`${SHOTS}/crop-${apk === "this one" ? "current" : "older"}.png`, image);
+});
+
 test("the last page shows every question, leads to it, and offers another worksheet once this one is handed in", async ({ page }) => {
   await begin(page, 6, 4);
   await write(page, page.getByTestId("worksheet-answer-w1"), [[.4, .3], [.6, .8]]);

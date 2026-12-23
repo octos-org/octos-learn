@@ -152,7 +152,7 @@ import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
 import { inkZonesBeside, trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, worksheetInkZones, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
 import { WorksheetView, type WorksheetLessonState } from "../worksheet/worksheet-layer";
 import { isPaged, type Worksheet } from "../worksheet/worksheet-contract";
-import { CLEAR_OF_TOOLS, itemView, nextStripView, pageInView, pageOfItem, seenThrough, shownSheet, stripView } from "../worksheet/worksheet-geometry";
+import { isCentred, CLEAR_OF_TOOLS, itemView, nextStripView, pageInView, pageOfItem, seenThrough, shownSheet, stripView } from "../worksheet/worksheet-geometry";
 import type { WorksheetController } from "../worksheet/use-worksheet";
 
 type LearningInkState = InkRuntimeState & {
@@ -1388,6 +1388,11 @@ export function LearningWhiteboard({
     if (view && camera) camera.returnToWorksheet({ key: `worksheet-move:${worksheetMovesRef.current}`, ...view }, camera.isOnWorksheet());
   }, []);
   const turnWorksheetPage = useCallback((page: number) => { toWorksheetPage(page); moveOnWorksheet(worksheetView()); }, [moveOnWorksheet, toWorksheetPage, worksheetView]);
+  const isAtWorksheetPage = useCallback((page: number) => {
+    const view = mountedRef.current?.view, viewport = viewportRef.current, sheet = worksheetSheetRef.current;
+    if (!view || !viewport || !isPaged(sheet)) return true;
+    return view.isLearnerHeld() || isCentred(sheet.pages[Math.min(page, sheet.pages.length - 1)]!, view.getCameraState(), { width: viewport.clientWidth, height: viewport.clientHeight });
+  }, []);
   // Also from a lesson, with the board moved to the worksheet by hand: from here on the learner is at the worksheet.
   const returnToWorksheet = worksheet?.onReturn;
   const showWorksheetItem = useCallback((itemId: string) => {
@@ -4752,7 +4757,7 @@ export function LearningWhiteboard({
       {worksheet && worksheetLayer ? (
         <WorksheetView host={worksheetLayer} controller={worksheet.controller} lessons={worksheet.lessons} explainDisabled={worksheet.explainDisabled}
           answered={worksheetAnswered} ink={inkAvailable ? "ready" : inkRestoreFailed ? "failed" : "restoring"} onRetryInk={() => remountInkRef.current?.()}
-          page={worksheetPage} shown={worksheet.shown} endAction={worksheet.endAction} onTurn={turnWorksheetPage}
+          page={worksheetPage} isAtPage={isAtWorksheetPage} shown={worksheet.shown} endAction={worksheet.endAction} onTurn={turnWorksheetPage}
           onShowItem={showWorksheetItem} onNext={showNextWorksheetItem} onSubmit={submitWorksheet}
           onExplain={(itemId) => explainWorksheetItem(itemId, worksheet.onExplain)} onViewLesson={(itemId) => explainWorksheetItem(itemId, worksheet.onViewLesson)} />
       ) : null}

@@ -6,7 +6,7 @@ import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import { quizHref, requestedWorksheet } from "./worksheet-entry";
-import { footerBox, hasNext, itemLift, itemsOnPage, itemView, leadsTo, nextStripView, pageInView, pageOfItem, resultCovers, seenThrough, sheetHeight, shownSheet, stripView } from "./worksheet-geometry";
+import { footerBox, hasNext, isCentred, itemLift, itemsOnPage, itemView, leadsTo, nextStripView, pageInView, pageOfItem, resultCovers, seenThrough, sheetHeight, shownSheet, stripView } from "./worksheet-geometry";
 import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { inkZonesBeside, trackWorksheetInk, worksheetInkClosing, worksheetInkStore, worksheetInkZones, type WorksheetInkLedger } from "./worksheet-ink";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet-lesson";
@@ -229,7 +229,7 @@ describe("worksheet ink", () => {
   afterEach(() => { cleanups.splice(0).forEach((cleanup) => cleanup()); delete (window as { OctosNativeInk?: unknown }).OctosNativeInk; delete (window as { __octosNativeInkBatch?: unknown }).__octosNativeInkBatch; document.body.innerHTML = ""; });
 
   /** An ink runtime reduced to what the tracker reads: strokes appear while the pointer's end is handled. */
-  function setup(native = false, restoring = false) {
+  function setup(native = false, restoring = false, worksheet = sheet) {
     const viewport = document.createElement("div");
     document.body.append(viewport);
     document.elementFromPoint = () => viewport;
@@ -262,9 +262,13 @@ describe("worksheet ink", () => {
     };
     const committed: string[] = [];
     const cancel = vi.fn();
-    if (native) Object.assign(window, { OctosNativeInk: { cancel }, __octosNativeInkBatch: (batch: { action: string; pointerId: number }) => { if (batch.action === "up") { committed.push(`n${batch.pointerId}`); add(`n${batch.pointerId}`, String(batch.pointerId)); } } });
+    const from = new Map<number, string>();
+    if (native) Object.assign(window, { OctosNativeInk: { cancel }, __octosNativeInkBatch: ({ action, pointerId, points: [{ x, y }] }: { action: string; pointerId: number; points: [{ x: number; y: number }] }) => {
+      if (action === "down") from.set(pointerId, `M${x},${y}`);
+      if (action === "up") { committed.push(`n${pointerId}`); add(`n${pointerId}`, String(pointerId), `${from.get(pointerId)}L${x},${y}`); }
+    } });
     const onAnswered = vi.fn(), onActiveItem = vi.fn();
-    const tracker = trackWorksheetInk({ ink: runtime as unknown as InkRuntime, view: { viewportToBoard: (point) => point }, viewport, worksheet: sheet, ledger, onAnswered, onActiveItem });
+    const tracker = trackWorksheetInk({ ink: runtime as unknown as InkRuntime, view: { viewportToBoard: (point) => point }, viewport, worksheet, ledger, onAnswered, onActiveItem });
     cleanups.push(() => tracker.destroy());
     let count = 0;
     // Like the runtime, which keeps a cancelled stroke; every stroke here is drawn within one millisecond.
@@ -365,7 +369,7 @@ describe("worksheet ink", () => {
       (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
     batch("down", 1, 60, 450); batch("up", 1, 60, 460);
     batch("down", 2, 370, 500); batch("move", 2, 60, 450); batch("up", 2, 60, 460);
-    expect(probe.onActiveItem).not.toHaveBeenCalled();
+    expect(probe.onActiveItem.mock.calls).toEqual([["b"]]);
     // The real runtime takes the second back (it is outside the zones); this one keeps it, and it is nobody's.
     expect(probe.committed).toEqual(["n1", "n2"]);
     expect(probe.ledger.has("n2")).toBe(false);
@@ -375,6 +379,17 @@ describe("worksheet ink", () => {
     batch("down", 4, 700, 500); batch("up", 4, 700, 510);
     expect(probe.ledger.get("n4")).toEqual({ item_id: "b", region: "scratch" });
     expect(probe.ledger.has("n3")).toBe(false);
+  });
+  it("follows the question in hand after a pinch the runtime took back, of which nothing more is told", () => {
+    const probe = setup(true, false, pagedFixture());
+    const batch = (action: string, pointerId: number, x: number, y: number) =>
+      (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
+    batch("down", 1, 60, 180);
+    expect(probe.onActiveItem).not.toHaveBeenCalled();
+    batch("down", 2, 60, 180); batch("up", 2, 80, 190);
+    batch("down", 3, 530, 180); batch("up", 3, 550, 190);
+    expect(probe.onActiveItem.mock.calls).toEqual([["w1"], ["w2"]]);
+    expect([...probe.ledger]).toEqual([["n2", { item_id: "w1", region: "answer" }], ["n3", { item_id: "w2", region: "answer" }]]);
   });
   it("gives a native stroke to the box it lies in, however late it comes and wherever the board is by then", () => {
     const probe = setup(true);
@@ -587,6 +602,12 @@ describe("a worksheet of pages", () => {
     expect(at(-1500, 0)).toBeNull();
     // From far away more than one page is whole in sight: the first of them.
     expect(at(0, -120, .2)).toBe(1);
+  });
+  it("knows a page is where it was going only when it is in the middle of the screen", () => {
+    const screen = { width: 960, height: 540 }, last = paged.pages[2]!;
+    expect(isCentred(last, { panX: 0, panY: -1200, scale: 1 }, screen)).toBe(true);
+    expect(isCentred(last, { panX: 0, panY: -1190, scale: 1 }, screen)).toBe(false);
+    expect(isCentred(last, { panX: 160, panY: -1600, scale: 4 / 3 }, { width: 1600, height: 720 })).toBe(true);
   });
   it("has room to work beside a choice, which an older one has not", () => {
     expect(worksheetRegionAt(paged, { x: 600, y: 700 })).toEqual({ item_id: "q1", region: "scratch" });

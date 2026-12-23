@@ -75,11 +75,13 @@ export interface WorksheetViewProps {
 }
 
 /** The worksheet: on the board at its own coordinates, and with pages also the bar that turns them, over the board. */
-export function WorksheetView({ host, page, shown, endAction, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
+export function WorksheetView({ host, page, isAtPage, shown, endAction, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
   /** The board's layer it is drawn on. */
   host: HTMLElement;
   /** The page the learner is at. */
   page: number;
+  /** Whether the board shows a page where turning to it leads, or the learner has moved the board themselves. */
+  isAtPage: (page: number) => boolean;
   /** The learner is at the worksheet, not at a lesson beside it. */
   shown: boolean;
   /** What the bar offers at the end once the worksheet is handed in. */
@@ -94,7 +96,7 @@ export function WorksheetView({ host, page, shown, endAction, onTurn, onShowItem
   useLocale();
   const { controller, ink, answered } = view, { worksheet } = controller;
   const handIn = useHandIn({ controller, ready: ink === "ready", answered, onSubmit });
-  const arrived = useArrival(host, page);
+  const arrived = useArrival(host, page, isAtPage);
   if (!isPaged(worksheet)) return createPortal(<WorksheetLayer {...view} handIn={handIn} onNext={onNext} />, host);
   return <>
     {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} onShowItem={onShowItem} />, host)}

@@ -12,7 +12,7 @@ const controller = (change: Partial<WorksheetController> = {}): WorksheetControl
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
   const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn() };
   const host = document.body.appendChild(document.createElement("div"));
-  render(<WorksheetView host={host} page={0} shown controller={controller(change)} ink={ink} answered={["b"]} lessons={{}} explainDisabled={false} {...calls} {...props} />);
+  render(<WorksheetView host={host} page={0} isAtPage={() => true} shown controller={controller(change)} ink={ink} answered={["b"]} lessons={{}} explainDisabled={false} {...calls} {...props} />);
   return calls;
 }
 
@@ -130,9 +130,10 @@ describe("a worksheet of pages", () => {
     vi.useFakeTimers();
     try {
       const host = document.body.appendChild(document.createElement("div")), onSubmit = vi.fn(async () => undefined), onTurn = vi.fn();
-      let left = 0;
+      let left = 0, there = false;
+      const isAtPage = () => there;
       host.getBoundingClientRect = () => ({ left, top: 0, width: 960 }) as DOMRect;
-      const view = (page: number) => <WorksheetView host={host} page={page} shown controller={controller({ worksheet: pagedFixture(), choices: { q1: "x" } })} ink="ready" answered={["w1", "w2", "q2"]} lessons={{}} explainDisabled={false}
+      const view = (page: number) => <WorksheetView host={host} page={page} isAtPage={isAtPage} shown controller={controller({ worksheet: pagedFixture(), choices: { q1: "x" } })} ink="ready" answered={["w1", "w2", "q2"]} lessons={{}} explainDisabled={false}
         onSubmit={onSubmit} onRetryInk={vi.fn()} onTurn={onTurn} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
       const { rerender } = render(view(1)), submit = () => fireEvent.click(screen.getByTestId("worksheet-submit"), { detail: 1 });
       fireEvent.click(screen.getByTestId("worksheet-next-page"), { detail: 1 });
@@ -145,6 +146,12 @@ describe("a worksheet of pages", () => {
       for (let step = 0; step < 20; step += 1) { left -= 5; act(() => { vi.advanceTimersByTime(60); }); }
       submit();
       expect(onSubmit).not.toHaveBeenCalled();
+      // Stopped on the way, by a finger that lies on the board.
+      act(() => { vi.advanceTimersByTime(3000); });
+      submit();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByTestId("worksheet-submit")).toHaveProperty("disabled", true);
+      there = true;
       act(() => { vi.advanceTimersByTime(200); });
       submit();
       expect(onSubmit).toHaveBeenCalledTimes(1);

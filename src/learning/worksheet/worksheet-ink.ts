@@ -109,6 +109,11 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
 }): WorksheetInkTracker {
   const hostWindow = viewport.ownerDocument.defaultView as NativeWindow;
   const starts = new Map<number, WorksheetInkOwner>();
+  /**
+   * The stroke the APK draws now. It draws one at a time, so the next one ends this, also when the runtime had it taken
+   * back: of that nothing is told here.
+   */
+  let nativeStroke: { id: number; owner: WorksheetInkOwner | null } | null = null;
   const strokes = new Map<string, Mirrored>();
   /** The stroke that just ended: the runtime adds it while its end is handled. */
   let ended: WorksheetInkOwner | null = null;
@@ -211,6 +216,7 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
   const nativeBatch = hostWindow.__octosNativeInkBatch;
   const trackedBatch = (batch: NativeBatch) => {
     const pointerId = Number(batch?.pointerId);
+    if (batch?.action === "down") nativeStroke = null;
     if (batch?.action === "down" && mode === "draw") {
       const first = batch.points?.[0];
       const target = first ? viewport.ownerDocument.elementFromPoint(first.x, first.y) : null;
@@ -218,11 +224,14 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
         const owner = ownerAt(first.x, first.y);
         // Outside the boxes only an older APK draws; the runtime has it take the line back.
         // Not yet the question in hand: the runtime may find that the touch was the board's.
-        if (owner) starts.set(pointerId, owner);
+        nativeStroke = { id: pointerId, owner };
       }
-    } else if (batch?.action === "up") end(pointerId);
+    } else if (batch?.action === "up") {
+      ended = nativeStroke?.id === pointerId ? nativeStroke.owner : null;
+      nativeStroke = null;
+    }
     // The runtime drops a stroke the APK cancelled: it is neither shown nor handed in.
-    else if (batch?.action === "cancel") starts.delete(pointerId);
+    else if (batch?.action === "cancel" && nativeStroke?.id === pointerId) nativeStroke = null;
     nativeBatch?.(batch);
   };
   if (nativeBatch) hostWindow.__octosNativeInkBatch = trackedBatch;

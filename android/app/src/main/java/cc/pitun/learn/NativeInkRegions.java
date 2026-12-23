@@ -8,7 +8,9 @@ import java.util.regex.Pattern;
  * <p>Rectangles are CSS px, flattened as left, top, right, bottom; right and bottom are outside.
  */
 final class NativeInkRegions {
-    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?");
+    private static final Pattern NUMBER = Pattern.compile("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?");
+    /** What JSON allows around a value. String.trim() also drops control characters. */
+    private static final Pattern AROUND = Pattern.compile("^[ \\t\\r\\n]+|[ \\t\\r\\n]+$");
 
     /** Board controls: a touch that starts on one is the WebView's. */
     private float[] exclusions = new float[0];
@@ -35,22 +37,26 @@ final class NativeInkRegions {
      * stray line.
      */
     static float[] parse(String json) {
-        final String text = json == null ? "" : json.trim();
+        final String text = json == null ? "" : strip(json);
         if (text.equals("null")) return null;
         if (!text.startsWith("[") || !text.endsWith("]")) return new float[0];
-        final String body = text.substring(1, text.length() - 1).trim();
+        final String body = strip(text.substring(1, text.length() - 1));
         if (body.isEmpty()) return new float[0];
         final String[] parts = body.split(",", -1);
         if (parts.length % 4 != 0) return new float[0];
         final float[] rects = new float[parts.length];
         for (int i = 0; i < rects.length; i++) {
-            final String number = parts[i].trim();
+            final String number = strip(parts[i]);
             // Float.parseFloat alone also takes "NaN", "Infinity" and "1f", and makes infinity of 1e99.
             if (!NUMBER.matcher(number).matches()) return new float[0];
             rects[i] = Float.parseFloat(number);
             if (Float.isInfinite(rects[i])) return new float[0];
         }
         return rects;
+    }
+
+    private static String strip(String text) {
+        return AROUND.matcher(text).replaceAll("");
     }
 
     private static boolean insideAny(float[] rects, float x, float y) {
