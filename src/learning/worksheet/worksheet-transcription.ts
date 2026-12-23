@@ -13,12 +13,14 @@ export interface WorksheetTranscriptionRequest {
   worksheet_id: string;
   submission_id: string;
   /** In the order the labelled boxes appear in the image. */
-  items: { item_id: string; label: string; answer_format: "number" }[];
+  items: { item_id: string; label: string; answer_format: "number" | "fraction" | "row"; blanks?: number }[];
 }
 export interface WorksheetReading {
   item_id: string;
   status: "read" | "unclear" | "service_error";
+  /** For a row, `texts`: one for each part of its box. */
   text?: string;
+  texts?: string[];
   confidence?: "high" | "medium" | "low";
 }
 export interface WorksheetTranscription {
@@ -28,9 +30,16 @@ export interface WorksheetTranscription {
   submission_id: string;
   items: WorksheetReading[];
 }
+/** Reading cannot work with what is installed: the model takes no images, or Learning Coach cannot read worksheets yet. */
+export class ReaderUnavailable extends Error {}
 export interface WorksheetTranscriber {
-  /** `image` is the only image, with a name of its own on every attempt. The reply is checked by the caller. */
-  transcribe(request: WorksheetTranscriptionRequest, image: File): Promise<unknown>;
+  /** What an earlier reading of this submission found, waiting for one still running. Undefined when there is none to use. */
+  recover?(request: WorksheetTranscriptionRequest): Promise<unknown>;
+  /**
+   * `image` is the only image, with a name of its own on every attempt. The reply is checked by the caller. `live` tells
+   * whether the learner is still the same; if not, nothing more may be sent.
+   */
+  transcribe(request: WorksheetTranscriptionRequest, image: File, live: () => boolean): Promise<unknown>;
 }
 
 export function transcriptionRequest(worksheet: Worksheet, submission: WorksheetSubmission, itemIds: readonly string[]): WorksheetTranscriptionRequest {
@@ -38,7 +47,7 @@ export function transcriptionRequest(worksheet: Worksheet, submission: Worksheet
     format: "octos.worksheet-transcription-request", version: 1,
     worksheet_id: worksheet.worksheet_id, submission_id: submission.submission_id,
     items: worksheet.items.flatMap((item) => item.kind !== "choice" && itemIds.includes(item.item_id)
-      ? [{ item_id: item.item_id, label: item.label, answer_format: item.answer_format }] : []),
+      ? [{ item_id: item.item_id, label: item.label, answer_format: item.answer_format, ...(item.blanks ? { blanks: item.blanks.length } : {}) }] : []),
   };
 }
 
@@ -53,13 +62,16 @@ export function parseTranscription(value: unknown, request: WorksheetTranscripti
   if (!object(value) || value.format !== "octos.worksheet-transcription" || value.version !== 1
     || value.worksheet_id !== request.worksheet_id || value.submission_id !== request.submission_id || !Array.isArray(value.items)) return refuse();
   const items = (value.items as unknown[]).map((item): WorksheetReading => {
-    if (!object(item) || !request.items.some((asked) => asked.item_id === item.item_id)) return refuse();
-    const { item_id, status, text, confidence } = item;
-    const read = typeof text === "string" && text.trim() && text.length <= 64 ? { text: text.trim() } : {};
-    const sure = confidence === "high" || confidence === "medium" || confidence === "low" ? { confidence } : {};
-    if (status === "read" && read.text && sure.confidence) return { item_id: item_id as string, status, ...read, ...sure } as WorksheetReading;
-    if (status === "unclear") return { item_id: item_id as string, status, ...read, ...sure } as WorksheetReading;
-    if (status === "service_error") return { item_id: item_id as string, status };
+    const asked = object(item) ? request.items.find((candidate) => candidate.item_id === item.item_id) : undefined;
+    if (!object(item) || !asked) return refuse();
+    const { item_id } = asked, { status, text, texts, confidence } = item;
+    const usable = (one: unknown): one is string => typeof one === "string" && Boolean(one.trim()) && one.length <= 64;
+    const read = asked.blanks === undefined ? (usable(text) ? { text: text.trim() } : undefined)
+      : Array.isArray(texts) && texts.length === asked.blanks && texts.every(usable) ? { texts: texts.map((one) => one.trim()) } : undefined;
+    const sure = confidence === "high" || confidence === "medium" || confidence === "low" ? { confidence } as const : undefined;
+    if (status === "read" && read && sure) return { item_id, status, ...read, ...sure };
+    if (status === "unclear") return { item_id, status, ...read, ...sure };
+    if (status === "service_error") return { item_id, status };
     return refuse();
   });
   if (items.length !== request.items.length || new Set(items.map((item) => item.item_id)).size !== items.length) return refuse();
@@ -75,27 +87,3 @@ export function failedTranscription(request: WorksheetTranscriptionRequest): Wor
 /** The written questions still to be read. */
 export const unreadItems = (results: readonly WorksheetItemResult[]): string[] =>
   results.filter((result) => result.status === "pending").map((result) => result.item_id);
-
-declare global {
-  interface Window {
-    /** Development and tests only: what the stub reads for each question. */
-    __worksheetReadings?: Record<string, Omit<WorksheetReading, "item_id">>;
-    /** Development and tests only: the requests and images the stub was given. */
-    __worksheetTranscriptions?: { request: WorksheetTranscriptionRequest; image: File }[];
-  }
-}
-
-/**
- * Stands in for the reader until its service exists. It recognizes nothing: a question is "unclear", so the learner
- * confirms what they wrote, unless a development page or a test says what to read.
- */
-export function stubTranscriber(): WorksheetTranscriber {
-  return {
-    async transcribe(request, image) {
-      if (import.meta.env.DEV) (window.__worksheetTranscriptions ??= []).push({ request, image });
-      const readings = import.meta.env.DEV ? window.__worksheetReadings : undefined;
-      return { format: "octos.worksheet-transcription", version: 1, worksheet_id: request.worksheet_id, submission_id: request.submission_id,
-        items: request.items.map(({ item_id }) => ({ item_id, ...(readings?.[item_id] ?? { status: "unclear" }) })) };
-    },
-  };
-}

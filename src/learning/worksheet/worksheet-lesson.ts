@@ -1,6 +1,6 @@
 import { tr } from "@/i18n";
 import { clip } from "../clip-text";
-import type { WorksheetItem, WorksheetItemResult } from "./worksheet-contract";
+import { answerLine, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 
 /** The request as the learner would say it, shown on the board as their question. It never carries an answer. */
 export const worksheetLessonRequest = (item: WorksheetItem): string =>
@@ -8,10 +8,10 @@ export const worksheetLessonRequest = (item: WorksheetItem): string =>
 
 /**
  * What the lesson is told besides the request: the question, what this learner answered and how it was marked. The
- * page has no reference answer to pass on; the lesson works the question out itself.
+ * written explanation, which names the answer, is not passed on; the lesson works the question out itself.
  */
 export function worksheetLessonContext(item: WorksheetItem, result: WorksheetItemResult, choices: Readonly<Record<string, string>>): string {
-  const chosen = item.kind === "choice" ? item.choices.find((choice) => choice.choice_id === choices[item.item_id])?.text : result.recognized_text;
+  const chosen = item.kind === "choice" ? item.choices.find((choice) => choice.choice_id === choices[item.item_id])?.text : answerLine(item, result);
   return [
     tr("学生刚做完一份练习，现在问的是其中一题。"),
     tr("题目：{{v0}}", { v0: clip(item.prompt, 400) }),

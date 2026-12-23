@@ -13,6 +13,7 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
+  type ReactNode,
 } from "react";
 import type { VoiceState } from "@/home/voice/use-voice-conversation";
 
@@ -29,6 +30,7 @@ export function StudentInputDock({
   textOnly = false,
   references = [],
   suggestions = [],
+  quickAction,
   onRemoveReference,
   initialText = "",
 }: {
@@ -45,6 +47,8 @@ export function StudentInputDock({
   textOnly?: boolean;
   references?: Array<{ id: string; label: string }>;
   suggestions?: string[];
+  /** A button of its own beside the suggestions, there whether or not any are shown. */
+  quickAction?: ReactNode;
   onRemoveReference?: (id: string) => void;
   /** Prefilled text the learner may edit or send. */
   initialText?: string;
@@ -85,11 +89,14 @@ export function StudentInputDock({
   const busy = voiceState === "thinking" || voiceState === "speaking";
   const voiceStarting = voiceState === "starting";
 
+  const shownSuggestions = !text && !sending && !sendDisabled ? suggestions : [];
+
   return (
     <form className="learning-input-dock" data-learning-board-occlusion="" onSubmit={(event) => void submit(event)}>
-      {suggestions.length > 0 && !text && !sending && !sendDisabled && references.length === 0 && !imagePickerPending ? (
-        <div className="learning-input-suggestions" aria-label={tr("试着从一个主题开始")}>
-          {suggestions.map((suggestion) => (
+      {(quickAction || shownSuggestions.length > 0) && references.length === 0 && !imagePickerPending ? (
+        <div className="learning-input-suggestions" aria-label={shownSuggestions.length > 0 ? tr("试着从一个主题开始") : undefined}>
+          {quickAction}
+          {shownSuggestions.map((suggestion) => (
             <button key={suggestion} type="button" data-air-command="question-suggestion" onClick={() => {
               setText(suggestion);
               textRef.current?.focus();

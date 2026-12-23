@@ -75,7 +75,7 @@ const frozen = (page: Page) => page.getByTestId("worksheet-frozen-ink").evaluate
 test("worksheet: written, reloaded, handed in, explained beside it, returned to and reopened", async ({ page }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.addInitScript(() => { window.__worksheetReadings = { q2: { status: "read", text: "11", confidence: "high" }, q3: { status: "read", text: "85", confidence: "low" } }; });
+  h.readings = { q2: { status: "read", text: "11", confidence: "high" }, q3: { status: "read", text: "85", confidence: "low" } };
   await open(page);
   expect(new URL(page.url()).search).toBe("");
   await expect(page.locator(".learning-input-dock")).toHaveCount(0);
@@ -113,20 +113,23 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   }
   for (const text of socketsBefore) expect(text).not.toMatch(/worksheet|贴纸|36 \+/u);
   for (const { response } of h.worksheet) {
-    const { submission } = JSON.parse(response) as { submission: { results: unknown } | null };
-    if (submission) expect(leaks(JSON.stringify(submission.results))).toBe(false);
+    const { submission } = JSON.parse(response) as { submission: { results: { status: string; explanation?: string }[] } | null };
+    // Only a settled question brings its explanation, which may name the answer; nothing else ever does.
+    for (const { explanation, ...result } of submission?.results ?? []) {
+      expect(Boolean(explanation), JSON.stringify(result)).toBe(["correct", "incorrect", "unanswered"].includes(result.status));
+      expect(leaks(JSON.stringify(result))).toBe(result.status === "correct" && /"recognized_text":"(?:14|35)"/u.test(JSON.stringify(result)));
+    }
   }
 
   // The reader got one image with both written questions and no answer; an uncertain reading is confirmed, not marked.
-  const sent = await page.evaluate(async () => Promise.all(window.__worksheetTranscriptions!.map(async ({ request, image }) => {
-    const bitmap = await createImageBitmap(image);
-    const bytes = new Uint8Array(await image.arrayBuffer());
-    return { request, name: image.name, type: image.type, width: bitmap.width, height: bitmap.height, png: btoa(String.fromCharCode(...bytes)) };
-  })));
-  expect(sent).toHaveLength(1);
-  expect(sent[0]!.request.items).toEqual([{ item_id: "q2", label: "2", answer_format: "number" }, { item_id: "q3", label: "3", answer_format: "number" }]);
-  expect(leaks(JSON.stringify(sent[0]!.request.items))).toBe(false);
-  if (SHOTS) writeFileSync(`${SHOTS}/3-composite.png`, Buffer.from(sent[0]!.png, "base64"));
+  expect(h.readingJobs).toHaveLength(1);
+  const [{ args: reading, image, filename }] = h.readingJobs as [typeof h.readingJobs[0]];
+  expect(image.subarray(1, 4).toString("latin1")).toBe("PNG");
+  expect(filename).toMatch(/^worksheet-[0-9a-f]{8}-/u);
+  expect(Object.keys(reading).sort()).toEqual(["format", "items", "paths", "submission_id", "version", "worksheet_id"]);
+  expect(reading.items).toEqual([{ item_id: "q2", label: "2", answer_format: "number" }, { item_id: "q3", label: "3", answer_format: "number" }]);
+  expect(leaks(JSON.stringify(reading.items))).toBe(false);
+  if (SHOTS) writeFileSync(`${SHOTS}/3-composite.png`, image);
   await panTo(page, item(page, "q3"));
   await shot(page, "4-confirm");
   await expect(page.getByTestId("worksheet-confirm-q3").getByRole("textbox")).toHaveValue("85");
@@ -146,6 +149,7 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   expect(action).toBe("learning.lesson.generate");
   expect(args.learner_request).toBe("请讲解练习第 2 题：36 + □ = 50，□ 里应该填几？");
   expect(args.current_lesson).toContain("学生的答案：11");
+  expect(args).toMatchObject({ plugins: ["math"], plugin_source: "context" });
   expect(args.current_lesson).toContain("不正确");
   expect(leaks(JSON.stringify(args.current_lesson))).toBe(false);
   await expect(item(page, "q2")).toContainText("正在准备讲解…");
@@ -263,7 +267,7 @@ test("worksheet: the APK's own pen writes only in the boxes and never over a con
 test("worksheet: a lost connection loses nothing, and a lesson that arrives at the worksheet waits", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.addInitScript(() => { window.__worksheetReadings = { q2: { status: "read", text: "14", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } }; });
+  h.readings = { q2: { status: "read", text: "14", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } };
   await open(page);
   await fill(page);
   h.failing.push("/submissions", "/transcription");
@@ -396,11 +400,12 @@ test("worksheet: one the service will not take is given back to be changed, and 
 test("worksheet: a question still finding its place when the learner goes back does not take the camera", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.addInitScript(() => { window.__worksheetReadings = { q2: { status: "read", text: "11", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } }; });
+  h.readings = { q2: { status: "read", text: "11", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } };
   await open(page);
   await fill(page);
   await handIn(page);
   await panTo(page, item(page, "q2"));
+  await expect(page.getByTestId("worksheet-explain-q2")).toBeVisible();
   // Both presses come before the next frame, in which the question would get its place.
   await page.evaluate(() => {
     const press = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.click();

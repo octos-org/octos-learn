@@ -5,7 +5,8 @@ import { answerCrops, planComposite } from "./worksheet-composite";
 import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
-import { requestedWorksheetPack } from "./worksheet-entry";
+import { quizHref, requestedWorksheet } from "./worksheet-entry";
+import { footerBox, itemView, sheetHeight } from "./worksheet-geometry";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkStore, type WorksheetInkLedger } from "./worksheet-ink";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet-lesson";
@@ -30,13 +31,16 @@ describe("worksheet entry", () => {
   afterEach(() => vi.unstubAllEnvs());
   it("opens a known pack only where the prototype is enabled", () => {
     vi.stubEnv("DEV", true);
-    expect(requestedWorksheetPack("?worksheet=prototype")).toBe("prototype-three");
-    expect(requestedWorksheetPack("?worksheet=toString")).toBeUndefined();
-    expect(requestedWorksheetPack("")).toBeUndefined();
+    expect(requestedWorksheet("?worksheet=prototype")).toEqual({ pack_id: "prototype-three" });
+    expect(requestedWorksheet("?worksheet=toString")).toBeUndefined();
+    expect(requestedWorksheet("")).toBeUndefined();
+    const choice = { size: 5, style: "foundation", topic: "queues" } as const;
+    expect(requestedWorksheet(new URL(quizHref(choice), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice });
+    for (const bad of ["size=6&style=thinking&topic=mixed", "size=5&style=olympiad&topic=mixed", "size=5&style=thinking&topic=toString", "style=thinking&topic=mixed"]) expect(requestedWorksheet(`?worksheet=quiz&${bad}`), bad).toBeUndefined();
     vi.stubEnv("DEV", false);
-    expect(requestedWorksheetPack("?worksheet=prototype")).toBeUndefined();
+    expect(requestedWorksheet("?worksheet=prototype")).toBeUndefined();
     vi.stubEnv("VITE_ENABLE_WORKSHEET_PROTOTYPE", "true");
-    expect(requestedWorksheetPack("?worksheet=prototype")).toBe("prototype-three");
+    expect(requestedWorksheet("?worksheet=prototype")).toEqual({ pack_id: "prototype-three" });
   });
 });
 
@@ -110,18 +114,19 @@ describe("worksheet service", () => {
 });
 
 describe("worksheet results", () => {
-  const of = (a: string, b: string, lesson?: string) => submittedFixture([{ item_id: "a", status: a, ...(lesson ? { lesson_turn_id: lesson } : {}) }, { item_id: "b", status: b }] as never).submission!;
+  const of = (a: string, revisionA: number, b: string, revisionB: number, lesson?: string) => submittedFixture([{ item_id: "a", status: a, revision: revisionA, ...(lesson ? { lesson_turn_id: lesson } : {}) }, { item_id: "b", status: b, revision: revisionB }] as never).submission!;
   const statuses = (submission: ReturnType<typeof of>) => submission.results.map((result) => result.status);
   it("come out the same whichever answer arrives first", () => {
-    const answers = [of("correct", "unclear"), of("correct", "incorrect"), of("unclear", "unclear"), of("pending", "service_error")];
+    // The second question was marked wrong from a misreading, then put right.
+    const answers = [of("correct", 3, "incorrect", 2), of("correct", 3, "correct", 3), of("unclear", 2, "incorrect", 2), of("pending", 1, "pending", 1)];
     for (const order of [answers, [...answers].reverse(), [answers[1]!, answers[3]!, answers[0]!, answers[2]!]]) {
       const merged = order.reduce<ReturnType<typeof of> | null>((known, next) => mergeSubmission(known, next), null)!;
-      expect(statuses(merged)).toEqual(["correct", "incorrect"]);
+      expect(statuses(merged)).toEqual(["correct", "correct"]);
       expect(merged.grading).toBe("complete");
     }
   });
   it("keep the lesson the page linked, and move a failed reading on", () => {
-    expect(mergeSubmission(of("correct", "service_error", "turn-2"), of("correct", "unclear", "turn-1")).results).toMatchObject([{ lesson_turn_id: "turn-2" }, { status: "unclear" }]);
+    expect(mergeSubmission(of("correct", 1, "service_error", 2, "turn-2"), of("correct", 1, "unclear", 3, "turn-1")).results).toMatchObject([{ lesson_turn_id: "turn-2" }, { status: "unclear" }]);
   });
 });
 
@@ -137,6 +142,17 @@ describe("worksheet reading contract", () => {
       .toEqual([{ item_id: "b", status: "read", text: "42", confidence: "high" }]);
     expect(parseTranscription(reply([{ item_id: "b", status: "service_error", text: "42" }]), request).items).toEqual([{ item_id: "b", status: "service_error" }]);
     expect(parseTranscription(failedTranscription(request), request).items[0]!.status).toBe("service_error");
+  });
+  it("asks for a row by its number of parts, and takes one text for each of them", () => {
+    const row = structuredClone(sheet);
+    Object.assign(row.items[1]!, { answer_format: "row", blanks: ["每人", "还剩"] });
+    const asked = transcriptionRequest(row, submission, ["b"]);
+    expect(asked.items).toEqual([{ item_id: "b", label: "2", answer_format: "row", blanks: 2 }]);
+    expect(parseTranscription(reply([{ item_id: "b", status: "read", texts: ["3", " 2"], confidence: "high" }]), asked).items).toEqual([{ item_id: "b", status: "read", texts: ["3", "2"], confidence: "high" }]);
+    for (const bad of [{ text: "3 2" }, { texts: ["3"] }, { texts: ["3", ""] }]) expect(() => parseTranscription(reply([{ item_id: "b", status: "read", confidence: "high", ...bad }]), asked)).toThrow();
+    const [crop] = answerCrops(row, inkFixture(["s1", "b", "answer"]), ["b"], () => null);
+    expect(crop!.dividers).toEqual([190]);
+    expect(worksheetLessonContext(row.items[1]!, { item_id: "b", status: "incorrect", revision: 2, recognized_texts: ["3", "2"], explanation: "每人 4 颗。" }, {})).toContain("学生的答案：每人 3，还剩 2");
   });
   it("refuses a reply to anything else", () => {
     for (const bad of [null, { ...reply([]), submission_id: "sub-2" }, reply([]), reply([{ item_id: "a", status: "unclear" }]),
@@ -174,12 +190,12 @@ describe("worksheet lesson request", () => {
   it("shows the question asked and tells the lesson what the learner answered", () => {
     const [choice, written] = sheet.items;
     expect(worksheetLessonRequest(written!)).toBe("请讲解练习第 2 题：50 − 8");
-    const wrong = worksheetLessonContext(written!, { item_id: "b", status: "incorrect", recognized_text: "43" }, {});
+    const wrong = worksheetLessonContext(written!, { item_id: "b", status: "incorrect", revision: 2, recognized_text: "43", explanation: "50 - 8 = 42。" }, {});
     expect(wrong).toContain("学生的答案：43");
     expect(wrong).toContain("不正确");
     expect(wrong).not.toContain("42");
     expect(worksheetLessonContext(choice!, { item_id: "a", status: "correct" }, { a: "x" })).toContain("学生的答案：7");
-    expect(worksheetLessonContext(written!, { item_id: "b", status: "unanswered" }, {})).toContain("学生没有作答。");
+    expect(worksheetLessonContext(written!, { item_id: "b", status: "unanswered", revision: 1 }, {})).toContain("学生没有作答。");
   });
 });
 
@@ -343,5 +359,28 @@ describe("worksheet ink", () => {
     finish();
     await loading;
     expect(ledger.get("s1")).toEqual({ item_id: "b", region: "answer" });
+  });
+});
+
+describe("the question bank", () => {
+  it("is never part of the page: no source file reaches the questions, answers or grading", () => {
+    const files = import.meta.glob("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    expect(Object.keys(files).length).toBeGreaterThan(500);
+    const reaching = Object.entries(files).filter(([, text]) => /(?:from|import)\s*\(?\s*["'][^"']*(?:worksheet-bank|worksheet-packs|\/worksheets\.mjs)/u.test(text)).map(([file]) => file);
+    expect(reaching).toEqual([]);
+  });
+});
+
+describe("what the camera shows of a worksheet", () => {
+  const [first, last] = [sheet.items[0]!, sheet.items.at(-1)!];
+  const end = (box: { y: number; height: number }) => box.y + box.height;
+  it("leaves out the empty place for results until it is handed in, and keeps the button with the last question", () => {
+    expect(itemView(sheet, first, false).y).toBe(sheet.header.y);
+    expect(end(itemView(sheet, first, false))).toBe(end(first.item_bbox) - 176);
+    expect(end(itemView(sheet, last, false))).toBe(end(footerBox(sheet, false)));
+    expect(footerBox(sheet, false).y).toBe(end(last.item_bbox) - 176);
+    expect(itemView(sheet, last, true)).toEqual(last.item_bbox);
+    expect(footerBox(sheet, true)).toEqual(sheet.footer);
+    expect(sheetHeight(sheet, true)).toBe(sheet.frame.height);
   });
 });

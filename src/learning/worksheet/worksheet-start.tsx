@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { ClipboardPenLine } from "lucide-react";
+import { getToken } from "@/api/client";
+import { getLocale, tr } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
+import { WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS } from "../../../services/learning-history/worksheet-request.mjs";
+import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
+import { openHistoryApi } from "../history/history-api";
+import { useSignedInToken } from "../history/use-signed-in-token";
+import { styleLabel } from "../learner-profile/learner-profile-labels";
+import { useLearnerProfilePrompt } from "../learner-profile/use-learner-profile-prompt";
+import { rememberChoice, rememberedChoice } from "./worksheet-choice";
+import type { QuizChoice } from "./worksheet-entry";
+import "./worksheet-start.css";
+
+const topicLabel = (id: QuizChoice["topic"]): string => ({
+  mixed: tr("综合"), intervals: tr("间隔与植树"), queues: tr("排队与重叠"), equalizing: tr("移多补少"),
+  patterns: tr("找规律"), substitution: tr("代换与倒推"), reasoning: tr("巧算与推理"),
+})[id];
+
+/** The questions there are now are for one grade; anyone else is told so instead of finding out from the questions. */
+const writtenFor = (profile: LearnerProfileFields | null) => !profile || (profile.region_curriculum === "cn_mainland" && profile.grade_term.startsWith("primary_2"));
+
+function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; profile: LearnerProfileFields | null; onStart: (choice: QuizChoice) => void; onClose: () => void }) {
+  useLocale();
+  const [choice, setChoice] = useState(first);
+  const [starting, setStarting] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId(), name = useId();
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (typeof element.showModal === "function") element.showModal(); else element.setAttribute("open", "");
+    element.querySelector<HTMLButtonElement>("[data-testid='worksheet-start']")?.focus();
+  }, []);
+  const group = <T extends string>(title: string, field: "style" | "topic", values: readonly T[], label: (value: T) => string) => (
+    <fieldset><legend>{title}</legend><div>{values.map((value) => (
+      <label key={value}><input type="radio" name={`${name}-${field}`} value={value} checked={choice[field] === value} onChange={() => setChoice((current) => ({ ...current, [field]: value }))} /><span>{label(value)}</span></label>
+    ))}</div></fieldset>
+  );
+  // The dialog covers the board, so that a pen on it never draws behind the panel.
+  return (
+    <dialog ref={dialog} className="worksheet-start" aria-labelledby={titleId} data-testid="worksheet-start-panel" data-oll-ink-input="ignore"
+      onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section>
+        <header><h2 id={titleId}>{tr("出张试卷")}</h2><p>{tr("小测 · {{v0}} 题", { v0: choice.size })}</p></header>
+        {group(tr("题目风格"), "style", WORKSHEET_STYLES, styleLabel)}
+        {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], topicLabel)}
+        {writtenFor(profile) && getLocale() === "zh-CN" ? null : <p className="worksheet-start-note">{tr("现在的题目是中文的，按小学二年级下学期准备。")}</p>}
+        <footer>
+          <button type="button" onClick={onClose}>{tr("取消")}</button>
+          <button type="button" className="is-primary" data-testid="worksheet-start" disabled={starting} onClick={() => { setStarting(true); onStart(choice); }}>{tr("开始")}</button>
+        </footer>
+      </section>
+    </dialog>
+  );
+}
+
+/**
+ * The way into a new worksheet: a button for the bar over the composer, and what it opens. A learner without a profile
+ * is asked for it first and goes straight on, also after skipping it. Everything open closes when another account signs in.
+ */
+export function useWorksheetStart(onStart: ((choice: QuizChoice) => void) | undefined): { button: ReactNode; panel: ReactNode } {
+  const { ask, dialog } = useLearnerProfilePrompt();
+  const token = useSignedInToken();
+  const [asking, setAsking] = useState(false);
+  const [open, setOpen] = useState<{ token: string; owner: string | null; profile: LearnerProfileFields | null; first: QuizChoice } | null>(null);
+  const start = useCallback(async () => {
+    const asked = getToken();
+    if (!asked || asking) return;
+    setAsking(true);
+    try {
+      const profile = await ask();
+      const owner = await openHistoryApi(asked).then((api) => api.owner).catch(() => null);
+      if (getToken() === asked) setOpen({ token: asked, owner, profile, first: rememberedChoice(owner, profile) });
+    } finally { setAsking(false); }
+  }, [ask, asking]);
+  if (!onStart) return { button: null, panel: null };
+  return {
+    button: <button type="button" className="worksheet-start-button" data-testid="worksheet-start-button" data-air-command="start-worksheet" disabled={asking} onClick={() => void start()}>
+      <ClipboardPenLine size={16} aria-hidden="true" />{tr("出张试卷")}</button>,
+    panel: <>{dialog}{open && open.token === token ? <StartPanel first={open.first} profile={open.profile} onClose={() => setOpen(null)}
+      onStart={(choice) => { rememberChoice(open.owner, open.profile, choice); onStart(choice); }} /> : null}</>,
+  };
+}

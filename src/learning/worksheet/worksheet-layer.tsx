@@ -1,9 +1,11 @@
 import { useState, type CSSProperties } from "react";
-import { ArrowDown, Check, Lightbulb, RotateCcw } from "lucide-react";
+import { ArrowDown, Check, Lightbulb, Pencil, RotateCcw } from "lucide-react";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import type { WhiteboardRect } from "../whiteboard-placement";
-import { isWrittenItem, unansweredItems, type Worksheet, type WorksheetInk, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
+import { answerLine, answerParts, isSettled, isWrittenItem, recognizedTexts, unansweredItems, type Worksheet, type WorksheetInk, type WorksheetItem, type WorksheetItemResult, type WorksheetWrittenItem } from "./worksheet-contract";
+import { rowDividers } from "./worksheet-composite";
+import { footerBox, promptHeight, RESULT_HEIGHT, sheetHeight } from "./worksheet-geometry";
 import type { WorksheetController } from "./use-worksheet";
 import "./worksheet.css";
 
@@ -30,23 +32,35 @@ function FrozenInk({ worksheet, ink }: { worksheet: Worksheet; ink: WorksheetInk
   );
 }
 
-function Confirmation({ item, result, unreadable, onConfirm }: {
-  item: WorksheetItem; result: WorksheetItemResult; unreadable: boolean; onConfirm: (text: string) => Promise<void>;
+/** What the learner says they wrote: one field, or one for each blank of a row. */
+function Confirmation({ item, result, unreadable, unsaved, readerUnavailable, focus = false, onConfirm }: {
+  item: WorksheetWrittenItem; result: WorksheetItemResult; unreadable: boolean; unsaved: boolean; readerUnavailable: boolean; focus?: boolean; onConfirm: (texts: string[]) => Promise<void>;
 }) {
-  const [text, setText] = useState(result.recognized_text ?? "");
+  const read = recognizedTexts(result), parts = answerParts(item);
+  const [texts, setTexts] = useState(() => Array.from({ length: parts }, (_, index) => read[index] ?? ""));
   const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const complete = texts.every((text) => text.trim());
   return (
     <form className="learning-worksheet-confirm" data-testid={`worksheet-confirm-${item.item_id}`} onSubmit={(event) => {
       event.preventDefault();
-      if (!text.trim() || sending) return;
+      if (!complete || sending) return;
       setSending(true);
-      void onConfirm(text).finally(() => setSending(false));
+      setSent(true);
+      void onConfirm(texts).finally(() => setSending(false));
     }}>
-      <label>
-        <span>{unreadable ? tr("请只写一个数") : result.recognized_text ? tr("我看到的是这个数，对吗？") : tr("我没看清，你写的是几？")}</span>
-        <input value={text} inputMode="decimal" autoComplete="off" maxLength={24} onChange={(event) => setText(event.target.value)} aria-label={tr("第 {{v0}} 题我写的数", { v0: item.label })} />
-      </label>
-      <button type="submit" disabled={!text.trim() || sending}>{tr("就是它")}</button>
+      {sent && unsaved && !sending ? <p role="alert">{tr("暂时没能记下来，请再点一次“就是它”。")}</p> : <p>{unreadable ? (parts > 1 ? tr("每一格请只写一个数") : tr("请只写一个数")) : focus ? tr("你写的是几？") 
+        : read.length ? tr("我看到的是这个数，对吗？") : readerUnavailable ? tr("现在用的模型看不了手写，请把你写的答案填进来。") : tr("我没看清，你写的是几？")}</p>}
+      <div>
+        {texts.map((text, index) => (
+          <label key={index}>{item.blanks ? <span>{item.blanks[index]}</span> : null}
+            <input value={text} inputMode="decimal" autoComplete="off" maxLength={24} autoFocus={focus && index === 0} onFocus={(event) => event.target.select()}
+              onChange={(event) => setTexts((current) => current.map((old, at) => at === index ? event.target.value : old))}
+              aria-label={item.blanks ? tr("第 {{v0}} 题“{{v1}}”我写的数", { v0: item.label, v1: item.blanks[index]! }) : tr("第 {{v0}} 题我写的数", { v0: item.label })} />
+          </label>
+        ))}
+        <button type="submit" disabled={!complete || sending}>{tr("就是它")}</button>
+      </div>
     </form>
   );
 }
@@ -55,29 +69,44 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
   item: WorksheetItem; result: WorksheetItemResult; controller: WorksheetController;
   lesson?: WorksheetLessonState; explainDisabled: boolean; onExplain: () => void; onViewLesson: () => void;
 }) {
-  const reading = controller.readingItems.includes(item.item_id);
-  if (reading) return <p className="learning-worksheet-status" role="status">{tr("正在看你写的答案…")}</p>;
-  const retry = (
+  /** The result the learner said was misread; it is over as soon as that result changes. */
+  const [misread, setMisread] = useState<number | null>(null);
+  if (controller.readingItems.includes(item.item_id)) return <p className="learning-worksheet-status" role="status">{tr("正在看你写的答案…")}</p>;
+  const retry = controller.readerUnavailable ? null : (
     <button type="button" onClick={() => void controller.retry(item.item_id)}><RotateCcw size={18} aria-hidden="true" />{tr("再看一次")}</button>
   );
-  if (result.status === "pending") return <div className="learning-worksheet-status">{retry}</div>;
-  if (result.status === "unclear" || result.status === "service_error") return (
+  const confirmation = (focus = false) => isWrittenItem(item) ? (
+    <Confirmation key={`${result.revision}:${focus}`} item={item} result={result} focus={focus} unreadable={controller.unreadableItemId === item.item_id}
+      unsaved={controller.problem === "confirm"} readerUnavailable={controller.readerUnavailable}
+      onConfirm={(texts) => controller.confirm(item.item_id, texts)} />
+  ) : null;
+  if (!isSettled(result)) return (
     <div className="learning-worksheet-status is-open" data-status={result.status}>
-      <Confirmation key={result.recognized_text ?? ""} item={item} result={result} unreadable={controller.unreadableItemId === item.item_id}
-        onConfirm={(text) => controller.confirm(item.item_id, text)} />
-      {result.status === "service_error" ? retry : null}
+      {confirmation()}{result.status === "unclear" ? null : retry}
     </div>
   );
-  return (
+  // Read with confidence and marked wrong: what was read is shown, and one press puts it right.
+  const readAs = result.status === "incorrect" && result.source === "recognition";
+  if (readAs && misread === result.revision) return (
+    <div className="learning-worksheet-status is-open" data-status={result.status}>
+      {confirmation(true)}<button type="button" onClick={() => setMisread(null)}>{tr("不改了")}</button>
+    </div>
+  );
+  return (<>
     <div className="learning-worksheet-status" data-status={result.status}>
       <strong>{result.status === "correct" ? tr("答对了") : result.status === "unanswered" ? tr("还没有作答") : tr("还不对")}</strong>
+      {readAs ? (<>
+        <span>{tr("我看到的是：{{v0}}", { v0: answerLine(item, result) })}</span>
+        <button type="button" data-testid={`worksheet-misread-${item.item_id}`} onClick={() => setMisread(result.revision)}><Pencil size={18} aria-hidden="true" />{tr("我写的不是这个")}</button>
+      </>) : null}
       {lesson === "asking" ? <span role="status">{tr("正在准备讲解…")}</span> : (
         <button type="button" data-testid={`worksheet-explain-${item.item_id}`} disabled={!lesson && explainDisabled} onClick={lesson ? onViewLesson : onExplain}>
           <Lightbulb size={18} aria-hidden="true" />{lesson ? tr("看这道题的讲解") : tr("讲解这道题")}
         </button>
       )}
     </div>
-  );
+    {result.explanation ? <p className="learning-worksheet-explanation" data-testid={`worksheet-explanation-${item.item_id}`}>{result.explanation}</p> : null}
+  </>);
 }
 
 /**
@@ -120,7 +149,7 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
   };
   return (
     <section className={`learning-worksheet is-${phase}`} data-testid="learning-worksheet" aria-label={worksheet.title}
-      style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }} {...(answering ? {} : printed)}>
+      style={{ left: frame.x, top: frame.y, width: frame.width, height: sheetHeight(worksheet, phase === "submitted") }} {...(answering ? {} : printed)}>
       <header style={place(worksheet.header, frame)} {...printed}>
         <h2>{worksheet.title}</h2>
         <p>{!answering ? null : refused ? <span role="status">{tr("请写在答案框或草稿框里")}</span>
@@ -132,13 +161,16 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
         const written = isWrittenItem(item);
         return (
           <article key={item.item_id} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={place(item.item_bbox, frame)}>
-            <div className="learning-worksheet-prompt" {...printed}><b>{item.label}</b><span>{item.prompt}</span>
+            <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }} {...printed}><b>{item.label}</b><span>{item.prompt}</span>
               {answering && next ? <button type="button" data-testid={`worksheet-next-${item.item_id}`} onClick={() => onShowItem(next.item_id)}>{tr("下一题")}<ArrowDown size={18} aria-hidden="true" /></button> : null}</div>
             {written ? (<>
-              <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={place(item.answer_bbox, item.item_bbox)}><small>{tr("答案")}</small></div>
+              <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={place(item.answer_bbox, item.item_bbox)}>
+                {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 12px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
+                {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
+              </div>
               <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={place(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div>
             </>) : (
-              <div className="learning-worksheet-choices" role="radiogroup" aria-label={item.prompt} {...printed}>
+              <div className="learning-worksheet-choices" role="radiogroup" aria-label={item.prompt} style={{ gridTemplateColumns: `repeat(${item.choices.length}, 1fr)` }} {...printed}>
                 {item.choices.map((choice) => (
                   <button key={choice.choice_id} type="button" role="radio" aria-checked={choices[item.item_id] === choice.choice_id} disabled={!answering}
                     onClick={() => controller.choose(item.item_id, choice.choice_id)}>{choice.text}</button>
@@ -146,8 +178,7 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
               </div>
             )}
             {result ? (
-              <div className="learning-worksheet-result" style={written
-                ? { left: item.answer_bbox.x - item.item_bbox.x, top: item.answer_bbox.y + item.answer_bbox.height - item.item_bbox.y + 8, width: item.answer_bbox.width } : { left: 24, bottom: 4, right: 24 }}>
+              <div className="learning-worksheet-result" style={{ height: RESULT_HEIGHT }}>
                 <ItemResult item={item} result={result} controller={controller} lesson={lessons[item.item_id]} explainDisabled={explainDisabled}
                   onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} />
               </div>
@@ -155,12 +186,11 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
           </article>
         );
       })}
-      <footer style={place(worksheet.footer, frame)} {...printed}>
+      <footer style={place(footerBox(worksheet, phase === "submitted"), frame)} {...printed}>
         {problem === "open" || problem === "submit" || problem === "read" ? (
           <p role="alert">{problem === "open" ? tr("暂时打不开这份练习，写过的都还在。") : problem === "submit" ? tr("还没交上去，写的都还在。") : tr("暂时没能批改，写的都还在。")}
             <button type="button" onClick={() => void controller.retry()}><RotateCcw size={18} aria-hidden="true" />{tr("重试")}</button></p>
-        ) : problem === "confirm" ? <p role="alert">{tr("暂时没能记下来，请再点一次“就是它”。")}</p>
-          : answering && ink !== "ready" ? (
+        ) : answering && ink !== "ready" ? (
             <p role="status">{ink === "failed" ? tr("写过的笔迹还没能打开，先不要交卷。") : tr("正在找回写过的笔迹…")}
               {ink === "failed" ? <button type="button" onClick={onRetryInk}><RotateCcw size={18} aria-hidden="true" />{tr("重试")}</button> : null}</p>
           ) : answering ? (<>

@@ -7,7 +7,9 @@ import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixt
 import { adoptLearningSession, deleteLearningSession } from "../learning-session-store";
 import { flushLearningDocumentWrites, learningDocument } from "../learning-document-store";
 import { loadWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
-import type { WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
+import type { WorksheetItemStatus, WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
+import type { WorksheetRequest } from "./worksheet-entry";
+import { ReaderUnavailable, type WorksheetTranscriber } from "./worksheet-transcription";
 
 vi.mock("./worksheet-composite", () => ({ answerCrops: () => [], planComposite: () => ({}), renderComposite: async () => new File(["x"], "sheet.png") }));
 
@@ -20,20 +22,21 @@ function service(state: WorksheetState = { worksheet: null, submission: null }, 
     forSession: vi.fn(async () => held.state),
     create: vi.fn(async () => (held.state = { worksheet: worksheetFixture(), submission: null })),
     submit: vi.fn(async (_id: string, request: WorksheetSubmissionRequest) => (held.state = submittedFixture([{ item_id: "a", status: "incorrect" }, { item_id: "b", status: "pending" }], request.submission_id))),
-    transcription: vi.fn(async () => (held.state = submittedFixture([{ item_id: "a", status: "incorrect" }, { item_id: "b", status: "correct" }], held.state.submission!.submission_id))),
+    transcription: vi.fn(async () => (held.state = submittedFixture([{ item_id: "a", status: "incorrect" }, { item_id: "b", status: "correct", revision: 3 }], held.state.submission!.submission_id))),
     confirm: vi.fn(), linkLesson: vi.fn(async () => held.state),
   };
   return { api: api as unknown as WorksheetApi & typeof api, held };
 }
-const mount = (api: WorksheetApi, packId?: string, onStarted = vi.fn()) => {
+const QUIZ: WorksheetRequest = { pack_id: "cn-g2-spring-math", size: 5, style: "thinking", topic: "mixed" };
+const mount = (api: WorksheetApi, pack?: string, onStarted = vi.fn()) => {
   const connect = async () => api;
-  return renderHook(() => useWorksheet({ sessionId: "learn-sheet", packId, onStarted, connect, transcriber: reading }));
+  return renderHook(() => useWorksheet({ sessionId: "learn-sheet", request: pack ? QUIZ : undefined, onStarted, connect, transcriber: reading }));
 };
 const signIn = (account: string) => { localStorage.setItem("octos_session_token", `token-${account}`); window.dispatchEvent(new Event("octos:identity-changed")); };
 /** Two accounts on one device, each with its own service. */
-const mountShared = (services: Record<string, WorksheetApi>, packId?: string) => {
+const mountShared = (services: Record<string, WorksheetApi>, pack?: string) => {
   const connect = async (token: string | null) => services[token!.replace("token-", "")]!;
-  return renderHook(() => useWorksheet({ sessionId: "learn-sheet", packId, connect, transcriber: reading }));
+  return renderHook(() => useWorksheet({ sessionId: "learn-sheet", request: pack ? QUIZ : undefined, connect, transcriber: reading }));
 };
 /** An answer held back until it is let go. */
 const held = <T,>() => { let release!: (value: T) => void; const answer = new Promise<T>((resolve) => { release = resolve; }); return { answer, release }; };
@@ -99,7 +102,7 @@ describe("useWorksheet", () => {
   it("reports a reader that failed to the service, and lets one question be read again", async () => {
     const { api, held } = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]));
     reading.transcribe.mockRejectedValueOnce(new Error("reader down"));
-    api.transcription.mockImplementationOnce(async () => (held.state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error" }])));
+    api.transcription.mockImplementationOnce(async () => (held.state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error", revision: 2 }])));
     const { result } = mount(api, "pack");
     await waitFor(() => expect(result.current.submission?.results[1]!.status).toBe("service_error"));
     expect((api.transcription.mock.calls as unknown[][])[0]![0]).toMatchObject({ items: [{ item_id: "b", status: "service_error" }] });
@@ -171,18 +174,85 @@ describe("useWorksheet", () => {
     expect(api.submit.mock.calls[1]![1].submission_id).not.toBe(api.submit.mock.calls[0]![1].submission_id);
   });
 
+  /** Both questions written, each at the revision given. */
+  const written = (a: [WorksheetItemStatus, number], b: [WorksheetItemStatus, number]): WorksheetState => {
+    const state = submittedFixture([{ item_id: "a", status: a[0], revision: a[1] }, { item_id: "b", status: b[0], revision: b[1], source: "recognition", recognized_text: "47" }]);
+    const second = state.worksheet!.items[1]!;
+    state.worksheet!.items[0] = { ...second, item_id: "a", label: "1" } as typeof second;
+    return state;
+  };
   it("keeps both confirmations when their answers come back in the wrong order", async () => {
-    const results = (a: string, b: string) => submittedFixture([{ item_id: "a", status: a }, { item_id: "b", status: b }] as never);
-    const { api } = service(results("unclear", "unclear"));
+    const { api } = service(written(["unclear", 2], ["unclear", 2]));
     const { result } = mount(api, "pack");
     await waitFor(() => expect(result.current.phase).toBe("submitted"));
     const one = held<WorksheetState>(), two = held<WorksheetState>();
     api.confirm.mockReturnValueOnce(one.answer).mockReturnValueOnce(two.answer);
     let both!: Promise<unknown>;
-    act(() => { both = Promise.all([result.current.confirm("a", "7"), result.current.confirm("b", "42")]); });
-    await act(async () => { two.release(results("correct", "incorrect")); await two.answer; });
-    await act(async () => { one.release(results("correct", "unclear")); await both; });
+    act(() => { both = Promise.all([result.current.confirm("a", ["7"]), result.current.confirm("b", ["42"])]); });
+    await act(async () => { two.release(written(["correct", 3], ["incorrect", 3])); await two.answer; });
+    await act(async () => { one.release(written(["correct", 3], ["unclear", 2])); await both; });
     expect(result.current.submission).toMatchObject({ grading: "complete", results: [{ status: "correct" }, { status: "incorrect" }] });
+  });
+
+  it("puts a misreading right: the correction names the result it is of, and no late answer undoes it", async () => {
+    const { api } = service(written(["correct", 1], ["incorrect", 2]));
+    const { result } = mount(api, "pack");
+    await waitFor(() => expect(result.current.phase).toBe("submitted"));
+    api.confirm.mockResolvedValueOnce(written(["correct", 1], ["correct", 3]));
+    await act(() => result.current.confirm("b", ["42"]));
+    expect(api.confirm).toHaveBeenCalledWith("sheet-1", "sub-1", { item_id: "b", revision: 2, text: "42" });
+    expect(result.current.submission?.results[1]!.status).toBe("correct");
+    // The answer to an older request, as it was before the correction.
+    api.confirm.mockResolvedValueOnce(written(["correct", 1], ["incorrect", 2]));
+    await act(() => result.current.confirm("a", ["1"]));
+    expect(result.current.submission?.results[1]!.status).toBe("correct");
+  });
+
+  it("shows how a question is now when it was changed meanwhile", async () => {
+    const { api, held } = service(written(["correct", 1], ["incorrect", 2]));
+    const { result } = mount(api, "pack");
+    await waitFor(() => expect(result.current.phase).toBe("submitted"));
+    api.confirm.mockRejectedValueOnce(new WorksheetRequestError(409));
+    held.state = written(["correct", 1], ["correct", 3]);
+    await act(() => result.current.confirm("b", ["41"]));
+    expect(result.current).toMatchObject({ problem: null, submission: { results: [{}, { status: "correct" }] } });
+  });
+
+  it("uses what an earlier reading found, and a new image only when there is none or the learner asks again", async () => {
+    const recover = vi.fn<() => Promise<unknown>>(async () => undefined);
+    const reader: WorksheetTranscriber = { recover, transcribe: reading.transcribe as never };
+    const pending = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]);
+    const show = (api: WorksheetApi) => { const connect = async () => api; return renderHook(() => useWorksheet({ sessionId: "learn-sheet", request: QUIZ, connect, transcriber: reader })); };
+    recover.mockResolvedValueOnce({ format: "octos.worksheet-transcription", version: 1, worksheet_id: "sheet-1", submission_id: "sub-1", items: [{ item_id: "b", status: "read", text: "42", confidence: "high" }] });
+    const first = service(pending), one = show(first.api);
+    await waitFor(() => expect(first.api.transcription).toHaveBeenCalledTimes(1));
+    expect(reading.transcribe).not.toHaveBeenCalled();
+    one.unmount();
+
+    const second = service(submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "service_error" }])), two = show(second.api);
+    await waitFor(() => expect(two.result.current.phase).toBe("submitted"));
+    recover.mockClear();
+    await act(() => two.result.current.retry("b"));
+    expect(recover).not.toHaveBeenCalled();
+    expect(reading.transcribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so when the model cannot read, and leaves a reading that a closed board interrupted for next time", async () => {
+    const state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "pending" }]);
+    reading.transcribe.mockRejectedValueOnce(new ReaderUnavailable("no vision"));
+    const { api } = service(state);
+    const { result, unmount } = mount(api, "pack");
+    await waitFor(() => expect(result.current.readerUnavailable).toBe(true));
+    expect((api.transcription.mock.calls as unknown[][])[0]![0]).toMatchObject({ items: [{ item_id: "b", status: "service_error" }] });
+    unmount();
+
+    const closing = held<never>(), next = service(state);
+    reading.transcribe.mockReturnValueOnce(closing.answer.then(() => { throw new Error("closed"); }) as never);
+    const other = mount(next.api, "pack");
+    await waitFor(() => expect(reading.transcribe).toHaveBeenCalledTimes(2));
+    other.unmount();
+    await act(async () => { closing.release(undefined as never); await closing.answer; });
+    expect(next.api.transcription).not.toHaveBeenCalled();
   });
 
   it.each(["closing the board", "another account"])("sends no waiting submission read only after %s", async (end) => {

@@ -1,4 +1,4 @@
-import type { Worksheet, WorksheetInk, WorksheetRegion, WorksheetState } from "./worksheet-contract";
+import { isSettled, type Worksheet, type WorksheetInk, type WorksheetItemResult, type WorksheetRegion, type WorksheetState } from "./worksheet-contract";
 
 /** For tests: a two-question worksheet, one chosen and one written. */
 export const worksheetFixture = (): Worksheet => ({
@@ -15,7 +15,7 @@ export const inkFixture = (...strokes: [string, string, WorksheetRegion][]): Wor
   format: "octos.worksheet-ink", version: 1,
   strokes: strokes.map(([stroke_id, item_id, region]) => ({ stroke_id, item_id, region, paths: [{ d: "M50,430L90,470", fill: "none", stroke: "#000", stroke_width: 4 }] })),
 });
-export const submittedFixture = (results: NonNullable<WorksheetState["submission"]>["results"], submission_id = "sub-1"): WorksheetState => ({
+export const submittedFixture = (given: (Omit<WorksheetItemResult, "revision"> & { revision?: number })[], submission_id = "sub-1", results = given.map((result) => ({ revision: 1, ...result }))): WorksheetState => ({
   worksheet: worksheetFixture(),
-  submission: { submission_id, submitted_at: "2026-12-01T00:01:00.000Z", choices: { a: "x" }, ink: inkFixture(["s1", "b", "answer"]), results, grading: results.some((result) => result.status === "pending") ? "open" : "complete" },
+  submission: { submission_id, submitted_at: "2026-12-01T00:01:00.000Z", choices: { a: "x" }, ink: inkFixture(["s1", "b", "answer"]), results, grading: results.every(isSettled) ? "complete" : "open" },
 });

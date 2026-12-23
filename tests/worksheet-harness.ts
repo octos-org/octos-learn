@@ -21,15 +21,30 @@ export const lesson = (title: string, latex: string, beats = 2) => ({
   close: { summary: "完成", focus: ["n0"] },
 });
 
+const READ = "learning.worksheet.transcribe";
 /** The account a login is of: the usual one, or another learner on the same device. */
 const accountOf = (authorization?: string | null) => authorization === "Bearer second-login" ? "second" : "learner";
 
 export interface Exchange { url: string; request: string; response: string; status: number }
+/** What the reader finds in one box, as Learning Coach reports it. */
+export interface Reading { status: "read" | "unclear" | "service_error"; text?: string; texts?: string[]; confidence?: "high" | "medium" | "low" }
+interface ReadingJob { job_id: string; filename: string; args: Record<string, unknown>; image: Buffer; status: "running" | "succeeded" | "failed"; result?: unknown }
 interface Job { job_id: string; status: "running" | "succeeded"; path?: string; body?: unknown; turnId: string }
 export class Harness {
   invokes: { action: string; args: Record<string, unknown> }[] = [];
   jobs: Job[] = [];
   outside: string[] = [];
+  /** What is read in each box; a box not named here is unclear. */
+  readings: Record<string, Reading> = {};
+  /** The reader's own failure: the error code Learning Coach would report. */
+  readerFailure: string | null = null;
+  /** Learning Coach is too old to read worksheets. */
+  readerMissing = false;
+  /** Readings stay under way until `finishReadings` is called. */
+  holdReadings = false;
+  /** Every image handed to the reader, with its request. */
+  readingJobs: ReadingJob[] = [];
+  private uploads = new Map<string, Buffer>();
   /** Every worksheet request the page made, with what the service answered. */
   worksheet: Exchange[] = [];
   sockets: string[] = [];
@@ -38,7 +53,16 @@ export class Harness {
   refusing: { end: string; status: number }[] = [];
   /** The learner profile service cannot be reached. */
   profileOffline = false;
-  private store!: { learnerProfile(owner: string): LearnerProfile | null; close(): void };
+  private store!: { learnerProfile(owner: string): LearnerProfile | null; saveLearnerProfile(owner: string, profile: object, revision: number): unknown; close(): void;
+    db: { prepare(sql: string): { all(...values: unknown[]): Record<string, string>[] } } };
+  /** Repeatable chance: the same seed gives the same quizzes. */
+  seed = 1;
+  private random() { this.seed = (this.seed + 0x6D2B79F5) | 0; let t = Math.imul(this.seed ^ (this.seed >>> 15), 1 | this.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  saveProfile(profile: object) { this.store.saveLearnerProfile("learner", profile, 0); }
+  /** What the service alone knows of the newest quiz: by item, the right answer. */
+  answers(): Record<string, { kind: string; choice_id?: string; accepted?: string[][]; blanks?: string[]; explanation: string; family_id: string }> {
+    return Object.fromEntries(this.store.db.prepare("SELECT item_id,key_json FROM worksheet_answer_keys WHERE worksheet_id=(SELECT worksheet_id FROM worksheets ORDER BY rowid DESC LIMIT 1)").all().map((row) => [row.item_id, JSON.parse(row.key_json!)]));
+  }
   profileOf(owner: string) { return this.store.learnerProfile(owner); }
   private server!: Server;
   private handler!: ReturnType<typeof createHistoryHandler>;
@@ -46,7 +70,7 @@ export class Harness {
 
   async start() {
     this.store = new HistoryStore(join(this.root, "history.sqlite"));
-    this.handler = createHistoryHandler({ sharedStore: () => this.store, analysisControlDirectory: join(this.root, "controls"), worksheets: true,
+    this.handler = createHistoryHandler({ sharedStore: () => this.store, analysisControlDirectory: join(this.root, "controls"), worksheets: true, worksheetRandom: () => this.random(),
       fetchImpl: (async (_url: string, options: RequestInit) => Response.json({ profile: { id: accountOf((options.headers as Record<string, string>).authorization) } })) as typeof fetch });
     this.server = createServer((request, response) => void this.handler(request, response));
     await new Promise<void>((resolve) => this.server.listen(0, "127.0.0.1", resolve));
@@ -62,6 +86,15 @@ export class Harness {
     await page.addInitScript(() => { if (!sessionStorage.getItem("first-start")) { sessionStorage.setItem("first-start", "1"); localStorage.removeItem("octos_session_token"); } });
     await page.route("**/api/auth/status", (route) => route.fulfill({ json: { bootstrap_mode: false, email_login_enabled: false, admin_token_login_enabled: false, allow_self_registration: false, local_solo_enabled: true, solo_profile_exists: false } }));
     await page.route("**/api/auth/solo/create", (route) => route.fulfill({ json: { token: "octos-learn-e2e", user_id: "learner", email: "learner@example.test", name: "Learner" } }));
+  }
+  finishReadings() {
+    for (const job of this.readingJobs.filter((candidate) => candidate.status === "running")) {
+      const { worksheet_id, submission_id, items } = job.args as { worksheet_id: string; submission_id: string; items: { item_id: string }[] };
+      job.status = this.readerFailure ? "failed" : "succeeded";
+      job.result = this.readerFailure ? { success: false, output: "failed", structured_metadata: { error_code: this.readerFailure } }
+        : { success: true, output: "read", structured_metadata: { worksheet_transcription: { format: "octos.worksheet-transcription", version: 1, worksheet_id, submission_id,
+          items: items.map(({ item_id }) => ({ item_id, ...(this.readings[item_id] ?? { status: "unclear" }) })) } } };
+    }
   }
   finishLatest(body: unknown) {
     const job = this.jobs.at(-1)!;
@@ -114,11 +147,21 @@ export class Harness {
       const file = files().find((candidate) => candidate.path === path);
       return file ? route.fulfill({ json: file.body }) : route.fulfill({ status: 404, body: "not found" });
     });
+    await page.route("**/api/upload", (route) => {
+      const body = route.request().postDataBuffer()!, start = body.indexOf("\r\n\r\n") + 4, name = /filename="([^"]+)"/u.exec(body.subarray(0, start).toString("latin1"))![1]!;
+      // The real upload keeps the first file of a name and quietly skips the rest.
+      if (this.uploads.has(name)) return route.fulfill({ json: [] });
+      this.uploads.set(name, body.subarray(start, body.lastIndexOf("\r\n--")));
+      return route.fulfill({ json: [`uploads/${name}`] });
+    });
     let session = "";
+    const wireReading = (job: ReadingJob) => ({ job_id: job.job_id, batch_id: `${job.job_id}-batch`, profile_id: "learner", session_id: session, action_id: READ, skill_id: "learning-coach",
+      status: job.status, filename: job.filename, created_at: "2026-12-20T00:00:00Z", updated_at: new Date().toISOString(), ...(job.result ? { result: job.result } : {}) });
     const wire = (job: Job) => ({ job_id: job.job_id, batch_id: `${job.job_id}-batch`, profile_id: "learner", session_id: session, action_id: "learning.lesson.generate", skill_id: "learning-coach",
       status: job.status, created_at: "2026-12-20T00:00:00Z", updated_at: new Date().toISOString(), ...(job.path ? { materialized_paths: [job.path] } : {}) });
     await page.routeWebSocket(/\/api\/ui-protocol\/ws/, (ws: WebSocketRoute) => {
       const reply = (id: unknown, result: unknown) => { const text = JSON.stringify({ jsonrpc: "2.0", id, result }); this.sockets.push(text); ws.send(text); };
+      const fail = (id: unknown, message: string) => ws.send(JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32602, message } }));
       ws.onMessage((message) => {
         this.sockets.push(String(message));
         const frame = JSON.parse(String(message)) as { id?: unknown; method: string; params?: Record<string, unknown> };
@@ -128,16 +171,29 @@ export class Harness {
         switch (frame.method) {
           case "session/open": return reply(frame.id, { opened: { session_id: params.session_id, active_profile_id: "learner", capabilities: { supported_features: ["skill.actions.v1", "skill.action_jobs.v1", "event.file_attached.v1", "projection.envelope.v2"] } } });
           case "session/files.list": return reply(frame.id, { files: files().map((file) => ({ filename: file.path.split("/").at(-1), path: file.path, size_bytes: 1000, modified_at: new Date(Date.UTC(2026, 11, 20, 0, file.at)).toISOString() })) });
-          case "skill/action/list": return reply(frame.id, { actions: ["learning.lesson.generate"].map((id) => ({ id, input_schema: { properties: { learner_request: {}, current_lesson: {}, learner_background: {} } } })) });
+          case "skill/action/list": return reply(frame.id, { actions: ["learning.lesson.generate"].map((id) => ({ id, input_schema: { properties: { learner_request: {}, current_lesson: {}, learner_background: {},
+            plugins: { items: { enum: ["shared", "math", "physics"] } }, plugin_source: {} } } })) });
           case "skill/action/invoke": {
             const args = params.arguments as Record<string, unknown>;
+            if (params.action_id === READ) {
+              if (this.readerMissing) return fail(frame.id, `skill action '${READ}' is not available in this session`);
+              const [path] = args.paths as string[], filename = path!.split("/").at(-1)!;
+              const job: ReadingJob = { job_id: `reading-${this.readingJobs.length + 1}`, filename, args, image: this.uploads.get(filename)!, status: "running" };
+              this.readingJobs.push(job);
+              if (!this.holdReadings) this.finishReadings();
+              return reply(frame.id, { action_id: READ, ok: true, queued: 1, jobs: [{ ...wireReading(job), status: "queued", result: undefined }] });
+            }
             this.invokes.push({ action: String(params.action_id), args });
             const job: Job = { job_id: `job-${this.jobs.length + 1}`, status: "running", turnId: String(args.turn_id) };
             this.jobs.push(job);
             return reply(frame.id, { action_id: params.action_id, ok: true, queued: 1, jobs: [wire(job)] });
           }
-          case "skill/action/job/list": return reply(frame.id, { jobs: this.jobs.map(wire) });
-          case "skill/action/job/read": return reply(frame.id, { job: wire(this.jobs.find((job) => job.job_id === params.job_id) ?? this.jobs.at(-1)!) });
+          case "skill/action/job/list": return reply(frame.id, { jobs: params.action_id === READ ? this.readingJobs.map(wireReading) : this.jobs.map(wire) });
+          case "skill/action/job/read": {
+            const reading = this.readingJobs.find((job) => job.job_id === params.job_id);
+            if (reading) return reply(frame.id, { job: wireReading(reading) });
+            return reply(frame.id, { job: wire(this.jobs.find((job) => job.job_id === params.job_id) ?? this.jobs.at(-1)!) });
+          }
           case "session/list": return reply(frame.id, { sessions: [] });
           default: return reply(frame.id, {});
         }
@@ -156,13 +212,25 @@ export async function panTo(page: Page, target: Locator) {
     const dx = step(view.width / 2 - box.x - box.width / 2, 400), dy = step(view.height / 2 - box.y - box.height / 2, 200);
     if (Math.abs(dx) < 40 && Math.abs(dy) < 40) return;
     // From the empty board left of the worksheet, or from the middle once a lesson has moved the view.
-    const from = { x: dx < 0 ? view.width * .7 : 60, y: view.height * .5 };
+    const from = { x: dx < -40 ? view.width * .7 : 60, y: view.height * .5 };
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(from.x + dx, from.y + dy, { steps: 4 });
     await page.mouse.up();
     await page.waitForTimeout(150);
   }
+}
+
+/** Waits until the camera has come to rest: the element has been in one place for a while. */
+export async function atRest(page: Page, target: Locator) {
+  let last = "", same = 0;
+  await expect(async () => {
+    for (; same < 4; await page.waitForTimeout(60)) {
+      const now = JSON.stringify(await target.boundingBox());
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  }).toPass({ timeout: 10_000 });
 }
 
 /** One stroke inside an element, its points as fractions of the element's box. */

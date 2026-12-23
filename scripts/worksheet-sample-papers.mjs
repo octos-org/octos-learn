@@ -35,7 +35,7 @@ const total = QUESTIONS.reduce((sum, family) => sum + instances(family).length, 
 const text = [
   "# 样卷：二年级下学期 · 5 套小测，每套 5 题", "",
   `题库 \`${BANK_ID}\` ${BANK_VERSION}：${QUESTIONS.length - CURATED.length} 个参数化题族，${CURATED.length} 道精选题，一共能出 ${total} 道不同的题。由脚本生成（种子 ${seedText}），没有调用任何模型。`, "",
-  "★ 是热身，★★ 要想一想，★★★ 是有挑战的题。答案和讲解都在每套题的后面，讲解就是交卷以后孩子看到的那几句话。", "",
+  "★ 是热身，★★ 要想一想，★★★ 是有挑战的题。答案和讲解都在每套题的后面，讲解就是交卷以后学生看到的那几句话。", "",
   ...papers.flatMap(({ style, topic, questions }, index) => [
     `## 第 ${index + 1} 套：${topic === MIXED ? "综合" : TOPICS[topic]}（${STYLE[style]}）`, "",
     ...questions.flatMap((question, at) => [
@@ -47,7 +47,7 @@ const text = [
     ...questions.flatMap((question, at) => [`${at + 1}. **${answerOf(question)}**　${question.explanation}`]), "",
   ]),
   "## 看的时候可以留意", "",
-  "- 题目读起来顺不顺，有没有哪句话孩子会误会。", "- 每套的难度：太容易、刚好，还是太难。", "- 哪几题孩子会觉得有意思，哪几题像普通口算。", "- 讲解是不是一看就懂，会不会太长。", "",
+  "- 题目读起来顺不顺，有没有哪句话学生会误会。", "- 每套的难度：太容易、刚好，还是太难。", "- 哪几题学生会觉得有意思，哪几题像普通口算。", "- 讲解是不是一看就懂，会不会太长。", "",
 ].join("\n");
 await mkdir(dirname(resolve(output)), { recursive: true });
 await writeFile(output, text);

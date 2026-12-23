@@ -4,6 +4,7 @@ import { DeviceHistoryQueue } from "../history/device-queue";
 import { historyRequestTimeout } from "../history/request-timeout";
 import { resolveHistoryIdentity, type HistoryIdentity } from "../history/synchronize";
 import type { WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
+import type { WorksheetRequest } from "./worksheet-entry";
 import type { WorksheetTranscription } from "./worksheet-transcription";
 
 export class WorksheetRequestError extends Error {
@@ -54,8 +55,8 @@ export class WorksheetApi {
   /** The boards of this account that hold a worksheet, newest first. */
   boards() { return this.request<{ boards: { session_id: string; title: string; created_at: string }[] }>(""); }
   forSession(sessionId: string) { return this.request<WorksheetState>(`?session_id=${encodeURIComponent(sessionId)}`); }
-  create(sessionId: string, packId: string, language: string) {
-    return this.request<WorksheetState>("", { session_id: sessionId, pack_id: packId, language });
+  create(sessionId: string, request: WorksheetRequest, language: string) {
+    return this.request<WorksheetState>("", { session_id: sessionId, language, ...request });
   }
   submit(worksheetId: string, submission: WorksheetSubmissionRequest) {
     return this.request<WorksheetState>(`/${encodeURIComponent(worksheetId)}/submissions`, submission);
@@ -66,8 +67,9 @@ export class WorksheetApi {
   transcription(reading: WorksheetTranscription) {
     return this.onSubmission(reading.worksheet_id, reading.submission_id, "transcription", reading);
   }
-  confirm(worksheetId: string, submissionId: string, itemId: string, text: string) {
-    return this.onSubmission<WorksheetState & { unreadable?: true }>(worksheetId, submissionId, "confirmations", { item_id: itemId, text });
+  /** `revision`: of the result the learner was looking at. 409 when it has changed since. */
+  confirm(worksheetId: string, submissionId: string, confirmation: { item_id: string; revision: number; text?: string; texts?: string[] }) {
+    return this.onSubmission<WorksheetState & { unreadable?: true }>(worksheetId, submissionId, "confirmations", confirmation);
   }
   linkLesson(worksheetId: string, submissionId: string, itemId: string, turnId: string) {
     return this.onSubmission(worksheetId, submissionId, "lessons", { item_id: itemId, turn_id: turnId });
