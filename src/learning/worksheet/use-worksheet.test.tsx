@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWorksheet } from "./use-worksheet";
 import { WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
-import { deleteLearningSession } from "../learning-session-store";
+import { adoptLearningSession, deleteLearningSession } from "../learning-session-store";
 import { flushLearningDocumentWrites, learningDocument } from "../learning-document-store";
 import { loadWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import type { WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
@@ -202,6 +202,40 @@ describe("useWorksheet", () => {
     // It is still there, to be sent when the board is opened again.
     if (end === "another account") act(() => signIn("alice")); else mountShared({ alice: alice.api });
     await waitFor(() => expect(alice.api.submit).toHaveBeenCalledWith("sheet-1", request));
+  });
+
+  it("finds a worksheet started on another device, without holding up the board", async () => {
+    adoptLearningSession({ id: "learn-sheet", status: "paused", title: "白板", createdAt: 1, updatedAt: 1 });
+    const { api } = service({ worksheet: worksheetFixture(), submission: null });
+    const answer = held<WorksheetState>();
+    api.forSession.mockReturnValueOnce(answer.answer);
+    const { result, unmount } = mount(api);
+    await waitFor(() => expect(api.forSession).toHaveBeenCalledOnce());
+    expect(result.current.phase).toBe("none");
+    await act(async () => { answer.release({ worksheet: worksheetFixture(), submission: null }); await answer.answer; });
+    await waitFor(() => expect(result.current).toMatchObject({ phase: "answering", startedElsewhere: true, choices: {} }));
+    expect(api.forSession).toHaveBeenCalledOnce();
+    unmount();
+    const again = mount(api);
+    await waitFor(() => expect(again.result.current).toMatchObject({ phase: "answering", startedElsewhere: true }));
+  });
+
+  it("leaves an ordinary board alone when there is none, or it cannot be asked", async () => {
+    adoptLearningSession({ id: "learn-sheet", status: "active", title: "白板", createdAt: 1, updatedAt: 1 });
+    const { api } = service();
+    const none = mount(api);
+    await waitFor(() => expect(api.forSession).toHaveBeenCalledOnce());
+    api.forSession.mockRejectedValueOnce(new WorksheetRequestError(404));
+    const failed = mount(api);
+    await waitFor(() => expect(api.forSession).toHaveBeenCalledTimes(2));
+    await act(async () => undefined);
+    for (const { result } of [none, failed]) expect(result.current).toMatchObject({ phase: "none", problem: null, startedElsewhere: false });
+    vi.stubEnv("DEV", false);
+    mount(api);
+    await act(async () => undefined);
+    vi.unstubAllEnvs();
+    expect(api.forSession).toHaveBeenCalledTimes(2);
+    expect(api.create).not.toHaveBeenCalled();
   });
 
   it("writes nothing back for a board deleted while a submission was on its way", async () => {

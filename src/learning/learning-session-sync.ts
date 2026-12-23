@@ -9,6 +9,7 @@ import { lessonPlainText } from "./oll/lesson-text";
 import { getLearningSession, isSubstantiveLearningText, titleFromLearningText, type LearningSessionRecord } from "./learning-session-store";
 import { isOllLessonArtifact } from "./oll/oll-artifacts";
 import { isSelectionEnhancementArtifact } from "./selection-enhancements";
+import { listWorksheetBoards } from "./worksheet/worksheet-boards";
 
 function sessionTimestamp(sessionId: string): number {
   const value = Number(/^learn-(\d+)/.exec(sessionId)?.[1]);
@@ -53,7 +54,7 @@ async function recoverTitle(id: string, files: SessionFileInfo[]): Promise<strin
 
 export async function discoverServerLearningSessions(options: { recoverTitles?: boolean } = {}): Promise<LearningSessionRecord[]> {
   const recoverTitles = options.recoverTitles !== false;
-  const remote = await listSessions();
+  const [remote, worksheetBoards] = await Promise.all([listSessions(), listWorksheetBoards()]);
   let deleted = new Set<string>();
   const localScope = getSelectedProfileId();
   // This only filters the local resume index; server authorization and fact
@@ -78,6 +79,13 @@ export async function discoverServerLearningSessions(options: { recoverTitles?: 
         createdAt, updatedAt: createdAt };
     }));
     for (const session of batch) if (session) result.push(session);
+  }
+  // A board that holds only a worksheet has no lesson to be found by.
+  const found = new Set(result.map(session => session.id));
+  for (const board of worksheetBoards) {
+    if (found.has(board.session_id) || deleted.has(board.session_id)) continue;
+    const createdAt = sessionTimestamp(board.session_id);
+    result.push({ id: board.session_id, status: "paused", title: usableTitle(getLearningSession(board.session_id)?.title) ?? board.title, createdAt, updatedAt: createdAt });
   }
   return result;
 }

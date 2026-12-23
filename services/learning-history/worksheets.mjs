@@ -115,6 +115,12 @@ export class WorksheetStore {
     return row ? this.read(owner, row.worksheet_id) : { worksheet: null, submission: null };
   }
 
+  /** The boards that hold a worksheet, newest first, for a device that has not seen them. */
+  boards(owner) {
+    return { boards: this.db.prepare("SELECT session_id,public_json,created_at FROM worksheets WHERE owner=? ORDER BY created_at DESC, rowid DESC LIMIT 200").all(owner)
+      .map(row => ({ session_id: row.session_id, title: JSON.parse(row.public_json).title, created_at: row.created_at })) };
+  }
+
   read(owner, worksheetId) {
     const row = this.db.prepare("SELECT public_json FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
     if (!row) return { worksheet: null, submission: null };
@@ -265,6 +271,7 @@ export class WorksheetStore {
   serve(owner, method, path, search, body) {
     const query = [...search.keys()];
     if (method === "GET" && path.length === 0 && query.length === 1 && query[0] === "session_id") return this.forSession(owner, search.get("session_id"));
+    if (method === "GET" && path.length === 0 && !query.length) return this.boards(owner);
     if (method !== "POST" || query.length) return undefined;
     if (path.length === 0) return this.create(owner, body);
     if (path.length === 2 && path[1] === "submissions") return this.submit(owner, path[0], body);

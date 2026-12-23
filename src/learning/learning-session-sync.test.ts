@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { adoptLearningSession, getLearningSession } from "./learning-session-store";
-const api = vi.hoisted(() => ({ list: vi.fn(), files: vi.fn(), messages: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), files: vi.fn(), messages: vi.fn(), worksheets: vi.fn() }));
+vi.mock("./worksheet/worksheet-boards", () => ({ listWorksheetBoards: api.worksheets }));
 vi.mock("@/api/sessions", () => ({ listSessions: api.list, getSessionFiles: api.files, getMessages: api.messages }));
 vi.mock("@/api/client", () => ({ buildApiHeaders: () => ({}), getSelectedProfileId: () => null }));
 const saved = { id: "learn-100-saved", title: "已保存的学习", status: "paused" as const, createdAt: 100, updatedAt: 100 };
@@ -11,6 +12,16 @@ describe("historical learning titles", () => {
     api.list.mockResolvedValue([{ id: saved.id, title: "[[LEARNING_SESSION]]" }]);
     api.files.mockResolvedValue([{ filename: "one.octos-lesson.json", path: "/lesson.json" }]);
     api.messages.mockResolvedValue([]);
+    api.worksheets.mockResolvedValue([]);
+  });
+  it("also finds a board that holds only a worksheet, once, and takes no part of the list for the whole", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    api.worksheets.mockResolvedValue([{ session_id: "learn-200-sheet", title: "小练习" }, { session_id: saved.id, title: "小练习" }]);
+    const found = await discoverServerLearningSessions();
+    expect(found.map(({ id }) => id)).toEqual([saved.id, "learn-200-sheet"]);
+    expect(found[1]).toMatchObject({ title: "小练习", status: "paused", createdAt: 200 });
+    api.worksheets.mockRejectedValue(new Error("offline"));
+    await expect(discoverServerLearningSessions()).rejects.toThrow("offline");
   });
   it("recovers a real lesson title and repairs an already cached fallback without changing content", async () => {
     adoptLearningSession(saved);

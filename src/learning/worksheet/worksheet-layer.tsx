@@ -123,7 +123,8 @@ export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered,
       style={{ left: frame.x, top: frame.y, width: frame.width, height: frame.height }} {...(answering ? {} : printed)}>
       <header style={place(worksheet.header, frame)} {...printed}>
         <h2>{worksheet.title}</h2>
-        <p>{!answering ? null : refused ? <span role="status">{tr("请写在答案框或草稿框里")}</span> : tr("答案写在左边的框里，草稿写在右边。")}</p>
+        <p>{!answering ? null : refused ? <span role="status">{tr("请写在答案框或草稿框里")}</span>
+          : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在左边的框里，草稿写在右边。")}</p>
       </header>
       {worksheet.items.map((item, index) => {
         const next = worksheet.items[index + 1];

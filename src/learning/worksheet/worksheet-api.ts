@@ -51,6 +51,8 @@ export class WorksheetApi {
     if (state.profile_id !== this.identity.owner) throw new WorksheetAccountChanged();
     return state;
   }
+  /** The boards of this account that hold a worksheet, newest first. */
+  boards() { return this.request<{ boards: { session_id: string; title: string; created_at: string }[] }>(""); }
   forSession(sessionId: string) { return this.request<WorksheetState>(`?session_id=${encodeURIComponent(sessionId)}`); }
   create(sessionId: string, packId: string, language: string) {
     return this.request<WorksheetState>("", { session_id: sessionId, pack_id: packId, language });

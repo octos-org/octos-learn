@@ -184,6 +184,15 @@ test("the routes do not exist unless they are turned on", async () => {
   } finally { await new Promise(resolve => plain.close(resolve)); }
 });
 
+test("an account can list the boards that hold its worksheets, and nothing of what is on them", async () => {
+  await start(); await start("alice", "learn-second"); await start("bob", "learn-other");
+  const { body } = await call("");
+  assert.deepEqual(body.boards.map(board => board.session_id), ["learn-second", "learn-board"]);
+  for (const board of body.boards) assert.deepEqual(Object.keys(board), ["session_id", "title", "created_at"]);
+  store.deleteSession("alice", "learn-second");
+  assert.deepEqual((await call("")).body.boards.map(board => board.session_id), ["learn-board"]);
+});
+
 test("deleting the board deletes its worksheet, answers, ink and results, and a late request cannot bring it back", async () => {
   const id = (await start()).body.worksheet.worksheet_id;
   await start("bob");
