@@ -1023,6 +1023,8 @@ export function LearningWhiteboard({
   const worksheetInkSheetRef = useRef<Worksheet | null>(null);
   const mountedInkSheetRef = useRef<Worksheet | null>(null);
   const remountInkRef = useRef<(() => void) | null>(null);
+  /** The ink document that could not be opened: nothing may be handed in from it. */
+  const [inkRestoreFailed, setInkRestoreFailed] = useState(false);
   useLayoutEffect(() => {
     worksheetControllerRef.current = worksheet?.controller;
     worksheetInkSheetRef.current = worksheetInkActive ? worksheetSheet : null;
@@ -1410,6 +1412,8 @@ export function LearningWhiteboard({
   const pendingCourseQuestion = [...courseQuestions].reverse().find(
     (question) => question.status === "pending",
   );
+  // Beside a worksheet a question's cards wait for the place reserved for them: the middle of the view may be the worksheet.
+  const placed = (question?: WhiteboardQuestionRecord) => !worksheetSheet || Boolean(question?.position);
   const courseRegionByQuestion = useMemo(() => new Map(
     courseRegions.map((region) => [region.questionId, region]),
   ), [courseRegions]);
@@ -2227,7 +2231,8 @@ export function LearningWhiteboard({
     const frame = window.requestAnimationFrame(() => {
       const controller = cameraControllerRef.current;
       const layer = enhancementLayer;
-      if (!controller || !layer) return;
+      // Back at the worksheet, a question still under way is framed only once the learner returns to the lessons.
+      if (!controller || !layer || controller.isOnWorksheet()) return;
       const elements = [...layer.querySelectorAll<HTMLElement>(
         "[data-question-id], [data-loading-id]",
       )].filter((element) =>
@@ -2261,6 +2266,7 @@ export function LearningWhiteboard({
     pendingCourseQuestion,
     pendingCourseQuestion?.id,
     pendingCourseQuestion?.position,
+    worksheetFocused,
   ]);
 
   // A thinking question with no reference answer is asked about from its card; one request at a time.
@@ -2504,11 +2510,16 @@ export function LearningWhiteboard({
   /** Stops writing, takes the strokes as they are, and hands them in. */
   const submitWorksheet = useCallback(async () => {
     const tracker = worksheetTrackerRef.current;
-    if (!tracker) return;
+    const sheet = mountedInkSheetRef.current;
+    if (!tracker || !sheet || !inkAvailable) return;
     setInkMode("navigate");
-    try { await worksheetControllerRef.current?.submit(await tracker.freeze()); }
-    catch (cause) { setInkError(cause instanceof Error ? cause.message : tr("笔迹保存失败")); }
-  }, [setInkMode, setInkError]);
+    try {
+      const ink = await tracker.freeze();
+      // The board may be another account's by now, with a worksheet of its own.
+      const controller = worksheetControllerRef.current;
+      if (controller?.worksheet?.worksheet_id === sheet.worksheet_id) await controller.submit(ink);
+    } catch (cause) { setInkError(cause instanceof Error ? cause.message : tr("笔迹保存失败")); }
+  }, [inkAvailable, setInkMode, setInkError]);
 
   // Starting or resuming playback restores the clean browsing environment.
   // This runs on the playback transition, not on later deliberate tool choices.
@@ -3197,6 +3208,7 @@ export function LearningWhiteboard({
         }
       });
       setInkError("");
+      setInkRestoreFailed(false);
       void current.ready.then(
         () => {
           if (!isCurrent()) return;
@@ -3212,6 +3224,7 @@ export function LearningWhiteboard({
         (cause) => {
           if (!isCurrent()) return;
           setInkAvailable(false);
+          setInkRestoreFailed(true);
           setInkSupportsColors(false);
           setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
           const destruction = destroyInk();
@@ -4636,6 +4649,7 @@ export function LearningWhiteboard({
       {worksheet && worksheetLayer ? createPortal(
         <WorksheetLayer controller={worksheet.controller} lessons={worksheet.lessons} explainDisabled={worksheet.explainDisabled}
           writing={inkState.mode !== "navigate"} answered={worksheetAnswered} refused={worksheetRefused}
+          ink={inkAvailable ? "ready" : inkRestoreFailed ? "failed" : "restoring"} onRetryInk={() => remountInkRef.current?.()}
           onShowItem={showWorksheetItem} onSubmit={submitWorksheet} onExplain={worksheet.onExplain} onViewLesson={worksheet.onViewLesson} />,
         worksheetLayer,
       ) : null}
@@ -4661,7 +4675,7 @@ export function LearningWhiteboard({
       {enhancementLayer
         ? createPortal(
             <>
-              {courseQuestions.map((question, index) => (
+              {courseQuestions.filter(placed).map((question, index) => (
                 <WhiteboardQuestionCard
                   key={question.id}
                   question={question}
@@ -4672,7 +4686,7 @@ export function LearningWhiteboard({
                     ?? lessonLoadingPosition.top + index * 150}
                 />
               ))}
-              {loadingState ? (
+              {loadingState && placed(pendingCourseQuestion) ? (
                 <WhiteboardLoadingBlock
                   state={loadingState}
                   left={pendingCourseQuestion?.position

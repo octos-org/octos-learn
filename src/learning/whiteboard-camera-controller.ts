@@ -239,14 +239,14 @@ export class WhiteboardCameraController {
       return false;
     }
 
-    // Only the frame of a question just asked is the learner's own; it ends the stay at the worksheet.
-    if (this.onWorksheet && request.source !== "question-loading") {
+    // A question's own frame too: it may have been asked before the learner went back and only now got its place. Asking
+    // one from the worksheet ends the stay there first (`leaveWorksheet`), so its frame is taken.
+    if (this.onWorksheet) {
       this.report?.({ action: "ignored", request, reason: "on-worksheet" });
       return false;
     }
 
     if (request.source === "question-loading") {
-      this.leaveWorksheet();
       this.activeCourseId = request.courseId;
       this.loadingCourseId = request.courseId;
     } else if (

@@ -13,7 +13,7 @@ import { checkNumericAnswer, parseNumericAnswer } from "./numeric-answer.mjs";
 let root, store, handler, server, base;
 const call = async (path, method = "GET", body, who = "alice", headers = {}) => {
   const response = await fetch(`${base}/api/learn/history/worksheets${path}`, {
-    method, headers: { authorization: `Bearer ${who}`, "content-type": "application/json", ...headers },
+    method, headers: { authorization: `Bearer ${who}`, "content-type": "application/json", "x-learning-owner": who, ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const text = await response.text();
@@ -22,7 +22,7 @@ const call = async (path, method = "GET", body, who = "alice", headers = {}) => 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "learn-worksheets-"));
   store = new HistoryStore(join(root, "history.sqlite"));
-  handler = createHistoryHandler({ store, fetchImpl: async (_url, options) => {
+  handler = createHistoryHandler({ store, worksheets: true, fetchImpl: async (_url, options) => {
     const owner = options.headers.authorization?.replace("Bearer ", "");
     return ["alice", "bob"].includes(owner) ? Response.json({ profile: { id: owner } }) : Response.json({}, { status: 401 });
   } });
@@ -160,6 +160,28 @@ test("another account sees and changes nothing", async () => {
   assert.equal((await submit(id, {}, "bob")).status, 400);
   assert.equal((await call("?session_id=learn-board", "GET", undefined, "alice", { "x-learning-owner": "bob" })).status, 409);
   assert.equal((await call("?session_id=learn-board", "GET", undefined, "mallory")).status, 401);
+});
+
+test("work named for one account is not taken under another's login, nor work that names none", async () => {
+  const id = (await start()).body.worksheet.worksheet_id;
+  await start("bob");
+  const sent = { submission_id: "sub-1", choices: { q1: "a" }, ink: ink() };
+  assert.equal((await call(`/${id}/submissions`, "POST", sent, "bob", { "x-learning-owner": "alice" })).status, 409);
+  const { status: unnamed } = await fetch(`${base}/api/learn/history/worksheets/${id}/submissions`, { method: "POST", headers: { authorization: "Bearer alice", "content-type": "application/json" }, body: JSON.stringify(sent) });
+  assert.equal(unnamed, 400);
+  assert.equal(count("worksheet_submissions"), 0);
+});
+
+test("the routes do not exist unless they are turned on", async () => {
+  const off = createHistoryHandler({ store, fetchImpl: async () => Response.json({ profile: { id: "alice" } }) });
+  const plain = createServer((request, response) => void off(request, response));
+  await new Promise(resolve => plain.listen(0, "127.0.0.1", resolve));
+  try {
+    const ask = (path, body) => fetch(`http://127.0.0.1:${plain.address().port}/api/learn/history/worksheets${path}`, { method: body ? "POST" : "GET", headers: { authorization: "Bearer alice", "x-learning-owner": "alice" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    assert.equal((await ask("?session_id=learn-board")).status, 404);
+    assert.equal((await ask("", { session_id: "learn-board", pack_id: "prototype-three", language: "zh-CN" })).status, 404);
+    assert.equal(count("worksheets"), 0);
+  } finally { await new Promise(resolve => plain.close(resolve)); }
 });
 
 test("deleting the board deletes its worksheet, answers, ink and results, and a late request cannot bring it back", async () => {

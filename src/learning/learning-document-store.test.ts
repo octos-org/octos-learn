@@ -77,4 +77,33 @@ describe('IndexedDB learning documents', () => {
     expect(await store.indexedInkStore.load('octos-learning-ink:v1:test')).toEqual(record);
     fail.mockRestore();
   });
+
+  it("removes a deleted board's handwriting and waiting submission, and drops saves that come later", async () => {
+    const store = await import('./learning-document-store');
+    const { deleteLearningSession } = await import('./learning-session-store');
+    await store.initializeLearningDocuments();
+    const ink = 'octos-learning-ink:v1:learn-1', sheet = `${ink}:worksheet:w1`, sent = 'octos-learning-worksheet-submission:v2:alice:learn-1:w1';
+    const kept = ['octos-learning-ink:v1:learn-10', 'octos-learning-worksheet-submission:v2:alice:learn-10:w2'];
+    for (const key of [ink, sheet, sent, ...kept]) await store.learningDocument.save(key, record);
+    const before = store.indexedInkStore.save(sheet, record);
+    deleteLearningSession('learn-1');
+    const after = [store.indexedInkStore.save(sheet, record), store.learningDocument.save(sent, record)];
+    await Promise.all([before, ...after]);
+    for (const key of [ink, sheet, sent]) expect(await store.learningDocument.load(key)).toBeUndefined();
+    for (const key of kept) expect(await store.learningDocument.load(key)).toEqual(record);
+    expect(store.hasStoredSessionInk('learn-1')).toBe(false);
+    expect(store.hasStoredSessionInk('learn-10')).toBe(true);
+  });
+
+  it('finishes a deletion that could not finish, when the page is opened again', async () => {
+    const first = await import('./learning-document-store');
+    const key = 'octos-learning-ink:v1:learn-1:worksheet:w1';
+    await first.indexedInkStore.save(key, record);
+    localStorage.setItem('octos-learning-deleted-boards:v1', '["learn-1"]');
+    vi.resetModules();
+    const again = await import('./learning-document-store');
+    await again.initializeLearningDocuments();
+    expect(again.hasStoredInk(key)).toBe(false);
+    expect(await again.learningDocument.load(key)).toBeUndefined();
+  });
 });

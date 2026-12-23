@@ -19,6 +19,9 @@ export const lesson = (title: string, latex: string, beats = 2) => ({
   close: { summary: "完成", focus: ["n0"] },
 });
 
+/** The account a login is of: the usual one, or another learner on the same device. */
+const accountOf = (authorization?: string | null) => authorization === "Bearer second-login" ? "second" : "learner";
+
 export interface Exchange { url: string; request: string; response: string; status: number }
 interface Job { job_id: string; status: "running" | "succeeded"; path?: string; body?: unknown; turnId: string }
 export class Harness {
@@ -28,14 +31,16 @@ export class Harness {
   /** Every worksheet request the page made, with what the service answered. */
   worksheet: Exchange[] = [];
   sockets: string[] = [];
-  /** The next worksheet requests to fail, by the end of their address. */
+  /** The next worksheet requests to fail, by the end of their address: as a lost connection, or with a status. */
   failing: string[] = [];
+  refusing: { end: string; status: number }[] = [];
   private server!: Server;
   private handler!: ReturnType<typeof createHistoryHandler>;
   private root = mkdtempSync(join(tmpdir(), "worksheet-e2e-"));
 
   async start() {
-    this.handler = createHistoryHandler({ databasePath: join(this.root, "history.sqlite"), fetchImpl: (async () => Response.json({ profile: { id: "learner" } })) as typeof fetch });
+    this.handler = createHistoryHandler({ databasePath: join(this.root, "history.sqlite"), worksheets: true,
+      fetchImpl: (async (_url: string, options: RequestInit) => Response.json({ profile: { id: accountOf((options.headers as Record<string, string>).authorization) } })) as typeof fetch });
     this.server = createServer((request, response) => void this.handler(request, response));
     await new Promise<void>((resolve) => this.server.listen(0, "127.0.0.1", resolve));
   }
@@ -56,14 +61,27 @@ export class Harness {
       const request = route.request(), url = new URL(request.url());
       const failed = this.failing.findIndex((end) => url.pathname.endsWith(end));
       if (failed >= 0) { this.failing.splice(failed, 1); return route.abort("connectionfailed"); }
-      const answer = await fetch(`${base}${url.pathname}${url.search}`, { method: request.method(), headers: { authorization: "Bearer e2e", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) });
+      const refused = this.refusing.findIndex(({ end }) => url.pathname.endsWith(end));
+      if (refused >= 0) {
+        const [{ status }] = this.refusing.splice(refused, 1) as [{ status: number }];
+        this.worksheet.push({ url: url.pathname, request: request.postData() ?? "", response: "", status });
+        return route.fulfill({ status, contentType: "application/json", body: "{}" });
+      }
+      const sent = request.headers();
+      const answer = await fetch(`${base}${url.pathname}${url.search}`, { method: request.method(), headers: { authorization: sent.authorization ?? "", "x-learning-owner": sent["x-learning-owner"] ?? "", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) });
       const response = await answer.text();
       this.worksheet.push({ url: url.pathname, request: request.postData() ?? "", response, status: answer.status });
       return route.fulfill({ status: answer.status, contentType: "application/json", body: response });
     });
+    await page.route("**/api/my/profile", (route) => route.fulfill({ json: {
+      id: accountOf(route.request().headers().authorization), name: "Learner", enabled: true,
+      config: { llm: { primary: { family_id: "google", model_id: "gemini-test", api_key_env: "GEMINI_API_KEY" }, fallbacks: [] }, env_vars: { GEMINI_API_KEY: "***" } },
+    } }));
     await page.addInitScript(() => {
+      if (localStorage.getItem("octos_session_token")) return;
       localStorage.setItem("octos_session_token", "octos-learn-e2e");
       localStorage.setItem("selected_profile", "learner");
+      for (const account of ["learner", "second"]) localStorage.setItem(`octos-learn:setup-skipped:${account}`, "yes");
       localStorage.setItem("octos_learning_auto_camera", "false");
       localStorage.setItem("octos_learning_input_mode", "text");
     });

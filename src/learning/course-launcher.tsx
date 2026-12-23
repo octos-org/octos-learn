@@ -37,7 +37,7 @@ import {
   adoptLearningSession,
   listLearningSessions,
   listCoursePackLearningInstances,
-  removeLearningSession,
+  deleteLearningSession,
   updateLearningSession,
   type LearningSessionRecord,
 } from "./learning-session-store";
@@ -220,7 +220,7 @@ function CourseCard({
     setDeleting(true); setDeleteError("");
     try {
       if (!await queueWhiteboardDeletion(latestInstance.id)) throw new Error(tr("请登录后删除学习记录"));
-      removeLearningSession(latestInstance.id);
+      deleteLearningSession(latestInstance.id);
       setLatestInstance(listCoursePackLearningInstances(source)[0] ?? null);
     } catch { setDeleteError(tr("删除请求尚未保存，原记录已保留，请重试。")); }
     finally { setDeleting(false); }
@@ -324,7 +324,7 @@ function WhiteboardSessionCard({
     setDeleteError("");
     void queueWhiteboardDeletion(session.id).then(async queued => {
       if (!queued) await deleteSession(session.id);
-      removeLearningSession(session.id); onChanged();
+      deleteLearningSession(session.id); onChanged();
     }).catch(() => { setDeleteError(tr("删除请求尚未保存，原白板已保留，请重试。")); });
   };
   return (

@@ -1,5 +1,6 @@
 import { tr } from "@/i18n";
-import { hasStoredSessionInk } from "./learning-document-store";
+import { markBoardDeleted } from "./deleted-boards";
+import { hasStoredSessionInk, purgeDeletedBoardDocuments } from "./learning-document-store";
 import { hasSavedWhiteboardQuestion } from "./whiteboard-questions";
 import {
   loadRecoverableJson,
@@ -7,7 +8,7 @@ import {
 } from "./recoverable-storage";
 import { getSelectedProfileId } from "../api/client";
 import { forgetLessonTeachers } from "./teachers/lesson-teachers";
-import { hasWorksheetDraft, removeWorksheetDraft } from "./worksheet/worksheet-draft";
+import { hasWorksheetDraft, removeWorksheetDrafts } from "./worksheet/worksheet-draft";
 
 export type LearningSessionStatus =
   | "provisional"
@@ -373,8 +374,18 @@ export function removeLearningSession(id: string): LearningSessionRecord | null 
     localStorage.removeItem(currentKey);
   }
   forgetLessonTeachers(id);
-  removeWorksheetDraft(id);
   return removed;
+}
+
+/**
+ * The learner deleted this board: its handwriting, worksheet and any worksheet submission still waiting go with it, and
+ * a save that comes later cannot bring them back. `removeLearningSession` alone only takes a board off the list.
+ */
+export function deleteLearningSession(id: string): LearningSessionRecord | null {
+  markBoardDeleted(id);
+  removeWorksheetDrafts(id);
+  void purgeDeletedBoardDocuments().catch(() => undefined);
+  return removeLearningSession(id);
 }
 
 export function adoptLearningSession(

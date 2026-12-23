@@ -4,8 +4,8 @@ import { worksheetRegionAt, type Worksheet, type WorksheetInk, type WorksheetReg
 
 export interface WorksheetInkOwner { item_id: string; region: WorksheetRegion }
 /** Which box each stroke was started in, by the stroke's lasting identifier. Written once, never re-derived. */
-export type WorksheetInkLedger = Map<string, WorksheetInkOwner & { drawn_at?: string }>;
-type LedgerRecord = InkDocumentRecord & { worksheet_owners?: [string, WorksheetInkOwner & { drawn_at?: string }][] };
+export type WorksheetInkLedger = Map<string, WorksheetInkOwner>;
+type LedgerRecord = InkDocumentRecord & { worksheet_owners?: [string, WorksheetInkOwner][] };
 
 export const worksheetInkStorageKey = (worksheet: Worksheet) => `octos-learning-ink:v1:${worksheet.session_id}:worksheet:${worksheet.worksheet_id}`;
 export const worksheetInkDocumentId = (worksheet: Worksheet) => `worksheet:${worksheet.worksheet_id}:student-ink`;
@@ -37,10 +37,25 @@ type NativeWindow = Window & {
   OctosNativeInk?: { cancel?: (pointerId: number) => void };
   __octosNativeInkBatch?: (batch: NativeBatch) => void;
 };
+/** Of several strokes erased together, the one a piece was left of: a piece keeps most points of its stroke's outline. */
+function strokeOfPiece(piece: SVGGElement, erased: { owner: WorksheetInkOwner; element: SVGGElement }[]): WorksheetInkOwner | undefined {
+  const points = (element: SVGGElement) => [...element.querySelectorAll("path")].flatMap((path) => (path.getAttribute("d") ?? "").match(/-?[\d.]+[ ,]-?[\d.]+/gu) ?? []);
+  const own = new Set(points(piece));
+  const shared = ({ element }: { element: SVGGElement }) => new Set(points(element).filter((point) => own.has(point))).size;
+  return erased.reduce<{ owner?: WorksheetInkOwner; count: number }>((best, stroke) => {
+    const count = shared(stroke);
+    return count > best.count ? { owner: stroke.owner, count } : best;
+  }, { count: -1 }).owner;
+}
+
 interface Mirrored { z: number; element: SVGGElement }
 
 export interface WorksheetInkTracker {
-  /** The learner's strokes now, saved first. Strokes with no owner, and any the program wrote, are left out. */
+  /**
+   * The learner's strokes now, saved first: what the editor shows is what is handed in. It waits for the saved ink to be
+   * back, and fails if it could not be: an empty sheet must never stand in for one that was not read. Strokes the
+   * program wrote are left out.
+   */
   freeze(): Promise<WorksheetInk>;
   /** Call before the ink runtime is destroyed. */
   destroy(): void;
@@ -48,7 +63,8 @@ export interface WorksheetInkTracker {
 
 /**
  * Records, as each stroke is made, the question and box it was started in. A stroke started outside every box is
- * refused: it is never given to the nearest one. A piece left by the eraser keeps its stroke's owner.
+ * refused: it is never given to the nearest one. The runtime reports each change by itself, so a new stroke in a change
+ * that removed nothing was just drawn, and one in a change that removed strokes is a piece of one of those.
  *
  * It reads the runtime's vector updates, which can be read only once, and so hands them on to the Android mirror.
  */
@@ -82,6 +98,11 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
   const readUpdate = ink.getVectorInkUpdate.bind(ink);
   const drain = () => {
     const update = readUpdate();
+    const present = new Set(update.upsert.map(({ id }) => id));
+    const erased = (update.kind === "full" ? [...strokes.keys()] : update.remove_ids).flatMap((id) => {
+      const owner = ledger.get(id), element = strokes.get(id)?.element;
+      return owner && element && !present.has(id) ? [{ owner, element }] : [];
+    });
     if (update.kind === "full") {
       strokes.clear();
       lastRoot = update.root;
@@ -92,11 +113,9 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
       strokes.set(id, { z: z_index, element });
       forMirror.upsert.add(id);
       if (ledger.has(id) || element.querySelector('[data-octos-ink-origin="ai"]')) continue;
-      const drawnAt = element.querySelector("[data-octos-ink-drawn-at]")?.getAttribute("data-octos-ink-drawn-at") ?? undefined;
-      const parent = drawnAt === undefined ? undefined : [...ledger.values()].find((owner) => owner.drawn_at === drawnAt);
-      const owner = parent ?? ended;
-      if (!parent) ended = null;
-      if (owner) ledger.set(id, { item_id: owner.item_id, region: owner.region, ...(drawnAt === undefined ? {} : { drawn_at: drawnAt }) });
+      const owner = erased.length ? strokeOfPiece(element, erased) : ended;
+      if (!erased.length) ended = null;
+      if (owner) ledger.set(id, { item_id: owner.item_id, region: owner.region });
     }
     onAnswered?.([...new Set([...strokes.keys()].flatMap((id) => {
       const owner = ledger.get(id);
@@ -130,7 +149,7 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
   });
 
   const begin = (pointerId: number, owner: WorksheetInkOwner) => { starts.set(pointerId, owner); onActiveItem?.(owner.item_id); };
-  const end = (pointerId: number, cancelled: boolean) => { ended = cancelled ? null : starts.get(pointerId) ?? null; starts.delete(pointerId); };
+  const end = (pointerId: number) => { ended = starts.get(pointerId) ?? null; starts.delete(pointerId); };
 
   // On the window, so both run before the runtime's own handler on the board. The APK draws touch and pen itself.
   const nativeOwns = (event: PointerEvent) => Boolean(hostWindow.OctosNativeInk) && event.pointerType !== "mouse";
@@ -143,7 +162,8 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
     event.stopImmediatePropagation();
     onRefused?.();
   };
-  const onPointerEnd = (event: PointerEvent) => { if (starts.has(event.pointerId)) end(event.pointerId, event.type === "pointercancel"); };
+  // The runtime keeps a stroke the browser cancelled, as far as it was drawn: it is on the sheet, so it has its owner.
+  const onPointerEnd = (event: PointerEvent) => { if (starts.has(event.pointerId)) end(event.pointerId); };
   hostWindow.addEventListener("pointerdown", onPointerDown, true);
   hostWindow.addEventListener("pointerup", onPointerEnd, true);
   hostWindow.addEventListener("pointercancel", onPointerEnd, true);
@@ -168,13 +188,16 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
     } else if (refusedNative.has(pointerId)) {
       if (batch.action === "up" || batch.action === "cancel") refusedNative.delete(pointerId);
       return;
-    } else if (batch?.action === "up" || batch?.action === "cancel") end(pointerId, batch.action === "cancel");
+    } else if (batch?.action === "up") end(pointerId);
+    // The runtime drops a stroke the APK cancelled: it is neither shown nor handed in.
+    else if (batch?.action === "cancel") starts.delete(pointerId);
     nativeBatch?.(batch);
   };
   if (nativeBatch) hostWindow.__octosNativeInkBatch = trackedBatch;
 
   return {
     async freeze() {
+      await ink.ready;
       await ink.saveNow();
       drainIfChanged();
       return {

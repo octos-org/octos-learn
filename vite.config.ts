@@ -111,7 +111,9 @@ export default defineConfig(({ mode, command }) => {
       ...(command === "serve" ? [{
         name: "octos-learn-byok",
         configureServer(server) {
-          const handle = createProductHandler({ octosBaseUrl: octosApiTarget, registryRoot: env.OCTOS_REGISTRY_ROOT?.trim() || undefined, historyDatabasePath: env.OCTOS_LEARN_HISTORY_DB?.trim() || undefined });
+          const handle = createProductHandler({ octosBaseUrl: octosApiTarget, registryRoot: env.OCTOS_REGISTRY_ROOT?.trim() || undefined, historyDatabasePath: env.OCTOS_LEARN_HISTORY_DB?.trim() || undefined,
+            // On here, as in the page (worksheet-entry.ts); a deployed service needs OCTOS_LEARN_WORKSHEET_PROTOTYPE=true.
+            worksheets: true });
           server.httpServer?.once("close", handle.close);
           server.middlewares.use((request, response, next) => {
             void handle(request, response).then(handled => { if (!handled) next(); }).catch(next);

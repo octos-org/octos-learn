@@ -90,3 +90,23 @@ export function unansweredItems(worksheet: Worksheet, choices: Record<string, st
   return worksheet.items.filter((item) => item.kind === "choice" ? !choices[item.item_id] : !answered.includes(item.item_id))
     .map((item) => item.item_id);
 }
+
+/** How far an item has come. The service only ever moves it forward: a settled item never changes again. */
+const PROGRESS: Record<WorksheetItemStatus, number> = { pending: 0, service_error: 1, unclear: 2, unanswered: 3, incorrect: 3, correct: 3 };
+
+/**
+ * What the page knows of a submission together with one more answer from the service. Each request about one item is
+ * answered with all of them as they were then, and answers can arrive out of order, so every item keeps its furthest
+ * state. A lesson the page has linked is newer than one in an answer.
+ */
+export function mergeSubmission(current: WorksheetSubmission | null, incoming: WorksheetSubmission): WorksheetSubmission {
+  if (current?.submission_id !== incoming.submission_id) return incoming;
+  const results = incoming.results.map((result) => {
+    const known = current.results.find((candidate) => candidate.item_id === result.item_id);
+    if (!known) return result;
+    const furthest = PROGRESS[known.status] > PROGRESS[result.status] ? known : result;
+    const lesson = known.lesson_turn_id ?? result.lesson_turn_id;
+    return lesson === undefined ? furthest : { ...furthest, lesson_turn_id: lesson };
+  });
+  return { ...incoming, results, grading: results.some((result) => PROGRESS[result.status] < 3) ? "open" : "complete" };
+}

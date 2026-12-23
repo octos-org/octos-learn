@@ -1,6 +1,8 @@
 import { getToken } from "@/api/client";
 import { API_BASE } from "@/lib/constants";
+import { DeviceHistoryQueue } from "../history/device-queue";
 import { historyRequestTimeout } from "../history/request-timeout";
+import { resolveHistoryIdentity, type HistoryIdentity } from "../history/synchronize";
 import type { WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
 import type { WorksheetTranscription } from "./worksheet-transcription";
 
@@ -8,22 +10,46 @@ export class WorksheetRequestError extends Error {
   readonly status: number;
   constructor(status: number) { super(`worksheet request failed (${status})`); this.status = status; }
 }
+/** The page is signed in to another account now: nothing of this request may be used. */
+export class WorksheetAccountChanged extends Error {}
 
-/** The worksheet service. The account comes from the login on the server side, never from the page. */
+/** What the service takes in one request. A larger one is refused here, where the reason is certain. */
+const LARGEST_REQUEST = 8 * 1024 * 1024;
+
+/**
+ * The service answered that it will not take this request, now or later: nothing was recorded, and sending the same
+ * again cannot help. Any other failure leaves open whether it arrived.
+ */
+export const isWorksheetRefusal = (error: unknown): error is WorksheetRequestError => error instanceof WorksheetRequestError
+  && error.status >= 400 && error.status < 500 && ![401, 403, 408, 409, 425, 429].includes(error.status);
+
+/**
+ * The worksheet service for one signed-in account. The server takes the account from the login; the name sent with it
+ * is checked there, so that work of one account is never stored in another.
+ */
 export class WorksheetApi {
+  private readonly identity: HistoryIdentity;
   private readonly fetcher: typeof fetch;
-  constructor(fetcher: typeof fetch = (input, init) => fetch(input, init)) { this.fetcher = fetcher; }
+  constructor(identity: HistoryIdentity, fetcher: typeof fetch = (input, init) => fetch(input, init)) { this.identity = identity; this.fetcher = fetcher; }
+  get owner() { return this.identity.owner; }
 
-  private async request<T>(path: string, body?: unknown): Promise<T> {
-    const token = getToken();
+  private checkAccount() { if (getToken() !== this.identity.token) throw new WorksheetAccountChanged(); }
+  private async request<T extends object>(path: string, body?: unknown): Promise<T> {
+    this.checkAccount();
+    const text = body === undefined ? undefined : JSON.stringify(body);
+    if (text !== undefined && new TextEncoder().encode(text).length > LARGEST_REQUEST) throw new WorksheetRequestError(413);
     const response = await this.fetcher(`${API_BASE}/api/learn/history/worksheets${path}`, {
-      method: body === undefined ? "GET" : "POST",
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      method: text === undefined ? "GET" : "POST",
+      headers: { Authorization: `Bearer ${this.identity.token}`, "X-Learning-Owner": this.identity.owner, ...(text === undefined ? {} : { "Content-Type": "application/json" }) },
+      ...(text === undefined ? {} : { body: text }),
       redirect: "error", signal: historyRequestTimeout(15000),
     });
+    this.checkAccount();
     if (!response.ok) throw new WorksheetRequestError(response.status);
-    return await response.json() as T;
+    const state = await response.json() as T & { profile_id?: string };
+    this.checkAccount();
+    if (state.profile_id !== this.identity.owner) throw new WorksheetAccountChanged();
+    return state;
   }
   forSession(sessionId: string) { return this.request<WorksheetState>(`?session_id=${encodeURIComponent(sessionId)}`); }
   create(sessionId: string, packId: string, language: string) {
@@ -32,7 +58,7 @@ export class WorksheetApi {
   submit(worksheetId: string, submission: WorksheetSubmissionRequest) {
     return this.request<WorksheetState>(`/${encodeURIComponent(worksheetId)}/submissions`, submission);
   }
-  private onSubmission<T = WorksheetState>(worksheetId: string, submissionId: string, action: string, body: unknown) {
+  private onSubmission<T extends object = WorksheetState>(worksheetId: string, submissionId: string, action: string, body: unknown) {
     return this.request<T>(`/${encodeURIComponent(worksheetId)}/submissions/${encodeURIComponent(submissionId)}/${action}`, body);
   }
   transcription(reading: WorksheetTranscription) {
@@ -44,4 +70,10 @@ export class WorksheetApi {
   linkLesson(worksheetId: string, submissionId: string, itemId: string, turnId: string) {
     return this.onSubmission(worksheetId, submissionId, "lessons", { item_id: itemId, turn_id: turnId });
   }
+}
+
+/** Offline, the account this device last confirmed for the same login is used: enough to show what is stored here. */
+export async function openWorksheetApi(token: string | null): Promise<WorksheetApi> {
+  if (!token) throw new WorksheetAccountChanged();
+  return new WorksheetApi(await resolveHistoryIdentity(API_BASE, token, new DeviceHistoryQueue()));
 }

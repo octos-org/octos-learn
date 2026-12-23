@@ -318,6 +318,8 @@ status are tracked in [the phase-two implementation record](personalized-teacher
    `/etc/octos-learn/byok.env` (0600). Keep credentials in Octos profile
    storage. Install the matching unit's `ReadWritePaths` permission and run
    `systemctl daemon-reload`. Database files are private, never web assets.
+   The worksheet prototype's routes stay off unless
+   `OCTOS_LEARN_WORKSHEET_PROTOTYPE=true` is set there; do not set it in production.
 2a. Topic analysis runs as Learning Coach's `learning.topics.analyze`
    background action inside Octos and posts its result to
    `/api/learn/history/analysis/callback/<job>` with a single-use capability.

@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InkDocumentRecord, InkRuntime } from "octos-lesson-language/ink-runtime";
-import { unansweredItems, worksheetRegionAt } from "./worksheet-contract";
+import { mergeSubmission, unansweredItems, worksheetRegionAt } from "./worksheet-contract";
 import { answerCrops, planComposite } from "./worksheet-composite";
-import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
+import { markBoardDeleted } from "../deleted-boards";
+import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
+import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDrafts, saveWorksheetDraft } from "./worksheet-draft";
 import { requestedWorksheetPack } from "./worksheet-entry";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { trackWorksheetInk, worksheetInkClosing, worksheetInkStore, type WorksheetInkLedger } from "./worksheet-ink";
@@ -40,17 +42,78 @@ describe("worksheet entry", () => {
 
 describe("worksheet draft", () => {
   beforeEach(() => localStorage.clear());
-  it("comes back for its own board only and refuses anything damaged", () => {
+  it("comes back for its own account and board only and refuses anything damaged", () => {
     const draft = { version: 1 as const, worksheet: sheet, choices: { a: "y" }, active_item_id: "b" };
-    saveWorksheetDraft(draft);
-    expect(loadWorksheetDraft("learn-sheet")).toEqual(draft);
-    expect(loadWorksheetDraft("learn-other")).toBeNull();
-    localStorage.setItem("octos-learning-worksheet:v1:learn-other", localStorage.getItem("octos-learning-worksheet:v1:learn-sheet")!);
-    expect(loadWorksheetDraft("learn-other")).toBeNull();
-    localStorage.setItem("octos-learning-worksheet:v1:learn-sheet", "{");
-    expect(loadWorksheetDraft("learn-sheet")).toBeNull();
-    removeWorksheetDraft("learn-sheet");
+    const key = "octos-learning-worksheet:v2:alice:learn-";
+    saveWorksheetDraft("alice", draft);
+    expect(loadWorksheetDraft("alice", "learn-sheet")).toEqual(draft);
+    expect(loadWorksheetDraft("bob", "learn-sheet")).toBeNull();
+    expect(loadWorksheetDraft("alice", "learn-other")).toBeNull();
+    localStorage.setItem(`${key}other`, localStorage.getItem(`${key}sheet`)!);
+    expect(loadWorksheetDraft("alice", "learn-other")).toBeNull();
+    localStorage.setItem(`${key}sheet`, "{");
+    expect(loadWorksheetDraft("alice", "learn-sheet")).toBeNull();
+    removeWorksheetDrafts("learn-sheet");
     expect(hasWorksheetDraft("learn-sheet")).toBe(false);
+    expect(hasWorksheetDraft("learn-other")).toBe(true);
+  });
+  it("is not written again for a deleted board", () => {
+    markBoardDeleted("learn-gone");
+    saveWorksheetDraft("alice", { version: 1, worksheet: { ...sheet, session_id: "learn-gone" }, choices: {} });
+    expect(hasWorksheetDraft("learn-gone")).toBe(false);
+  });
+});
+
+describe("worksheet service", () => {
+  beforeEach(() => { localStorage.clear(); localStorage.setItem("octos_session_token", "token-a"); });
+  const open = (answer: () => Promise<Response>) => {
+    const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => answer());
+    return { fetcher, api: new WorksheetApi({ owner: "alice", token: "token-a" }, fetcher as unknown as typeof fetch) };
+  };
+  it("names its account in every request and takes answers of that account only", async () => {
+    const { api, fetcher } = open(async () => Response.json({ profile_id: "alice", worksheet: null, submission: null }));
+    await api.forSession("learn-sheet");
+    await api.submit("w", { submission_id: "s", choices: {}, ink: inkFixture() });
+    for (const [, init] of fetcher.mock.calls) expect(init.headers).toMatchObject({ Authorization: "Bearer token-a", "X-Learning-Owner": "alice" });
+    await expect(open(async () => Response.json({ profile_id: "bob", worksheet: null, submission: null })).api.forSession("learn-sheet")).rejects.toBeInstanceOf(WorksheetAccountChanged);
+  });
+  it("sends nothing, and uses no late answer, once another account is signed in", async () => {
+    let arrive!: (response: Response) => void;
+    const { api, fetcher } = open(() => new Promise((resolve) => { arrive = resolve; }));
+    const late = api.forSession("learn-sheet");
+    localStorage.setItem("octos_session_token", "token-b");
+    arrive(Response.json({ profile_id: "alice", worksheet: sheet, submission: null }));
+    await expect(late).rejects.toBeInstanceOf(WorksheetAccountChanged);
+    await expect(api.forSession("learn-sheet")).rejects.toBeInstanceOf(WorksheetAccountChanged);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+  it("tells a refusal from a delivery that is uncertain", async () => {
+    const failure = (status: number) => open(async () => new Response("{}", { status })).api.forSession("learn-sheet").catch((error: unknown) => error);
+    for (const status of [400, 404, 413, 422]) expect(isWorksheetRefusal(await failure(status)), String(status)).toBe(true);
+    for (const status of [401, 403, 408, 409, 429, 500, 502, 503]) expect(isWorksheetRefusal(await failure(status)), String(status)).toBe(false);
+    expect(isWorksheetRefusal(new TypeError("network"))).toBe(false);
+    // Too large to send: refused without a request whose failure would look like a lost connection.
+    const { api, fetcher } = open(async () => Response.json({}));
+    const ink = inkFixture(["s1", "b", "answer"]);
+    ink.strokes[0]!.paths[0]!.d = "M1,1".repeat(3 * 1024 * 1024);
+    expect(isWorksheetRefusal(await api.submit("w", { submission_id: "s", choices: {}, ink }).catch((error: unknown) => error))).toBe(true);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe("worksheet results", () => {
+  const of = (a: string, b: string, lesson?: string) => submittedFixture([{ item_id: "a", status: a, ...(lesson ? { lesson_turn_id: lesson } : {}) }, { item_id: "b", status: b }] as never).submission!;
+  const statuses = (submission: ReturnType<typeof of>) => submission.results.map((result) => result.status);
+  it("come out the same whichever answer arrives first", () => {
+    const answers = [of("correct", "unclear"), of("correct", "incorrect"), of("unclear", "unclear"), of("pending", "service_error")];
+    for (const order of [answers, [...answers].reverse(), [answers[1]!, answers[3]!, answers[0]!, answers[2]!]]) {
+      const merged = order.reduce<ReturnType<typeof of> | null>((known, next) => mergeSubmission(known, next), null)!;
+      expect(statuses(merged)).toEqual(["correct", "incorrect"]);
+      expect(merged.grading).toBe("complete");
+    }
+  });
+  it("keep the lesson the page linked, and move a failed reading on", () => {
+    expect(mergeSubmission(of("correct", "service_error", "turn-2"), of("correct", "unclear", "turn-1")).results).toMatchObject([{ lesson_turn_id: "turn-2" }, { status: "unclear" }]);
   });
 });
 
@@ -117,22 +180,27 @@ describe("worksheet ink", () => {
   afterEach(() => { cleanups.splice(0).forEach((cleanup) => cleanup()); delete (window as { OctosNativeInk?: unknown }).OctosNativeInk; delete (window as { __octosNativeInkBatch?: unknown }).__octosNativeInkBatch; document.body.innerHTML = ""; });
 
   /** An ink runtime reduced to what the tracker reads: strokes appear while the pointer's end is handled. */
-  function setup(native = false) {
+  function setup(native = false, restoring = false) {
     const viewport = document.createElement("div");
     document.body.append(viewport);
     document.elementFromPoint = () => viewport;
     const ledger: WorksheetInkLedger = new Map();
     const strokes = new Map<string, SVGGElement>();
+    let restored!: () => void, broken!: (cause: Error) => void;
+    const ready = new Promise<void>((resolve, reject) => { restored = resolve; broken = reject; });
+    ready.catch(() => undefined);
+    if (!restoring) restored();
     let changed = new Set<string>(), removed: string[] = [], first = true;
     const listeners = new Set<(state: unknown) => void>();
     const state = { mode: "draw", content_revision: 1 };
     const changes = () => { state.content_revision += 1; listeners.forEach((listener) => listener({ ...state })); };
-    const add = (id: string, drawnAt: string) => {
+    const add = (id: string, drawnAt: string, d = "M1,2L3,4") => {
       const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
-      group.innerHTML = `<path d="M1,2L3,4" fill="none" stroke="#000" stroke-width="3" data-octos-ink-drawn-at="${drawnAt}"></path>`;
+      group.innerHTML = `<path d="${d}" fill="none" stroke="#000" stroke-width="3" data-octos-ink-drawn-at="${drawnAt}"></path>`;
       strokes.set(id, group); changed.add(id); changes();
     };
     const runtime = {
+      ready,
       get state() { return { ...state }; },
       subscribe(listener: (value: unknown) => void) { listeners.add(listener); listener({ ...state }); return () => listeners.delete(listener); },
       saveNow: vi.fn(async () => undefined),
@@ -150,7 +218,8 @@ describe("worksheet ink", () => {
     const tracker = trackWorksheetInk({ ink: runtime as unknown as InkRuntime, view: { viewportToBoard: (point) => point }, viewport, worksheet: sheet, ledger, onRefused, onAnswered, onActiveItem });
     cleanups.push(() => tracker.destroy());
     let count = 0;
-    viewport.addEventListener("pointerup", () => add(`s${++count}`, `t${count}`));
+    // Like the runtime, which keeps a cancelled stroke; every stroke here is drawn within one millisecond.
+    for (const type of ["pointerup", "pointercancel"]) viewport.addEventListener(type, () => add(`s${++count}`, "1000", `M${count},2L${count},4`));
     const send = (type: string, x: number, y: number) => {
       const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0 });
       Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: "mouse" } });
@@ -158,7 +227,13 @@ describe("worksheet ink", () => {
       return event;
     };
     const erase = (id: string) => { strokes.delete(id); removed.push(id); changes(); };
-    return { tracker, ledger, runtime, add, erase, send, onRefused, onAnswered, onActiveItem, committed, cancel };
+    /** One change that takes strokes away and leaves pieces of them. */
+    const cut = (ids: string[], pieces: [string, string][]) => {
+      ids.forEach((id) => { strokes.delete(id); removed.push(id); });
+      pieces.forEach(([id, d]) => { const group = document.createElementNS("http://www.w3.org/2000/svg", "g"); group.innerHTML = `<path d="${d}" fill="none" stroke="#000" stroke-width="3"></path>`; strokes.set(id, group); changed.add(id); });
+      changes();
+    };
+    return { cut, restored, broken, tracker, ledger, runtime, add, erase, send, onRefused, onAnswered, onActiveItem, committed, cancel };
   }
 
   it("keeps the box a stroke started in, wherever it ends", async () => {
@@ -173,8 +248,8 @@ describe("worksheet ink", () => {
     const frozen = await probe.tracker.freeze();
     expect(probe.runtime.saveNow).toHaveBeenCalled();
     expect(frozen.strokes).toEqual([
-      { stroke_id: "s1", item_id: "b", region: "answer", paths: [{ d: "M1,2L3,4", fill: "none", stroke: "#000", stroke_width: 3 }] },
-      { stroke_id: "s2", item_id: "b", region: "scratch", paths: [{ d: "M1,2L3,4", fill: "none", stroke: "#000", stroke_width: 3 }] },
+      { stroke_id: "s1", item_id: "b", region: "answer", paths: [{ d: "M1,2L1,4", fill: "none", stroke: "#000", stroke_width: 3 }] },
+      { stroke_id: "s2", item_id: "b", region: "scratch", paths: [{ d: "M2,2L2,4", fill: "none", stroke: "#000", stroke_width: 3 }] },
     ]);
   });
   it("stops a stroke that starts outside every box before the editor sees it", () => {
@@ -191,11 +266,34 @@ describe("worksheet ink", () => {
     const probe = setup();
     probe.send("pointerdown", 60, 450);
     probe.send("pointerup", 60, 460);
-    probe.erase("s1");
-    probe.add("piece", "t1");
-    probe.add("unknown", "elsewhere");
-    expect(probe.ledger.get("piece")).toMatchObject({ item_id: "b", region: "answer" });
-    expect((await probe.tracker.freeze()).strokes.map((stroke) => stroke.stroke_id)).toEqual(["piece"]);
+    probe.send("pointerdown", 700, 500);
+    probe.send("pointerup", 700, 510);
+    // Both cut in one sweep, although they were drawn in the same millisecond.
+    probe.cut(["s1", "s2"], [["right", "M2,2L2,3"], ["left", "M1,3L1,4"]]);
+    probe.add("unknown", "1000");
+    expect(probe.ledger.get("left")).toEqual({ item_id: "b", region: "answer" });
+    expect(probe.ledger.get("right")).toEqual({ item_id: "b", region: "scratch" });
+    expect((await probe.tracker.freeze()).strokes.map((stroke) => stroke.stroke_id)).toEqual(["right", "left"]);
+  });
+  it("hands in a cancelled stroke, since the editor still shows it", async () => {
+    const probe = setup();
+    probe.send("pointerdown", 700, 500);
+    probe.send("pointercancel", 700, 510);
+    expect((await probe.tracker.freeze()).strokes).toMatchObject([{ stroke_id: "s1", region: "scratch" }]);
+  });
+  it("gives nothing to hand in until the saved ink is back, nor if it cannot be read", async () => {
+    const probe = setup(false, true), done = vi.fn();
+    const freezing = probe.tracker.freeze().then((ink) => { done(); return ink; });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(done).not.toHaveBeenCalled();
+    probe.ledger.set("old", { item_id: "b", region: "answer" });
+    probe.add("old", "1");
+    probe.restored();
+    expect((await freezing).strokes.map((stroke) => stroke.stroke_id)).toEqual(["old"]);
+    const lost = setup(false, true);
+    lost.broken(new Error("unreadable"));
+    await expect(lost.tracker.freeze()).rejects.toThrow("unreadable");
+    expect(lost.runtime.saveNow).not.toHaveBeenCalled();
   });
   it("still hands every update to the Android mirror, once", () => {
     const probe = setup();
@@ -217,6 +315,11 @@ describe("worksheet ink", () => {
     expect(probe.cancel).toHaveBeenCalledWith(2);
     expect(probe.ledger.get("n1")).toMatchObject({ item_id: "b", region: "answer" });
     expect(probe.onRefused).toHaveBeenCalledTimes(1);
+    // One the APK cancels is dropped by the runtime, and leaves nothing for the next stroke.
+    batch("down", 3, 60, 450); batch("cancel", 3, 60, 460);
+    batch("down", 4, 700, 500); batch("up", 4, 700, 510);
+    expect(probe.ledger.get("n4")).toEqual({ item_id: "b", region: "scratch" });
+    expect(probe.ledger.has("n3")).toBe(false);
   });
   it("stores owners with the ink, and opens a document only after its last save", async () => {
     const records = new Map<string, InkDocumentRecord>();

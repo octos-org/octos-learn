@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
 import { Harness, lesson, panTo, write } from "./worksheet-harness";
 
+declare global {
+  interface Window { __placement?: { loading: number; question: number; overlapping: string[] }; __holdInk?: boolean }
+}
 const SHOTS = process.env.WORKSHEET_SHOTS;
 test.use({ actionTimeout: 10_000 });
 let h: Harness;
@@ -50,6 +53,22 @@ async function handIn(page: Page) {
   await page.getByTestId("worksheet-submit").click();
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeVisible();
 }
+/** Looks at every frame from now on for a card of a lesson over the worksheet, however briefly. */
+const watchPlacement = (page: Page) => page.evaluate(() => {
+  const seen = window.__placement = { loading: 0, question: 0, overlapping: [] as string[] };
+  const look = () => {
+    const sheet = document.querySelector('[data-testid="learning-worksheet"]')?.getBoundingClientRect();
+    for (const card of document.querySelectorAll<HTMLElement>("[data-loading-id], [data-question-id], .board-node")) {
+      const rect = card.getBoundingClientRect();
+      if (!sheet || !rect.width) continue;
+      if (card.dataset.loadingId) seen.loading += 1;
+      if (card.dataset.questionId) seen.question += 1;
+      if (rect.left < sheet.right && rect.right > sheet.left && rect.top < sheet.bottom && rect.bottom > sheet.top) seen.overlapping.push(card.outerHTML.slice(0, 120));
+    }
+    requestAnimationFrame(look);
+  };
+  look();
+});
 const frozen = (page: Page) => page.getByTestId("worksheet-frozen-ink").evaluate((svg) =>
   [...svg.querySelectorAll<SVGGElement>("g")].map((g) => ({ item: g.dataset.worksheetItem, region: g.dataset.worksheetInkRegion, d: [...g.querySelectorAll("path")].map((path) => path.getAttribute("d")).join("|") })));
 
@@ -120,6 +139,7 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
 
   // One press asks for one lesson directly; neither the question nor its context can hold the reference answer.
   await panTo(page, item(page, "q2"));
+  await watchPlacement(page);
   await page.getByTestId("worksheet-explain-q2").click();
   await expect.poll(() => h.invokes.length).toBe(1);
   const { action, args } = h.invokes[0]!;
@@ -132,6 +152,11 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   h.finishLatest(lesson("填空题", "36+x=50", 8));
   await expect(page.getByText("填空题：先看条件")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".board-node[data-id]")).not.toHaveCount(0);
+  // From the first frame it was drawn, the question's card and the lesson's loading card kept clear of the worksheet.
+  const watched = await page.evaluate(() => window.__placement!);
+  expect(watched.loading).toBeGreaterThan(0);
+  expect(watched.question).toBeGreaterThan(0);
+  expect(watched.overlapping).toEqual([]);
 
   // While it plays the board's own ink is hidden; the worksheet's frozen ink is not.
   await expect(page.getByTestId("oll-lesson-board")).toHaveAttribute("data-ink-suspended", "");
@@ -165,7 +190,7 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   // Everything the lesson put on the board is right of the worksheet.
   const right = async () => page.evaluate(() => {
     const sheet = document.querySelector('[data-testid="learning-worksheet"]')!.getBoundingClientRect();
-    const others = [...document.querySelectorAll(".board-node, [data-question-id], [data-course-controls-id], [data-course-tasks-id], [data-course-reflection-id]")].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0);
+    const others = [...document.querySelectorAll(".board-node, [data-question-id], [data-loading-id], [data-course-controls-id], [data-course-tasks-id], [data-course-reflection-id]")].map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0);
     return { count: others.length, overlapping: others.filter((rect) => rect.left < sheet.right && rect.right > sheet.left && rect.top < sheet.bottom && rect.bottom > sheet.top).length, gap: Math.min(...others.map((rect) => rect.left)) - sheet.right };
   });
   const placed = await right();
@@ -281,6 +306,99 @@ test("worksheet: a lost connection loses nothing, and a lesson that arrives at t
   h.finishLatest(lesson("第二课", "36+x=50", 2));
   await expect(pause).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("第二课：先看条件")).toBeVisible();
+});
+
+test("worksheet: nothing can be handed in before the saved ink is back", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // The read of the worksheet's ink is kept waiting while the page says so.
+  await page.addInitScript(() => {
+    window.__holdInk = sessionStorage.getItem("hold-ink") === "1";
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+      const request = get.call(this, key);
+      const wait = () => { if (window.__holdInk) get.call(this, key).addEventListener("success", wait); };
+      if (typeof key === "string" && key.startsWith("octos-learning-ink:") && key.includes(":worksheet:")) request.addEventListener("success", wait);
+      return request;
+    };
+  });
+  await open(page);
+  await fill(page);
+  await page.evaluate(() => sessionStorage.setItem("hold-ink", "1"));
+  await page.reload();
+  await expect(page.getByText("正在找回写过的笔迹…")).toBeAttached();
+  await expect(page.getByTestId("worksheet-submit")).toHaveCount(0);
+  await page.evaluate(() => { window.__holdInk = false; });
+  await penReady(page);
+  expect(await inkCount(page)).toBe(4);
+  await handIn(page);
+  expect(await frozen(page)).toHaveLength(4);
+  const [sent] = h.worksheet.filter((exchange) => exchange.url.endsWith("/submissions"));
+  expect((JSON.parse(sent!.request) as { ink: { strokes: unknown[] } }).ink.strokes).toHaveLength(4);
+});
+
+test("worksheet: one the service will not take is given back to be changed, and that one is not sent again", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open(page);
+  await fill(page);
+  h.refusing.push({ end: "/submissions", status: 413 });
+  await page.getByTestId("worksheet-submit").click();
+  await expect(page.getByText("写得太多，这次没能交上去。擦掉一些草稿，再交一次。")).toBeVisible();
+  await expect(page.getByTestId("worksheet-frozen-ink")).toHaveCount(0);
+  await penReady(page);
+  expect(await inkCount(page)).toBe(4);
+
+  await page.reload();
+  await penReady(page);
+  expect(await inkCount(page)).toBe(4);
+  const submissions = () => h.worksheet.filter((exchange) => exchange.url.endsWith("/submissions"));
+  expect(submissions()).toHaveLength(1);
+  await handIn(page);
+  await expect(item(page, "q1")).toContainText("还不对");
+  expect(submissions().map(({ status }) => status)).toEqual([413, 200]);
+  expect(new Set(submissions().map(({ request }) => (JSON.parse(request) as { submission_id: string }).submission_id)).size).toBe(2);
+});
+
+test("worksheet: a question still finding its place when the learner goes back does not take the camera", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => { window.__worksheetReadings = { q2: { status: "read", text: "11", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } }; });
+  await open(page);
+  await fill(page);
+  await handIn(page);
+  await panTo(page, item(page, "q2"));
+  // Both presses come before the next frame, in which the question would get its place.
+  await page.evaluate(() => {
+    const press = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.click();
+    press("worksheet-explain-q2");
+    press("back-to-worksheet");
+  });
+  await expect.poll(() => h.invokes.length).toBe(1);
+  await page.waitForTimeout(1200);
+  const framed = (await item(page, "q2").boundingBox())!;
+  expect(framed.x).toBeGreaterThanOrEqual(0);
+  expect(framed.x + framed.width).toBeLessThanOrEqual(1366);
+  await expect(page.locator("[data-loading-id]")).toBeAttached();
+  h.finishLatest(lesson("填空题", "36+x=50", 2));
+  await expect(page.getByTestId("worksheet-explain-q2")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  expect(await item(page, "q2").boundingBox()).toEqual(framed);
+});
+
+test("worksheet: another account on the same board sees none of it, and the first finds it again", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open(page);
+  await fill(page);
+  const signIn = (token: string) => page.evaluate((value) => { localStorage.setItem("octos_session_token", value); window.dispatchEvent(new Event("octos:identity-changed")); }, token);
+  const asked = h.worksheet.length;
+  await signIn("second-login");
+  await expect(page.getByTestId("learning-worksheet")).toHaveCount(0);
+  await page.waitForTimeout(800);
+  expect(h.worksheet).toHaveLength(asked);
+  await signIn("octos-learn-e2e");
+  await penReady(page);
+  await expect(page.getByRole("radio", { name: "8", exact: true })).toHaveAttribute("aria-checked", "true");
+  expect(await inkCount(page)).toBe(4);
+  expect(h.worksheet.slice(asked).every(({ status, request }) => status === 200 && request === "")).toBe(true);
 });
 
 test("a board opened without a worksheet has none and asks for none", async ({ page }) => {

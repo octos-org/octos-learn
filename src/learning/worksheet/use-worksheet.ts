@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { getToken } from "@/api/client";
 import { getLocale } from "@/i18n";
-import { WorksheetApi, WorksheetRequestError } from "./worksheet-api";
+import { isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { answerCrops, planComposite, renderComposite } from "./worksheet-composite";
-import type { Worksheet, WorksheetInk, WorksheetState, WorksheetSubmission, WorksheetSubmissionRequest } from "./worksheet-contract";
-import { loadWorksheetDraft, saveWorksheetDraft, worksheetOutbox } from "./worksheet-draft";
+import { mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
+import { hasWorksheetDraft, loadWorksheetDraft, saveWorksheetDraft, worksheetOutbox } from "./worksheet-draft";
 import { worksheetPrototypeEnabled } from "./worksheet-entry";
 import { failedTranscription, parseTranscription, stubTranscriber, transcriptionRequest, unreadItems, type WorksheetTranscriber } from "./worksheet-transcription";
 
-export type WorksheetProblem = "open" | "submit" | "read" | "confirm";
+/** `submit`: it may or may not have arrived. `refused`, `too_large`: it was not taken, and can be changed and handed in again. */
+export type WorksheetProblem = "open" | "submit" | "refused" | "too_large" | "read" | "confirm";
 
 export interface WorksheetController {
   worksheet: Worksheet | null;
@@ -32,170 +34,228 @@ export interface WorksheetController {
   linkLesson(itemId: string, turnId: string): void;
 }
 
-const NO_CHOICES: Record<string, string> = {};
+interface View {
+  /** The account everything here is of, once known. */
+  owner: string | null;
+  worksheet: Worksheet | null;
+  submission: WorksheetSubmission | null;
+  sentInk: WorksheetInk | null;
+  choices: Record<string, string>;
+  activeItemId: string | undefined;
+  phase: WorksheetController["phase"];
+  readingItems: readonly string[];
+  problem: WorksheetProblem | null;
+  unreadableItemId: string | null;
+}
+const blankView = (wanted: boolean): View => ({
+  owner: null, worksheet: null, submission: null, sentInk: null, choices: {}, activeItemId: undefined,
+  phase: wanted ? "restoring" : "none", readingItems: [], problem: null, unreadableItemId: null,
+});
+
+/**
+ * The worksheet opened for one account. It ends when the board closes or the account changes: a request still on its
+ * way then changes nothing on the page.
+ */
+interface Session {
+  api: WorksheetApi;
+  transcriber: WorksheetTranscriber;
+  live(): boolean;
+  update(change: Partial<View> | ((view: View) => Partial<View>)): void;
+  reading: Set<string>;
+  submitting: boolean;
+  /** The submission being sent, should this device be unable to store it. */
+  waiting: WorksheetSubmissionRequest | null;
+}
+
+/** One image for all questions asked about; each is settled by the service, or stays to be tried again. */
+async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmission, itemIds: readonly string[]) {
+  const wanted = itemIds.filter((itemId) => !session.reading.has(itemId));
+  if (!wanted.length || !session.live()) return;
+  wanted.forEach((itemId) => session.reading.add(itemId));
+  session.update({ readingItems: [...session.reading], problem: null });
+  const request = transcriptionRequest(sheet, sent, wanted);
+  try {
+    const reading = await (async () => {
+      const image = await renderComposite(planComposite(answerCrops(sheet, sent.ink, wanted)), sent.submission_id);
+      return parseTranscription(await session.transcriber.transcribe(request, image), request);
+    })().catch(() => failedTranscription(request));
+    // Recorded even if the board was closed meanwhile, so the same ink need not be read twice. It is still the same
+    // account's: the service interface refuses anything else.
+    const state = await session.api.transcription(reading);
+    session.update((view) => state.submission ? { submission: mergeSubmission(view.submission, state.submission) } : {});
+  } catch {
+    // Not recorded: the questions stay unread and the learner can try again.
+    session.update({ problem: "read" });
+  } finally {
+    wanted.forEach((itemId) => session.reading.delete(itemId));
+    session.update({ readingItems: [...session.reading] });
+  }
+}
+
+function applySubmission(session: Session, sheet: Worksheet, sent: WorksheetSubmission) {
+  session.waiting = null;
+  session.update((view) => ({ submission: mergeSubmission(view.submission, sent), choices: sent.choices, phase: "submitted", problem: null }));
+  void worksheetOutbox.clear(session.api.owner, sheet).catch(() => undefined);
+  void read(session, sheet, sent, unreadItems(sent.results));
+}
+
+async function send(session: Session, sheet: Worksheet, request: WorksheetSubmissionRequest) {
+  session.update({ sentInk: request.ink, choices: request.choices, phase: "submitting", problem: null });
+  try {
+    const state = await session.api.submit(sheet.worksheet_id, request).catch((error: unknown) => {
+      // Already submitted, from here or another device: what the service recorded is what counts.
+      if (!(error instanceof WorksheetRequestError && error.status === 409)) throw error;
+      return session.api.forSession(sheet.session_id);
+    });
+    if (!state.submission) throw new Error("The submission was not recorded");
+    if (session.live()) applySubmission(session, sheet, state.submission);
+  } catch (error) {
+    if (!session.live()) return;
+    if (!isWorksheetRefusal(error)) { session.update({ problem: "submit" }); return; }
+    // Refused for good: this one is not sent again. The ink is still in its own document, to be changed and handed in anew.
+    session.waiting = null;
+    await worksheetOutbox.clear(session.api.owner, sheet).catch(() => undefined);
+    session.update({ phase: "answering", sentInk: null, problem: error.status === 413 ? "too_large" : "refused" });
+  }
+}
+
+const IDENTITY_EVENTS = ["octos:identity-changed", "crew:token_cleared", "storage"] as const;
+function subscribeIdentity(changed: () => void) {
+  for (const name of IDENTITY_EVENTS) window.addEventListener(name, changed);
+  return () => { for (const name of IDENTITY_EVENTS) window.removeEventListener(name, changed); };
+}
 
 /**
  * One board's worksheet. The product service holds the worksheet, the submission and every result; this device holds
  * the unfinished answers. Nothing is asked of the service unless this board has a worksheet or one was asked for.
  */
-export function useWorksheet({ sessionId, packId, onStarted, api: suppliedApi, transcriber: suppliedTranscriber }: {
+export function useWorksheet({ sessionId, packId, onStarted, connect = openWorksheetApi, transcriber: suppliedTranscriber }: {
   sessionId: string;
   packId?: string;
   /** The board now holds a worksheet and must be kept. */
   onStarted?: () => void;
-  api?: WorksheetApi;
+  /** Opens the service for the account signed in with this login. */
+  connect?: (token: string | null) => Promise<WorksheetApi>;
   transcriber?: WorksheetTranscriber;
 }): WorksheetController {
-  const api = useMemo(() => suppliedApi ?? new WorksheetApi(), [suppliedApi]);
   const transcriber = useMemo(() => suppliedTranscriber ?? stubTranscriber(), [suppliedTranscriber]);
-  const [draft] = useState(() => worksheetPrototypeEnabled() ? loadWorksheetDraft(sessionId) : null);
-  const [worksheet, setWorksheet] = useState<Worksheet | null>(draft?.worksheet ?? null);
-  const [submission, setSubmission] = useState<WorksheetSubmission | null>(null);
-  const [sentInk, setSentInk] = useState<WorksheetInk | null>(null);
-  const [choices, setChoices] = useState(draft?.choices ?? NO_CHOICES);
-  const [activeItemId, setActiveItemId] = useState(draft?.active_item_id ?? draft?.worksheet.items[0]?.item_id);
-  const [phase, setPhase] = useState<WorksheetController["phase"]>(draft || packId ? "restoring" : "none");
-  const [readingItems, setReadingItems] = useState<readonly string[]>([]);
-  const [problem, setProblem] = useState<WorksheetProblem | null>(null);
-  const [unreadableItemId, setUnreadableItemId] = useState<string | null>(null);
-  const readingRef = useRef(new Set<string>());
-  const submittingRef = useRef(false);
-  /** The submission being sent, should this device be unable to store it. */
-  const waitingRef = useRef<WorksheetSubmissionRequest | null>(null);
-  const aliveRef = useRef(false);
-  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
+  const token = useSyncExternalStore(subscribeIdentity, getToken);
+  const [firstToken] = useState(token);
+  // The worksheet was asked for by the account that opened the board, not by one that signs in later.
+  const pack = token === firstToken ? packId : undefined;
+  const stored = () => worksheetPrototypeEnabled() && hasWorksheetDraft(sessionId);
+  const [view, setView] = useState(() => blankView(Boolean(pack) || stored()));
+  const [viewToken, setViewToken] = useState(token);
+  if (viewToken !== token) {
+    setViewToken(token);
+    setView(blankView(Boolean(pack) || stored()));
+  }
+  const [attempt, setAttempt] = useState(0);
+  const sessionRef = useRef<Session | null>(null);
   const onStartedRef = useRef(onStarted);
   useEffect(() => { onStartedRef.current = onStarted; }, [onStarted]);
 
+  const { owner, worksheet, submission, choices, activeItemId, phase } = view;
   useEffect(() => {
-    if (worksheet) saveWorksheetDraft({ version: 1, worksheet, choices, ...(activeItemId ? { active_item_id: activeItemId } : {}) });
-  }, [worksheet, choices, activeItemId]);
+    if (owner && worksheet) saveWorksheetDraft(owner, { version: 1, worksheet, choices, ...(activeItemId ? { active_item_id: activeItemId } : {}) });
+  }, [owner, worksheet, choices, activeItemId]);
 
-  /** One image for all questions asked about; each is settled by the service, or stays to be tried again. */
-  const read = useCallback(async (sheet: Worksheet, sent: WorksheetSubmission, itemIds: readonly string[]) => {
-    const wanted = itemIds.filter((itemId) => !readingRef.current.has(itemId));
-    if (!wanted.length) return;
-    wanted.forEach((itemId) => readingRef.current.add(itemId));
-    setReadingItems([...readingRef.current]);
-    setProblem(null);
-    const request = transcriptionRequest(sheet, sent, wanted);
-    try {
-      const reading = await (async () => {
-        const image = await renderComposite(planComposite(answerCrops(sheet, sent.ink, wanted)), sent.submission_id);
-        return parseTranscription(await transcriber.transcribe(request, image), request);
-      })().catch(() => failedTranscription(request));
-      const state = await api.transcription(reading);
-      if (aliveRef.current && state.submission) setSubmission(state.submission);
-    } catch {
-      // Not recorded: the questions stay unread and the learner can try again.
-      if (aliveRef.current) setProblem("read");
-    } finally {
-      wanted.forEach((itemId) => readingRef.current.delete(itemId));
-      if (aliveRef.current) setReadingItems([...readingRef.current]);
-    }
-  }, [api, transcriber]);
-
-  const applySubmission = useCallback((sheet: Worksheet, sent: WorksheetSubmission) => {
-    setSubmission(sent);
-    setChoices(sent.choices);
-    setPhase("submitted");
-    void worksheetOutbox.clear(sheet.worksheet_id).catch(() => undefined);
-    void read(sheet, sent, unreadItems(sent.results));
-  }, [read]);
-
-  const send = useCallback(async (sheet: Worksheet, request: WorksheetSubmissionRequest) => {
-    setSentInk(request.ink);
-    setChoices(request.choices);
-    setPhase("submitting");
-    setProblem(null);
-    try {
-      let state: WorksheetState;
-      try { state = await api.submit(sheet.worksheet_id, request); }
-      catch (error) {
-        // Already submitted, from here or another device: what the service recorded is what counts.
-        if (!(error instanceof WorksheetRequestError && error.status === 409)) throw error;
-        state = await api.forSession(sheet.session_id);
-      }
-      if (!state.submission) throw new Error("The submission was not recorded");
-      if (aliveRef.current) applySubmission(sheet, state.submission);
-    } catch {
-      if (aliveRef.current) setProblem("submit");
-    }
-  }, [api, applySubmission]);
-
-  const open = useCallback(async () => {
-    setPhase("restoring");
-    setProblem(null);
-    try {
+  const wanted = phase !== "none";
+  useEffect(() => {
+    if (!wanted) return;
+    let open = true;
+    const live = () => open && getToken() === token;
+    const update: Session["update"] = (change) => {
+      if (live()) setView((current) => ({ ...current, ...(typeof change === "function" ? change(current) : change) }));
+    };
+    void (async () => {
+      const api = await connect(token);
+      if (!live()) return;
+      const session: Session = { api, transcriber, live, update, reading: new Set(), submitting: false, waiting: null };
+      sessionRef.current = session;
+      const draft = loadWorksheetDraft(api.owner, sessionId);
+      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id });
+      // What is stored for this board is another account's.
+      else if (!pack) { update({ phase: "none" }); return; }
       let state = await api.forSession(sessionId);
-      if (!state.worksheet && packId) state = await api.create(sessionId, packId, getLocale());
-      if (!aliveRef.current) return;
+      if (!state.worksheet && pack && live()) state = await api.create(sessionId, pack, getLocale());
+      if (!live()) return;
       const sheet = state.worksheet;
-      if (!sheet) { setWorksheet(null); setPhase("none"); return; }
-      setWorksheet(sheet);
-      setActiveItemId((current) => sheet.items.some((item) => item.item_id === current) ? current : sheet.items[0]?.item_id);
+      if (!sheet) { update({ worksheet: null, phase: "none" }); return; }
+      update((current) => ({ owner: api.owner, worksheet: sheet,
+        activeItemId: sheet.items.some((item) => item.item_id === current.activeItemId) ? current.activeItemId : sheet.items[0]?.item_id }));
       onStartedRef.current?.();
-      if (state.submission) { applySubmission(sheet, state.submission); return; }
-      const waiting = await worksheetOutbox.load(sheet.worksheet_id).catch(() => undefined);
-      if (!aliveRef.current) return;
-      if (waiting) await send(sheet, waiting);
-      else setPhase("answering");
-    } catch {
-      if (aliveRef.current) setProblem("open");
-    }
-  }, [api, applySubmission, packId, send, sessionId]);
-  const wantedRef = useRef(Boolean(draft || packId));
-  useEffect(() => { if (wantedRef.current) void open(); }, [open]);
+      if (state.submission) { applySubmission(session, sheet, state.submission); return; }
+      const waiting = await worksheetOutbox.load(api.owner, sheet).catch(() => undefined);
+      if (waiting) await send(session, sheet, waiting);
+      else update({ phase: "answering" });
+    })().catch(() => update({ problem: "open" }));
+    return () => { open = false; };
+  }, [attempt, connect, pack, sessionId, token, transcriber, wanted]);
+
+  /** The open session, if it is the one these values came from. */
+  const session = useCallback(() => {
+    const current = sessionRef.current;
+    return current?.live() && current.api.owner === owner ? current : null;
+  }, [owner]);
 
   const submit = useCallback(async (ink: WorksheetInk) => {
-    if (!worksheet || phase !== "answering" || submittingRef.current) return;
-    submittingRef.current = true;
+    const open = session();
+    if (!open || !worksheet || phase !== "answering" || open.submitting) return;
+    open.submitting = true;
     try {
       const request = { submission_id: crypto.randomUUID(), choices, ink };
-      waitingRef.current = request;
-      await worksheetOutbox.save(worksheet.worksheet_id, request).catch(() => undefined);
-      await send(worksheet, request);
-    } finally { submittingRef.current = false; }
-  }, [choices, phase, send, worksheet]);
+      open.waiting = request;
+      await worksheetOutbox.save(open.api.owner, worksheet, request).catch(() => undefined);
+      if (open.live()) await send(open, worksheet, request);
+    } finally { open.submitting = false; }
+  }, [choices, phase, session, worksheet]);
 
   const retry = useCallback(async (itemId?: string) => {
-    if (phase === "restoring") return open();
-    if (!worksheet) return;
+    if (phase === "restoring") {
+      setView((current) => ({ ...current, problem: null }));
+      setAttempt((current) => current + 1);
+      return;
+    }
+    const open = session();
+    if (!open || !worksheet) return;
     if (phase === "submitting") {
-      const waiting = waitingRef.current ?? await worksheetOutbox.load(worksheet.worksheet_id).catch(() => undefined);
-      if (waiting) await send(worksheet, waiting);
-    } else if (submission) await read(worksheet, submission, itemId ? [itemId] : unreadItems(submission.results));
-  }, [open, phase, read, send, submission, worksheet]);
+      const waiting = open.waiting ?? await worksheetOutbox.load(open.api.owner, worksheet).catch(() => undefined);
+      if (waiting && open.live()) await send(open, worksheet, waiting);
+    } else if (submission) await read(open, worksheet, submission, itemId ? [itemId] : unreadItems(submission.results));
+  }, [phase, session, submission, worksheet]);
 
   const confirm = useCallback(async (itemId: string, text: string) => {
-    if (!worksheet || !submission) return;
-    setUnreadableItemId(null);
-    setProblem(null);
+    const open = session();
+    if (!open || !worksheet || !submission) return;
+    open.update({ unreadableItemId: null, problem: null });
     try {
-      const state = await api.confirm(worksheet.worksheet_id, submission.submission_id, itemId, text);
-      if (!aliveRef.current) return;
-      if (state.unreadable) setUnreadableItemId(itemId);
-      else if (state.submission) setSubmission(state.submission);
-    } catch { if (aliveRef.current) setProblem("confirm"); }
-  }, [api, submission, worksheet]);
+      const state = await open.api.confirm(worksheet.worksheet_id, submission.submission_id, itemId, text);
+      open.update((current) => ({
+        ...(state.unreadable ? { unreadableItemId: itemId } : {}),
+        ...(state.submission ? { submission: mergeSubmission(current.submission, state.submission) } : {}),
+      }));
+    } catch { open.update({ problem: "confirm" }); }
+  }, [session, submission, worksheet]);
 
   const linkLesson = useCallback((itemId: string, turnId: string) => {
-    if (!worksheet || !submission) return;
-    const link = (sent: WorksheetSubmission): WorksheetSubmission => ({ ...sent,
-      results: sent.results.map((result) => result.item_id === itemId ? { ...result, lesson_turn_id: turnId } : result) });
-    setSubmission((current) => current && link(current));
+    const open = session();
+    if (!open || !worksheet || !submission) return;
+    open.update((current) => current.submission ? { submission: { ...current.submission,
+      results: current.submission.results.map((result) => result.item_id === itemId ? { ...result, lesson_turn_id: turnId } : result) } } : {});
     // The board's own question record names the item too, so a link lost here is sent again when the board is opened.
-    void api.linkLesson(worksheet.worksheet_id, submission.submission_id, itemId, turnId).catch(() => undefined);
-  }, [api, submission, worksheet]);
+    void open.api.linkLesson(worksheet.worksheet_id, submission.submission_id, itemId, turnId).catch(() => undefined);
+  }, [session, submission, worksheet]);
 
   const choose = useCallback((itemId: string, choiceId: string) => {
     if (phase !== "answering") return;
-    setChoices((current) => ({ ...current, [itemId]: choiceId }));
-    setActiveItemId(itemId);
+    setView((current) => ({ ...current, choices: { ...current.choices, [itemId]: choiceId }, activeItemId: itemId }));
   }, [phase]);
+  const activate = useCallback((itemId: string) => setView((current) => ({ ...current, activeItemId: itemId })), []);
 
-  return useMemo(() => ({
-    worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, unreadableItemId,
-    choose, activate: setActiveItemId, submit, retry, confirm, linkLesson,
-  }), [worksheet, submission, sentInk, phase, choices, activeItemId, readingItems, problem, unreadableItemId, choose, submit, retry, confirm, linkLesson]);
+  return useMemo(() => {
+    const { sentInk, readingItems, problem, unreadableItemId } = view;
+    return { worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, unreadableItemId,
+      choose, activate, submit, retry, confirm, linkLesson };
+  }, [view, worksheet, submission, phase, choices, activeItemId, choose, activate, submit, retry, confirm, linkLesson]);
 }

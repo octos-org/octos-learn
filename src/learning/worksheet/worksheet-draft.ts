@@ -1,3 +1,4 @@
+import { WORKSHEET_SUBMISSION_PREFIX, isDeletedBoard } from "../deleted-boards";
 import { learningDocument } from "../learning-document-store";
 import type { Worksheet, WorksheetSubmissionRequest } from "./worksheet-contract";
 
@@ -8,29 +9,37 @@ export interface WorksheetDraft {
   choices: Record<string, string>;
   active_item_id?: string;
 }
-const key = (sessionId: string) => `octos-learning-worksheet:v1:${sessionId}`;
+const PREFIX = "octos-learning-worksheet:v2:";
+/** `owner` is the signed-in account as the server names it, which has no colon in it. */
+const key = (owner: string, sessionId: string) => `${PREFIX}${owner}:${sessionId}`;
 
-export function loadWorksheetDraft(sessionId: string, storage: Storage = localStorage): WorksheetDraft | null {
+export function loadWorksheetDraft(owner: string, sessionId: string, storage: Storage = localStorage): WorksheetDraft | null {
   try {
-    const value = JSON.parse(storage.getItem(key(sessionId)) ?? "null") as WorksheetDraft | null;
+    const value = JSON.parse(storage.getItem(key(owner, sessionId)) ?? "null") as WorksheetDraft | null;
     return value?.version === 1 && value.worksheet?.format === "octos.worksheet" && value.worksheet.session_id === sessionId
       && Array.isArray(value.worksheet.items) && typeof value.choices === "object" && value.choices ? value : null;
   } catch { return null; }
 }
-export function saveWorksheetDraft(draft: WorksheetDraft, storage: Storage = localStorage): void {
-  try { storage.setItem(key(draft.worksheet.session_id), JSON.stringify(draft)); } catch { /* Kept in memory; the service still has the worksheet. */ }
+export function saveWorksheetDraft(owner: string, draft: WorksheetDraft, storage: Storage = localStorage): void {
+  if (isDeletedBoard(draft.worksheet.session_id)) return;
+  try { storage.setItem(key(owner, draft.worksheet.session_id), JSON.stringify(draft)); } catch { /* Kept in memory; the service still has the worksheet. */ }
 }
-export function removeWorksheetDraft(sessionId: string, storage: Storage = localStorage): void { storage.removeItem(key(sessionId)); }
+/** The drafts of a board, whichever account they are of. */
+const draftKeys = (sessionId: string, storage: Storage) => Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? "")
+  .filter((name) => name.startsWith(PREFIX) && name.slice(name.indexOf(":", PREFIX.length) + 1) === sessionId);
+export function removeWorksheetDrafts(sessionId: string, storage: Storage = localStorage): void {
+  draftKeys(sessionId, storage).forEach((name) => storage.removeItem(name));
+}
 /** A board with a worksheet is kept like one with handwriting, even before the server lists it. */
-export const hasWorksheetDraft = (sessionId: string, storage: Storage = localStorage): boolean => storage.getItem(key(sessionId)) !== null;
+export const hasWorksheetDraft = (sessionId: string, storage: Storage = localStorage): boolean => draftKeys(sessionId, storage).length > 0;
 
 /**
  * A submission on its way: saved before it is first sent, so that a reload or a lost reply sends exactly the same one
  * again, and the service records it once.
  */
-const outboxKey = (worksheetId: string) => `octos-learning-worksheet-submission:v1:${worksheetId}`;
+const outboxKey = (owner: string, worksheet: Worksheet) => `${WORKSHEET_SUBMISSION_PREFIX}${owner}:${worksheet.session_id}:${worksheet.worksheet_id}`;
 export const worksheetOutbox = {
-  load: (worksheetId: string) => learningDocument.load<WorksheetSubmissionRequest>(outboxKey(worksheetId)),
-  save: (worksheetId: string, request: WorksheetSubmissionRequest) => learningDocument.save(outboxKey(worksheetId), request),
-  clear: (worksheetId: string) => learningDocument.save(outboxKey(worksheetId), undefined),
+  load: (owner: string, worksheet: Worksheet) => learningDocument.load<WorksheetSubmissionRequest>(outboxKey(owner, worksheet)),
+  save: (owner: string, worksheet: Worksheet, request: WorksheetSubmissionRequest) => learningDocument.save(outboxKey(owner, worksheet), request),
+  clear: (owner: string, worksheet: Worksheet) => learningDocument.save(outboxKey(owner, worksheet), undefined),
 };

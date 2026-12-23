@@ -84,10 +84,13 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
  * The worksheet on the board: a dashed frame at fixed world coordinates. While it is answered the learner's ink lies
  * over it; after submission it shows the strokes as they were and takes no more ink.
  */
-export function WorksheetLayer({ controller, writing, answered, refused, lessons, explainDisabled, onShowItem, onSubmit, onExplain, onViewLesson }: {
+export function WorksheetLayer({ controller, writing, ink, onRetryInk, answered, refused, lessons, explainDisabled, onShowItem, onSubmit, onExplain, onViewLesson }: {
   controller: WorksheetController;
   /** A writing tool is on: the printed parts then refuse ink, and with no tool they let the board be moved. */
   writing: boolean;
+  /** The learner's saved ink: until it is back, the worksheet cannot be handed in. */
+  ink: "restoring" | "ready" | "failed";
+  onRetryInk: () => void;
   answered: readonly string[];
   /** The learner just tried to write outside every box. */
   refused: boolean;
@@ -110,6 +113,7 @@ export function WorksheetLayer({ controller, writing, answered, refused, lessons
   const missing = unansweredItems(worksheet, choices, answered);
   const warned = missing.length > 0 && warnedFor === missing.join();
   const submit = () => {
+    if (ink !== "ready") return;
     if (missing.length && !warned) { setWarnedFor(missing.join()); return; }
     setSubmitting(true);
     void onSubmit().finally(() => setSubmitting(false));
@@ -155,8 +159,11 @@ export function WorksheetLayer({ controller, writing, answered, refused, lessons
           <p role="alert">{problem === "open" ? tr("暂时打不开这份练习，写过的都还在。") : problem === "submit" ? tr("还没交上去，写的都还在。") : tr("暂时没能批改，写的都还在。")}
             <button type="button" onClick={() => void controller.retry()}><RotateCcw size={18} aria-hidden="true" />{tr("重试")}</button></p>
         ) : problem === "confirm" ? <p role="alert">{tr("暂时没能记下来，请再点一次“就是它”。")}</p>
-          : answering ? (<>
-            <span role="status">{warned ? tr("还有 {{v0}} 题没有答案。再点一次就交卷，交卷后不能改。", { v0: missing.length }) : ""}</span>
+          : answering && ink !== "ready" ? (
+            <p role="status">{ink === "failed" ? tr("写过的笔迹还没能打开，先不要交卷。") : tr("正在找回写过的笔迹…")}
+              {ink === "failed" ? <button type="button" onClick={onRetryInk}><RotateCcw size={18} aria-hidden="true" />{tr("重试")}</button> : null}</p>
+          ) : answering ? (<>
+            <span role="status">{problem === "too_large" ? tr("写得太多，这次没能交上去。擦掉一些草稿，再交一次。") : problem === "refused" ? tr("这次没能交上去，写的都还在。检查一下，再交一次。") : warned ? tr("还有 {{v0}} 题没有答案。再点一次就交卷，交卷后不能改。", { v0: missing.length }) : ""}</span>
             <button type="button" className="is-primary" data-testid="worksheet-submit" disabled={submitting} onClick={submit}><Check size={20} aria-hidden="true" />{warned ? tr("仍要交卷") : tr("交卷")}</button>
           </>) : phase === "submitting" ? <span role="status">{tr("正在交卷…")}</span>
             : phase === "restoring" ? <span role="status">{tr("正在打开练习…")}</span> : null}
