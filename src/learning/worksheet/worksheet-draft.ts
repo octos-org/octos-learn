@@ -8,6 +8,8 @@ export interface WorksheetDraft {
   worksheet: Worksheet;
   choices: Record<string, string>;
   active_item_id?: string;
+  /** Started on another device, whose ink and choices are not here. */
+  started_elsewhere?: true;
 }
 /** `owner` is the signed-in account as the server names it, which has no colon in it. */
 const key = (owner: string, sessionId: string) => `${PREFIX}${owner}:${sessionId}`;

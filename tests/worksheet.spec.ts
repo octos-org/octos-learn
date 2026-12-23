@@ -427,13 +427,39 @@ test("worksheet: another account on the same board sees none of it, and the firs
   const asked = h.worksheet.length;
   await signIn("second-login");
   await expect(page.getByTestId("learning-worksheet")).toHaveCount(0);
+  // The service is asked whether this account has one here, and says no.
   await page.waitForTimeout(800);
-  expect(h.worksheet).toHaveLength(asked);
+  expect(h.worksheet.slice(asked).map(({ request, response }) => [request, (JSON.parse(response) as { worksheet: unknown }).worksheet])).toEqual([["", null]]);
   await signIn("octos-learn-e2e");
   await penReady(page);
   await expect(page.getByRole("radio", { name: "8", exact: true })).toHaveAttribute("aria-checked", "true");
   expect(await inkCount(page)).toBe(4);
   expect(h.worksheet.slice(asked).every(({ status, request }) => status === 200 && request === "")).toBe(true);
+});
+
+test("worksheet: another device finds the board and its worksheet, before and after it is handed in", async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open(page);
+  await fill(page);
+  const other = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
+  other.on("pageerror", (error) => errors.push(String(error)));
+  await h.install(other);
+  await other.goto("/");
+  await other.locator("a, button").filter({ hasText: "继续上次的学习" }).filter({ hasText: "小练习" }).click();
+  await expect(other.getByTestId("learning-worksheet")).toBeVisible();
+  await penReady(other);
+  await expect(other.getByText("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。")).toBeVisible();
+  expect(await inkCount(other)).toBe(0);
+  await expect(other.getByRole("radio", { name: "8", exact: true })).toHaveAttribute("aria-checked", "false");
+  await shot(other, "other-device");
+
+  await handIn(page);
+  await other.reload();
+  await expect(other.getByTestId("worksheet-frozen-ink")).toBeVisible();
+  expect(await frozen(other)).toEqual(await frozen(page));
+  await expect(other.getByText("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。")).toHaveCount(0);
+  await other.context().close();
 });
 
 test("a board opened without a worksheet has none and asks for none", async ({ page }) => {
@@ -442,5 +468,6 @@ test("a board opened without a worksheet has none and asks for none", async ({ p
   await expect(page.getByRole("button", { name: "书写笔迹" })).toBeVisible();
   await expect(page.getByTestId("learning-worksheet")).toHaveCount(0);
   await expect(page.getByTestId("back-to-worksheet")).toHaveCount(0);
+  // Nor for the list of them: opening a board does not wait for that.
   expect(h.worksheet).toEqual([]);
 });

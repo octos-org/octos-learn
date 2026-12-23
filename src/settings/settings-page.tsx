@@ -18,6 +18,7 @@ import {
   Bug,
   BookHeart,
   FlaskConical,
+  Backpack,
 } from "lucide-react";
 import { StudioTopbar } from "@/components/studio-topbar";
 import { useTheme } from "@/hooks/use-theme";
@@ -28,6 +29,7 @@ import { ApiKeysTab } from "./api-keys-tab";
 import { VoiceTab } from "./voice-tab";
 import { AuthenticationTab } from "./authentication-tab";
 import { TeachersTab } from "./teachers-tab";
+import { LearnerProfileTab } from "./learner-profile-tab";
 import { TeacherMemoryTab } from "./teacher-memory-tab";
 import { DeveloperTab } from "./developer-tab";
 import { ExperimentsTab } from "./experiments-tab";
@@ -37,6 +39,7 @@ type TabId =
   | "llm"
   | "api-keys"
   | "voice"
+  | "learner"
   | "teachers"
   | "memory"
   | "authentication"
@@ -62,6 +65,7 @@ const TAB_GROUPS: Array<{ id: TabGroup; label: string }> = localizedCatalog([
 
 const TABS: TabDef[] = localizedCatalog([
   { id: "profile", label: "Profile", icon: User, group: "personal" },
+  { id: "learner", label: "学生档案", icon: Backpack, group: "personal" },
   { id: "teachers", label: "我的老师", icon: GraduationCap, group: "personal" },
   { id: "memory", label: "老师记得的事", icon: BookHeart, group: "personal" },
   { id: "llm", label: "LLM", icon: Cpu, group: "learning" },
@@ -271,6 +275,8 @@ export function AdminSettingsPage() {
                 <DeveloperTab />
               ) : activeTab === "experiments" ? (
                 <ExperimentsTab />
+              ) : activeTab === "learner" ? (
+                <LearnerProfileTab />
               ) : activeTab === "teachers" ? (
                 <TeachersTab />
               ) : !isAdminOnlyTab && profile ? (

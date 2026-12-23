@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { adoptLearningSession, getLearningSession } from "./learning-session-store";
 const api = vi.hoisted(() => ({ list: vi.fn(), files: vi.fn(), messages: vi.fn() }));
+const who = vi.hoisted(() => ({ token: "alice" as string | null, profile: null as string | null }));
 vi.mock("@/api/sessions", () => ({ listSessions: api.list, getSessionFiles: api.files, getMessages: api.messages }));
-vi.mock("@/api/client", () => ({ buildApiHeaders: () => ({}), getSelectedProfileId: () => null }));
+vi.mock("@/api/client", () => ({ buildApiHeaders: () => ({}), getToken: () => who.token, getSelectedProfileId: () => who.profile }));
 const saved = { id: "learn-100-saved", title: "已保存的学习", status: "paused" as const, createdAt: 100, updatedAt: 100 };
 describe("historical learning titles", () => {
   beforeEach(() => {
@@ -11,6 +12,21 @@ describe("historical learning titles", () => {
     api.list.mockResolvedValue([{ id: saved.id, title: "[[LEARNING_SESSION]]" }]);
     api.files.mockResolvedValue([{ filename: "one.octos-lesson.json", path: "/lesson.json" }]);
     api.messages.mockResolvedValue([]);
+    Object.assign(who, { token: "alice", profile: null });
+  });
+  it("gives nothing found for one account to another that signs in meanwhile", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    for (const during of [api.list, api.files]) for (const change of [{ token: "bob" }, { profile: "bob" }]) {
+      Object.assign(who, { token: "alice", profile: "alice" });
+      const answer = await during();
+      during.mockImplementationOnce(async () => { Object.assign(who, change); return answer; });
+      await expect(discoverServerLearningSessions()).rejects.toThrow("account changed");
+    }
+    // Only now known which account this login is: the same one.
+    Object.assign(who, { token: "alice", profile: null });
+    const answer = await api.list();
+    api.list.mockImplementationOnce(async () => { who.profile = "alice"; return answer; });
+    expect(await discoverServerLearningSessions()).toHaveLength(1);
   });
   it("recovers a real lesson title and repairs an already cached fallback without changing content", async () => {
     adoptLearningSession(saved);

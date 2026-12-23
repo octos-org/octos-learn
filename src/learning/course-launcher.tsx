@@ -34,15 +34,13 @@ import {
 } from "./course-pack/course-pack-store";
 import {
   createCoursePackLearningInstance,
-  adoptLearningSession,
   listedAccount,
-  listLearningSessions,
   listCoursePackLearningInstances,
   deleteLearningSession,
   updateLearningSession,
   type LearningSessionRecord,
 } from "./learning-session-store";
-import { discoverServerLearningSessions } from "./learning-session-sync";
+import { useSavedSessions } from "./history/use-saved-sessions";
 import { learningSessionHref } from "./learning-history";
 import { groupCoursePacks } from "./course-collections";
 import { AcademyHeader } from "./academy/academy-header";
@@ -359,28 +357,8 @@ export function CourseLauncher() {
   const collectionId = searchParams.get("collection");
   const state = useLauncherCatalog();
   // Boards and course lessons to pick up; course previews are not lessons.
-  const [sessions, setSessions] = useState(() =>
-    listLearningSessions().filter((session) => session.source?.mode !== "preview"));
+  const { sessions, refresh: refreshWhiteboards } = useSavedSessions(Boolean(token));
   const whiteboards = sessions.filter((session) => !session.source);
-  const refreshWhiteboards = () => {
-    setSessions(listLearningSessions().filter((session) => session.source?.mode !== "preview"));
-  };
-  useEffect(() => {
-    if (!token) return;
-    let active = true;
-    void discoverServerLearningSessions()
-      .then((sessions) => {
-        if (!active) return;
-        sessions.forEach((session) => adoptLearningSession(session));
-        setSessions(listLearningSessions().filter((session) => session.source?.mode !== "preview"));
-      })
-      .catch(() => {
-        // Local whiteboards remain available while the server is offline.
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
   const [installed, setInstalled] = useState<InstalledCoursePack[]>([]);
   const [installedThumbnails, setInstalledThumbnails] = useState<Map<string, string>>(
     () => new Map(),

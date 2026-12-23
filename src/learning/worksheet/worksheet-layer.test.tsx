@@ -5,7 +5,7 @@ import { worksheetFixture } from "./worksheet-fixture";
 import { WorksheetLayer } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
-  owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, unreadableItemId: null,
+  owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, unreadableItemId: null, startedElsewhere: false,
   choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>) {

@@ -16,6 +16,7 @@ import {
   getLearningSession,
   listCoursePackLearningInstances,
   listLearningSessions,
+  listWorksheetSessions,
   promoteLearningSession,
 } from "./learning-session-store";
 import { storeWakeAudio } from "./wake-audio-handoff";
@@ -640,6 +641,26 @@ describe("LearningPage", () => {
         title: "几何证明",
       }),
     ]);
+  });
+
+  it("opens a board without waiting for, or asking about, the account's worksheets", async () => {
+    const fetcher = vi.fn(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal("fetch", fetcher);
+    localStorage.setItem("octos_session_token", "token");
+    window.history.replaceState({}, "", "/learn?new-board=1");
+    render(<LearningPage />);
+    await waitFor(() => expect(screen.getByTestId("learning-workspace")).toBeTruthy(), { timeout: 900 });
+    expect(fetcher.mock.calls.filter((call: unknown[]) => String(call[0]).includes("/worksheets"))).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps and opens a board known only for the worksheet another device started on it", async () => {
+    listWorksheetSessions([{ id: "learn-300-sheet", status: "paused", title: "小练习", createdAt: 300, updatedAt: 300 }], true);
+    sessionApiMock.listSessions.mockResolvedValue([{ id: "learn-900-server", message_count: 4, title: "几何证明" }]);
+    window.history.replaceState({}, "", "/learn?session=learn-300-sheet");
+    render(<LearningPage />);
+    await waitFor(() => expect(learningWorkspaceMock.props?.sessionId).toBe("learn-300-sheet"));
+    expect(listLearningSessions().map(({ id }) => id).sort()).toEqual(["learn-300-sheet", "learn-900-server"]);
   });
 
   it("returns to the launcher after adopting a server-backed OLL session", async () => {

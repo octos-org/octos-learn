@@ -1,11 +1,12 @@
 import { getLocale, tr } from "@/i18n";
-import { historyRequestTimeout } from './request-timeout';
+import { historyRequestTimeout, readSignal } from './request-timeout';
 import { getToken } from '../../api/client';
 import { API_BASE } from '../../lib/constants';
 import { DeviceHistoryQueue } from './device-queue';
 import { resolveHistoryIdentity, type HistoryIdentity } from './synchronize';
 import { announceNewAwards } from '../academy/award-events';
 import type { HistoryCourse, HistoryEvent } from '../../../services/learning-history/event-contract.mjs';
+import type { LearnerProfile, LearnerProfileFields } from '../../../services/learning-history/learner-profile-contract.mjs';
 
 export interface LearningRunSummary {
   run_id: string; session_id: string; updated_seq: number; question_preview: string | null; first_occurred_at: string;
@@ -74,6 +75,15 @@ export interface MonthlyReport {
 /** Minutes east of UTC, so "different days" follow the learner's calendar. */
 export const localUtcOffsetMinutes = () => -new Date().getTimezoneOffset();
 export interface AccountTeacherChoice { teacher_id: string; revision: number; updated_at: string }
+/** The service answered, and not with what was asked for. */
+export class HistoryRequestError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
+}
+/** Another account signed in while the service was being asked: the answer is not that account's. */
+export class HistoryAccountChanged extends Error {
+  constructor() { super(tr("账号已切换，请重新打开学习记录")); }
+}
 export class HistoryApi {
   private readonly identity: HistoryIdentity;
   private readonly fetcher: typeof fetch;
@@ -82,18 +92,28 @@ export class HistoryApi {
     this.identity = identity; this.fetcher = (input, init) => fetcher(input, init); this.currentToken = currentToken;
   }
   get owner() { return this.identity.owner; }
-  private async request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-    if (this.currentToken() !== this.identity.token) throw new Error(tr("账号已切换，请重新打开学习记录"));
+  /** `answersConflict`: a 409 that says what is stored instead (`status: 'conflict'`) is an answer, not a failure. */
+  private async request<T>(path: string, method = 'GET', body?: unknown, answersConflict = false): Promise<T> {
+    const checkAccount = () => { if (this.currentToken() !== this.identity.token) throw new HistoryAccountChanged(); };
+    checkAccount();
+    // Only what is read is stopped when the account changes: a write may have arrived already.
+    const { signal, done } = method === 'GET' ? readSignal(10000, () => this.currentToken() !== this.identity.token) : { signal: historyRequestTimeout(10000), done: () => undefined };
+    try { return await this.send<T>(path, method, body, answersConflict, signal, checkAccount); }
+    catch (error) { checkAccount(); throw error; }
+    finally { done(); }
+  }
+  private async send<T>(path: string, method: string, body: unknown, answersConflict: boolean, signal: AbortSignal, checkAccount: () => void): Promise<T> {
     const response = await this.fetcher(`${API_BASE}/api/learn/history${path}`, {
       method, headers: { Authorization: `Bearer ${this.identity.token}`, 'X-Learning-Owner': this.identity.owner, ...(path.startsWith('/report') ? { 'X-Octos-Locale': getLocale() } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      redirect: 'error', signal: historyRequestTimeout(10000),
+      redirect: 'error', signal,
     });
-    if (this.currentToken() !== this.identity.token) throw new Error(tr("账号已切换，请重新打开学习记录"));
-    if (response.status === 409) throw new Error(tr("记录已发生删除或账号变化，请刷新后重新查看"));
-    if (!response.ok) throw new Error(tr("暂时无法读取学习记录，请稍后重试"));
-    const data = await response.json() as T;
-    if (this.currentToken() !== this.identity.token) throw new Error(tr("账号已切换，请重新打开学习记录"));
+    checkAccount();
+    const conflict = response.status === 409 && answersConflict ? await response.json().catch(() => null) as T & { status?: string } | null : null;
+    if (response.status === 409 && conflict?.status !== 'conflict') throw new HistoryRequestError(409, tr("记录已发生删除或账号变化，请刷新后重新查看"));
+    if (!response.ok && !conflict) throw new HistoryRequestError(response.status, tr("暂时无法读取学习记录，请稍后重试"));
+    const data = conflict ?? await response.json() as T;
+    checkAccount();
     return data;
   }
   runs(before?: number, through?: number) {
@@ -139,6 +159,13 @@ export class HistoryApi {
     return this.request<{ status: 'saved' | 'conflict'; choice: AccountTeacherChoice | null }>('/teacher-choice', 'PUT',
       baseRevision === undefined ? { teacher_id: teacherId } : { teacher_id: teacherId, base_revision: baseRevision });
   }
+  /** `revision` is what the next change is made from, also when nothing is stored. */
+  learnerProfile() { return this.request<{ revision: number; learner_profile: LearnerProfile | null }>('/learner-profile'); }
+  /** `baseRevision`: the revision the change was made from. */
+  saveLearnerProfile(fields: LearnerProfileFields, baseRevision: number) {
+    return this.request<{ status: 'saved' | 'conflict'; revision: number; learner_profile: LearnerProfile | null }>('/learner-profile', 'PUT', { ...fields, base_revision: baseRevision }, true);
+  }
+  deleteLearnerProfile() { return this.request<{ revision: number }>('/learner-profile', 'DELETE'); }
   analysisStatus() { return this.request<AnalysisStatus>('/analysis'); }
   async configureAnalysis(enabled: boolean, maxDailyTasks: number) {
     await this.request('/analysis/settings', 'POST', { enabled, max_daily_tasks: maxDailyTasks });

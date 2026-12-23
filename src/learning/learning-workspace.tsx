@@ -4,6 +4,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { useLearningHistoryRecorder } from "./history/use-learning-history";
 import { openHistoryApi } from "./history/history-api";
 import { LearnerBackgroundCache } from "./teachers/learner-background";
+import { LEARNER_PROFILE_CHANGE_EVENT, readLearnerProfile } from "./learner-profile/learner-profile-sync";
 import { lessonContextSupport, type LessonContextField } from "./teachers/lesson-context-support";
 import { classroomTeacher } from "./teachers/classroom-teacher";
 import { useLessonTeachers } from "./teachers/lesson-teachers";
@@ -546,7 +547,7 @@ export function LearningWorkspace({
     ]);
     return { memory: memory.status === "fulfilled" ? memory.value : null, runs: runs.status === "fulfilled" ? runs.value.runs : null,
       map: map.status === "fulfilled" ? map.value : null };
-  }, { currentAccount: getToken }), []);
+  }, { currentAccount: getToken, loadProfile: async (token, show) => readLearnerProfile(await openHistoryApi(token), show) }), []);
   const runtime = useOminixRuntimeSummary();
   const modelConfigured = useContext(LearningModelContext);
   // Voice readiness also reports false before the profile runtime starts.
@@ -1333,6 +1334,12 @@ export function LearningWorkspace({
     backgroundStaleRef.current = false;
     void learnerBackground.refresh(getToken(), force);
   }, [historyClassroomBusy, historyRecorder, learnerBackground]);
+  useEffect(() => {
+    // Filled in or changed while this board is open: the next lesson uses it.
+    const changed = () => { if (historyRecorder) void learnerBackground.refreshProfile(getToken(), true); };
+    window.addEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
+    return () => window.removeEventListener(LEARNER_PROFILE_CHANGE_EVENT, changed);
+  }, [historyRecorder, learnerBackground]);
   const handleTurnComplete = useCallback((turnId: string) => {
     pendingVoiceSelectionRef.current = null;
     const thread = threads.find((candidate) => candidate.id === turnId);
