@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import type { CameraSnapshot, MountedInfiniteBoard } from "octos-lesson-language/web-runtime";
+import { isPaged, type Worksheet } from "./worksheet-contract";
+import { visiblePages } from "./worksheet-window";
 
 export type WorksheetCamera = Pick<MountedInfiniteBoard["view"], "getCameraSnapshot" | "subscribeCamera" | "subscribeCameraSettled">;
 const SAFETY_MS = 700;
 
 /** Grading waits for the actual glide. Submission also waits out a second
  * tap, even on a reduced-motion board where the move can be immediate. */
-export function useArrival(board: WorksheetCamera | undefined, page: number, isAt: (page: number, snapshot: CameraSnapshot) => boolean) {
+export function useArrival(board: WorksheetCamera | undefined, page: number, isAt: (page: number, snapshot: CameraSnapshot) => boolean, worksheet: Worksheet | null) {
+  const [visible, setVisible] = useState<number[]>([]);
   const [at, setAt] = useState({ page, settled: !board, onPage: !board, safe: true });
   if (at.page !== page) setAt({ page, settled: !board, onPage: !board, safe: false });
   useEffect(() => {
@@ -17,6 +20,10 @@ export function useArrival(board: WorksheetCamera | undefined, page: number, isA
       moving = !snapshot.settled;
       const { settled } = snapshot;
       const onPage = settled && isAt(page, snapshot);
+      if (settled && isPaged(worksheet)) {
+        const pages = visiblePages(worksheet, snapshot, false);
+        setVisible((old) => old.length === pages.length && old.every((p, i) => pages[i] === p) ? old : pages);
+      }
       setAt((old) => old.page !== page || (old.settled === settled && old.onPage === onPage) ? old : { ...old, settled, onPage });
     };
     check(board.getCameraSnapshot());
@@ -25,7 +32,7 @@ export function useArrival(board: WorksheetCamera | undefined, page: number, isA
     // never starts a camera move, so only the ordinary frames report it.
     const stop = board.subscribeCamera((_, frame) => check(frame));
     return () => { stop(); unsubscribe(); };
-  }, [board, page, isAt]);
+  }, [board, page, isAt, worksheet]);
   useEffect(() => {
     if (at.safe) return;
     const timer = window.setTimeout(() => {
@@ -34,5 +41,5 @@ export function useArrival(board: WorksheetCamera | undefined, page: number, isA
     }, SAFETY_MS);
     return () => window.clearTimeout(timer);
   }, [board, page, isAt, at.safe]);
-  return { settled: at.page === page && at.settled, arrived: at.page === page && at.safe && at.onPage };
+  return { visible: board && at.settled ? visible : [], settled: at.page === page && at.settled, arrived: at.page === page && at.safe && at.onPage };
 }

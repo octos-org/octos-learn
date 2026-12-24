@@ -1,6 +1,7 @@
 import { useLocale } from "@/i18n/use-locale";
 import { localizedCatalog, tr, translateStatus } from "@/i18n";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import { getSelectedProfileId, getToken } from "@/api/client";
 import {
   Save,
   Loader2,
@@ -20,9 +21,10 @@ import {
 } from "./settings-api";
 import { LLM_PROVIDERS } from "./llm-providers";
 import { SERVICE_CAPABILITIES, SERVICE_DEFINITIONS, SPEECH_PROVIDERS, isSpeechProvider, savedProvider, serviceParams, supportsService } from "@/byok/service-config";
-import { saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
+import { clientServicesLoaded, getService, saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
 import { useServiceMetadata } from "@/byok/use-service-metadata";
-const STORED_KEY = "••••••••";
+// An absent edit keeps the credential. Only the Remove button can stage deletion.
+type CredentialEdit = { kind: "replace"; value: string } | { kind: "remove" };
 
 const needsLocalKey = (service?: ServiceMetadata) => service?.local_credential === false || !!service?.local_storage_error;
 
@@ -32,7 +34,7 @@ function serviceHint(capability: Capability, current?: ServiceMetadata) {
   if (current?.has_credential && current.local_credential === false) return tr("Account key saved. Enter it once on this TV to enable direct calls; keys are not downloaded from the server.");
   if (current?.account_synced === false) return tr("Saved on this TV. Account sync failed; enter and save again to retry.");
   if (window.OctosNativeByok && current?.local_credential && current.has_credential) return tr("Key encrypted and saved on this TV.");
-  return tr("Save a key to connect automatically. Leave unchanged to keep. Clear and save to disconnect.");
+  return tr("Save a key to connect automatically. Leave the field blank to keep your current key.");
 }
 
 interface ApiKeysTabProps {
@@ -145,6 +147,8 @@ function KeyFieldRow({
   showIdentifier = true,
   disabled = false,
   service,
+  removing,
+  onRemove,
 }: {
   field: KeyField;
   value: string;
@@ -152,6 +156,8 @@ function KeyFieldRow({
   showIdentifier?: boolean;
   disabled?: boolean;
   service?: ServiceMetadata;
+  removing?: boolean;
+  onRemove?: () => void;
 }) {
   useLocale();
   const localMissing = needsLocalKey(service);
@@ -183,18 +189,27 @@ function KeyFieldRow({
         disabled={disabled}
         aria-label={field.key}
         value={value}
-        onFocus={(e) => { if (value === STORED_KEY) e.target.select(); }}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={localMissing ? tr("Enter key on this TV") : tr("Enter {{v0}}", { v0: field.name })}
+        placeholder={removing ? tr("Will be removed on save") : localMissing ? tr("Enter key on this TV")
+          : service?.has_credential ? "••••••••" : tr("Enter {{v0}}", { v0: field.name })}
         spellCheck={false}
         autoComplete="off"
         className="w-full rounded-xl bg-surface-dark/50 px-4 py-2.5 text-sm text-text placeholder-muted/50 outline-none border border-transparent focus:border-accent/30 transition font-mono"
       />
+      {service?.has_credential && <button type="button" disabled={disabled} onClick={onRemove}
+        className="mt-2 text-xs font-medium text-accent underline">
+        {removing ? tr("Undo removal") : tr("Remove key")}
+      </button>}
     </div>
   );
 }
 
-export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
+export function ApiKeysTab(props: ApiKeysTabProps) {
+  const [version, reset] = useReducer((n: number) => n + 1, 0);
+  return <KeyEditor key={`${props.profile.id}:${version}`} {...props} reset={reset} />;
+}
+
+function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { reset: () => void }) {
   useLocale();
   const [values, setValues] = useState<Record<string, string>>(() =>
     profileToValues(profile),
@@ -202,21 +217,49 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
   const [original, setOriginal] = useState<Record<string, string>>(() =>
     profileToValues(profile),
   );
+  const savingRef = useRef(false);
+  const active = useRef(true);
+  const [owner] = useState(() => ({ token: getToken(), selected: getSelectedProfileId() }));
+  useLayoutEffect(() => {
+    active.current = true;
+    const invalidate = () => { active.current = false; reset(); };
+    const storage = (event: StorageEvent) => {
+      if (event.key === null || ["octos_session_token", "octos_auth_token", "selected_profile"].includes(event.key)) invalidate();
+    };
+    window.addEventListener("octos:identity-changed", invalidate);
+    window.addEventListener("crew:token_cleared", invalidate);
+    window.addEventListener("storage", storage);
+    return () => {
+      active.current = false;
+      window.removeEventListener("octos:identity-changed", invalidate);
+      window.removeEventListener("crew:token_cleared", invalidate);
+      window.removeEventListener("storage", storage);
+    };
+  }, [reset]);
+  const ownsEditor = () => active.current && !!owner.token && owner.token === getToken()
+    && owner.selected === getSelectedProfileId() && (owner.selected ?? profile.id) === profile.id;
+  const checkOwner = (profileId = profile.id) => {
+    if (!ownsEditor() || profileId !== profile.id) throw new DOMException("Canceled", "AbortError");
+  };
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [speechOnly, setSpeechOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const services = useServiceMetadata();
+  const services = useServiceMetadata(profile.id);
   useEffect(() => {
     if (window.location.hash === "#speech-services") document.getElementById("speech-services")?.scrollIntoView({ block: "start" });
   }, []);
-  const [serviceValues, setServiceValues] = useState<Partial<Record<Capability, string>>>({});
-  const originalKey = (capability: Capability) => {
-    const current = services.metadata[capability];
-    return current?.has_credential && !needsLocalKey(current) ? STORED_KEY : "";
+  const [edits, setEdits] = useState<Partial<Record<Capability, CredentialEdit>>>({});
+  const edit = (capability: Capability, change?: CredentialEdit) => {
+    setEdits(previous => ({ ...previous, [capability]: change }));
+    setSaved(false);
+    setError(null);
   };
-  const dirtyServices = SERVICE_CAPABILITIES.filter(capability => serviceValues[capability] !== undefined && serviceValues[capability]?.trim() !== originalKey(capability));
+  const dirtyServices = SERVICE_CAPABILITIES.filter(capability => {
+    const change = edits[capability];
+    return change?.kind === "remove" || change?.value.trim();
+  });
   const dirtySpeech = dirtyServices.filter(capability => capability !== "admission");
   const envDirty = ALL_FIELDS.some(
     (f) => (values[f.key] ?? "") !== (original[f.key] ?? ""),
@@ -230,12 +273,21 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
   }, [saved]);
 
   const handleSave = async (onlySpeech: boolean) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSpeechOnly(onlySpeech);
     setSaved(false);
     setSaving(true);
     setError(null);
 
+    const capabilities = onlySpeech ? dirtySpeech : dirtyServices;
+    let writing: Capability | undefined;
     try {
+      checkOwner();
+      for (const capability of capabilities) {
+        const change = edits[capability];
+        if (change?.kind === "replace" && change.value.includes("•")) throw new Error(tr("Enter the actual key without mask characters."));
+      }
       if (!onlySpeech && envDirty) {
         // Merge over the existing env vars so unrelated keys (search engines,
         // TTS tokens, free-form vars) survive. Untouched fields still hold their
@@ -250,30 +302,51 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
             delete mergedEnv[field.key];
           }
         }
-        const result = await updateMyProfileConfig(profile, { env_vars: mergedEnv });
+        checkOwner();
+        const result = await updateMyProfileConfig(profile, { env_vars: mergedEnv }, {}, checkOwner);
+        checkOwner(result.id);
         onProfileUpdated(result);
         const next = profileToValues(result);
         setValues(next);
         setOriginal(next);
       }
-      for (const capability of onlySpeech ? dirtySpeech : dirtyServices) {
+      for (const capability of capabilities) {
+        checkOwner();
+        writing = capability;
         const current = services.metadata[capability];
-        const key = (serviceValues[capability] ?? "").trim();
+        const change = edits[capability]!;
+        const key = change.kind === "remove" ? "" : change.value.trim();
         const next = await saveClientService(capability, {
           // Keys belong to the provider chosen in Voice; switching providers happens there.
           provider: savedProvider(capability, current),
           enabled: !!key,
           params: serviceParams(capability, current), key,
-        }, current?.revision);
+        }, current?.revision, checkOwner);
+        checkOwner();
         if (!next) throw new Error(tr("Reload {{v0}} before saving again.", { v0: SERVICE_DEFINITIONS[capability].title }));
         services.setMetadata(previous => ({ ...previous, [capability]: next }));
         if (key && needsLocalKey(next)) throw new Error(tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed."));
-        setServiceValues(previous => { const remaining = { ...previous }; delete remaining[capability]; return remaining; });
+        edit(capability);
       }
       setSaved(true);
     } catch (err) {
+      if (!ownsEditor()) {
+        if (active.current) reset();
+        return;
+      }
+      if (writing) {
+        // A TV write can succeed independently. Keep the failed edit for
+        // retry, but Reset must reflect what is actually active on the TV.
+        const capability = writing;
+        if (!clientServicesLoaded()) services.reload();
+        else {
+          const current = getService(capability);
+          services.setMetadata(previous => ({ ...previous, [capability]: current }));
+        }
+      }
       setError(formatSettingsError(err, tr("Failed to save API keys.")));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -282,7 +355,7 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
     const next = profileToValues(profile);
     setValues(next);
     setOriginal(next);
-    setServiceValues({});
+    setEdits({});
     setError(null);
     setSaved(false);
   };
@@ -327,12 +400,15 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
               : <div className="space-y-3">{SERVICE_CAPABILITIES.map(capability => {
                 const definition = SERVICE_DEFINITIONS[capability];
                 const current = services.metadata[capability];
+                const change = edits[capability];
                 const provider = savedProvider(capability, current);
                 const speech = capability !== "admission" && isSpeechProvider(provider) ? SPEECH_PROVIDERS[provider] : undefined;
                 return <div key={capability}>
                   <KeyFieldRow field={{ key: provider === "azure" ? tr("Azure Speech key") : definition.keyLabel, name: capability === "admission" ? definition.providerName : `${speech?.name ?? definition.providerName} · ${capability === "tts" ? "TTS" : "ASR"}`, description: definition.description }}
-                    value={serviceValues[capability] ?? originalKey(capability)} disabled={saving} showIdentifier={false} service={current}
-                    onChange={value => { setServiceValues(previous => ({ ...previous, [capability]: value.replace(STORED_KEY, "") })); setSaved(false); setError(null); }} />
+                    value={change?.kind === "replace" ? change.value : ""} disabled={saving} showIdentifier={false} service={current}
+                    removing={change?.kind === "remove"}
+                    onRemove={() => edit(capability, change?.kind === "remove" ? undefined : { kind: "remove" })}
+                    onChange={value => edit(capability, value ? { kind: "replace", value } : undefined)} />
                   {provider === "azure" && <p className="mt-2 px-1 text-xs leading-5 text-muted">{tr("Use Key 1 or Key 2 of your Azure AI Speech resource, and the region it was created in. Azure works on the web; the TV app supports Volcano only for now.")} {tr("Choose the provider in the Voice tab.")}</p>}
                   {provider === "volcano" && <p className="mt-2 px-1 text-xs leading-5 text-muted">{tr("Use an API Key from the Doubao Speech console. An Ark / LLM API Key or a legacy Access Token cannot be used here. The same Speech Key can be entered for TTS and ASR if both services are enabled in its project.")}</p>}
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted">
@@ -358,14 +434,14 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
       <div className="flex items-start gap-2 rounded-xl bg-surface-dark/50 px-4 py-3">
         <KeyRound size={14} className="mt-0.5 shrink-0 text-muted" />
         <p className="text-xs text-muted">
-          {tr("Keys are stored per profile on the server and never shown in plain text. Saving keeps unchanged keys as-is; clearing a field and saving removes that key.")}</p>
+          {tr("Keys are stored per profile. To disconnect a speech or learning service, select Remove key and save.")}</p>
       </div>
 
       {/* Save actions */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => void handleSave(false)}
-          disabled={saving || !isDirty}
+          disabled={saving || !isDirty || (dirtyServices.length > 0 && (services.loading || !!services.error))}
           aria-live="polite"
           className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-dim disabled:opacity-30 transition"
         >

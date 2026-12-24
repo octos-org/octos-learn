@@ -85,7 +85,8 @@ test("saving a key connects Voice without another switch or an implicit supplier
   await expect(page.getByRole("button", { name: t("Saved") })).toBeVisible();
   expect(writes).toHaveLength(2); expect(relay).toHaveLength(0);
   expect(services.tts.enabled).toBe(true); expect(services.admission.enabled).toBe(true);
-  expect(await page.getByLabel(t("Volcano TTS API Key")).inputValue()).toBe("••••••••");
+  await expect(page.getByLabel(t("Volcano TTS API Key"))).toHaveValue("");
+  await expect(page.getByLabel(t("Volcano TTS API Key"))).toHaveAttribute("placeholder", "••••••••");
   await keys.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "docs/byok-migration-2026-10-19/voice-api-keys-desktop.png" });
 

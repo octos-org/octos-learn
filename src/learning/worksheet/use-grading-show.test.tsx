@@ -40,6 +40,27 @@ describe("which marks are drawn, and when", () => {
     act(() => { vi.advanceTimersByTime(20_000); });
     expect(now().settled).toBeNull();
   });
+  it("keeps a learner correction and the score visible even with lesson focus", () => {
+    const { to, now } = watch(at("submitted", submitted(ALL)));
+    const corrected = submitted({ ...ALL, w2: "correct" });
+    corrected.results[1]!.source = "learner";
+    to(at("submitted", corrected), 1, false);
+    expect(now().mark("w2").state).toBe("drawing");
+    expect(now().score.state).toBe("drawing");
+    act(() => vi.advanceTimersByTime(1200));
+    expect(now().score.state).not.toBe("waiting");
+    act(() => vi.advanceTimersByTime(8000));
+    to(at("submitted", corrected));
+    expect([now().mark("w2").state, now().score.state, now().settled]).toEqual(["still", "still", null]);
+  });
+
+  it("reveals every visible page at reduced zoom without waiting for page navigation", () => {
+    const hook = renderHook((part: Part) => useGradingShow(part, 0, false, true, [0, 1]), { initialProps: at("answering") });
+    hook.rerender(at("submitted", submitted(ALL)));
+    for (const id of Object.keys(ALL)) expect(hook.result.current.mark(id).state).toBe("drawing");
+    expect(hook.result.current.score.state).toBe("drawing");
+  });
+
   it("draws a page's marks once, in turn, when the learner is there, and then the mark out of 100", () => {
     const { to, states, now } = watch(at("answering"));
     to(at("submitting"));

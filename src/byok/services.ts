@@ -52,6 +52,13 @@ function removeStaleJevCopy(bridge: NonNullable<Window["OctosNativeByok"]>): voi
   try { bridge.removeCredential?.("admission"); } catch { /* see above */ }
 }
 function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata> {
+  const records = result?.services;
+  const selected = getSelectedProfileId();
+  if (!records || typeof records !== "object" || Array.isArray(records)
+    || ![Object.prototype, null].includes(Object.getPrototypeOf(records))
+    || !result.profile_id || (selected && selected !== result.profile_id)) {
+    throw new Error(tr("Could not load service configuration. Reload to try again."));
+  }
   const bridge = window.OctosNativeByok;
   if (!bridge) return result;
   nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
@@ -116,6 +123,25 @@ export function getLessonConfigured(): boolean | undefined { ensureIdentity(); r
 export function clientServicesLoaded(): boolean { ensureIdentity(); return loaded; }
 /** The preparation in flight, if any. A per-request caller may wait on it; it never starts one. */
 export function pendingClientServices(): Promise<void> | undefined { ensureIdentity(); return pending; }
+function applyMetadata(result: Envelope<ServiceMetadata>) {
+  const previous = snapshots;
+  envelope = reconcile(result);
+  snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
+  loaded = true;
+  for (const capability of ["asr", "tts", "admission"] as const) {
+    const value = snapshots[capability];
+    const old = states[capability];
+    if (!value || !hasServiceCredential(value, capability)) {
+      states[capability] = { state: "unconfigured", detail: value?.local_storage_error ? tr("本机加密 Key 无法读取；请在 API Keys 重新录入，账号保存的 Key 不受影响。") : value?.has_credential && nativeByok(capability) ? tr("账号已保存 Key；请在这台电视的 API Keys 中录入一次，之后在本机直接调用。") : tr("{{v0}}尚未配置，请在设置中保存本人服务 Key。", { v0: names[capability] }) };
+    }
+    else {
+      // Key presence is the activation intent, including previously saved/off records.
+      snapshots[capability] = { ...value, enabled: true };
+      if (!old || previous[capability]?.revision !== value.revision) states[capability] = { state: "configured_unverified", detail: tr("账号已配置，此设备尚未验证。") };
+    }
+  }
+  emit();
+}
 /** Login / settings lifecycle only. Never call from a per-utterance provider adapter. */
 export function prepareClientServices(force = false): Promise<void> {
   ensureIdentity();
@@ -128,23 +154,7 @@ export function prepareClientServices(force = false): Promise<void> {
   const task = request<Envelope<ServiceMetadata>>(`${PREFIX}/prepare`, { method: "POST", signal: controller.signal })
     .then(result => {
       if (owner !== identity() || version !== generation) return;
-      const previous = snapshots;
-      envelope = reconcile(result);
-      snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
-      loaded = true;
-      for (const capability of ["asr", "tts", "admission"] as const) {
-        const value = snapshots[capability];
-        const old = states[capability];
-        if (!value || !hasServiceCredential(value, capability)) {
-          states[capability] = { state: "unconfigured", detail: value?.local_storage_error ? tr("本机加密 Key 无法读取；请在 API Keys 重新录入，账号保存的 Key 不受影响。") : value?.has_credential && nativeByok(capability) ? tr("账号已保存 Key；请在这台电视的 API Keys 中录入一次，之后在本机直接调用。") : tr("{{v0}}尚未配置，请在设置中保存本人服务 Key。", { v0: names[capability] }) };
-        }
-        else {
-          // Key presence is the activation intent, including previously saved/off records.
-          snapshots[capability] = { ...value, enabled: true };
-          if (!old || previous[capability]?.revision !== value.revision) states[capability] = { state: "configured_unverified", detail: tr("账号已配置，此设备尚未验证。") };
-        }
-      }
-      emit();
+      applyMetadata(result);
     }).finally(() => { clearTimeout(timeout); if (pending === task) pending = undefined; });
   pending = task;
   return task;
@@ -163,34 +173,48 @@ export async function listClientServices(): Promise<Envelope<ServiceMetadata>> {
   await prepareClientServices(true);
   return envelope;
 }
-export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string): Promise<ServiceMetadata | undefined> {
+export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string,
+  checkEditor?: (profileId?: string) => void): Promise<ServiceMetadata | undefined> {
   const owner = identity();
+  const check = (profileId?: string) => {
+    if (!getToken() || owner !== identity()) throw new DOMException("Canceled", "AbortError");
+    checkEditor?.(profileId);
+  };
+  check();
   const bridge = nativeByok(capability);
   if (bridge) {
     await prepareClientServices();
-    if (owner !== identity()) throw new DOMException("Canceled", "AbortError");
+    check(envelope.profile_id);
     if (draft.key !== undefined) nativeResult(bridge.saveCredential?.(capability, JSON.stringify(draft)));
   }
   const saved = getService(capability);
   const expected = saved?.account_synced === false ? saved.account_revision ?? null : revision ?? null;
+  check();
   let result: Envelope<ServiceMetadata>;
   try {
     result = await request<Envelope<ServiceMetadata>>(`${PREFIX}/${capability}`, {
       method: "PUT", body: JSON.stringify({ ...draft, expected_revision: expected }),
     });
   } catch (error) {
-    if (bridge && draft.key !== undefined && owner === identity()) {
+    check();
+    if (bridge && draft.key !== undefined) {
       invalidateCapability(capability);
+      check();
       await prepareClientServices().catch(() => undefined);
+      check();
       throw new Error(draft.key.trim() ? tr("Key 已保存在本机，但账号保存失败。请重试保存以同步到账号。") : tr("本机 Key 已移除，但账号保存失败。请重试清除账号 Key。"), { cause: error });
     }
     throw error;
   }
-  if (owner !== identity()) return;
+  check(result.profile_id);
   invalidateCapability(capability);
-  await prepareClientServices();
+  check();
+  // PUT returns the complete committed envelope. A second fetch can fail
+  // after the write and would leave the editor holding the old revision.
+  applyMetadata(result);
+  check();
   announceChange(capability);
-  return envelope.services[capability] ?? result.services[capability];
+  return envelope.services[capability];
 }
 export async function deleteClientService(capability: Capability, revision: string): Promise<void> {
   const owner = identity();

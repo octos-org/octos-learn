@@ -1,5 +1,5 @@
 import { tr } from "@/i18n";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiKeysTab } from "./api-keys-tab";
 import {
@@ -9,7 +9,7 @@ import {
 } from "./settings-api";
 
 const serviceMocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn() }));
-vi.mock("@/byok/services", () => ({ listClientServices: serviceMocks.list, saveClientService: serviceMocks.save }));
+vi.mock("@/byok/services", () => ({ listClientServices: serviceMocks.list, saveClientService: serviceMocks.save, clientServicesLoaded: () => true, getService: vi.fn() }));
 const apiMocks = vi.hoisted(() => ({
   updateMyProfileConfig: vi.fn(),
   formatSettingsError: vi.fn((e: unknown, fb = "failed") =>
@@ -45,9 +45,10 @@ const baseProfile = makeProfile({
 });
 
 describe("ApiKeysTab", () => {
-  afterEach(() => { delete window.OctosNativeByok; });
+  afterEach(() => { cleanup(); delete window.OctosNativeByok; localStorage.clear(); });
   beforeEach(() => {
-    cleanup();
+    localStorage.setItem("octos_session_token", "session");
+    localStorage.setItem("selected_profile", "p1");
     serviceMocks.list.mockReset(); serviceMocks.list.mockResolvedValue({ profile_id: "p1", services: {} });
     serviceMocks.save.mockReset(); serviceMocks.save.mockImplementation(async (_capability, draft) => ({ ...draft, has_credential: !!draft.key, revision: "r2", execution_target: "client" }));
     apiMocks.updateMyProfileConfig.mockReset();
@@ -140,9 +141,10 @@ describe("ApiKeysTab", () => {
     const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
     fireEvent.change(input, { target: { value: "synthetic-own-speech-key" } });
     fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
-    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", expect.objectContaining({ provider: "volcano", key: "synthetic-own-speech-key", enabled: true }), undefined));
+    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", expect.objectContaining({ provider: "volcano", key: "synthetic-own-speech-key", enabled: true }), undefined, expect.any(Function)));
     await screen.findByRole("button", { name: tr("Saved") });
-    expect(input).toHaveProperty("value", "••••••••");
+    expect(input).toHaveProperty("value", "");
+    expect(input).toHaveProperty("placeholder", "••••••••");
     expect(apiMocks.updateMyProfileConfig).not.toHaveBeenCalled();
     expect(serviceMocks.save).toHaveBeenCalledOnce();
   });
@@ -166,9 +168,10 @@ describe("ApiKeysTab", () => {
       await section.findByText(tr("Key encrypted and saved on this TV."));
       expect(serviceMocks.save).toHaveBeenCalledExactlyOnceWith("tts", expect.objectContaining({
         key: "synthetic-speech", enabled: true, params: expect.objectContaining({ voice: "voice" }),
-      }), "r1");
+      }), "r1", expect.any(Function));
       expect(section.getByText(tr("Configured"))).toBeTruthy();
-      expect(input).toHaveProperty("value", "••••••••");
+      expect(input).toHaveProperty("value", "");
+      expect(input).toHaveProperty("placeholder", "••••••••");
       expect(save).toHaveProperty("disabled", true);
     });
 
@@ -214,10 +217,11 @@ describe("ApiKeysTab", () => {
     serviceMocks.list.mockResolvedValue({ profile_id: "p1", services: { tts: { provider: "volcano", enabled: true, has_credential: true, revision: "r1", params: { auth_mode: "api-key", resource_id: "my-resource", voice: "my-voice" } } } });
     render(<ApiKeysTab profile={baseProfile} onProfileUpdated={() => {}} />);
     const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
-    expect(input).toHaveProperty("value", "••••••••");
-    fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveProperty("value", "");
+    expect(input).toHaveProperty("placeholder", "••••••••");
+    fireEvent.click(screen.getByRole("button", { name: tr("Remove key") }));
     fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
-    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", { provider: "volcano", key: "", enabled: false, params: { auth_mode: "api-key", resource_id: "my-resource", voice: "my-voice" } }, "r1"));
+    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", { provider: "volcano", key: "", enabled: false, params: { auth_mode: "api-key", resource_id: "my-resource", voice: "my-voice" } }, "r1", expect.any(Function)));
     expect(apiMocks.updateMyProfileConfig).not.toHaveBeenCalled();
   });
   it("keeps a rejected key draft until reset, without changing other saved keys", async () => {
@@ -231,6 +235,101 @@ describe("ApiKeysTab", () => {
     fireEvent.click(screen.getByRole("button", { name: tr("Reset") }));
     expect(input).toHaveProperty("value", "");
     expect(apiMocks.updateMyProfileConfig).not.toHaveBeenCalled();
+  });
+
+  const typeSpeech = async () => {
+    const tts = await screen.findByLabelText(tr("Volcano TTS API Key"));
+    const asr = screen.getByLabelText(tr("Volcano ASR API Key"));
+    fireEvent.change(tts, { target: { value: "first" } });
+    fireEvent.change(asr, { target: { value: "second" } });
+  };
+
+  it.each(["Save speech keys", "Save Changes"])("stops %s between credential writes on a silent profile switch", async name => {
+    serviceMocks.save.mockImplementationOnce(async () => {
+      localStorage.setItem("selected_profile", "p2");
+      return { revision: "r2" };
+    });
+    render(<ApiKeysTab profile={baseProfile} onProfileUpdated={vi.fn()} />);
+    await typeSpeech();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: tr(name) })); });
+    expect(serviceMocks.save).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText(tr("Volcano ASR API Key"))).toHaveProperty("value", "");
+    expect(screen.queryByText(tr("Saved"))).toBeNull();
+  });
+
+  it("refuses a draft when the account metadata belongs to a different profile", async () => {
+    localStorage.removeItem("selected_profile");
+    serviceMocks.list.mockResolvedValue({ profile_id: "p2", services: {} });
+    render(<ApiKeysTab profile={baseProfile} onProfileUpdated={vi.fn()} />);
+    await screen.findByRole("alert");
+    expect(screen.queryByLabelText(tr("Volcano TTS API Key"))).toBeNull();
+    expect(serviceMocks.save).not.toHaveBeenCalled();
+  });
+
+  it("stops global save after a login change during the environment update", async () => {
+    const updated = vi.fn();
+    apiMocks.updateMyProfileConfig.mockImplementation(async () => {
+      localStorage.setItem("octos_session_token", "different");
+      return baseProfile;
+    });
+    render(<ApiKeysTab profile={baseProfile} onProfileUpdated={updated} />);
+    await typeSpeech();
+    fireEvent.change(screen.getByLabelText("SMTP_PASSWORD"), { target: { value: "changed" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") })); });
+    expect(updated).not.toHaveBeenCalled();
+    expect(serviceMocks.save).not.toHaveBeenCalled();
+  });
+
+  it.each(["profile", "octos:identity-changed", "crew:token_cleared", "storage"])("invalidates drafts and a pending save on %s", async reason => {
+    const props = { profile: baseProfile, onProfileUpdated: vi.fn() };
+    const { rerender } = render(<ApiKeysTab {...props} />);
+    await typeSpeech();
+    let resume!: () => void;
+    serviceMocks.save.mockReturnValueOnce(new Promise(resolve => { resume = () => resolve({ revision: "r2" }); }));
+    fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+    if (reason === "profile") {
+      serviceMocks.list.mockResolvedValue({ profile_id: "p2", services: {} });
+      rerender(<ApiKeysTab {...props} profile={{ ...baseProfile, id: "p2" }} />);
+    } else {
+      act(() => { window.dispatchEvent(reason === "storage" ? new StorageEvent("storage", { key: "selected_profile" }) : new Event(reason)); });
+    }
+    await act(async () => resume());
+    expect(serviceMocks.save).toHaveBeenCalledOnce();
+    expect(await screen.findByLabelText(tr("Volcano ASR API Key"))).toHaveProperty("value", "");
+    expect(screen.getByRole("button", { name: tr("Save Changes") })).toHaveProperty("disabled", true);
+  });
+
+  it("locks both save actions synchronously in the same React batch", async () => {
+    render(<ApiKeysTab profile={baseProfile} onProfileUpdated={vi.fn()} />);
+    const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+    fireEvent.change(input, { target: { value: "replacement" } });
+    const inline = screen.getByRole("button", { name: tr("Save speech keys") });
+    const global = screen.getByRole("button", { name: tr("Save Changes") });
+    await act(async () => { inline.click(); global.click(); });
+    expect(serviceMocks.save).toHaveBeenCalledOnce();
+  });
+
+  it.each([true, false])("keeps edits separate from the mask and only clears explicitly (local: %s)", async local => {
+    const tts = { provider: "volcano", params: {}, revision: "r1", has_credential: true, local_credential: local };
+    serviceMocks.list.mockResolvedValue({ profile_id: "p1", services: { tts } });
+    render(<ApiKeysTab profile={baseProfile} onProfileUpdated={vi.fn()} />);
+    const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+    const save = screen.getByRole("button", { name: tr("Save speech keys") });
+    expect(input).toHaveProperty("value", "");
+    fireEvent.change(input, { target: { value: "replacement" } });
+    fireEvent.change(input, { target: { value: "" } });
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(input, { target: { value: "•partial•" } });
+    fireEvent.click(save);
+    await screen.findByRole("alert");
+    expect(serviceMocks.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: tr("Remove key") }));
+    fireEvent.click(screen.getByRole("button", { name: tr("Undo removal") }));
+    expect(save).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: tr("Remove key") }));
+    fireEvent.click(save);
+    await screen.findByText(tr("Saved"));
+    expect(serviceMocks.save).toHaveBeenCalledExactlyOnceWith("tts", expect.objectContaining({ key: "", enabled: false }), "r1", expect.any(Function));
   });
 
 });

@@ -112,9 +112,9 @@ export function WorksheetView({ host, camera, page, isAtPage, shown, endAction, 
   useLocale();
   const { controller, ink, answered } = view, { worksheet } = controller;
   const handIn = useHandIn({ controller, ready: ink === "ready", answered, onSubmit });
-  const { arrived, settled } = useArrival(camera, page, isAtPage);
+  const { arrived, settled, visible } = useArrival(camera, page, isAtPage, controller.submission ? worksheet : null);
   const { teacher } = useSelectedTeacher(), pen = redPenOf(teacher.id);
-  const show = useGradingShow(controller, page, shown, settled);
+  const show = useGradingShow(controller, page, shown, settled, visible);
   useWorksheetAwards(controller, show, shown);
   const marked = worksheet && controller.submission && worksheetPercent(worksheet, controller.submission.results) !== null;
   const climb = useClimb(controller, onSheet), onward = marked && again && onSheet ? { again, ...climb } : undefined;

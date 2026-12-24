@@ -62,6 +62,86 @@ it("API Keys: a Jev key saved on the TV goes to the account only", async () => {
   expect(native.saveCredential).not.toHaveBeenCalled();
 });
 
+it("uses committed metadata even when a follow-up fetch would fail, including the next save revision", async () => {
+  delete window.OctosNativeByok;
+  const initial = account();
+  const next = account();
+  next.services.tts.revision = "updated";
+  api.request.mockReset().mockResolvedValueOnce(initial).mockImplementation(async (_url, init) => {
+    if (init.method !== "PUT") throw new Error("offline");
+    return next;
+  });
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  for (const value of ["first", "second"]) {
+    fireEvent.change(input, { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+    await screen.findByText(tr("Saved"));
+  }
+  expect(calls("tts").map(call => call.body.expected_revision)).toEqual(["volcano-r1", "updated"]);
+  expect(calls("prepare")).toHaveLength(1);
+});
+
+it("shows the active local key after Reset when the TV write succeeded and the account PUT failed", async () => {
+  api.request.mockImplementation(async url => {
+    if (url.endsWith("/tts")) throw new Error("offline");
+    return account();
+  });
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  native.reconcile.mockImplementationOnce(raw => {
+    const result = JSON.parse(raw);
+    Object.assign(result.services.tts, { local_credential: true, account_synced: false, revision: "local", account_revision: "volcano-r1" });
+    return JSON.stringify(result);
+  });
+  fireEvent.change(input, { target: { value: "replacement" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await screen.findByRole("alert");
+  expect(native.saveCredential).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: tr("Reset") }));
+  expect(input).toHaveProperty("value", "");
+  expect(input).toHaveProperty("placeholder", "••••••••");
+  expect(screen.getByText(tr("Saved on this TV. Account sync failed; enter and save again to retry."))).toBeTruthy();
+  expect(screen.queryByText(tr("TV key needed"))).toBeNull();
+});
+
+it("recovers a committed revision after a native refresh error before permitting a retry", async () => {
+  const updated = account();
+  updated.services.tts.revision = "updated";
+  api.request.mockResolvedValueOnce(account()).mockResolvedValue(updated);
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  native.reconcile.mockReturnValueOnce('{"error":true}');
+  fireEvent.change(input, { target: { value: "replacement" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await screen.findByRole("alert");
+  expect(await screen.findByLabelText(tr("Volcano TTS API Key"))).toHaveProperty("value", "replacement");
+  native.reconcile.mockImplementationOnce(raw => {
+    const result = JSON.parse(raw);
+    result.services.tts.local_credential = true;
+    return JSON.stringify(result);
+  });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await screen.findByText(tr("Saved"));
+  expect(calls("tts").map(call => call.body.expected_revision)).toEqual(["volcano-r1", "updated"]);
+});
+
+it("stops before the profile PUT if the editor is invalidated during the profile read", async () => {
+  api.request.mockImplementation(async url => {
+    if (url === "/api/my/profile") {
+      window.dispatchEvent(new Event("octos:identity-changed"));
+      return profile;
+    }
+    return account();
+  });
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.change(await screen.findByLabelText(tr("Volcano TTS API Key")), { target: { value: "replacement" } });
+  fireEvent.change(screen.getByLabelText("SMTP_PASSWORD"), { target: { value: "changed" } });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") })); });
+  expect(api.request.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(0);
+  expect(native.saveCredential).not.toHaveBeenCalled();
+});
+
 it("setup and the board's settings: Jev says it uses the relay and never asks for a key on this TV", async () => {
   render(<ServiceSettings only="admission" />);
   const jev = within(await screen.findByRole("region", { name: tr("输入预判（Jev，可选）") }));

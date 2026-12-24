@@ -4,13 +4,16 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
-import android.util.Base64;
 import android.util.Log;
 import org.json.JSONObject;
+import org.json.JSONException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.Set;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -21,13 +24,21 @@ import javax.crypto.spec.GCMParameterSpec;
 final class NativeByokStore {
     private static final String TAG = "OctosByok";
     private static final String ALIAS = "octos.learn.byok.local.v1";
+    private static final String[] SPEECH = { "tts", "asr" };
     private final SharedPreferences preferences;
+    interface KeySource { SecretKey get() throws Exception; }
+    private final KeySource keys;
+    private final Set<String> confirmed = new HashSet<>();
     private String owner = "";
     private String prefix = "";
 
     NativeByokStore(Context context) { this(context, "octos-byok-local-v1"); }
     NativeByokStore(Context context, String preferencesName) {
-        preferences = context.getApplicationContext().getSharedPreferences(preferencesName, Context.MODE_PRIVATE);
+        this(context.getApplicationContext().getSharedPreferences(preferencesName, Context.MODE_PRIVATE), NativeByokStore::encryptionKey);
+    }
+    NativeByokStore(SharedPreferences preferences, KeySource keys) {
+        this.preferences = preferences;
+        this.keys = keys;
     }
     // Bridge arguments are untrusted. Only these fixed labels may reach logcat.
     static String capabilityLabel(String capability) {
@@ -63,11 +74,14 @@ final class NativeByokStore {
             for (String key : preferences.getAll().keySet()) if (key.startsWith(previous)) edit.remove(key);
             if (!edit.commit()) throw new IllegalStateException("Cannot remove local keys");
         }
+        confirmed.clear();
         owner = ""; prefix = "";
     }
     synchronized void remove(String capability) {
         requireCapability(capability); requireOwner();
-        if (!preferences.edit().remove(prefix + capability).commit()) throw new IllegalStateException("Cannot remove local key");
+        String field = prefix + capability;
+        if (!preferences.edit().remove(field).remove(field + ":confirmed").commit()) throw new IllegalStateException("Cannot remove local key");
+        confirmed.remove(field);
         Log.i(TAG, "remove capability=" + capability);
     }
     synchronized void save(String capability, JSONObject config) throws Exception {
@@ -87,15 +101,36 @@ final class NativeByokStore {
                 + " pending=" + pending + " ready=" + ready
                 + " decryptErrorClass=" + (error == null ? "none" : error.getClass().getSimpleName()));
     }
+    // Validate the whole response before interpreting an absent service as a deletion.
+    // Android's getBoolean/getString also accept coerced values.
+    private static void validateRemote(JSONObject remote) throws JSONException {
+        Object provider = remote.get("provider");
+        if (remote.has("key") || !("volcano".equals(provider) || "azure".equals(provider))
+                || !(remote.get("has_credential") instanceof Boolean)
+                || !(remote.get("enabled") instanceof Boolean)
+                || !"client".equals(remote.get("execution_target"))
+                || !(remote.get("revision") instanceof String) || remote.getString("revision").trim().isEmpty()
+                || !(remote.get("credential_revision") instanceof String)
+                || (remote.getBoolean("has_credential") && !remote.getString("credential_revision").matches("[0-9a-f]{64}"))) {
+            throw new JSONException("Invalid speech metadata");
+        }
+        JSONObject params = remote.getJSONObject("params");
+        for (java.util.Iterator<String> it = params.keys(); it.hasNext();) {
+            if (!(params.get(it.next()) instanceof String)) throw new JSONException("Invalid speech parameters");
+        }
+    }
     synchronized JSONObject reconcile(JSONObject envelope) throws Exception {
         requireOwner();
-        if (!owner.equals(envelope.getString("profile_id"))) throw new IllegalArgumentException("Account changed");
+        if (!owner.equals(envelope.get("profile_id"))) throw new IllegalArgumentException("Account changed");
         JSONObject server = envelope.getJSONObject("services");
+        for (java.util.Iterator<String> names = server.keys(); names.hasNext();) requireCapability(names.next());
+        for (String capability : SPEECH) {
+            if (server.has(capability)) validateRemote(server.getJSONObject(capability));
+        }
         JSONObject output = new JSONObject();
         // Speech only. Jev uses the account's key through the server relay; the page
         // removes an old Jev copy on its own, so that failure cannot fail speech here.
-        for (String capability : new String[] { "tts", "asr" }) {
-            // A malformed record is not evidence that the account key was deleted.
+        for (String capability : SPEECH) {
             JSONObject remote = server.has(capability) ? server.getJSONObject(capability) : null;
             boolean hasRemote = remote != null && remote.getBoolean("has_credential");
             JSONObject local;
@@ -108,32 +143,43 @@ final class NativeByokStore {
                         .put("local_credential", false).put("local_storage_error", true).put("account_synced", true));
                 continue;
             }
-            boolean pending = local != null && local.optBoolean("pending");
+            String field = prefix + capability;
+            boolean storedPending = local != null && local.optBoolean("pending");
+            boolean pending = storedPending && !confirmed.contains(field) && !preferences.contains(field + ":confirmed");
             boolean matches = hasRemote && local != null && local.getString("credential_revision").equals(remote.optString("credential_revision"))
                     && local.getString("provider").equals(remote.optString("provider"));
             boolean sameParams = matches && sameParameters(local.getJSONObject("params"), remote.getJSONObject("params"));
             logReconcile(capability, hasRemote, local != null, pending, pending || matches, null);
-            if (pending && !sameParams) {
+            // A matching key revision confirms the credential even when the
+            // account has since changed the voice or other settings.
+            if (pending && !matches) {
                 output.put(capability, new JSONObject().put("provider", local.getString("provider")).put("params", local.getJSONObject("params"))
                         .put("has_credential", true).put("local_credential", true).put("account_synced", false).put("enabled", true)
                         .put("credential_revision", local.getString("credential_revision")).put("revision", "local:" + local.getString("credential_revision"))
                         .put("execution_target", "client").put("account_revision", remote == null ? JSONObject.NULL : remote.opt("revision")));
                 continue;
             }
-            if (!hasRemote) {
+            if (!matches) {
                 if (local != null) remove(capability);
                 if (remote != null) output.put(capability, new JSONObject(remote.toString()).put("local_credential", false).put("account_synced", true));
                 continue;
             }
-            if (matches && (pending || !sameParams)) {
-                // The encrypted key is already valid. A metadata-only write can be retried on the next reconciliation.
+            if (storedPending || !sameParams) {
                 local.put("pending", false).put("params", remote.getJSONObject("params"));
                 try { write(capability, local); }
                 catch (Exception error) {
+                    // Account confirmation survives a failed re-encryption, including a restart.
+                    // The marker contains no key material and is removed atomically with any replacement.
+                    if (storedPending) {
+                        confirmed.add(field);
+                        if (!preferences.edit().putBoolean(field + ":confirmed", true).commit()) {
+                            throw new IllegalStateException("Cannot record account confirmation", error);
+                        }
+                    }
                     Log.w(TAG, "sync capability=" + capability + " errorClass=" + error.getClass().getSimpleName());
                 }
             }
-            output.put(capability, new JSONObject(remote.toString()).put("local_credential", matches).put("account_synced", true));
+            output.put(capability, new JSONObject(remote.toString()).put("local_credential", true).put("account_synced", true));
         }
         return new JSONObject().put("profile_id", owner).put("services", output);
     }
@@ -159,18 +205,20 @@ final class NativeByokStore {
         String[] parts = encrypted.split("\\.", 2);
         if (parts.length != 2) throw new IllegalStateException("Invalid encrypted key");
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, encryptionKey(), new GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)));
+        cipher.init(Cipher.DECRYPT_MODE, keys.get(), new GCMParameterSpec(128, Base64.getDecoder().decode(parts[0])));
         cipher.updateAAD(prefix.getBytes(StandardCharsets.UTF_8));
-        return new JSONObject(new String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), StandardCharsets.UTF_8));
+        return new JSONObject(new String(cipher.doFinal(Base64.getDecoder().decode(parts[1])), StandardCharsets.UTF_8));
     }
     private void write(String capability, JSONObject record) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, encryptionKey()); cipher.updateAAD(prefix.getBytes(StandardCharsets.UTF_8));
-        String encrypted = Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP) + "."
-                + Base64.encodeToString(cipher.doFinal(record.toString().getBytes(StandardCharsets.UTF_8)), Base64.NO_WRAP);
-        if (!preferences.edit().putString(prefix + capability, encrypted).commit()) throw new IllegalStateException("Cannot save encrypted key");
+        cipher.init(Cipher.ENCRYPT_MODE, keys.get()); cipher.updateAAD(prefix.getBytes(StandardCharsets.UTF_8));
+        String encrypted = Base64.getEncoder().encodeToString(cipher.getIV()) + "."
+                + Base64.getEncoder().encodeToString(cipher.doFinal(record.toString().getBytes(StandardCharsets.UTF_8)));
+        String field = prefix + capability;
+        if (!preferences.edit().putString(field, encrypted).remove(field + ":confirmed").commit()) throw new IllegalStateException("Cannot save encrypted key");
+        confirmed.remove(field);
     }
-    private SecretKey encryptionKey() throws Exception {
+    private static SecretKey encryptionKey() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null);
         SecretKey key = (SecretKey) store.getKey(ALIAS, null);
         if (key != null) return key;

@@ -492,7 +492,7 @@ describe("Android page window", () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
-  it("restores still grades and updates every mounted header through two corrections while zoomed away from the page", async () => {
+  it.each([true, false])("restores still grades and updates every zoomed-out header through two corrections (worksheet focused: %s)", async (shown) => {
     document.documentElement.dataset.runtimePlatform = "android";
     const worksheet = pagedFixture();
     const wrong = { status: "incorrect", source: "recognition" } as const;
@@ -516,7 +516,7 @@ describe("Android page window", () => {
     };
     function Paper({ page }: { page: number }) {
       const state = useWorksheet({ sessionId: worksheet.session_id, request, connect });
-      return <WorksheetView host={host} camera={camera} page={page} isAtPage={() => false} shown controller={state}
+      return <WorksheetView host={host} camera={camera} page={page} isAtPage={() => false} shown={shown} controller={state}
         ink="ready" answered={[]} lessons={{}} explainDisabled={false} onSubmit={vi.fn()} onRetryInk={vi.fn()}
         onTurn={vi.fn()} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
     }
@@ -528,7 +528,7 @@ describe("Android page window", () => {
       for (const page of pages) {
         expect(page.querySelector("header strong")?.textContent).toBe(summary);
         expect(page.querySelector("[data-score-state]")?.textContent).toBe(score);
-        expect(page.querySelector("[data-pen-state=waiting]")).toBeNull();
+        expect(page.querySelector("[data-pen-state=waiting], [data-score-state=waiting]")).toBeNull();
       }
     };
     headers("热身 1/2 · 正卷 1/2", "50分");

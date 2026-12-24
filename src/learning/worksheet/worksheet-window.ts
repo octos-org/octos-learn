@@ -5,15 +5,15 @@ import type { PagedWorksheet, WorksheetInk, WorksheetInkStroke } from "./workshe
 import type { WorksheetCamera } from "./use-arrival";
 import { pageOfItem, seenThrough } from "./worksheet-geometry";
 
-export function visiblePages(sheet: PagedWorksheet, { camera, viewport }: CameraSnapshot) {
+export function visiblePages(sheet: PagedWorksheet, { camera, viewport }: CameraSnapshot, overscan = true) {
   const seen = seenThrough(camera, { x: 0, y: 0, width: viewport.width, height: viewport.height });
   const pages = new Set<number>();
   sheet.pages.forEach(({ bbox }, i) => {
     if (bbox.y >= seen.y + seen.height || bbox.y + bbox.height <= seen.y ||
       bbox.x >= seen.x + seen.width || bbox.x + bbox.width <= seen.x) return;
-    if (i > 0) pages.add(i - 1);
+    if (overscan && i > 0) pages.add(i - 1);
     pages.add(i);
-    if (i + 1 < sheet.pages.length) pages.add(i + 1);
+    if (overscan && i + 1 < sheet.pages.length) pages.add(i + 1);
   });
   return [...pages];
 }

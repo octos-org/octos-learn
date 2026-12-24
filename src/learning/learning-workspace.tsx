@@ -4187,9 +4187,9 @@ export function LearningWorkspace({
 
       {worksheetStart.panel}
       {/* No board occlusion: it is gone when the worksheet comes, and the camera must not make room for it. */}
-      {(worksheetRequest || worksheet.problem === "open") && !worksheet.worksheet && worksheet.phase === "restoring" ? (
+      {!worksheet.worksheet && worksheet.phase === "restoring" ? (
         <div className="learning-worksheet-opening" data-testid="worksheet-opening" data-oll-ink-input="ignore" role={worksheet.problem ? "alert" : "status"}>
-          {worksheet.problem ? <>{worksheetRequest ? tr("暂时出不了试卷，请检查网络。") : tr("暂时打不开这份练习，写过的都还在。")}<button type="button" onClick={() => void worksheet.retry()}>{tr("重试")}</button></> : tr("正在出卷…")}
+          {worksheet.problem ? <>{worksheetRequest ? tr("暂时出不了试卷，请检查网络。") : tr("暂时打不开这份练习，写过的都还在。")}<button type="button" onClick={() => void worksheet.retry()}>{tr("重试")}</button></> : worksheetRequest ? tr("正在出卷…") : tr("正在打开练习…")}
         </div>
       ) : null}
 

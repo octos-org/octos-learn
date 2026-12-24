@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSelectedProfileId, getToken } from "@/api/client";
 import { getLocale } from "@/i18n";
-import { getLearningSession, onLearningSessionAdopted, type LearningSessionRecord } from "../learning-session-store";
-import { onIdentityChange, useSignedInToken } from "../history/use-signed-in-token";
+import { getLearningSession, onLearningSessionAdopted, sessionStoreKey, type LearningSessionRecord } from "../learning-session-store";
+import { useSelectedProfile, useSignedInToken } from "../history/use-signed-in-token";
 import { isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { answerCrops, planComposite, renderComposite } from "./worksheet-composite";
 import { answerParts, isWrittenItem, mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
@@ -52,6 +52,7 @@ export interface WorksheetController {
 }
 
 interface View {
+  discovery: "idle" | "background" | "listed";
   /** The account everything here is of, once known. */
   owner: string | null;
   worksheet: Worksheet | null;
@@ -70,6 +71,7 @@ interface View {
   corrections: WorksheetCorrections;
 }
 const blankView = (wanted: boolean, opening = wanted): View => ({
+  discovery: wanted ? "listed" : opening ? "background" : "idle",
   owner: null, worksheet: null, submission: null, sentInk: null, choices: {}, activeItemId: undefined,
   phase: wanted ? "restoring" : "none", opening, readingItems: [], confirmingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
 });
@@ -196,38 +198,41 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
 }): WorksheetController {
   const transcriber = useMemo(() => suppliedTranscriber ?? coachReader(sessionId), [sessionId, suppliedTranscriber]);
   const token = useSignedInToken();
-  const [firstToken] = useState(token);
-  // The worksheet was asked for by the account that opened the board, not by one that signs in later.
-  const wanted = token === firstToken ? request : undefined;
+  const profile = useSelectedProfile();
+  const identity = useMemo(() => ({ token, profile, sessionId }), [token, profile, sessionId]);
+  const [first] = useState(identity);
+  // A request belongs only to the login and profile that opened the board.
+  const wanted = token === first.token && profile === first.profile && sessionId === first.sessionId ? request : undefined;
   const initial = () => {
     const enabled = worksheetPrototypeEnabled();
     const record = enabled ? getLearningSession(sessionId) : null;
-    const known = Boolean(wanted || (record?.worksheet && !record.source) || (enabled && hasWorksheetDraft(sessionId)));
+    const draft = enabled && (profile ? loadWorksheetDraft(profile, sessionId) : hasWorksheetDraft(sessionId));
+    const known = Boolean(wanted || (record?.worksheet && !record.source) || draft);
     return blankView(known, known || mayHaveWorksheet(record));
   };
   const [view, setView] = useState(initial);
-  const [opens, setOpens] = useState(view.opening);
-  const [viewToken, setViewToken] = useState(token);
-  if (viewToken !== token) {
-    const next = initial();
-    setViewToken(token);
-    setView(next);
-    setOpens(next.opening);
+  const { discovery } = view;
+  const [viewIdentity, setViewIdentity] = useState(identity);
+  if (viewIdentity !== identity) {
+    setViewIdentity(identity);
+    setView(initial());
   }
   useEffect(() => {
-    if (opens || !worksheetPrototypeEnabled()) return;
-    // History may arrive after the board, including from another device.
+    if (discovery === "listed" || view.worksheet || !worksheetPrototypeEnabled()) return;
+    // A history listing can upgrade an inconclusive background lookup, even
+    // when it arrives while that lookup is still in flight.
     const check = (record?: LearningSessionRecord | null) => {
-      if (!mayHaveWorksheet(record)) return;
+      if (!mayHaveWorksheet(record) || (discovery === "background" && !record?.worksheet)) return;
       setView(blankView(Boolean(record?.worksheet), true));
-      setOpens(true);
     };
     const stop = onLearningSessionAdopted((record) => { if (record.id === sessionId) check(record); });
-    const refresh = () => check(getLearningSession(sessionId));
-    const stopIdentity = onIdentityChange(refresh);
-    refresh();
-    return () => { stop(); stopIdentity(); };
-  }, [opens, sessionId, token]);
+    const storage = (event: StorageEvent) => {
+      if (event.key === sessionStoreKey()) check(getLearningSession(sessionId));
+    };
+    window.addEventListener("storage", storage);
+    check(getLearningSession(sessionId));
+    return () => { stop(); window.removeEventListener("storage", storage); };
+  }, [discovery, sessionId, identity, view.worksheet]);
   const [attempt, setAttempt] = useState(0);
   const sessionRef = useRef<Session | null>(null);
   const onStartedRef = useRef(onStarted);
@@ -240,25 +245,35 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   }, [owner, worksheet, choices, activeItemId, startedElsewhere, corrections]);
 
   useEffect(() => {
-    if (!opens) return;
+    if (discovery === "idle") return;
     let open = true;
-    const live = () => open && getToken() === token;
+    const live = () => open && getToken() === token && getSelectedProfileId() === profile;
     const update: Session["update"] = (change) => {
       if (live()) setView((current) => ({ ...current, ...(typeof change === "function" ? change(current) : change) }));
     };
     void (async () => {
       const api = await connect(token);
       if (!live()) return;
+      // Login can change before profile selection catches up. The service
+      // scopes its initial lookup to the login. Never restore a different
+      // profile's draft or results, retry its lookup, or issue any writes.
+      const selected = profile === null || api.owner === profile;
+      const draft = selected ? loadWorksheetDraft(api.owner, sessionId) : null;
+      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
+      let state = await loadSession(api, sessionId, () => selected && live());
+      if (!live()) return;
+      if (!selected) { update({ phase: "none" }); return; }
       const session: Session = { api, transcriber, live, update, latest: null, reading: new Set(), confirming: new Map(), submitting: false, waiting: null };
       sessionRef.current = session;
-      const draft = loadWorksheetDraft(api.owner, sessionId);
-      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
-      let state = await loadSession(api, sessionId, live);
       if (!draft && !wanted && state.worksheet && !state.submission) update({ startedElsewhere: true });
-      if (!state.worksheet && wanted && live()) state = await api.create(sessionId, wanted, getLocale());
+      if (!state.worksheet && wanted) state = await api.create(sessionId, wanted, getLocale());
       if (!live()) return;
       const sheet = state.worksheet;
-      if (!sheet) { update({ worksheet: null, phase: "none" }); return; }
+      if (!sheet) {
+        if (discovery === "listed" && getLearningSession(sessionId)?.worksheet) throw new Error("Worksheet unavailable");
+        update({ worksheet: null, phase: "none" });
+        return;
+      }
       update((current) => ({ owner: api.owner, worksheet: sheet,
         activeItemId: sheet.items.some((item) => item.item_id === current.activeItemId) ? current.activeItemId : sheet.items[0]?.item_id }));
       onStartedRef.current?.();
@@ -271,12 +286,10 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       // On a board not known to have a worksheet, not being able to ask is no problem of the learner's.
     })().catch(() => {
       if (!live()) return;
-      const selected = getSelectedProfileId();
-      const listed = getLearningSession(sessionId)?.worksheet || (selected && loadWorksheetDraft(selected, sessionId));
-      update((current) => current.worksheet || wanted || listed ? { phase: "restoring", problem: "open" } : { phase: "none" });
+      update((current) => current.worksheet || discovery === "listed" ? { phase: "restoring", problem: "open" } : { phase: "none" });
     }).finally(() => update({ opening: false }));
     return () => { open = false; };
-  }, [attempt, connect, wanted, sessionId, token, transcriber, opens]);
+  }, [attempt, connect, wanted, sessionId, token, profile, transcriber, discovery]);
 
   /** The open session, if it is the one these values came from. */
   const session = useCallback(() => {

@@ -42,7 +42,7 @@ interface Shown {
  * is marked from then on is drawn once, when the learner is there to see it: a page's marks as they turn to it, and the
  * mark out of 100 once the last question is settled.
  */
-export function useGradingShow({ worksheet, submission, phase, readingItems, corrections }: Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">, page: number, shown: boolean, cameraSettled = true): GradingShow {
+export function useGradingShow({ worksheet, submission, phase, readingItems, corrections }: Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">, page: number, shown: boolean, cameraSettled = true, visible: readonly number[] = []): GradingShow {
   /** Handed in here and now: then nothing of it has been marked before. */
   const [handedIn, setHandedIn] = useState(false);
   const handing = phase === "answering" || phase === "submitting" || handedIn && phase === "submitted";
@@ -68,14 +68,15 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   if (settled !== null && (!shown || settled !== percent)) setSettled(null);
   const pageOf = (itemId: string) => isPaged(worksheet) ? pageOfItem(worksheet, itemId) : 0, here = isPaged(worksheet) ? page : 0;
   const fresh = (id: string) => drawn && marks[id] !== undefined && drawn.marks[id] !== marks[id];
-  // A learner can correct a visible question on a different page after panning.
-  const pending = shown ? results.filter(({ item_id, source }) => fresh(item_id) && (source === "learner" || pageOf(item_id) === here))
-    .map(({ item_id }) => item_id) : [];
+  // Focus can stay with a lesson while the learner pans back to the paper.
+  // Only actually visible pages count here, never the preloaded neighbours.
+  const pending = results.filter(({ item_id, source }) => fresh(item_id)
+    && (source === "learner" || (shown && pageOf(item_id) === here) || visible.includes(pageOf(item_id))))
+    .map(({ item_id }) => item_id);
   const inSight = cameraSettled ? pending : [];
   // A single one is what the learner has just settled: at once. Several are what a page brings.
   const startOf = (itemId: string) => inSight.length === 1 ? 0 : inSight.indexOf(itemId) * NEXT_MARK_MS;
   const freshPercent = drawn && percent !== null && drawn.percent !== percent;
-  const scoring = shown && freshPercent ? percent : null;
 
   /** The marks being drawn, each with the time it is done. One that is done stays so when the page is turned. */
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -92,6 +93,7 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
 
   /** The mark out of 100 being written goes on where it is while pages are turned. */
   const [writing, setWriting] = useState<{ percent: number; start: number; since: number } | null>(null);
+  const scoring = freshPercent && (shown || visible.length || pending.length || writing?.percent === percent) ? percent : null;
   if (writing && writing.percent !== scoring) setWriting(null);
   else if (!writing && cameraSettled && scoring !== null) {
     setWriting({ percent: scoring, start: inSight.length ? Math.min(inSight.length, 5) * NEXT_MARK_MS : 150, since: clock() });

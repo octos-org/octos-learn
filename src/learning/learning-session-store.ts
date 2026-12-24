@@ -52,7 +52,7 @@ function accountStorageScope(account = listedAccount()): string {
   return encodeURIComponent(account);
 }
 
-function sessionStoreKey(account?: string): string {
+export function sessionStoreKey(account?: string): string {
   return `${STORE_KEY_PREFIX}${accountStorageScope(account)}`;
 }
 
@@ -402,7 +402,7 @@ export function deleteLearningSession(id: string, owner: string | null, listed =
 /** The boards the account has a worksheet on. `complete` when there are no others. */
 export function listWorksheetSessions(boards: LearningSessionRecord[], complete: boolean, protectedId?: (id: string) => boolean, account = listedAccount()): void {
   const ids = new Set(boards.map((board) => board.id));
-  for (const board of boards) if (!protectedId?.(board.id)) adoptLearningSession(board, account);
+  for (const board of boards) if (!protectedId?.(board.id)) adoptLearningSession({ ...board, worksheet: true }, account);
   const records = readRecords(account);
   const next = records.map((record): LearningSessionRecord => {
     if (protectedId?.(record.id)) return record;
@@ -439,6 +439,7 @@ export function adoptLearningSession(
     // could promote it.
     const reconciled: LearningSessionRecord = {
       ...existing,
+      ...(record.worksheet ? { worksheet: true } : {}),
       status:
         existing.status === "provisional" && record.status !== "provisional"
           ? record.status

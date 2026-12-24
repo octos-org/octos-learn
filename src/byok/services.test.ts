@@ -75,6 +75,45 @@ describe("owner-scoped metadata and local native keys", () => {
     expect(bridge.saveCredential).toHaveBeenCalledWith("tts", expect.stringContaining("synthetic-own-key"));
     expect(JSON.stringify(localStorage)).not.toContain("synthetic-own-key");
   });
+  it.each([null, [], 1, "invalid", new Date(0)])("rejects malformed services before binding or mutating native storage (%j)", async services => {
+    const bridge = native();
+    api.request.mockResolvedValue({ profile_id: "alice", services });
+    await expect(prepareClientServices()).rejects.toThrow();
+    expect(bridge.bindScope).not.toHaveBeenCalled();
+    expect(bridge.removeCredential).not.toHaveBeenCalled();
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+  });
+  it("checks the pinned editor again after preparation and before any TV write", async () => {
+    const bridge = native();
+    let active = true;
+    api.request.mockImplementation(async () => { active = false; return configured(); });
+    const check = () => { if (!active) throw new DOMException("Canceled", "AbortError"); };
+    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "replacement" }, "r1", check))
+      .rejects.toMatchObject({ name: "AbortError" });
+    expect(bridge.saveCredential).not.toHaveBeenCalled();
+    expect(api.request).toHaveBeenCalledOnce();
+  });
+  it("rechecks identity between the native write and the account PUT", async () => {
+    const bridge = native();
+    api.request.mockResolvedValue(configured());
+    bridge.saveCredential.mockImplementation(() => { api.profile = "bob"; return '{"ok":true}'; });
+    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "replacement" }, "r1"))
+      .rejects.toMatchObject({ name: "AbortError" });
+    expect(api.request).toHaveBeenCalledOnce();
+  });
+  it.each([true, false])("discards the old account's PUT outcome after switching logins (success: %s)", async success => {
+    const bridge = native();
+    api.request.mockResolvedValueOnce(configured()).mockImplementationOnce(async () => {
+      api.token = "other";
+      if (!success) throw new Error("offline");
+      return configured();
+    });
+    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "replacement" }, "r1"))
+      .rejects.toMatchObject({ name: "AbortError" });
+    expect(bridge.reconcile).toHaveBeenCalledOnce();
+    expect(getService("tts")).toBeUndefined();
+    expect(api.request).toHaveBeenCalledTimes(2);
+  });
   it("refuses account save if local secure storage fails", async () => {
     const bridge = native(); api.request.mockResolvedValue(configured()); await prepareClientServices();
     bridge.saveCredential.mockReturnValue('{"ok":false}'); api.request.mockClear();
