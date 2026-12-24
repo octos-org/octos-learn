@@ -5,11 +5,11 @@ import { answerLine, isSettled, isWrittenItem, recognizedTexts, worksheetPercent
 import { rowDividers } from "./worksheet-composite";
 import { itemsOnPage, placeIn } from "./worksheet-geometry";
 import { questionName } from "./worksheet-lesson";
-import { ANSWER_BORDER, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
+import { ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
 import { RedPenMark, RedPenScore, RedPenSign } from "./red-pen-drawing";
 import type { RedPen } from "./red-pen";
 import { markKind, markLabel, type GradingShow } from "./use-grading-show";
-import { correctedAnswers, type CorrectedAnswer } from "./worksheet-corrections";
+import { correctedAnswers } from "./worksheet-corrections";
 import { AgainButton, type WorksheetAgain } from "./worksheet-start";
 import { useConfirmation } from "./use-confirmation";
 import type { WorksheetHandIn } from "./use-hand-in";
@@ -71,11 +71,11 @@ function ResultLine({ item, result, controller, lesson, explainDisabled, onExpla
 }
 
 function Question({ item, controller, answering, pen, show, corrected, children }: {
-  item: WorksheetItem; controller: WorksheetController; answering: boolean; pen: RedPen; show: GradingShow; corrected: CorrectedAnswer | undefined; children: ReactNode;
+  item: WorksheetItem; controller: WorksheetController; answering: boolean; pen: RedPen; show: GradingShow; corrected: readonly number[] | undefined; children: ReactNode;
 }) {
   const { choices } = controller, result = controller.submission?.results.find((candidate) => candidate.item_id === item.item_id);
-  const mark = (box: { width: number; height: number }, border: number) => result && !controller.readingItems.includes(item.item_id)
-    ? <RedPenMark kind={markKind(result)} label={markLabel(result)} status={result.status} box={box} border={border} pen={pen} {...show.mark(item.item_id)} /> : null;
+  const mark = (box: { width: number; height: number }, at: { x: number; y: number }) => result && !controller.readingItems.includes(item.item_id)
+    ? <RedPenMark kind={markKind(result)} label={markLabel(result)} status={result.status} box={box} at={at} below={corrected ? LABEL_HEIGHT : 0} pen={pen} {...show.mark(item.item_id)} /> : null;
   const { width } = item.item_bbox;
   return (
     <article className={width > 600 ? "is-wide" : width < 400 ? "is-narrow" : undefined} data-testid={`worksheet-item-${item.item_id}`} aria-label={item.label} data-active={controller.activeItemId === item.item_id ? "" : undefined}>
@@ -84,17 +84,17 @@ function Question({ item, controller, answering, pen, show, corrected, children 
         <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
           {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 8px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
           {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
-          {result ? <CorrectedParts item={item} result={result} corrected={corrected} /> : null}
-          {mark(item.answer_bbox, ANSWER_BORDER)}
+          {result ? <CorrectedParts item={item} result={result} corrected={corrected} fresh={show.justCorrected(item.item_id)} /> : null}
+          {mark(item.answer_bbox, { x: -ANSWER_BORDER, y: -ANSWER_BORDER })}
         </div>
       ) : (
         <div className="learning-worksheet-choices" role="radiogroup" aria-label={item.prompt} style={placeIn(item.choices_bbox!, item.item_bbox)}>
           {item.choices.map((choice) => (
             <button key={choice.choice_id} type="button" role="radio" aria-checked={choices[item.item_id] === choice.choice_id} disabled={!answering}
               onClick={() => controller.choose(item.item_id, choice.choice_id)}>{choice.text}{choices[item.item_id] === choice.choice_id
-                ? mark({ width: item.choices_bbox!.width, height: (item.choices_bbox!.height - CHOICE_GAP * (item.choices.length - 1)) / item.choices.length }, 2) : null}</button>
+                ? mark({ width: item.choices_bbox!.width, height: (item.choices_bbox!.height - CHOICE_GAP * (item.choices.length - 1)) / item.choices.length }, { x: -2, y: -2 }) : null}</button>
           ))}
-          {choices[item.item_id] ? null : mark(item.choices_bbox!, 0)}
+          {choices[item.item_id] ? null : mark(item.choices_bbox!, { x: 0, y: 0 })}
         </div>
       )}
       {item.scratch_bbox ? <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={placeIn(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div> : null}
@@ -171,7 +171,7 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
                   : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在实线框里，草稿写在虚线框里。")}</p>}
             </header>
             {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined} hidden={index > 0}
-              start={show.score.start} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}
+              start={show.score.start} since={show.score.since} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}
             {itemsOnPage(worksheet, index).map((item) => {
               const result = submission?.results.find((candidate) => candidate.item_id === item.item_id);
               return <div key={item.item_id} className="learning-worksheet-cell" style={placeIn(item.item_bbox, page.bbox)}>
@@ -186,7 +186,7 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
           </section>
         );
       })}
-      {frozenInk ? <FrozenInk worksheet={worksheet} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} /> : null}
+      {frozenInk ? <FrozenInk worksheet={worksheet} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} fresh={show.justCorrected} /> : null}
     </section>
   );
 }

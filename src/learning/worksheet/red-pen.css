@@ -9,13 +9,17 @@
 @keyframes red-pen-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
 @keyframes red-pen-stamp { from { opacity: 0; transform: rotate(-20deg) scale(1.7); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
 .learning-worksheet-handwriting { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.learning-worksheet-handwriting > text { fill: currentColor; stroke: none; font-family: "Kaiti SC", STKaiti, KaiTi, cursive; }
+.learning-worksheet-typed { font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: anywhere; word-break: break-all; font-variant-numeric: tabular-nums; }
 
 /* What the learner has put right: their own strokes stay to be seen, faintly, under what they say it is. */
-.learning-worksheet-ink > g { transition: opacity .35s ease-out; }
-.learning-worksheet-ink > g[data-corrected] { opacity: .2; }
-.learning-worksheet-corrected { position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #1f3d6b; pointer-events: none; animation: worksheet-corrected-in .35s ease-out both; }
+.learning-worksheet-ink [data-corrected] { opacity: .2; }
+.learning-worksheet-ink [data-corrected][data-fresh] { animation: worksheet-ink-pales .35s ease-out; }
+.learning-worksheet-corrected { position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; box-sizing: border-box; align-items: center; justify-content: center; color: #1f3d6b; pointer-events: none; }
+.learning-worksheet-corrected[data-fresh] { animation: worksheet-corrected-in .35s ease-out both; }
+/* Still wrong: then it is circled below the label, and what is written stands in the middle of the circle. */
+.learning-worksheet-corrected[data-wrong] { padding-top: 22px; }
 .learning-worksheet-corrected > em { position: absolute; top: 3px; right: 5px; padding: 0 4px; border-radius: 6px; background: rgba(31, 61, 107, .1); color: #40557a; font-size: 11px; font-style: normal; font-weight: 600; line-height: 15px; white-space: nowrap; }
+@keyframes worksheet-ink-pales { from { opacity: 1; } to { opacity: .2; } }
 @keyframes worksheet-corrected-in { from { opacity: 0; } to { opacity: 1; } }
 
 /* The moment a worksheet is marked. It lies over everything and is in nobody's way: presses go through it. */
@@ -32,8 +36,8 @@
 @keyframes worksheet-cheer-in { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .red-pen-line, .red-pen-seal[data-pen-state="drawing"], .learning-worksheet-corrected, .worksheet-cheer > div { animation: none; }
+  .red-pen-line, .red-pen-seal[data-pen-state="drawing"], .learning-worksheet-corrected[data-fresh], .learning-worksheet-ink [data-corrected][data-fresh], .worksheet-cheer > div { animation: none; }
   .red-pen-line { stroke-dashoffset: 0; }
   [data-pen-state="waiting"] { opacity: 1; }
-  .learning-worksheet-ink > g, .worksheet-cheer.is-leaving { transition: none; }
+  .worksheet-cheer.is-leaving { transition: none; }
 }

@@ -63,10 +63,21 @@ describe("a marked worksheet", () => {
     expect(screen.getByTestId("worksheet-percent").textContent).toBe("100分");
     expect(document.querySelectorAll(".learning-worksheet-mark[data-mark='right']")).toHaveLength(2);
     expect(screen.getByTestId("worksheet-corrected-b-0").querySelector("svg")!.getAttribute("aria-label")).toBe("42");
-    expect(document.querySelector(".learning-worksheet-ink > g")!.hasAttribute("data-corrected")).toBe(true);
+    expect(document.querySelector(".learning-worksheet-ink > g > g")!.hasAttribute("data-corrected")).toBe(true);
     fireEvent.click(screen.getByTestId("worksheet-again"));
     expect(start).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("worksheet-cheer")).toBeNull();
+  });
+  it("circles a mistake below the label of an answer put right, without pages as well", () => {
+    const { worksheet, submission } = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "incorrect", source: "learner", recognized_text: "42" }]);
+    show("ready", { worksheet, submission, phase: "submitted", corrections: { b: [0] } });
+    expect(document.querySelector("[data-testid='worksheet-item-b'] [data-mark='wrong'] [data-loop]")!.getAttribute("transform")).toBe("translate(0 27)");
+  });
+  it("circles the choices of a question nobody answered, without pages as well", () => {
+    const { worksheet, submission } = submittedFixture([{ item_id: "a", status: "unanswered" }, { item_id: "b", status: "correct" }]);
+    show("ready", { worksheet, submission, phase: "submitted", choices: {} });
+    const mark = document.querySelector<SVGElement>("[data-testid='worksheet-item-a'] .learning-worksheet-choices > .learning-worksheet-mark")!;
+    expect([mark.dataset.mark, mark.getAttribute("aria-label"), mark.style.width, mark.style.left]).toEqual(["wrong", "还没有作答", "912px", "24px"]);
   });
   it("offers no correction for what the learner said themselves", () => {
     marked({ status: "incorrect", source: "learner", recognized_text: "47", revision: 3 });
@@ -298,26 +309,45 @@ describe("a worksheet of pages", () => {
   it("shows what the learner put right over their own strokes, only in the blanks they put right", () => {
     const at = (part: number) => screen.queryByTestId(`worksheet-corrected-q2-${part}`);
     const results = [{ item_id: "w1", status: "correct" as const, source: "learner" as const, recognized_text: "56" }, ...right("w2", "q1"), { item_id: "q2", status: "correct" as const, source: "learner" as const, recognized_texts: ["3", "15"] }];
-    const strokes = inkFixture(["s1", "w1", "answer"], ["s2", "w1", "scratch"], ["left", "q2", "answer"], ["right", "q2", "answer"]);
-    strokes.strokes[3]!.paths[0]!.d = "M500,900L520,950";
-    Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value(this: SVGElement) { return this.querySelector("path")!.getAttribute("d")!.startsWith("M500") ? { x: 500, y: 900, width: 20, height: 50 } : { x: 360, y: 900, width: 20, height: 50 }; } });
+    const strokes = inkFixture(["s1", "w1", "answer"], ["s2", "w1", "scratch"], ["over", "q2", "answer"]);
     marked(results, { corrections: { w1: [0], q2: [1] }, frozenInk: strokes });
     expect(at(0)).toBeNull();
     expect(at(1)!.textContent).toBe("已更正");
     expect(at(1)!.querySelector("svg")!.getAttribute("aria-label")).toBe("15");
     expect([at(1)!.style.left, at(1)!.style.width]).toEqual(["117px", "120px"]);
-    const faded = () => [...document.querySelectorAll(".learning-worksheet-ink > g")].map((stroke) => stroke.hasAttribute("data-corrected"));
-    expect(faded()).toEqual([true, false, false, true]);
+    const pale = () => [...document.querySelectorAll(".learning-worksheet-ink > g")].map((stroke) => stroke.querySelectorAll("[data-corrected]").length);
+    expect(pale()).toEqual([1, 0, 1]);
+    // A stroke of the row is drawn on both sides of the line at 470, and is pale only on the right one.
+    const halves = [...document.querySelectorAll(".learning-worksheet-ink > g")][2]!.children;
+    const area = (half: Element) => { const rect = document.getElementById(/#([^)]+)/u.exec(half.getAttribute("clip-path")!)![1]!)!.firstElementChild!, x = Number(rect.getAttribute("x")); return [x, x + Number(rect.getAttribute("width")), half.querySelector("[data-corrected]") !== null]; };
+    expect([...halves].map(area)).toEqual([[-1650, 470, false], [470, 2590, true]]);
+    // It had been put right before: nothing moves.
+    expect(document.querySelector("[data-fresh]")).toBeNull();
     cleanup();
-    // Taken as it was read: nothing to put right.
-    marked(results, { corrections: { w1: [], q2: [] }, frozenInk: strokes });
-    expect(document.querySelector(".learning-worksheet-corrected")).toBeNull();
-    expect(faded()).toEqual([false, false, false, false]);
-    cleanup();
-    // Settled on another device: what was read there is not known, only what the learner said.
-    marked(results, { corrections: {}, frozenInk: strokes });
-    expect([at(0)!.textContent, at(1)!.textContent, screen.getByTestId("worksheet-corrected-w1-0").textContent]).toEqual(["已确认", "已确认", "已确认"]);
-    Reflect.deleteProperty(SVGElement.prototype, "getBBox");
+    // Taken as it was read, or settled on another device, where it is not known what had been read.
+    for (const corrections of [{ w1: [], q2: [] }, {}]) {
+      marked(results, { corrections, frozenInk: strokes });
+      expect(document.querySelector(".learning-worksheet-corrected")).toBeNull();
+      expect(pale()).toEqual([0, 0, 0]);
+      cleanup();
+    }
+  });
+  it("keeps the label clear of the circle where the answer put right is still wrong, and long answers readable", () => {
+    const texts = ["1 1/2", "12345", "123456789012", "123456789012345678901234", "3 只"];
+    for (const text of texts) for (const [width, height] of [[128, 107], [170, 107], [240, 181]] as const) {
+      const worksheet = pagedFixture(), item = worksheet.items[0]!;
+      if (!("answer_bbox" in item)) throw new Error("not written");
+      Object.assign(item.answer_bbox, { width, height });
+      marked([{ item_id: "w1", status: "incorrect", source: "learner", recognized_text: text }, ...right("w2", "q1", "q2")], { worksheet, corrections: { w1: [0] } });
+      const loop = document.querySelector("[data-mark='wrong'] [data-loop]")!, down = Number(/translate\(0 ([\d.]+)/u.exec(loop.getAttribute("transform")!)![1]);
+      const top = Math.min(...loop.querySelector("path")!.getAttribute("d")!.match(/-?[\d.]+ -?[\d.]+/gu)!.map((pair) => Number(pair.split(" ")[1])));
+      expect(down + top, `${text} in ${width}`).toBeGreaterThan(3 + 3 + 15); // Border, distance and height of the label.
+      const over = screen.getByTestId("worksheet-corrected-w1-0").querySelector<HTMLElement>("[role='img']")!;
+      expect(over.getAttribute("aria-label")).toBe(text);
+      if (over.tagName === "SPAN" || over.tagName === "span") expect(parseFloat(over.style.fontSize)).toBeGreaterThanOrEqual(12);
+      else expect(parseFloat(over.querySelector("path")!.getAttribute("stroke-width")!)).toBeGreaterThan(1.8);
+      cleanup();
+    }
   });
   it("leads to a lesson that is there, also from a right answer", () => {
     const { onViewLesson } = marked(right("w1", "w2", "q1", "q2"), {}, { lessons: { w1: "ready", w2: "asking" } });

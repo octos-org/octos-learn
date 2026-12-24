@@ -5,11 +5,11 @@ import { pagedFixture } from "./worksheet-fixture";
 import type { WorksheetController } from "./use-worksheet";
 import type { WorksheetItemStatus, WorksheetSubmission } from "./worksheet-contract";
 
-type Part = Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems">;
+type Part = Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">;
 const worksheet = pagedFixture();
 const submitted = (results: Record<string, WorksheetItemStatus>): WorksheetSubmission => ({ submission_id: "sub-1", submitted_at: "", choices: {}, ink: { format: "octos.worksheet-ink", version: 1, strokes: [] }, grading: "open",
   results: Object.entries(results).map(([item_id, status]) => ({ item_id, status, revision: 1 })) });
-const at = (phase: Part["phase"], submission: WorksheetSubmission | null = null, readingItems: string[] = []): Part => ({ worksheet, submission, phase, readingItems });
+const at = (phase: Part["phase"], submission: WorksheetSubmission | null = null, readingItems: string[] = [], corrections: Part["corrections"] = {}): Part => ({ worksheet, submission, phase, readingItems, corrections });
 const watch = (first: Part, page = 0) => {
   const hook = renderHook(({ part, page, shown }: { part: Part; page: number; shown: boolean }) => useGradingShow(part, page, shown), { initialProps: { part: first, page, shown: true } });
   return { hook, to: (part: Part, where = page, shown = true) => hook.rerender({ part, page: where, shown }), states: () => Object.fromEntries(["w1", "w2", "q1", "q2"].map((id) => [id, hook.result.current.mark(id).state])), now: () => hook.result.current };
@@ -83,5 +83,67 @@ describe("which marks are drawn, and when", () => {
     to(at("submitted", submitted(ALL)));
     expect(now().settled).toBeNull();
     expect(now().score.state).toBe("still");
+  });
+  it("keeps each finished mark when the pages are turned quickly, and draws only what is left", () => {
+    const { to, states } = watch(at("answering"));
+    const all = at("submitted", submitted(ALL));
+    to(all);
+    // The first is done, the second is not.
+    act(() => { vi.advanceTimersByTime(1600); });
+    expect(states()).toMatchObject({ w1: "still", w2: "drawing" });
+    to(all, 1);
+    expect(states()).toMatchObject({ w1: "still", w2: "waiting", q1: "drawing", q2: "drawing" });
+    to(all, 0);
+    expect(states()).toMatchObject({ w1: "still", w2: "drawing", q1: "waiting" });
+    act(() => { vi.advanceTimersByTime(1200); });
+    expect(states()).toMatchObject({ w1: "still", w2: "still" });
+  });
+  it("goes on writing the mark out of 100 where it is, however often a page is turned", () => {
+    const { to, now } = watch(at("answering"));
+    const all = at("submitted", submitted(ALL));
+    to(all);
+    const { start, since } = now().score;
+    let turned = 0;
+    for (; now().settled === null && turned < 40; turned += 1) { act(() => { vi.advanceTimersByTime(300); }); to(all, turned % 3); if (now().settled === null) expect(now().score).toEqual({ state: "drawing", start, since }); }
+    expect(turned * 300).toBeGreaterThan(1500);
+    expect(turned * 300).toBeLessThan(6000);
+    expect(now().settled).toBe(75);
+  });
+  it("speaks once of a mark that is not full, and once more should it become full", () => {
+    const { to, now } = watch(at("answering"));
+    const step = (change: Partial<Record<keyof typeof ALL, WorksheetItemStatus>>) => to(at("submitted", submitted({ ...ALL, ...change })));
+    step({ q2: "incorrect" });
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(now().settled).toBe(50);
+    // Better, but not full: what was said of the old mark goes, and is not said again.
+    step({});
+    expect(now().settled).toBeNull();
+    expect(now().score.state).toBe("drawing");
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(now().score.state).toBe("still");
+    expect(now().settled).toBeNull();
+    step({ w2: "correct" });
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(now().settled).toBe(100);
+    act(() => now().onSettledShown());
+    step({ w2: "correct" });
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(now().settled).toBeNull();
+  });
+  it("says nothing of a marked worksheet that is opened again and gets better, until it is full", () => {
+    const { to, now } = watch(at("restoring"));
+    to(at("submitted", submitted({ ...ALL, q2: "incorrect" })));
+    to(at("submitted", submitted(ALL)));
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(now().settled).toBeNull();
+    to(at("submitted", submitted({ ...ALL, w2: "correct" })));
+    act(() => { vi.advanceTimersByTime(8000); });
+    expect(now().settled).toBe(100);
+  });
+  it("tells what was put right just now from what had been before", () => {
+    const { to, now } = watch(at("restoring"));
+    to(at("submitted", submitted(ALL), [], { w1: [0] }));
+    to(at("submitted", submitted(ALL), [], { w1: [0], w2: [0] }));
+    expect([now().justCorrected("w1"), now().justCorrected("w2")]).toEqual([false, true]);
   });
 });

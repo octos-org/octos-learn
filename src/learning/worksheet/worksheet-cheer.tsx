@@ -48,7 +48,7 @@ export function WorksheetCheer({ percent, pen, onDone }: { percent: number; pen:
       {full ? <canvas ref={canvas} data-testid="worksheet-confetti" aria-hidden="true" /> : null}
       <div style={{ color: pen.color }}>
         <TeacherSeal pen={pen} size={full ? 72 : 44} />
-        <p><b>{getTeacher(pen.teacherId).name}{full ? ` · ${tr("{{v0}}分", { v0: percent })}` : null}</b>{cheerLine(pen, percent)}</p>
+        <p><b>{getTeacher(pen.teacherId).name}{full ? ` · ${percent}${tr("分")}` : null}</b>{cheerLine(pen, percent)}</p>
       </div>
     </div>, document.body);
 }

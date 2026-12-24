@@ -105,7 +105,7 @@ for (const size of SIZES) test(`onboarding on ${size.name}: a new profile is ask
   expect(h.profileOf("learner")).toMatchObject({ revision: 1, challenge_style: "thinking" });
 });
 
-test("the prompt shown before something that needs a profile fits a TV, and Escape goes on without one", async ({ page }) => {
+test("the prompt shown before something that needs a profile fits a TV, and Escape closes it without an answer", async ({ page }) => {
   await page.setViewportSize(SIZES[0]!);
   await openSettings(page);
   await page.goto("/achievements");
@@ -120,7 +120,7 @@ test("the prompt shown before something that needs a profile fits a TV, and Esca
   await checkLayout(page);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("learner-profile-dialog")).toHaveCount(0);
-  expect(await page.evaluate(() => (window as unknown as { __asked?: unknown }).__asked)).toEqual({ answer: null });
+  expect(await page.evaluate(() => (window as unknown as { __asked?: unknown }).__asked)).toEqual({ answer: undefined });
 });
 
 test("the profile follows the account: to another device, through a lost connection, and never to another account", async ({ page, browser }) => {

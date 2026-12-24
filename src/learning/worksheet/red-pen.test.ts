@@ -45,6 +45,10 @@ describe("the red pen", () => {
     expect(writeText("−3.5", at)).toEqual(writeText("-3.5", at));
     expect(writeText("1/2", at)).not.toBeNull();
     expect(writeText("3 只", at)).toBeNull();
+    // The gap of a mixed number is wider than what is between two digits.
+    const gap = (text: string, before: number) => { const { strokes } = writeText(text, at)!; return Math.min(...strokes[before]!.points.map(([x]) => x)) - Math.max(...strokes[before - 1]!.points.map(([x]) => x)); };
+    expect(gap("1 1/2", 1)).toBeGreaterThan(gap("11/2", 1) + 25);
+    expect(writeText("1½", at)).toEqual(writeText("1 1/2", at));
   });
   it("draws one stroke after the other", () => {
     const { strokes } = scoreStrokes(100, "分"), times = strokeTimes(strokes, 200);

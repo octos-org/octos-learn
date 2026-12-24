@@ -41,7 +41,7 @@
 .learning-worksheet-box.is-scratch { border: 2px dashed #9fb3af; background: rgba(255, 255, 255, .7); }
 .learning-worksheet-box > small { position: absolute; left: 12px; top: 6px; font-size: 16px; line-height: 22px; color: #6b7f7b; user-select: none; }
 .learning-worksheet-box > i { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #176b62; }
-.learning-worksheet-choices { display: grid; gap: 20px; padding: 0 24px; }
+.learning-worksheet-choices { position: relative; display: grid; gap: 20px; padding: 0 24px; }
 .learning-worksheet button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 20px; border: 2px solid #b9cbc7; border-radius: 14px; background: #fff; color: #174f49; font-size: 20px; font-weight: 600; cursor: pointer; }
 .learning-worksheet button:disabled { cursor: default; opacity: .7; }
 .learning-worksheet button:focus-visible { outline: 3px solid #e2a13a; outline-offset: 2px; }

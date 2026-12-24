@@ -1,4 +1,5 @@
 import type { TeacherDefinition } from "../teachers/teachers";
+import { plainAnswer } from "./answer-text";
 
 /** A point of a stroke. The same point twice in a row is a corner; everything else is drawn as one smooth line. */
 export type PenPoint = readonly [x: number, y: number];
@@ -92,20 +93,18 @@ const GLYPHS: Readonly<Record<string, { width: number; strokes: readonly (readon
   7: { width: 56, strokes: [[[8, 16], [27, 14], [50, 9], [50, 9], [35, 43], [24, 87]]] },
   8: { width: 56, strokes: [[[43, 18], [28, 8], [14, 20], [24, 37], [41, 50], [45, 70], [28, 84], [11, 70], [21, 49], [38, 32], [45, 15]]] },
   9: { width: 56, strokes: [[[45, 20], [29, 8], [12, 23], [18, 42], [33, 42], [45, 23], [45, 23], [43, 54], [30, 87]]] },
+  " ": { width: 34, strokes: [] },
   ".": { width: 22, strokes: [[[9, 79], [12, 83]]] },
   "/": { width: 44, strokes: [[[40, 6], [22, 44], [4, 88]]] },
   "-": { width: 44, strokes: [[[6, 47], [22, 45], [39, 46]]] },
   "%": { width: 84, strokes: [[[24, 12], [10, 22], [13, 40], [27, 42], [35, 27], [24, 12]], [[70, 10], [44, 46], [18, 86]], [[62, 52], [48, 62], [51, 81], [65, 83], [74, 67], [62, 52]]] },
   "分": { width: 80, strokes: [[[31, 12], [23, 29], [5, 46]], [[43, 9], [54, 27], [76, 43]], [[20, 53], [40, 51], [59, 50], [59, 50], [56, 72], [48, 86], [40, 79]], [[38, 53], [31, 71], [11, 88]]] },
 };
-/** Other ways the same sign is typed. */
-const plain = (text: string) => text.normalize("NFKC").replace(/[−–—]/gu, "-").replace(/[⁄∕]/gu, "/").replace(/\s+/gu, "");
-
 /** A text written by hand from this place on; null when it has a sign nobody here has written yet. */
 export function writeText(text: string, { x, y, height, width }: { x: number; y: number; height: number; width: number }): { strokes: PenStroke[]; right: number } | null {
   const scale = height / 90, strokes: PenStroke[] = [];
   let left = x;
-  for (const [index, sign] of [...plain(text)].entries()) {
+  for (const [index, sign] of [...plainAnswer(text)].entries()) {
     const glyph = GLYPHS[sign];
     if (!glyph) return null;
     // No two of them stand quite the same.

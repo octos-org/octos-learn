@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { partsPutRight } from "./worksheet-corrections";
+import { correctedAnswers, partsPutRight } from "./worksheet-corrections";
+import { plainAnswer, sameAnswer } from "./answer-text";
+import { parseNumericAnswer } from "../../../services/learning-history/numeric-answer.mjs";
 import { loadWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
-import { worksheetFixture } from "./worksheet-fixture";
+import { submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import type { WorksheetItemResult } from "./worksheet-contract";
 
 const result = (change: Partial<WorksheetItemResult>): WorksheetItemResult => ({ item_id: "b", status: "incorrect", revision: 1, ...change });
@@ -15,6 +17,21 @@ describe("what the learner put right", () => {
     expect(partsPutRight(result({ status: "unclear" }), said("18", "15"))).toEqual([0, 1]);
     // Nobody looked at it, so there is no mistake in reading it.
     expect(partsPutRight(result({ status: "service_error" }), said("15"))).toEqual([]);
+  });
+  it("knows a mixed number from a fraction, and other ways to type the same from another answer", () => {
+    const said = (text: string) => result({ recognized_text: text });
+    expect(partsPutRight(said("11/2"), said("1 1/2"))).toEqual([0]);
+    expect(partsPutRight(said("1  1 / 2 "), said("1 1/2"))).toEqual([]);
+    expect(partsPutRight(said("1½"), said("１　１／２"))).toEqual([]);
+    expect([sameAnswer("1,000", "1000"), sameAnswer("− 3", "-3"), sameAnswer("0.5", "1/2"), sameAnswer("1 5", "15")]).toEqual([true, true, false, false]);
+    // The service reads what is left of it as the very same number.
+    for (const text of ["1 1/2", "-  2 3 / 4", " 12 ", "１２／５", "3÷4", "0。5", "−1.5", "1,234"]) expect(parseNumericAnswer(plainAnswer(text))).toEqual(parseNumericAnswer(text));
+  });
+  it("is nothing where it is not known what had been read", () => {
+    const { worksheet, submission } = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "correct", source: "learner", recognized_text: "42" }]);
+    expect(correctedAnswers(worksheet!, submission, {})).toEqual({});
+    expect(correctedAnswers(worksheet!, submission, { b: [] })).toEqual({});
+    expect(correctedAnswers(worksheet!, submission, { b: [0] })).toEqual({ b: [0] });
   });
   it("is kept with the worksheet on this device, and dropped alone when damaged", () => {
     const worksheet = worksheetFixture(), draft = { version: 1 as const, worksheet, choices: { a: "x" } };

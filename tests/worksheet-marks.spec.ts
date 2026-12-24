@@ -31,6 +31,9 @@ async function begin(page: Page, warmUps: number, questions: number, counts = {}
   h.saveProfile({ ...PROFILE, ...counts });
   await page.goto("/board?new-board=1");
   await page.getByTestId("worksheet-start-button").click();
+  await choose(page, warmUps, questions);
+}
+async function choose(page: Page, warmUps: number, questions: number) {
   await page.getByTestId("worksheet-start-panel").getByRole("radio", { name: "移多补少", exact: true }).check();
   await page.getByTestId("worksheet-start-warm-ups").fill(String(warmUps));
   await page.getByTestId("worksheet-start-questions").fill(String(questions));
@@ -141,11 +144,13 @@ for (const paged of [true, false]) test(`an answer put right stands over the lea
       expect(inside(number, blank)).toBe(true);
       expect(Math.abs(number.x + number.width / 2 - blank.x - blank.width / 2)).toBeLessThan(3);
       const strokes = page.locator(`.learning-worksheet-ink > g[data-worksheet-item='${id}'][data-worksheet-ink-region='answer']`);
-      // The strokes of the blank next to it stay as they were written.
-      await expect.poll(() => strokes.evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity))).toEqual(id === row ? ["1", "0.2"] : ["0.2"]);
+      // Each stroke of a row is there twice, cut at the line between the blanks: as it was, and pale.
+      await expect.poll(() => strokes.locator("[data-corrected]").evaluateAll((all) => all.map((one) => getComputedStyle(one).opacity))).toEqual(id === row ? ["0.2", "0.2"] : ["0.2"]);
+      await expect(strokes.locator("[clip-path]")).toHaveCount(id === row ? 4 : 0);
     }
   };
   await check();
+  await expect(page.locator(".learning-worksheet-corrected[data-fresh]")).toHaveCount(2);
   if (paged) await turnTo(page, row);
   // Every mark has been written by then, whichever page or part of the strip it is on.
   await expect(page.locator(`${paged ? "[data-testid='worksheet-page-2'] " : ""}[data-pen-state='drawing']`)).toHaveCount(0, { timeout: 12_000 });
@@ -156,6 +161,9 @@ for (const paged of [true, false]) test(`an answer put right stands over the lea
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
   await atRest(page, sheet(page));
   await check();
+  // What was put right before is there at once.
+  await expect(page.locator("[data-fresh]")).toHaveCount(0);
+  expect(await page.locator(".learning-worksheet-corrected, .learning-worksheet-ink [data-corrected]").evaluateAll((all) => [...new Set(all.map((one) => getComputedStyle(one).animationName))])).toEqual(["none"]);
   await expect(page.locator("[data-pen-state='drawing'], [data-pen-state='waiting']")).toHaveCount(0);
   await shot(page, `marks-reopened-${paged ? "pages" : "strip"}`);
 });
@@ -193,6 +201,73 @@ test("another set in one press, on a board of its own, with the profile's counts
   expect(fresh!.session_id).not.toBe(old!.session_id);
   await page.goto(`/board?session=${old!.session_id}`);
   await expect(percent(page)).toHaveText("50分");
+});
+
+test("a full mark reached by putting an answer right has its own word and confetti, while the earlier word is still there", async ({ page }) => {
+  await begin(page, 1, 1);
+  await answer(page, { w1: ["90"] });
+  const right = h.answers().w1!.accepted![0]!;
+  await handIn(page);
+  await expect(cheer(page)).toHaveAttribute("data-percent", "50", { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  await putRight(page, "w1", right);
+  await expect(cheer(page)).toHaveAttribute("data-percent", "100", { timeout: 10_000 });
+  const from = Date.now();
+  await expect(page.getByTestId("worksheet-confetti")).toBeAttached();
+  // Well past the time at which the first one would have ended.
+  await page.waitForTimeout(4000);
+  await expect(cheer(page)).toHaveClass("worksheet-cheer is-full");
+  await expect(cheer(page)).toHaveCount(0, { timeout: 6000 });
+  expect(Date.now() - from).toBeGreaterThan(5000);
+});
+
+test("pages turned quickly do not start the marks or the mark out of 100 again", async ({ page }) => {
+  await begin(page, 1, 5);
+  await answer(page);
+  await handIn(page);
+  await expect(page.locator(".learning-worksheet-percent[data-score-state='drawing']")).toBeVisible();
+  const from = Date.now(), delay = () => page.locator(".learning-worksheet-percent .red-pen-line").first().evaluate((line) => parseFloat(getComputedStyle(line).animationDelay));
+  const before = await delay();
+  await page.getByTestId("worksheet-previous-page").click();
+  await atRest(page, sheet(page));
+  await page.getByTestId("worksheet-next-page").click();
+  // It goes on where it is by now: its beginning lies further back.
+  expect(await delay()).toBeLessThan(before - .1);
+  for (let turn = 0; turn < 3; turn += 1) for (const to of ["previous", "next"]) await page.getByTestId(`worksheet-${to}-page`).click();
+  await expect(cheer(page)).toBeVisible({ timeout: 8000 });
+  expect(Date.now() - from).toBeLessThan(8000);
+  await expect(page.locator("[data-testid='worksheet-overview'] [data-pen-state='drawing']")).toHaveCount(0);
+});
+
+test("going back from the question about the profile starts nothing, and dismissing it does not either", async ({ page }) => {
+  await page.goto("/achievements");
+  const go = (to: string) => page.evaluate((path) => { history.pushState({}, "", path); dispatchEvent(new PopStateEvent("popstate", { state: {} })); }, to);
+  await go("/board?new-board=1");
+  const form = page.getByTestId("learner-profile-dialog");
+  await page.getByTestId("worksheet-start-button").click();
+  await page.getByTestId("learner-profile-skip").click();
+  await choose(page, 1, 1);
+  await answer(page);
+  await handIn(page);
+  await page.getByTestId("worksheet-again").click();
+  await expect(form).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  await page.waitForTimeout(800);
+  expect(h.boards()).toHaveLength(1);
+  await expect(percent(page)).toHaveText("100分");
+  // Come to it from somewhere else, to have somewhere to go back to.
+  await go("/achievements");
+  await expect(sheet(page)).toHaveCount(0);
+  await go(`/board?session=${h.boards()[0]!.session_id}`);
+  await page.getByTestId("worksheet-again").click();
+  await expect(form).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/achievements/u);
+  await expect(form).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  await expect(page).toHaveURL(/achievements/u);
+  expect(h.boards()).toHaveLength(1);
 });
 
 test("with less motion asked for, the marks are simply there and no confetti falls", async ({ page }) => {

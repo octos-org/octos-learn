@@ -7,7 +7,7 @@ import { answerLine, isPaged, isSettled, isWrittenItem, worksheetPercent, type W
 import { rowDividers } from "./worksheet-composite";
 import { footerBox, hasNext, placeIn, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
 import { WorksheetPager, WorksheetPages } from "./worksheet-pages";
-import { ANSWER_BORDER, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
+import { ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
 import { useSelectedTeacher } from "../teachers/teachers";
 import { redPenOf, type RedPen } from "./red-pen";
 import { RedPenMark, RedPenScore } from "./red-pen-drawing";
@@ -110,7 +110,7 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, again: s
   const show = useGradingShow(controller, page, shown);
   const marked = worksheet && controller.submission && worksheetPercent(worksheet, controller.submission.results) !== null;
   const again = marked ? startAgain : undefined;
-  const cheer = show.settled === null ? null : <WorksheetCheer percent={show.settled} pen={pen} onDone={show.onSettledShown} />;
+  const cheer = show.settled === null ? null : <WorksheetCheer key={`${controller.submission?.submission_id}:${show.settled}`} percent={show.settled} pen={pen} onDone={show.onSettledShown} />;
   if (!isPaged(worksheet)) return <>{createPortal(<WorksheetLayer {...view} handIn={handIn} pen={pen} show={show} again={again} onNext={onNext} />, host)}{cheer}</>;
   return <>
     {cheer}
@@ -145,8 +145,8 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
         const next = answering && hasNext(worksheet, item);
         const result = submission?.results.find((candidate) => candidate.item_id === item.item_id);
         const written = isWrittenItem(item);
-        const mark = (box: { width: number; height: number }, border: number) => result && !controller.readingItems.includes(item.item_id)
-          ? <RedPenMark kind={markKind(result)} label={markLabel(result)} status={result.status} box={box} border={border} pen={pen} {...show.mark(item.item_id)} /> : null;
+        const mark = (box: { width: number; height: number }, at: { x: number; y: number }) => result && !controller.readingItems.includes(item.item_id)
+          ? <RedPenMark kind={markKind(result)} label={markLabel(result)} status={result.status} box={box} at={at} below={corrected[item.item_id] ? LABEL_HEIGHT : 0} pen={pen} {...show.mark(item.item_id)} /> : null;
         return (
           <article key={item.item_id} className={item.compact ? "is-compact" : undefined} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={placeIn(item.item_bbox, frame)}>
             <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }}><b>{item.label}</b><span>{item.prompt}</span>
@@ -155,8 +155,8 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
               <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
                 {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 12px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
                 {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
-                {result ? <CorrectedParts item={item} result={result} corrected={corrected[item.item_id]} /> : null}
-                {mark(item.answer_bbox, ANSWER_BORDER)}
+                {result ? <CorrectedParts item={item} result={result} corrected={corrected[item.item_id]} fresh={show.justCorrected(item.item_id)} /> : null}
+                {mark(item.answer_bbox, { x: -ANSWER_BORDER, y: -ANSWER_BORDER })}
               </div>
               <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={placeIn(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div>
             </>) : (
@@ -164,8 +164,9 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
                 {item.choices.map((choice) => (
                   <button key={choice.choice_id} type="button" role="radio" aria-checked={choices[item.item_id] === choice.choice_id} disabled={!answering}
                     onClick={() => controller.choose(item.item_id, choice.choice_id)}>{choice.text}
-                    {choices[item.item_id] === choice.choice_id ? mark({ width: (item.item_bbox.width - 48 - 20 * (item.choices.length - 1)) / item.choices.length, height: 76 }, 2) : null}</button>
+                    {choices[item.item_id] === choice.choice_id ? mark({ width: (item.item_bbox.width - 48 - 20 * (item.choices.length - 1)) / item.choices.length, height: 76 }, { x: -2, y: -2 }) : null}</button>
                 ))}
+                {choices[item.item_id] ? null : mark({ width: item.item_bbox.width - 48, height: 76 }, { x: 24, y: 0 })}
               </div>
             )}
             {result ? (
@@ -193,7 +194,7 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
               : submission ? <><Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
                 {again ? <div className="learning-worksheet-actions"><AgainButton again={again} testId="worksheet-again" /></div> : null}</> : null}
       </footer>
-      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} /> : null}
+      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} fresh={show.justCorrected} /> : null}
     </section>
   );
 }

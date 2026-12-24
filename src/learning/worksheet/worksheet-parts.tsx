@@ -1,59 +1,76 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { tr } from "@/i18n";
 import { answerParts, isSettled, isWrittenItem, recognizedTexts, worksheetScores, type Worksheet, type WorksheetInk, type WorksheetInkStroke, type WorksheetItemResult, type WorksheetSubmission, type WorksheetWrittenItem } from "./worksheet-contract";
 import { questionName } from "./worksheet-lesson";
 import { itemLift, shownSheet } from "./worksheet-geometry";
 import { HandwrittenText } from "./red-pen-drawing";
-import type { CorrectedAnswer } from "./worksheet-corrections";
 
 /** What a learner's own strokes turn into where they have said what they are. */
 const FADED = "#667085";
 
-/** One stroke. In a row it belongs to the blank its middle is in, and pales with that one alone. */
-function FrozenStroke({ stroke, lift, item, corrected }: { stroke: WorksheetInkStroke; lift: number; item: WorksheetWrittenItem | undefined; corrected: CorrectedAnswer | undefined }) {
-  const element = useRef<SVGGElement>(null), [middle, setMiddle] = useState<number | null>(null);
-  const answers = corrected && item && stroke.region === "answer", blanks = item ? answerParts(item) : 1;
-  const measured = Boolean(answers) && blanks > 1;
-  useLayoutEffect(() => {
-    if (!measured || !element.current) return;
-    const { x, width } = element.current.getBBox();
-    setMiddle(x + width / 2);
-  }, [measured, stroke]);
-  const blank = blanks === 1 ? 0 : middle === null ? -1 : Math.max(0, Math.min(blanks - 1, Math.floor((middle - item!.answer_bbox.x) / item!.answer_bbox.width * blanks)));
-  const faded = Boolean(answers) && corrected!.parts.includes(blank), paint = (color: string) => faded && color !== "none" ? FADED : color;
-  return (
-    <g ref={element} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} data-corrected={faded || undefined} transform={`translate(0 ${-lift})`}>
-      {stroke.paths.map((path, index) => (
-        <path key={index} d={path.d} fill={paint(path.fill)} stroke={paint(path.stroke)} strokeWidth={path.stroke_width} strokeLinecap="round" strokeLinejoin="round" />
-      ))}
-    </g>
-  );
+const StrokePaths = ({ stroke, faded = false }: { stroke: WorksheetInkStroke; faded?: boolean }) => stroke.paths.map((path, index) => {
+  const paint = (color: string) => faded && color !== "none" ? FADED : color;
+  return <path key={index} d={path.d} fill={paint(path.fill)} stroke={paint(path.stroke)} strokeWidth={path.stroke_width} strokeLinecap="round" strokeLinejoin="round" />;
+});
+
+/** Further out than any stroke goes. */
+const FAR = 2000;
+/** Blanks of a row as areas to draw in. Those at the ends go on outwards, and all of them up and down, as strokes may leave the box. */
+function BlankAreas({ item, parts }: { item: WorksheetWrittenItem; parts: readonly number[] }) {
+  const { x, y, width, height } = item.answer_bbox, count = answerParts(item), each = width / count;
+  return parts.map((part) => {
+    const left = part === 0 ? x - FAR : x + part * each, right = part === count - 1 ? x + width + FAR : x + (part + 1) * each;
+    return <rect key={part} x={left} y={y - FAR} width={right - left} height={height + FAR * 2} />;
+  });
 }
 
-/** The strokes as they were at submission: plain paths, no editor behind them. They go with their question's boxes. */
-export function FrozenInk({ worksheet, submitted, ink, corrected }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk; corrected: Readonly<Record<string, CorrectedAnswer>> }) {
-  const { frame } = shownSheet(worksheet, submitted);
+/**
+ * The strokes as they were at submission: plain paths, no editor behind them. They go with their question's boxes.
+ * They are pale where the learner has put the answer right, and in a row only within the blanks it is about: a stroke
+ * that runs over the line between two blanks is pale on one side of it.
+ */
+export function FrozenInk({ worksheet, submitted, ink, corrected, fresh }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk; corrected: Readonly<Record<string, readonly number[]>>;
+  /** Whether it was put right just now, and is seen to pale. */
+  fresh: (itemId: string) => boolean }) {
+  const { frame } = shownSheet(worksheet, submitted), prefix = `blanks${useId().replace(/[^\w-]/gu, "")}`;
+  /** Rows of which only a part was put right, with the ends of the names of their areas. */
+  const divided = worksheet.items.filter(isWrittenItem).flatMap((item, index) => {
+    const parts = corrected[item.item_id], all = Array.from({ length: answerParts(item) }, (_, part) => part);
+    return parts && parts.length < all.length ? [{ item, index, pale: parts, kept: all.filter((part) => !parts.includes(part)) }] : [];
+  });
   return (
     <svg className="learning-worksheet-ink" data-testid="worksheet-frozen-ink" aria-label={tr("交卷时的笔迹")} role="img"
       width={frame.width} height={frame.height} viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}>
-      {ink.strokes.map((stroke) => (
-        <FrozenStroke key={stroke.stroke_id} stroke={stroke} lift={itemLift(worksheet, stroke.item_id, submitted)} corrected={corrected[stroke.item_id]}
-          item={worksheet.items.filter(isWrittenItem).find((item) => item.item_id === stroke.item_id)} />
-      ))}
+      {divided.length ? <defs>{divided.map(({ item, index, pale, kept }) => <Fragment key={item.item_id}>
+        <clipPath id={`${prefix}-pale-${index}`}><BlankAreas item={item} parts={pale} /></clipPath>
+        <clipPath id={`${prefix}-kept-${index}`}><BlankAreas item={item} parts={kept} /></clipPath>
+      </Fragment>)}</defs> : null}
+      {ink.strokes.map((stroke) => {
+        const row = divided.find(({ item }) => item.item_id === stroke.item_id);
+        const pale = <g data-corrected="" data-fresh={fresh(stroke.item_id) || undefined}><StrokePaths stroke={stroke} faded /></g>;
+        return (
+          <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} transform={`translate(0 ${-itemLift(worksheet, stroke.item_id, submitted)})`}>
+            {stroke.region !== "answer" || !corrected[stroke.item_id] ? <StrokePaths stroke={stroke} /> : !row ? pale
+              : <><g clipPath={`url(#${prefix}-kept-${row.index})`}><StrokePaths stroke={stroke} /></g><g clipPath={`url(#${prefix}-pale-${row.index})`}>{pale}</g></>}
+          </g>
+        );
+      })}
     </svg>
   );
 }
 
 /** The border of an answer box, which its place on the board includes. */
 export const ANSWER_BORDER = 3;
+/** What the label of an answer put right takes at the top of its box, border included. A mistake is circled below it. */
+export const LABEL_HEIGHT = 27;
 /** What the learner says is in an answer box, written over what they wrote: only in the blanks they put right. */
-export function CorrectedParts({ item, result, corrected }: { item: WorksheetWrittenItem; result: WorksheetItemResult; corrected: CorrectedAnswer | undefined }) {
+export function CorrectedParts({ item, result, corrected, fresh }: { item: WorksheetWrittenItem; result: WorksheetItemResult; corrected: readonly number[] | undefined; fresh: boolean }) {
   if (!corrected) return null;
   const { width, height } = item.answer_bbox, each = width / answerParts(item), texts = recognizedTexts(result);
-  return corrected.parts.map((part) => (
-    <span key={part} className="learning-worksheet-corrected" data-testid={`worksheet-corrected-${item.item_id}-${part}`} style={{ left: part * each - ANSWER_BORDER, width: each }}>
+  return corrected.map((part) => (
+    <span key={part} className="learning-worksheet-corrected" data-fresh={fresh || undefined} data-wrong={result.status === "correct" ? undefined : ""} data-testid={`worksheet-corrected-${item.item_id}-${part}`} style={{ left: part * each - ANSWER_BORDER, width: each }}>
       <HandwrittenText text={texts[part]!} width={Math.round(each - 28)} height={Math.round(Math.min(76, height * .46))} />
-      <em>{corrected.corrected ? tr("已更正") : tr("已确认")}</em>
+      <em>{tr("已更正")}</em>
     </span>
   ));
 }

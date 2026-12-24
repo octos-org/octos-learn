@@ -17,28 +17,34 @@ async function currentProfile(api: HistoryApi): Promise<LearnerProfileFields | n
   return Promise.race([latest.catch(() => known), waited]).finally(() => clearTimeout(timer));
 }
 
+/** The profile; null when the learner chose to go on without one; undefined when nobody answered: do not go on for them. */
+export type ProfileAnswer = LearnerProfileFields | null | undefined;
+
 /**
  * For something that works better with a profile: `ask()` gives it when it is filled in, and otherwise shows
- * the form first. It gives null when the learner skips it, when nobody is signed in, or when
- * another account signs in before it is done. Render `dialog` where it is used.
+ * the form first. It gives null when the learner skips it, and undefined when they dismiss it or leave the page, when
+ * nobody is signed in, or when another account signs in before it is done. `opened`: the account's service, when it is
+ * open already; null when it could not be opened. Render `dialog` where it is used.
  */
-export function useLearnerProfilePrompt(): { ask: () => Promise<LearnerProfileFields | null>; dialog: ReactNode } {
-  const [waiting, setWaiting] = useState<{ done: (profile: LearnerProfileFields | null) => void } | null>(null);
-  const pending = useRef<((profile: LearnerProfileFields | null) => void) | null>(null);
-  useEffect(() => () => { pending.current?.(null); }, []);
-  const ask = useCallback(async () => {
+export function useLearnerProfilePrompt(): { ask: (opened?: HistoryApi | null) => Promise<ProfileAnswer>; dialog: ReactNode } {
+  const [waiting, setWaiting] = useState<{ done: (profile: ProfileAnswer) => void } | null>(null);
+  const pending = useRef<((profile: ProfileAnswer) => void) | null>(null);
+  const here = useRef(false);
+  useEffect(() => { here.current = true; return () => { here.current = false; pending.current?.(undefined); pending.current = null; }; }, []);
+  const ask = useCallback(async (opened?: HistoryApi | null): Promise<ProfileAnswer> => {
     const token = getToken();
-    if (!token) return null;
-    const known = await openHistoryApi(token).then(currentProfile).catch(() => null);
-    if (getToken() !== token) return null;
+    if (!token) return undefined;
+    const api = opened === undefined ? await openHistoryApi(token).catch(() => null) : opened;
+    const known = api ? await currentProfile(api).catch(() => null) : null;
+    if (getToken() !== token || !here.current) return undefined;
     if (known) return known;
-    pending.current?.(null);
-    return new Promise<LearnerProfileFields | null>((resolve) => {
+    pending.current?.(undefined);
+    return new Promise<ProfileAnswer>((resolve) => {
       // The page may not have heard yet that another account signed in elsewhere: these are not its answers.
-      const done = (profile: LearnerProfileFields | null) => { pending.current = null; setWaiting(null); resolve(getToken() === token ? profile : null); };
+      const done = (profile: ProfileAnswer) => { pending.current = null; setWaiting(null); resolve(getToken() === token ? profile : undefined); };
       pending.current = resolve;
       setWaiting({ done });
     });
   }, []);
-  return { ask, dialog: waiting ? <LearnerProfileDialog title={tr("先认识一下你")} intro={tr("填好这些，题目会更适合你。")} onDone={waiting.done} /> : null };
+  return { ask, dialog: waiting ? <LearnerProfileDialog title={tr("先认识一下你")} intro={tr("填好这些，题目会更适合你。")} onDone={waiting.done} onDismiss={() => waiting.done(undefined)} /> : null };
 }

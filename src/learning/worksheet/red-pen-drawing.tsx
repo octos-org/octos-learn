@@ -6,6 +6,11 @@ import "./red-pen.css";
 /** `waiting`: not drawn yet, for the learner is not where it would be seen. `still`: on the paper already. */
 export type PenState = "still" | "waiting" | "drawing";
 
+/** The time by which a drawing goes on where another left off. */
+export const clock = (): number => performance.now();
+/** When a drawing that began then is to start, from now on: less than nothing for what is past. */
+const startNow = (start: number, since: number | undefined) => since === undefined ? start : start - (clock() - since);
+
 /** Where a wax crayon skips the grain of the paper: three strands with gaps of their own. */
 const GRAIN = [{ aside: -.27, gaps: "9 1.6 5 .8 13 2.2" }, { aside: .02, gaps: "14 1 6 2 4 .7" }, { aside: .29, gaps: "6 1.2 11 1.8 8 1" }] as const;
 
@@ -19,10 +24,10 @@ function StrokeShape({ stroke, pen }: { stroke: PenStroke; pen: RedPen }) {
  * Strokes of a teacher's pen. What is shown is a filled shape, as thick and thin as the pen makes it; while it is being
  * drawn, a line that grows along each stroke uncovers it. That line is gone again once the stroke is there.
  */
-function PenDrawing({ strokes, pen, state, start }: { strokes: readonly PenStroke[]; pen: RedPen; state: PenState; start: number }) {
+function PenDrawing({ strokes, pen, state, start, since }: { strokes: readonly PenStroke[]; pen: RedPen; state: PenState; start: number; since?: number }) {
   const mask = `red-pen${useId().replace(/[^\w-]/gu, "")}`;
   // As it was when the drawing began: a mark that joins later moves nobody's turn.
-  const [from] = useState(start);
+  const [from] = useState(() => startNow(start, since));
   const shown = useMemo(() => strokes.map((stroke) => ({ ...stroke, width: stroke.width * pen.weight })), [strokes, pen]);
   const shapes = useMemo(() => shown.map((stroke, index) => <StrokeShape key={index} stroke={stroke} pen={pen} />), [shown, pen]);
   if (state !== "drawing") return <g data-pen-state={state}>{shapes}</g>;
@@ -43,19 +48,21 @@ const CHECK = checkStrokes(6), CROSS = crossStrokes(5.4), QUESTION = questionStr
  * How a question came out, over the box of its answer: a tick at the corner, or a mistake circled, with a cross to it.
  * Nothing is certain about an open one, so it is asked about in another colour.
  */
-export function RedPenMark({ kind, box, border, pen, label, status, state = "still", start = 0 }: { kind: MarkKind; box: { width: number; height: number };
-  /** The border of the element it lies in, which is part of the box. */
-  border: number; pen: RedPen; label: string; status: string; state?: PenState; start?: number }) {
-  const { width, height } = box, loop = useMemo(() => loopStrokes({ width, height }, 4.6), [width, height]);
+export function RedPenMark({ kind, box, at, below = 0, pen, label, status, state = "still", start = 0 }: { kind: MarkKind; box: { width: number; height: number };
+  /** Where the box begins in the element it lies in: less than nothing by the width of a border. */
+  at: { x: number; y: number };
+  /** A mistake is circled below this much of the box, which has something else to read. */
+  below?: number; pen: RedPen; label: string; status: string; state?: PenState; start?: number }) {
+  const { width, height } = box, loop = useMemo(() => loopStrokes({ width, height: height - below }, 4.6), [width, height, below]);
   const size = Math.min(1, height / 62);
   const corner = (strokes: readonly PenStroke[], scale: number, x: number, y: number, after = 0) => (
     <g transform={`translate(${x} ${y}) scale(${scale})`}><PenDrawing key={state} strokes={strokes} pen={pen} state={state} start={start + after} /></g>);
   return (
     <svg className="learning-worksheet-mark" data-mark={kind} data-status={status} data-pen={pen.tip} role="img" aria-label={label} viewBox={`0 0 ${width} ${height}`}
-      style={{ left: -border, top: -border, width, height, color: kind === "open" ? OPEN_COLOR : pen.color }}>
+      style={{ left: at.x, top: at.y, width, height, color: kind === "open" ? OPEN_COLOR : pen.color }}>
       {kind === "right" ? corner(CHECK, size, width - 52 * size, height - 46 * size)
         : kind === "open" ? corner(QUESTION, .9 * size, width - 44 * size, height - 48 * size)
-          : <><PenDrawing key={state} strokes={loop} pen={pen} state={state} start={start} />{corner(CROSS, .5, width - 24, height - 24, 560)}</>}
+          : <><g data-loop="" transform={`translate(0 ${below})`}><PenDrawing key={state} strokes={loop} pen={pen} state={state} start={start} /></g>{corner(CROSS, .5, width - 24, height - 24, 560)}</>}
     </svg>
   );
 }
@@ -75,11 +82,11 @@ const SEALS: Readonly<Record<RedPen["seal"], { frame: string; lines: string; sol
     lines: "M9 16L16 29L24 38L32 28L36 16L40.500 19.500L35 21.500M16 29L32 28" },
   survey: { frame: "M5 5H43V43H5Z", solid: "M24 22.500a3 3 0 1 1-.1 0Z", lines: "M24 10L37 33H11ZM11 38.500H37M17.500 38.500v-3M24 38.500v-3M30.500 38.500v-3" },
 };
-export function TeacherSeal({ pen, state = "still", start = 0, ...place }: { pen: RedPen; state?: PenState; start?: number; x?: number; y?: number; size: number }) {
-  const { frame, lines, solid } = SEALS[pen.seal];
+export function TeacherSeal({ pen, state = "still", start = 0, since, ...place }: { pen: RedPen; state?: PenState; start?: number; since?: number; x?: number; y?: number; size: number }) {
+  const { frame, lines, solid } = SEALS[pen.seal], [from] = useState(() => startNow(start, since));
   return (
     <svg x={place.x} y={place.y} width={place.size} height={place.size} viewBox="0 0 48 48" overflow="visible" aria-hidden="true" data-seal={pen.seal} style={{ color: pen.color }}>
-      <g className="red-pen-seal" data-pen-state={state} style={{ "--seal-at": `${start}ms` } as CSSProperties} fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
+      <g className="red-pen-seal" data-pen-state={state} style={{ "--seal-at": `${from}ms` } as CSSProperties} fill="none" stroke="currentColor" strokeLinejoin="round" strokeLinecap="round">
         <path d={frame} strokeWidth={2.6} /><path d={lines} strokeWidth={1.9} /><path d={solid} fill="currentColor" stroke="none" />
       </g>
     </svg>
@@ -94,32 +101,42 @@ export function scoreDuration(percent: number): number {
   return last.begin + last.duration + 320;
 }
 /** The mark out of 100 as the teacher writes it, underlined twice, with their seal. */
-export function RedPenScore({ percent, pen, state = "still", start = 0, className = "", testId, hidden }: { percent: number; pen: RedPen; state?: PenState; start?: number; className?: string; testId?: string; hidden?: boolean }) {
+export function RedPenScore({ percent, pen, state = "still", start = 0, since, className = "", testId, hidden }: { percent: number; pen: RedPen; state?: PenState; start?: number; since?: number; className?: string; testId?: string; hidden?: boolean }) {
   const sign = tr("分");
   const { strokes, seal } = useMemo(() => scoreStrokes(percent, sign), [percent, sign]);
   return (
     <div className={`learning-worksheet-percent ${className}`} data-testid={testId} data-score-state={state} data-pen={pen.tip} aria-hidden={hidden || undefined}>
       <span className="sr-only">{percent}{sign}</span>
       <svg viewBox={`0 0 ${SCORE_BOX.width} ${SCORE_BOX.height}`} width={SCORE_BOX.width} height={SCORE_BOX.height} aria-hidden="true" style={{ color: pen.color }}>
-        <PenDrawing key={`${state}:${percent}`} strokes={strokes} pen={pen} state={state} start={start} />
-        <TeacherSeal key={`seal:${state}:${percent}`} pen={pen} state={state} start={start + scoreDuration(percent) - 320} {...seal} />
+        <PenDrawing key={`${state}:${percent}`} strokes={strokes} pen={pen} state={state} start={start} since={since} />
+        <TeacherSeal key={`seal:${state}:${percent}`} pen={pen} state={state} start={start + scoreDuration(percent) - 320} since={since} {...seal} />
       </svg>
     </div>
   );
 }
 
-/** A text by hand, in the middle of a box and no larger than it. Signs nobody has written yet come from a brush font. */
+/** Below this height the strokes of a digit run into each other. */
+const SMALLEST_HAND = 24;
+/** The largest letters a text has room for, over as many lines as it takes. */
+export function typedSize(text: string, width: number, height: number): number {
+  const count = [...text].length;
+  return [30, 26, 22, 19, 16, 14].find((size) => Math.ceil(count / Math.max(1, Math.floor(width / (size * .62)))) * size * 1.15 <= height) ?? 12;
+}
+/**
+ * A text by hand, in the middle of a box and no larger than it. One with a sign nobody has written yet, or so long that
+ * its digits could not be told apart, is set in letters instead.
+ */
 export function HandwrittenText({ text, width, height }: { text: string; width: number; height: number }) {
   const written = useMemo(() => {
     const whole = writeText(text, { x: 0, y: 0, height: 90, width: 0 });
     if (!whole) return null;
     const size = Math.min(height, 90 * width / Math.max(1, whole.right)), scale = size / 90;
-    return writeText(text, { x: (width - whole.right * scale) / 2, y: (height - size) / 2, height: size, width: Math.max(2.6, size * .075) });
+    return size < SMALLEST_HAND ? null : writeText(text, { x: (width - whole.right * scale) / 2, y: (height - size) / 2, height: size, width: size * .08 });
   }, [text, width, height]);
+  if (!written) return <span className="learning-worksheet-typed" role="img" aria-label={text} style={{ width, fontSize: typedSize(text, width, height) }}>{text}</span>;
   return (
     <svg className="learning-worksheet-handwriting" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={text}>
-      {written ? written.strokes.map((stroke, index) => <path key={index} d={strokeLine(stroke.points)} strokeWidth={stroke.width} />)
-        : <text x={width / 2} y={height / 2} dominantBaseline="central" textAnchor="middle" fontSize={Math.min(height * .8, width / Math.max(1, [...text].length) * 1.3)}>{text}</text>}
+      {written.strokes.map((stroke, index) => <path key={index} d={strokeLine(stroke.points)} strokeWidth={stroke.width} />)}
     </svg>
   );
 }
