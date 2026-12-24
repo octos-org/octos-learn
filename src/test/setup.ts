@@ -4,6 +4,8 @@ import { setLocale } from "../i18n";
 
 // Keep the legacy Chinese teaching fixtures deterministic. Tests for another
 // language set it explicitly; visible text assertions use the message catalog.
+// Parameterized tests also translate labels during module evaluation.
+setLocale("zh-CN", false);
 beforeEach(() => setLocale("zh-CN", false));
 if (typeof navigator !== "undefined") {
   Object.defineProperty(navigator, "languages", { configurable: true, value: ["zh-CN"] });

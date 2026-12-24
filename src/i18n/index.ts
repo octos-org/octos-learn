@@ -18,9 +18,11 @@ export function initialLocale(): Locale {
     const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
     if (saved === "zh-CN" || saved === "en-US") return saved;
   } catch { /* Browsers may disable persistent storage. */ }
-  // Chinese until the learner chooses otherwise, whatever the browser or
-  // device language (TV and WebView system languages are often English).
-  return "zh-CN";
+  // Keep the packaged classroom display and TV browsers in Chinese.
+  // Screen width alone cannot distinguish a TV from a desktop monitor.
+  if (import.meta.env?.MODE === "android" || typeof navigator === "undefined"
+    || /smart[- ]?tv|hbbtv|tizen|web0s|webos|googletv|android tv|\btv\b/i.test(navigator.userAgent)) return "zh-CN";
+  return normalizeLocale(navigator.languages?.[0] || navigator.language);
 }
 
 export const i18n = createInstance();

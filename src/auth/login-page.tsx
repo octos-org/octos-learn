@@ -1,7 +1,7 @@
 import { tr, translateStatus } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "./auth-context";
 import { SoloProfileForm } from "./solo-profile-form";
 import * as authApi from "@/api/auth";
@@ -266,12 +266,15 @@ export function LoginPage() {
   );
 
   return (
-    <div className="workbench-shell flex h-screen items-center justify-center px-4">
-      <div className="workbench-panel w-full max-w-sm p-8">
-        <div className="mb-4 flex justify-end"><LanguageSwitch /></div>
+    <div className="workbench-shell flex h-screen overflow-y-auto justify-center px-4 py-6">
+      <div className="workbench-panel my-auto w-full max-w-sm p-8">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <Link className="text-sm text-muted hover:underline" to="/">{tr("返回首页")}</Link>
+          <LanguageSwitch />
+        </div>
         <img
           src="/images/octos-logo-color.svg"
-          alt="Octos"
+          alt="Octos Learn"
           className="mb-4 h-11 w-auto select-none"
         />
         <h1 className="text-2xl font-semibold tracking-tight text-text-strong">
@@ -279,7 +282,7 @@ export function LoginPage() {
             ? tr("Sign in to {{v0}}", { v0: scopedProfile.name })
             : soloFirstRun || step === "solo"
               ? tr("Welcome to Octos")
-              : "Octos"}
+              : "Octos Learn"}
         </h1>
         {subtitle ? (
           <p className="mb-6 mt-2 text-sm text-muted">{subtitle}</p>

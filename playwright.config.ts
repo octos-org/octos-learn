@@ -15,6 +15,8 @@ export default defineConfig({
     timeout: 120_000,
   },
   use: {
+    // Existing teaching fixtures and assertions are authored in Chinese.
+    locale: "zh-CN",
     baseURL: process.env.BASE_URL || "http://127.0.0.1:5174",
     trace: "on-first-retry",
     screenshot: "only-on-failure",

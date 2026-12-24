@@ -6,7 +6,8 @@ import { boardChromeInsets } from "./oll/board-chrome-insets";
 const styles = readFileSync("src/learning/learning-workspace.css", "utf8");
 const appStyles = readFileSync("src/index.css", "utf8");
 const setupStyles = readFileSync("src/learning/setup-whiteboard.css", "utf8");
-const launcherStyles = readFileSync("src/learning/course-launcher.css", "utf8");
+const launcherStyles = readFileSync("src/learning/course-launcher.css", "utf8")
+  + readFileSync("src/learning/guest-lessons.css", "utf8");
 const runtimeSource = readFileSync(
   "src/learning/oll/oll-lesson-runtime.tsx",
   "utf8",
@@ -19,7 +20,7 @@ const pageSource = readFileSync("src/learning/learning-page.tsx", "utf8");
 
 describe("Android meeting-display density", () => {
   it("keeps the shared launcher compact without scaling its entire page", () => {
-    expect(launcherStyles).toContain('[data-runtime-platform="android"] .course-launcher-hero');
+    expect(launcherStyles).toContain('[data-runtime-platform="android"] .sample-stage');
     expect(launcherStyles).toContain('[data-runtime-platform="android"] .course-launcher-card');
     expect(launcherStyles).toMatch(
       /\.course-launcher\s*\{[^}]*height:\s*100%[^}]*min-height:\s*0[^}]*overflow-y:\s*auto[^}]*touch-action:\s*pan-y/s,

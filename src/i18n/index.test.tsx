@@ -40,7 +40,7 @@ describe("language preference", () => {
     for (const key of Object.keys(en) as (keyof typeof en)[]) expect(tokens(en[key]), key).toEqual(tokens(zh[key]));
     expect(tr("课程主题 {{v0}}", { v0: 2 }, "en-US")).toBe("Lesson topic 2");
   });
-  it("starts in Chinese whatever the browser language and honours an explicit device choice", () => {
+  it("follows the primary web language unless the user chose a language", () => {
     expect(normalizeLocale("zh-TW")).toBe("zh-CN");
     expect(normalizeLocale("en-GB")).toBe("en-US");
     expect(normalizeLocale("fr")).toBe("en-US");
@@ -48,6 +48,10 @@ describe("language preference", () => {
     try {
       Object.defineProperty(navigator, "languages", { configurable: true, value: ["en-US"] });
       Object.defineProperty(navigator, "language", { configurable: true, value: "en-US" });
+      expect(initialLocale()).toBe("en-US");
+      Object.defineProperty(navigator, "languages", { configurable: true, value: ["fr", "zh-CN"] });
+      expect(initialLocale()).toBe("en-US");
+      Object.defineProperty(navigator, "languages", { configurable: true, value: ["zh-Hant"] });
       expect(initialLocale()).toBe("zh-CN");
       localStorage.setItem(LOCALE_STORAGE_KEY, "en-US");
       expect(initialLocale()).toBe("en-US");
@@ -57,6 +61,21 @@ describe("language preference", () => {
     }
     localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
     expect(initialLocale()).toBe("zh-CN");
+  });
+
+  it("preserves classroom defaults and manual overrides on Android and TV", () => {
+    try {
+      vi.stubGlobal("navigator", { language: "en", userAgent: "SmartTV" });
+      expect(initialLocale()).toBe("zh-CN");
+      vi.stubGlobal("navigator", { language: "en", userAgent: "WebView" });
+      vi.stubEnv("MODE", "android");
+      expect(initialLocale()).toBe("zh-CN");
+      localStorage.setItem(LOCALE_STORAGE_KEY, "en-US");
+      expect(initialLocale()).toBe("en-US");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("switches language without remounting a page or losing unsaved input", () => {

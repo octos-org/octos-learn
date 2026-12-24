@@ -22,7 +22,18 @@
     <meta name="theme-color" content="#f8f7f3" media="(prefers-color-scheme: light)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Octos Learn</title>
+    <title>Octos Learn | AI Math Tutor &amp; Interactive Whiteboard</title>
+    <meta name="description" content="Explore math on an interactive whiteboard with an AI tutor. Try three hands-on lessons without an account or API key." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Octos Learn" />
+    <meta property="og:url" content="https://learn.pitun.cc/" />
+    <meta property="og:title" content="Octos Learn | AI Math Tutor &amp; Interactive Whiteboard" />
+    <meta property="og:description" content="Move a slider, sketch on the graph and see how an equation works. Try an interactive math lesson without signing in." />
+    <meta property="og:image" content="https://learn.pitun.cc/images/learn-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Octos Learn interactive whiteboard showing a sine wave and its amplitude slider" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
@@ -32,7 +43,11 @@
       (function () {
         var locale;
         try { locale = localStorage.getItem("octos-locale"); } catch (e) {}
-        if (locale !== "zh-CN" && locale !== "en-US") locale = "zh-CN";
+        if (locale !== "zh-CN" && locale !== "en-US") {
+          var display = "%MODE%" === "android" || /smart[- ]?tv|hbbtv|tizen|web0s|webos|googletv|android tv|\btv\b/i.test(navigator.userAgent);
+          var language = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+          locale = display || /^zh(-|$)/i.test(language) ? "zh-CN" : "en-US";
+        }
         document.documentElement.lang = locale;
         var zh = locale === "zh-CN";
         window.setTimeout(function () {

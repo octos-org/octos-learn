@@ -17,7 +17,8 @@ function walk(dir) {
     const source = fs.readFileSync(file, 'utf8');
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     const check = (node, value) => {
-      value = value.trim();
+      // TypeScript exposes the source spelling of whitespace entities in JSX.
+      value = value.replaceAll("&nbsp;", " ").trim();
       if (!value || allowed.has(value) || !/[\p{L}]{2}/u.test(value)) return;
       const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1;
       failures.push(`${file}:${line}: ${value}`);
