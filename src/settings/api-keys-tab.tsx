@@ -412,6 +412,12 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
     setValues(next);
     setOriginal(next);
     setEdits({});
+    // Discarding the drafts releases their pinned revisions, including after a TV-only save.
+    if (metadata) {
+      const refreshed: ServiceMetadataMap = {};
+      for (const capability of SERVICE_CAPABILITIES) refreshed[capability] = currentMetadata(capability);
+      setMetadata(refreshed);
+    }
     setError(null);
     setSaved(false);
   };

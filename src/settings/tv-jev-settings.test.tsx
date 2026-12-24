@@ -239,6 +239,50 @@ it("shows the active local key after Reset when the TV write succeeded and the a
   expect(screen.queryByText(tr("TV key needed"))).toBeNull();
 });
 
+it("resets a conflicting TV draft to the local key and uses the rotated account revision for a fresh save", async () => {
+  const rotated = account();
+  rotated.services.tts.revision = "rotated";
+  const saved = account();
+  saved.services.tts.revision = "saved";
+  api.request.mockResolvedValueOnce(account())
+    .mockRejectedValueOnce(new ApiError(409, "Revision conflict"))
+    .mockResolvedValueOnce(rotated)
+    .mockResolvedValue(saved);
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  const save = screen.getByRole("button", { name: tr("Save speech keys") });
+  native.reconcile.mockImplementationOnce(raw => {
+    const result = JSON.parse(raw);
+    const tts = result.services.tts;
+    Object.assign(tts, { local_credential: true, account_synced: false, account_revision: tts.revision, revision: "local" });
+    return JSON.stringify(result);
+  });
+  fireEvent.change(input, { target: { value: "conflicting-draft" } });
+  fireEvent.click(save);
+  await screen.findByRole("alert");
+  expect(native.saveCredential).toHaveBeenCalledOnce();
+  expect(input).toHaveProperty("value", "conflicting-draft");
+
+  fireEvent.click(screen.getByRole("button", { name: tr("Reset") }));
+  expect(input).toHaveProperty("value", "");
+  expect(input).toHaveProperty("placeholder", "••••••••");
+  expect(screen.getByText(tr("Saved on this TV. Account sync failed; enter and save again to retry."))).toBeTruthy();
+  expect(screen.queryByText(tr("TV key needed"))).toBeNull();
+
+  native.reconcile.mockImplementationOnce(raw => {
+    const result = JSON.parse(raw);
+    Object.assign(result.services.tts, { local_credential: true, account_synced: true });
+    return JSON.stringify(result);
+  });
+  fireEvent.change(input, { target: { value: "fresh-key" } });
+  fireEvent.click(save);
+  await screen.findByText(tr("Saved"));
+  expect(calls("tts").map(call => call.body)).toEqual([
+    expect.objectContaining({ key: "conflicting-draft", expected_revision: "volcano-r1" }),
+    expect.objectContaining({ key: "fresh-key", expected_revision: "rotated" }),
+  ]);
+});
+
 it("stops before the profile PUT if the editor is invalidated during the profile read", async () => {
   api.request.mockImplementation(async url => {
     if (url === "/api/my/profile") {
