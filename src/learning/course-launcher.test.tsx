@@ -1,5 +1,5 @@
 import { tr } from "@/i18n";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { webcrypto } from "node:crypto";
 import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -103,7 +103,11 @@ describe("shared course launcher", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(catalog([])), { status: 200 })));
     showLauncher("/");
     expect(screen.getByRole("link", { name: new RegExp(tr("新建空白白板").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") }).getAttribute("href")).toBe("/board?new-board=1");
-    expect(await screen.findByText(tr("课程包还在准备中"))).toBeTruthy();
+    await waitFor(() => expect(storage.list).toHaveBeenCalled());
+    expect(screen.queryByText(tr("课程包还在准备中"))).toBeNull();
+    expect(screen.getByRole("slider")).toBeTruthy();
+    const samples = screen.getByRole("region", { name: tr("互动示例课") });
+    expect(within(samples).getAllByRole("button")).toHaveLength(3);
   });
 
   it("shows collections first and opens their ordered courses with back navigation", async () => {
@@ -243,7 +247,7 @@ describe("shared course launcher", () => {
 
     showLauncher();
 
-    expect(await screen.findByText(tr("课程包还在准备中"))).toBeTruthy();
+    expect(await screen.findByText(tr("这个课程集暂不可用，请选择其他课程集。"))).toBeTruthy();
     expect(screen.queryByText("三年级数学")).toBeNull();
   });
 

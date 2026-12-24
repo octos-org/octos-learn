@@ -11,7 +11,6 @@ import {
   BookOpen,
   Eye,
   Pencil,
-  Plus,
   RotateCcw,
   Trash2,
 } from "lucide-react";
@@ -46,6 +45,7 @@ import { groupCoursePacks } from "./course-collections";
 import { AcademyHeader } from "./academy/academy-header";
 import { HallHero } from "./academy/hall-hero";
 import "./course-launcher.css";
+import { GuestLessons, GuestFooter } from "./guest-lessons";
 
 type CatalogState = {
   catalog: CoursePackCatalog | null;
@@ -398,6 +398,7 @@ export function CourseLauncher() {
     isEmbedded: (entry) => state.embeddedIdentities.has(`${entry.packId}@${entry.version}`),
   });
   const collections = groupCoursePacks(visiblePacks);
+  const showLibrary = collectionId || visiblePacks.length > 0 || (token && state.error);
   const selected = collections.find(group => group.id === collectionId);
   useEffect(() => {
     document.querySelector(".course-launcher")?.scrollTo?.(0, 0);
@@ -405,18 +406,11 @@ export function CourseLauncher() {
   return (
     <main className="course-launcher">
       {history.status.cleanupPending > 0 && <p role="status">{tr("白板删除请求已保存，清理结果仍待确认。")}<button onClick={() => { void history.coordinator?.retry(); }}>{tr("重试清理")}</button></p>}
-      <div className={token ? "course-launcher-inner academy-wide" : "course-launcher-inner"}>
+      <div className={token ? "course-launcher-inner academy-wide" : "course-launcher-inner guest-home"}>
         <AcademyHeader />
 
         {!collectionId && token && <HallHero recent={sessions} />}
-        {!collectionId && !token && <section className="course-launcher-hero">
-          <p className="course-launcher-eyebrow">{tr("LEARN ON A LIVING WHITEBOARD")}</p>
-          <h1>{tr("从一组课程，开始新的探索。")}</h1>
-          <p>{tr("跟着准备好的课程探索，也可以写下自己的问题，让老师陪你一起推导。")}</p>
-          <Link to="/board?new-board=1" className="course-launcher-blank">
-            <Plus size={20} aria-hidden="true" /> {tr("新建空白白板")}<ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        </section>}
+        {!collectionId && !token && <GuestLessons />}
 
         { !collectionId && whiteboards.length > 0 && (
           <section className="course-launcher-sessions" aria-labelledby="course-launcher-sessions-title">
@@ -439,7 +433,7 @@ export function CourseLauncher() {
           </section>
         )}
 
-        <section className="course-launcher-library" aria-labelledby="course-launcher-library-title">
+        {showLibrary && <section className="course-launcher-library" aria-labelledby="course-launcher-library-title">
           {collectionId && <Link to="/" className="course-collection-back"><ArrowLeft size={17} /> {tr("全部课程集")}</Link>}
           <div className="course-launcher-section-title">
             <div>
@@ -460,13 +454,6 @@ export function CourseLauncher() {
           )}
           {state.loading && !state.catalog && (
             <p className="course-launcher-state" role="status">{tr("正在读取课程目录…")}</p>
-          )}
-          {!state.loading && visiblePacks.length === 0 && (
-            <div className="course-launcher-empty">
-              <BookOpen size={27} aria-hidden="true" />
-              <h3>{tr("课程包还在准备中")}</h3>
-              <p>{tr("首批经过审核的课程发布后会出现在这里。现在可以先进入空白白板。")}</p>
-            </div>
           )}
           {!selected && visiblePacks.length > 0 && <div className="course-collection-grid">
             {collections.map(group => <Link key={group.id} to={`?collection=${group.id}`} className="course-collection-card">
@@ -498,7 +485,8 @@ export function CourseLauncher() {
               })}
             </div>
           )}
-        </section>
+        </section>}
+        {!token && <GuestFooter />}
       </div>
     </main>
   );

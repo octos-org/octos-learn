@@ -16,7 +16,7 @@ The normal local frontend is HTTPS 5173 and Octos is on loopback 50080. The exis
 
 ## Behavior
 
-- Supported interface locales: `zh-CN`, `en-US`. First use is Chinese whatever the browser or device language (user decision, 2026-10-30); English is chosen with the header switch. An explicit choice is stored in `octos-locale`, survives refresh, and synchronizes between tabs. The document language follows it.
+- Supported interface locales: `zh-CN`, `en-US`. On first use, web browsers with a primary language of `zh` or `zh-*` start in Chinese. Other browsers start in English. The Android app and recognized TV browsers retain the Chinese default regardless of screen size. This supersedes the original all-Chinese default recorded below. An explicit choice is stored in `octos-locale`, survives refresh, and synchronizes between tabs. The document language follows it.
 - Header switches are available on the academy pages, settings, setup, login, and whiteboard. Components and the whiteboard keep their identity; switching does not restart the lesson, rebuild the ink editor, discard input, or reset the camera.
 - A new course keeps the language selected when its request was submitted, including while admission checks, image uploads, or skill execution are pending. Switching later affects subsequent requests. Learner text and attachments remain unchanged.
 - New lesson titles, narration, board text, hints, feedback, and explanations receive the selected output-language instruction on the existing generation calls. Compiler-owned fallback teaching text uses the lesson language. No translation model call is added.

@@ -11,7 +11,6 @@ import { CapabilitySettingsDialog } from "./byok/settings-dialog";
 import { AuthProvider } from "./auth/auth-context";
 import { AuthGuard } from "./auth/auth-guard";
 import { LoginPage } from "./auth/login-page";
-import { LearningPage } from "./learning/learning-page";
 import { CourseLauncher } from "./learning/course-launcher";
 import { isCoursePackIdentity } from "./learning/course-pack/course-pack-catalog";
 import { LearningSetupGate, SetupWhiteboard } from "./learning/setup-whiteboard";
@@ -20,14 +19,18 @@ import { AtlasPage } from "./learning/academy/atlas-page";
 import { AchievementsPage } from "./learning/academy/achievements-page";
 import { RecordsPage } from "./learning/academy/records-page";
 import { TeachPlanPage } from "./learning/teach/teach-plan-page";
-import { TeachStudioPage } from "./learning/teach/teach-studio-page";
-import { TeachWatchPage } from "./learning/teach/teach-watch-page";
 import { TeachLessonsPage } from "./learning/teach/teach-lessons-page";
-import { TeachLessonPlayerPage } from "./learning/teach/teach-lesson-player-page";
 import { AwardHost } from "./learning/academy/award-host";
 import { LearnerProfileSender } from "./learning/learner-profile/use-learner-profile";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
+import { tr } from "./i18n";
+import { useLocale } from "./i18n/use-locale";
 
+// Visitors can explore the examples without downloading the editor or recording studio.
+const LearningPage = lazy(() => import("./learning/learning-page").then(module => ({ default: module.LearningPage })));
+const TeachStudioPage = lazy(() => import("./learning/teach/teach-studio-page").then(module => ({ default: module.TeachStudioPage })));
+const TeachWatchPage = lazy(() => import("./learning/teach/teach-watch-page").then(module => ({ default: module.TeachWatchPage })));
+const TeachLessonPlayerPage = lazy(() => import("./learning/teach/teach-lesson-player-page").then(module => ({ default: module.TeachLessonPlayerPage })));
 const AvatarLabPage = lazy(() => import("./learning/avatar/avatar-lab-page"));
 const GestureLabPage = lazy(() => import("./learning/gesture/gesture-lab-page"));
 const IllustratedAvatarPage = lazy(() => import("./learning/avatar/illustrated-avatar-page"));
@@ -77,6 +80,13 @@ function CourseRoute() {
 
 export function AppRoutes() {
   const location = useLocation();
+  const locale = useLocale();
+  useEffect(() => {
+    document.title = location.pathname === "/" ? tr("Octos Learn | AI Math Tutor & Interactive Whiteboard") : "Octos Learn";
+    const description = document.querySelector('meta[name="description"]');
+    description?.setAttribute("content", tr("在互动白板上和 AI 老师一起探索数学。无需账号或 API Key，即可体验三个互动示例。"));
+  }, [locale, location.pathname]);
+  const loading = <div className="workbench-shell grid h-full place-items-center" role="status">{tr("Loading…")}</div>;
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -87,7 +97,7 @@ export function AppRoutes() {
       <Route element={<AuthGuard />}>
         <Route path="/gesture-lab" element={<Suspense fallback={null}><GestureLabPage /></Suspense>} />
         <Route path="/handwriting-lab" element={<Suspense fallback={null}><HandwritingLabPage /></Suspense>} />
-        <Route path="/board" element={<LearningSetupGate><LearningPage key={location.key} /></LearningSetupGate>} />
+        <Route path="/board" element={<LearningSetupGate><Suspense fallback={loading}><LearningPage key={location.key} /></Suspense></LearningSetupGate>} />
         <Route path="/setup" element={<SetupWhiteboard />} />
         <Route path="/settings" element={<AdminSettingsPage />} />
         <Route path="/atlas" element={<AtlasPage />} />
@@ -101,9 +111,9 @@ export function AppRoutes() {
         <Route path="/teach/avatar-2d/example" element={<Suspense fallback={null}><IllustratedAvatarPage /></Suspense>} />
         <Route path="/teach/package" element={<Suspense fallback={null}><LearnerPackageViewer /></Suspense>} />
         <Route path="/teach/lessons" element={<Navigate to="/teach" replace />} />
-        <Route path="/teach/lessons/:id/play" element={<TeachLessonPlayerPage />} />
-        <Route path="/teach/:id" element={<TeachStudioPage />} />
-        <Route path="/teach/:id/watch" element={<TeachWatchPage />} />
+        <Route path="/teach/lessons/:id/play" element={<Suspense fallback={loading}><TeachLessonPlayerPage /></Suspense>} />
+        <Route path="/teach/:id" element={<Suspense fallback={loading}><TeachStudioPage /></Suspense>} />
+        <Route path="/teach/:id/watch" element={<Suspense fallback={loading}><TeachWatchPage /></Suspense>} />
         <Route path="/report" element={<Navigate to="/records?tab=week" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

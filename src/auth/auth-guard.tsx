@@ -47,7 +47,7 @@ export function AuthGuard() {
       <div className="workbench-shell flex h-screen flex-col items-center justify-center gap-4 px-4">
         <img
           src="/images/octos-logo-color.svg"
-          alt="Octos"
+          alt="Octos Learn"
           className="h-10 w-auto animate-pulse select-none"
         />
         <span className="text-sm text-muted">{tr("Loading…")}</span>
