@@ -8,7 +8,8 @@ vi.mock("@/api/client", async importOriginal => ({ ...await importOriginal<typeo
 vi.mock("@/home/voice/use-voice-capture", () => ({ useVoiceCapture: () => capture }));
 vi.mock("@/home/voice/audio-playback", () => ({ unlockAudio: vi.fn(), playAudioBlob: vi.fn(async () => true) }));
 import { ServiceSettings } from "@/byok/service-settings";
-import { getService, resetClientServices, serviceRequest } from "@/byok/services";
+import { ApiError } from "@/api/client";
+import { cachedServiceMetadata, getService, prepareClientServices, resetClientServices, serviceRequest } from "@/byok/services";
 import { ApiKeysTab } from "./api-keys-tab";
 import { VoiceTab } from "./voice-tab";
 import { normalizeProfileConfig, type Profile } from "./settings-api";
@@ -31,7 +32,11 @@ const calls = (path: string) => api.request.mock.calls.filter(([url]) => url ===
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ version: 1, voices: [] })));
-  window.OctosNativeByok = native; resetClientServices();
+  window.OctosNativeByok = { ...native, reconcile: raw => {
+    const payload = JSON.parse(raw);
+    return payload.confirm_only ? JSON.stringify({ profile_id: payload.profile_id, services: {} }) : native.reconcile(raw);
+  } };
+  resetClientServices();
   api.request.mockImplementation(async (url: string) => url.endsWith("/relay") ? { status: 200, body: JSON.stringify({ answers: { learning: { noul: 0.9 } } }), code: null } : account());
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); delete window.OctosNativeByok; resetClientServices(); });
@@ -114,11 +119,135 @@ it("reflects an ASR rotation while saving TTS, including the missing local key",
   expect(calls("asr")).toHaveLength(0);
 });
 
-it("recovers the committed web revision after the PUT response is lost and retries the draft", async () => {
+it.each([true, false])("confirms a delayed TV PUT before reconciling the rotation that overtook it (refresh succeeds: %s)", async refresh => {
+  const committed = account();
+  committed.services.tts.revision = "committed";
+  const rotated = account();
+  Object.assign(rotated.services.tts, { revision: "rotated", credential_revision: "b".repeat(64) });
+  let finish!: () => void;
+  api.request.mockResolvedValueOnce(account()).mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve(committed);
+  })).mockResolvedValueOnce(rotated);
+  if (refresh) api.request.mockResolvedValueOnce(rotated);
+  else api.request.mockRejectedValueOnce(new TypeError("offline"));
+  let local: "pending" | "confirmed" | "removed" = "removed";
+  const seen: string[] = [];
+  window.OctosNativeByok = {
+    ...native,
+    saveCredential: () => { local = "pending"; return '{"ok":true}'; },
+    reconcile: raw => {
+      const payload = JSON.parse(raw);
+      const remote = payload.services.tts;
+      seen.push(remote.revision);
+      if (remote.credential_revision === committed.services.tts.credential_revision && local === "pending") local = "confirmed";
+      if (!payload.confirm_only && remote.revision === "rotated" && local === "confirmed") local = "removed";
+      if (local === "pending") Object.assign(remote, committed.services.tts, { revision: "local", account_synced: false });
+      remote.local_credential = local !== "removed";
+      return JSON.stringify(payload);
+    },
+  };
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  fireEvent.change(input, { target: { value: "first" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await waitFor(() => expect(calls("tts")).toHaveLength(1));
+  await act(async () => prepareClientServices(true));
+  expect(getService("tts")?.account_synced).toBe(false);
+  await act(async () => finish());
+  expect(seen.slice(0, 4)).toEqual(["volcano-r1", "rotated", "committed", "rotated"]);
+  expect(calls("prepare")).toHaveLength(3);
+  expect(local).toBe("removed");
+  expect(getService("tts")).toMatchObject({ revision: "rotated", local_credential: false });
+  expect(input).toHaveProperty("value", "");
+  expect(input).toHaveProperty("placeholder", tr("Enter key on this TV"));
+  expect(screen.getByText(tr("TV key needed"))).toBeTruthy();
+  expect(screen.getByRole("alert")).toBeTruthy();
+  expect(screen.queryByText(tr("Saved"))).toBeNull();
+});
+
+it("preserves a newer snapshot and announces a superseded PUT even if refresh fails after unmount", async () => {
+  delete window.OctosNativeByok;
+  const newer = account();
+  newer.services.tts.revision = "newer";
+  let finish!: () => void;
+  api.request.mockResolvedValueOnce(account()).mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve(account());
+  })).mockResolvedValueOnce(newer).mockRejectedValueOnce(new TypeError("offline"));
+  const { unmount } = render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.change(await screen.findByLabelText(tr("Volcano TTS API Key")), { target: { value: "first" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await waitFor(() => expect(calls("tts")).toHaveLength(1));
+  unmount();
+  localStorage.removeItem("octos:client-services-revision");
+  await prepareClientServices(true);
+  const snapshot = getService("tts");
+  expect(snapshot?.revision).toBe("newer");
+  await act(async () => finish());
+  expect(calls("prepare")).toHaveLength(3);
+  expect(getService("tts")).toBe(snapshot);
+  expect(cachedServiceMetadata("alice")?.tts?.revision).toBe("newer");
+  expect(JSON.parse(localStorage.getItem("octos:client-services-revision")!)).toMatchObject({ capability: "tts", profile_id: "alice" });
+});
+
+it("updates sibling TV status on remount when an earlier PUT finishes and preserves new edits", async () => {
+  const asr = service("volcano", {});
+  const initial = { ...account(), services: { ...account().services, asr } };
+  const latest = { ...account(), services: { ...account().services, asr: { ...asr, revision: "rotated", credential_revision: "c".repeat(64) } } };
+  let finish!: () => void;
+  api.request.mockResolvedValueOnce(initial).mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve(latest);
+  })).mockResolvedValueOnce(initial).mockResolvedValue(latest);
+  const reconcile = (raw: string) => {
+    const payload = JSON.parse(raw);
+    payload.services.asr.local_credential = payload.services.asr.revision !== "rotated";
+    payload.services.tts.local_credential = true;
+    return JSON.stringify(payload);
+  };
+  native.reconcile.mockImplementationOnce(reconcile).mockImplementationOnce(reconcile).mockImplementationOnce(reconcile);
+  const show = () => render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const { unmount } = show();
+  fireEvent.change(await screen.findByLabelText(tr("Volcano TTS API Key")), { target: { value: "first" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await waitFor(() => expect(calls("tts")).toHaveLength(1));
+  unmount();
+  show();
+  const input = await screen.findByLabelText(tr("Volcano ASR API Key"));
+  expect(input).toHaveProperty("placeholder", "••••••••");
+  fireEvent.change(input, { target: { value: "new draft" } });
+  await act(async () => finish());
+  expect(input).toHaveProperty("placeholder", tr("Enter key on this TV"));
+  expect(input).toHaveProperty("value", "new draft");
+  expect(screen.getByText(tr("TV key needed"))).toBeTruthy();
+  expect(calls("asr")).toHaveLength(0);
+});
+
+it.each(["replace", "remove"])("drops a Volcano %s draft if a lost PUT is followed by an Azure switch", async kind => {
+  delete window.OctosNativeByok;
+  const switched = account();
+  switched.services.tts = service("azure", { region: "eastus", voice: "en-US-AnaNeural" });
+  api.request.mockResolvedValueOnce(account()).mockRejectedValueOnce(new TypeError("offline")).mockResolvedValue(switched);
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  if (kind === "replace") fireEvent.change(input, { target: { value: "first" } });
+  else fireEvent.click(screen.getAllByRole("button", { name: tr("Remove key") })[0]);
+  const save = screen.getByRole("button", { name: tr("Save speech keys") });
+  fireEvent.click(save);
+  expect(await screen.findByLabelText(tr("Azure Speech key"))).toHaveProperty("value", "");
+  expect(screen.getByRole("alert").textContent).toContain(tr("The speech provider changed. Enter a key for the current provider."));
+  expect(save).toHaveProperty("disabled", true);
+  fireEvent.click(save);
+  expect(calls("tts")).toHaveLength(1);
+  fireEvent.change(screen.getByLabelText(tr("Azure Speech key")), { target: { value: "second" } });
+  fireEvent.click(save);
+  await screen.findByText(tr("Saved"));
+  expect(calls("tts")[1].body).toMatchObject({ provider: "azure", key: "second", expected_revision: "azure-r1" });
+});
+
+it.each([0, 502, 503, 504])("recovers the committed web revision after a lost PUT (status %i) and retries the draft", async status => {
   delete window.OctosNativeByok;
   const updated = account();
   updated.services.tts.revision = "committed";
-  api.request.mockResolvedValueOnce(account()).mockRejectedValueOnce(new TypeError("offline")).mockResolvedValue(updated);
+  api.request.mockResolvedValueOnce(account()).mockRejectedValueOnce(status ? new ApiError(status, "gateway") : new TypeError("offline")).mockResolvedValue(updated);
   render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
   const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
   fireEvent.change(input, { target: { value: "replacement" } });
@@ -130,6 +259,31 @@ it("recovers the committed web revision after the PUT response is lost and retri
   fireEvent.click(save);
   await screen.findByText(tr("Saved"));
   expect(calls("tts").map(call => call.body.expected_revision)).toEqual(["volcano-r1", "committed"]);
+});
+
+it.each(["Voice", "ServiceSettings"])("%s keeps the draft and retries with the recovered revision", async editor => {
+  delete window.OctosNativeByok;
+  const updated = account();
+  updated.services.tts.revision = "committed";
+  updated.services.tts.params.voice = "draft-voice";
+  const voice = editor === "Voice";
+  const failure = voice ? new TypeError("offline") : new ApiError(504, "gateway");
+  api.request.mockResolvedValueOnce(account()).mockRejectedValueOnce(failure).mockResolvedValue(updated);
+  render(voice ? <VoiceTab profile={profile} onProfileUpdated={vi.fn()} /> : <ServiceSettings only="tts" />);
+  const input = await screen.findByLabelText(voice ? tr("Custom Voice ID") : tr("与资源匹配的音色 ID"));
+  fireEvent.change(input, { target: { value: "draft-voice" } });
+  if (!voice) fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "replacement" } });
+  const save = screen.getByRole("button", { name: voice ? tr("Save Changes") : tr("保存配置") });
+  fireEvent.click(save);
+  await screen.findByText(failure.message);
+  expect(input).toHaveProperty("value", "draft-voice");
+  if (!voice) expect(screen.getByLabelText("API Key")).toHaveProperty("value", "replacement");
+  expect(save).toHaveProperty("disabled", false);
+  fireEvent.click(save);
+  await waitFor(() => expect(calls("tts")).toHaveLength(2));
+  expect(calls("tts").map(call => call.body.expected_revision)).toEqual(["volcano-r1", "committed"]);
+  expect(calls("tts")[1].body.params.voice).toBe("draft-voice");
+  if (!voice) expect(calls("tts")[1].body.key).toBe("replacement");
 });
 
 it("uses committed metadata even when a follow-up fetch would fail, including the next save revision", async () => {

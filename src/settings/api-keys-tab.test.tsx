@@ -11,6 +11,7 @@ import {
 const serviceMocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn() }));
 vi.mock("@/byok/services", () => {
   let metadata: Record<string, unknown>;
+  const listeners = new Set<() => void>();
   return {
     listClientServices: async () => {
       const result = await serviceMocks.list();
@@ -20,9 +21,14 @@ vi.mock("@/byok/services", () => {
     saveClientService: async (capability: string, ...args: unknown[]) => {
       const next = await serviceMocks.save(capability, ...args);
       metadata = { ...metadata, [capability]: next };
+      listeners.forEach(listener => listener());
       return next;
     },
     cachedServiceMetadata: () => metadata,
+    subscribeServices: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   };
 });
 const apiMocks = vi.hoisted(() => ({

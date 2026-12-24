@@ -475,7 +475,7 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
       const relay = url === "/api/learn/byok/admission/relay";
       const body = relay
         ? { status: 200, body: JSON.stringify(answers({ component })), code: null }
-        : { profile_id: "learner", services: { admission: { provider: "typesafe", params: { model: "jev-latest" }, enabled: true, has_credential: true, revision: "r1", execution_target: "client" } } };
+        : { profile_id: "learner", services: { admission: { provider: "typesafe", params: { model: "jev-latest" }, enabled: true, has_credential: true, credential_revision: "a".repeat(64), revision: "r1", execution_target: "client" } } };
       const timer = setTimeout(() => resolve(Response.json(body)), relay ? relayMs : 0);
       init.signal?.addEventListener("abort", () => { clearTimeout(timer); reject(Object.assign(new Error("aborted"), { name: "AbortError" })); });
     }));

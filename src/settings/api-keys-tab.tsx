@@ -24,7 +24,8 @@ import { SERVICE_CAPABILITIES, SERVICE_DEFINITIONS, SPEECH_PROVIDERS, isSpeechPr
 import { cachedServiceMetadata, saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
 import { useServiceMetadata } from "@/byok/use-service-metadata";
 // An absent edit keeps the credential. Only the Remove button can stage deletion.
-type CredentialEdit = { kind: "replace"; value: string } | { kind: "remove" };
+type CredentialEdit = { provider: string } & ({ kind: "replace"; value: string } | { kind: "remove" });
+const providerChanged = () => tr("The speech provider changed. Enter a key for the current provider.");
 
 const needsLocalKey = (service?: ServiceMetadata) => service?.local_credential === false || !!service?.local_storage_error;
 
@@ -252,16 +253,22 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
   const [error, setError] = useState<string | null>(null);
 
   const services = useServiceMetadata(profile.id);
-  // Even a partial save can reconcile every TV key. Keep failed drafts separate.
-  const syncMetadata = () => {
-    const metadata = cachedServiceMetadata(profile.id);
-    if (metadata) services.setMetadata(metadata);
-    else services.reload();
-  };
   useEffect(() => {
     if (window.location.hash === "#speech-services") document.getElementById("speech-services")?.scrollIntoView({ block: "start" });
   }, []);
   const [edits, setEdits] = useState<Partial<Record<Capability, CredentialEdit>>>({});
+  // Discard replacements and removals before rendering a different provider's field.
+  const mismatched = SERVICE_CAPABILITIES.filter(capability => {
+    const change = edits[capability];
+    return change && change.provider !== savedProvider(capability, services.metadata[capability]);
+  });
+  if (mismatched.length) {
+    const remaining = { ...edits };
+    for (const capability of mismatched) delete remaining[capability];
+    setEdits(remaining);
+    setSaved(false);
+    setError(providerChanged());
+  }
   const edit = (capability: Capability, change?: CredentialEdit) => {
     setEdits(previous => ({ ...previous, [capability]: change }));
     setSaved(false);
@@ -324,26 +331,31 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
       for (const capability of capabilities) {
         checkOwner();
         attemptedServiceSave = true;
-        const current = services.metadata[capability];
+        // An earlier write in this batch may have refreshed a sibling provider.
+        const current = (cachedServiceMetadata(profile.id) ?? services.metadata)[capability];
         const change = edits[capability]!;
+        if (change.provider !== savedProvider(capability, current)) throw new Error(providerChanged());
         const key = change.kind === "remove" ? "" : change.value.trim();
         const next = await saveClientService(capability, {
           // Keys belong to the provider chosen in Voice; switching providers happens there.
-          provider: savedProvider(capability, current),
+          provider: change.provider,
           enabled: !!key,
           params: serviceParams(capability, current), key,
         }, current?.revision, checkIdentity);
         checkOwner();
-        if (!next) throw new Error(tr("Reload {{v0}} before saving again.", { v0: SERVICE_DEFINITIONS[capability].title }));
+        if (!next || next.provider !== change.provider || next.account_synced === false
+          || !!key !== next.has_credential || (key && next.local_credential === false && !next.local_storage_error)) {
+          edit(capability);
+          throw new Error(tr("The account key changed. Check the current key before saving again."));
+        }
         if (key && needsLocalKey(next)) throw new Error(tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed."));
-        syncMetadata();
         edit(capability);
       }
       setSaved(true);
     } catch (err) {
       if (!active.current) return;
       if (!sameIdentity()) return reset();
-      if (attemptedServiceSave) syncMetadata();
+      if (attemptedServiceSave && !cachedServiceMetadata(profile.id)) services.reload();
       setError(formatSettingsError(err, tr("Failed to save API keys.")));
     } finally {
       savingRef.current = false;
@@ -407,8 +419,8 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
                   <KeyFieldRow field={{ key: provider === "azure" ? tr("Azure Speech key") : definition.keyLabel, name: capability === "admission" ? definition.providerName : `${speech?.name ?? definition.providerName} · ${capability === "tts" ? "TTS" : "ASR"}`, description: definition.description }}
                     value={change?.kind === "replace" ? change.value : ""} disabled={saving} showIdentifier={false} service={current}
                     removing={change?.kind === "remove"}
-                    onRemove={() => edit(capability, change?.kind === "remove" ? undefined : { kind: "remove" })}
-                    onChange={value => edit(capability, value ? { kind: "replace", value } : undefined)} />
+                    onRemove={() => edit(capability, change?.kind === "remove" ? undefined : { provider, kind: "remove" })}
+                    onChange={value => edit(capability, value ? { provider, kind: "replace", value } : undefined)} />
                   {provider === "azure" && <p className="mt-2 px-1 text-xs leading-5 text-muted">{tr("Use Key 1 or Key 2 of your Azure AI Speech resource, and the region it was created in. Azure works on the web; the TV app supports Volcano only for now.")} {tr("Choose the provider in the Voice tab.")}</p>}
                   {provider === "volcano" && <p className="mt-2 px-1 text-xs leading-5 text-muted">{tr("Use an API Key from the Doubao Speech console. An Ark / LLM API Key or a legacy Access Token cannot be used here. The same Speech Key can be entered for TTS and ASR if both services are enabled in its project.")}</p>}
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted">

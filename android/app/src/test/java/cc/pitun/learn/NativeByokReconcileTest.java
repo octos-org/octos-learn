@@ -5,8 +5,11 @@ import static org.mockito.Mockito.*;
 
 import android.content.SharedPreferences;
 import android.util.Log;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
+import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import org.json.JSONException;
@@ -68,12 +71,13 @@ public final class NativeByokReconcileTest {
         // 1. Save locally. 2. An unsuccessful account save leaves a usable pending key.
         store.save("tts", draft("first"));
         assertFalse(reconcile(new JSONObject()).getJSONObject("tts").getBoolean("account_synced"));
-        // 3. The account confirms that exact record. Decryption works but the metadata rewrite fails.
+        // 3. The account confirms that exact record. Only decryption is available.
         String field = NativeByokStore.scopePrefix("https://learn.pitun.cc", "student") + "tts";
         Object ciphertext = disk.get(field);
         SecretKey key = keys.get();
         when(keys.get()).thenReturn(key).thenThrow(new IllegalStateException("write unavailable")).thenReturn(key);
         JSONObject synced = reconcile(new JSONObject().put("tts", metadata("first"))).getJSONObject("tts");
+        doReturn(key).when(keys).get();
         assertEquals(ciphertext, disk.get(field));
         assertTrue(synced.getBoolean("account_synced"));
         assertEquals("first", store.key("tts", synced));
@@ -82,7 +86,7 @@ public final class NativeByokReconcileTest {
         return synced;
     }
 
-    private void failedConfirmation(boolean rotate) throws Exception {
+    private void revokeWithoutRewrite(boolean rotate) throws Exception {
         JSONObject synced = confirmWithoutRewrite();
         // 4. Another device replaces or removes the confirmed key before the next metadata retry.
         JSONObject remote = new JSONObject();
@@ -98,8 +102,90 @@ public final class NativeByokReconcileTest {
         assertFalse(reconcile(remote).getJSONObject("tts").getBoolean("account_synced"));
     }
 
-    @Test public void rotationWinsAfterFailedConfirmationWrite() throws Exception { failedConfirmation(true); }
-    @Test public void deletionWinsAfterFailedConfirmationWrite() throws Exception { failedConfirmation(false); }
+    @Test public void rotationWinsWithoutConfirmationRewrite() throws Exception { revokeWithoutRewrite(true); }
+    @Test public void deletionWinsWithoutConfirmationRewrite() throws Exception { revokeWithoutRewrite(false); }
+
+    private void unreadableFirstConfirmation(boolean rotate, boolean recoverBeforeRevocation) throws Exception {
+        store.save("tts", draft("first"));
+        String field = disk.get("scope") + "tts";
+        JSONObject first = metadata("first");
+        String revision = first.getString("credential_revision");
+        assertEquals(revision, disk.get(field + ":pending"));
+        assertFalse(disk.containsKey(field + ":confirmed"));
+        assertFalse(disk.containsValue("first"));
+        SecretKey key = keys.get();
+        when(keys.get()).thenThrow(new IllegalStateException("temporarily unavailable"));
+        JSONObject result = reconcile(new JSONObject().put("tts", first)).getJSONObject("tts");
+        assertTrue(result.getBoolean("local_storage_error"));
+        assertFalse(result.getBoolean("local_credential"));
+        assertFalse(disk.containsKey(field + ":pending"));
+        assertEquals(revision, disk.get(field + ":confirmed"));
+        restart();
+        if (recoverBeforeRevocation) doReturn(key).when(keys).get();
+        reconcile(rotate ? new JSONObject().put("tts", metadata("second")) : new JSONObject());
+        assertEquals(java.util.Collections.singleton("scope"), disk.keySet());
+        doReturn(key).when(keys).get();
+        restart();
+        assertThrows(IllegalStateException.class, () -> store.key("tts", first));
+        assertFalse(reconcile(new JSONObject()).has("tts"));
+    }
+
+    @Test public void deletionAfterUnreadableFirstConfirmation() throws Exception { unreadableFirstConfirmation(false, false); }
+    @Test public void rotationAfterUnreadableFirstConfirmation() throws Exception { unreadableFirstConfirmation(true, false); }
+
+    @Test public void deletionAfterDecryptionRecovers() throws Exception { unreadableFirstConfirmation(false, true); }
+    @Test public void rotationAfterDecryptionRecovers() throws Exception { unreadableFirstConfirmation(true, true); }
+
+    @Test public void replacementRemovalAndLogoutClearObsoleteMarkers() throws Exception {
+        String field = disk.get("scope") + "tts";
+        store.save("tts", draft("first"));
+        reconcile(new JSONObject().put("tts", metadata("first")));
+        store.save("tts", draft("second"));
+        assertFalse(disk.containsKey(field + ":confirmed"));
+        assertEquals(NativeByokStore.digest("second"), disk.get(field + ":pending"));
+        store.remove("tts");
+        assertEquals(java.util.Collections.singleton("scope"), disk.keySet());
+        store.save("tts", draft("third"));
+        store.save("asr", draft("sibling"));
+        reconcile(new JSONObject().put("asr", metadata("sibling")));
+        store.clear();
+        assertTrue(disk.isEmpty());
+    }
+
+    @Test public void legacyPendingMigratesAndCannotReactivateAfterConfirmation() throws Exception {
+        String prefix = (String) disk.get("scope");
+        JSONObject record = draft("legacy").put("pending", true).put("credential_revision", NativeByokStore.digest("legacy"));
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, keys.get());
+        cipher.updateAAD(prefix.getBytes(StandardCharsets.UTF_8));
+        disk.put(prefix + "tts", Base64.getEncoder().encodeToString(cipher.getIV()) + "."
+                + Base64.getEncoder().encodeToString(cipher.doFinal(record.toString().getBytes(StandardCharsets.UTF_8))));
+        assertFalse(reconcile(new JSONObject()).getJSONObject("tts").getBoolean("account_synced"));
+        assertEquals(record.getString("credential_revision"), disk.get(prefix + "tts:pending"));
+        reconcile(new JSONObject().put("tts", metadata("legacy")));
+        restart();
+        assertFalse(reconcile(new JSONObject()).has("tts"));
+        assertThrows(IllegalStateException.class, () -> store.key("tts", record));
+    }
+
+    @Test public void delayedPutConfirmsOnlyItsOwnPendingRevision() throws Exception {
+        store.save("asr", draft("sibling"));
+        JSONObject current = new JSONObject().put("asr", metadata("sibling")).put("tts", metadata("second"));
+        reconcile(current);
+        store.save("tts", draft("first"));
+        assertFalse(reconcile(current).getJSONObject("tts").getBoolean("account_synced"));
+        JSONObject delayed = new JSONObject().put("profile_id", "student").put("confirm_only", "tts")
+                .put("services", new JSONObject().put("tts", metadata("first")));
+        store.reconcile(delayed);
+        restart();
+        assertFalse(reconcile(current).getJSONObject("tts").getBoolean("local_credential"));
+        assertThrows(IllegalStateException.class, () -> store.key("tts", metadata("first")));
+        assertEquals("sibling", store.key("asr", metadata("sibling")));
+        store.save("tts", draft("second"));
+        reconcile(current);
+        store.reconcile(delayed);
+        assertEquals("second", store.key("tts", metadata("second")));
+    }
 
     private void unavailableDuringRevocation(JSONObject remote) throws Exception {
         JSONObject synced = confirmWithoutRewrite();
@@ -139,7 +225,7 @@ public final class NativeByokReconcileTest {
         assertEquals("replacement", store.key("tts", pending));
     }
 
-    @Test public void matchingRevisionSurvivesTemporaryFailureButRotationRemovesRewrittenKey() throws Exception {
+    @Test public void matchingRevisionSurvivesTemporaryFailureButRotationRemovesConfirmedKey() throws Exception {
         store.save("tts", draft("first"));
         JSONObject remote = new JSONObject().put("tts", metadata("first"));
         reconcile(remote);
@@ -175,6 +261,9 @@ public final class NativeByokReconcileTest {
                 metadata("other").put("enabled", false).put("has_credential", false),
                 metadata("other").put("enabled", "false"), metadata("other").put("revision", ""),
                 metadata("other").put("execution_target", "other"), metadata("other").put("key", "unexpected"),
+                metadata("other").put("params", new JSONObject().put("key", "unexpected")),
+                metadata("other").put("params", new JSONObject().put("region", "eastus")),
+                metadata("other").put("provider", "azure").put("params", new JSONObject().put("resource_id", "unexpected")),
                 metadata("other").put("params", new JSONObject().put("voice", 42)) }) {
             JSONObject services = new JSONObject().put("asr", bad);
             assertThrows(JSONException.class, () -> reconcile(services));
@@ -182,6 +271,14 @@ public final class NativeByokReconcileTest {
             assertEquals(before, disk);
         }
         assertThrows(JSONException.class, () -> reconcile(new JSONObject().put("admission", new JSONObject())));
+        assertThrows(JSONException.class, () -> reconcile(new JSONObject().put("admission",
+                metadata("other").put("provider", "typesafe").put("params", new JSONObject().put("key", "unexpected")))));
+        store.save("asr", draft("sibling"));
+        reconcile(new JSONObject().put("tts", original).put("asr", metadata("sibling")));
+        assertThrows(JSONException.class, () -> reconcile(new JSONObject().put("tts",
+                metadata("other").put("params", new JSONObject().put("key", "unexpected")))));
+        assertEquals("sibling", store.key("asr", metadata("sibling")));
+        store.remove("asr");
         assertEquals(before, disk);
         assertEquals("first", store.key("tts", original));
     }

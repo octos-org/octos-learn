@@ -12,8 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import java.security.MessageDigest;
 import java.util.Base64;
-import java.util.HashSet;
-import java.util.Set;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -28,7 +26,6 @@ final class NativeByokStore {
     private final SharedPreferences preferences;
     interface KeySource { SecretKey get() throws Exception; }
     private final KeySource keys;
-    private final Set<String> confirmed = new HashSet<>();
     private String owner = "";
     private String prefix = "";
 
@@ -74,14 +71,12 @@ final class NativeByokStore {
             for (String key : preferences.getAll().keySet()) if (key.startsWith(previous)) edit.remove(key);
             if (!edit.commit()) throw new IllegalStateException("Cannot remove local keys");
         }
-        confirmed.clear();
         owner = ""; prefix = "";
     }
     synchronized void remove(String capability) {
         requireCapability(capability); requireOwner();
         String field = prefix + capability;
-        if (!preferences.edit().remove(field).remove(field + ":confirmed").commit()) throw new IllegalStateException("Cannot remove local key");
-        confirmed.remove(field);
+        if (!preferences.edit().remove(field).remove(field + ":pending").remove(field + ":confirmed").commit()) throw new IllegalStateException("Cannot remove local key");
         Log.i(TAG, "remove capability=" + capability);
     }
     synchronized void save(String capability, JSONObject config) throws Exception {
@@ -92,7 +87,7 @@ final class NativeByokStore {
         String provider = config.getString("provider");
         if (!("admission".equals(capability) ? "typesafe" : "volcano").equals(provider)) throw new IllegalArgumentException("Unsupported provider");
         JSONObject record = new JSONObject().put("key", key).put("provider", provider)
-                .put("params", config.getJSONObject("params")).put("credential_revision", digest(key)).put("pending", true);
+                .put("params", config.getJSONObject("params")).put("credential_revision", digest(key));
         write(capability, record);
     }
     private static void logReconcile(String capability, boolean hasRemote, boolean hasLocal,
@@ -121,7 +116,16 @@ final class NativeByokStore {
         }
         JSONObject params = remote.getJSONObject("params");
         for (java.util.Iterator<String> it = params.keys(); it.hasNext();) {
-            if (!(params.get(it.next()) instanceof String)) throw new JSONException("Invalid service parameters");
+            String name = it.next();
+            boolean allowed = "typesafe".equals(provider) ? "model".equals(name)
+                    : "azure".equals(provider) ? "region".equals(name) || "voice".equals(name)
+                    : "auth_mode".equals(name) || "resource_id".equals(name) || "voice".equals(name);
+            if (!allowed || !(params.get(name) instanceof String)) throw new JSONException("Invalid service parameters");
+        }
+    }
+    private void confirm(String field, String revision) {
+        if (!preferences.edit().remove(field + ":pending").putString(field + ":confirmed", revision).commit()) {
+            throw new IllegalStateException("Cannot record account confirmation");
         }
     }
     synchronized JSONObject reconcile(JSONObject envelope) throws Exception {
@@ -133,37 +137,55 @@ final class NativeByokStore {
             requireCapability(capability);
             validateRemote(capability, server.getJSONObject(capability));
         }
+        // A delayed PUT proves just one commit. Its snapshot cannot revoke newer keys.
+        String confirmOnly = envelope.has("confirm_only") ? envelope.getString("confirm_only") : null;
+        if (confirmOnly != null && !"tts".equals(confirmOnly) && !"asr".equals(confirmOnly)) {
+            throw new JSONException("Invalid confirmation");
+        }
         JSONObject output = new JSONObject();
         // Speech only. Jev uses the account's key through the server relay; the page
         // removes an old Jev copy on its own, so that failure cannot fail speech here.
         for (String capability : SPEECH) {
-            JSONObject remote = server.has(capability) ? server.getJSONObject(capability) : null;
+            if (confirmOnly != null && !capability.equals(confirmOnly)) continue;
+            JSONObject remote = server.optJSONObject(capability);
             boolean hasRemote = remote != null && remote.getBoolean("has_credential");
+            // Only Volcano speech credentials can be saved on this device. Voice
+            // and resource changes do not change the identity of the credential.
+            String remoteRev = hasRemote && "volcano".equals(remote.get("provider"))
+                    ? remote.getString("credential_revision") : null;
             String field = prefix + capability;
-            String marker = field + ":confirmed";
+            String pendingRev = preferences.getString(field + ":pending", null);
+            // Older app versions also used a boolean confirmation marker.
+            Object confirmed = preferences.getAll().get(field + ":confirmed");
+            if (pendingRev != null && pendingRev.equals(remoteRev)) {
+                confirm(field, pendingRev);
+                confirmed = pendingRev;
+                pendingRev = null;
+            }
+            if (confirmOnly != null) continue;
+
             JSONObject local;
             try { local = read(capability); }
             catch (Exception unavailable) {
-                logReconcile(capability, hasRemote, preferences.contains(field), false, false, unavailable);
-                // A legacy boolean marker cannot prove a match while the key is unreadable.
-                Object revision = preferences.getAll().get(marker);
-                boolean stale = (revision != null || confirmed.contains(field))
-                        && (!hasRemote || !remote.getString("credential_revision").equals(revision)
-                                || !"volcano".equals(remote.get("provider")));
+                logReconcile(capability, hasRemote, preferences.contains(field), pendingRev != null, false, unavailable);
+                // An unreadable legacy blob alone cannot establish a pending save.
+                boolean stale = pendingRev == null && (remoteRev == null || !remoteRev.equals(confirmed));
                 if (stale) remove(capability);
                 if (remote != null) output.put(capability, new JSONObject(remote.toString())
                         .put("local_credential", false).put("local_storage_error", !stale).put("account_synced", true));
                 continue;
             }
-            boolean storedPending = local != null && local.optBoolean("pending");
-            boolean pending = storedPending && !confirmed.contains(field) && !preferences.contains(marker);
-            boolean matches = hasRemote && local != null && local.getString("credential_revision").equals(remote.optString("credential_revision"))
-                    && local.getString("provider").equals(remote.optString("provider"));
-            boolean sameParams = matches && sameParameters(local.getJSONObject("params"), remote.getJSONObject("params"));
+            String localRev = local == null ? null : local.getString("credential_revision");
+            boolean matches = remoteRev != null && remoteRev.equals(localRev)
+                    && local.getString("provider").equals(remote.getString("provider"));
+            boolean pending = local != null && !localRev.equals(confirmed) && !Boolean.TRUE.equals(confirmed)
+                    && (localRev.equals(pendingRev) || local.optBoolean("pending"));
             logReconcile(capability, hasRemote, local != null, pending, pending || matches, null);
-            // A matching key revision confirms the credential even when the
-            // account has since changed the voice or other settings.
             if (pending && !matches) {
+                // Migrate a readable legacy pending record before the next restart.
+                if (pendingRev == null && !preferences.edit().putString(field + ":pending", localRev).commit()) {
+                    throw new IllegalStateException("Cannot record pending credential");
+                }
                 output.put(capability, new JSONObject().put("provider", local.getString("provider")).put("params", local.getJSONObject("params"))
                         .put("has_credential", true).put("local_credential", true).put("account_synced", false).put("enabled", true)
                         .put("credential_revision", local.getString("credential_revision")).put("revision", "local:" + local.getString("credential_revision"))
@@ -175,21 +197,9 @@ final class NativeByokStore {
                 if (remote != null) output.put(capability, new JSONObject(remote.toString()).put("local_credential", false).put("account_synced", true));
                 continue;
             }
-            if (storedPending || !sameParams || !preferences.contains(marker)) {
-                local.put("pending", false).put("params", remote.getJSONObject("params"));
-                try { write(capability, local); }
-                catch (Exception error) {
-                    // Account confirmation survives a failed re-encryption, including a restart.
-                    // The marker contains no key material and is removed atomically with any replacement.
-                    if (storedPending || !preferences.contains(marker)) {
-                        confirmed.add(field);
-                        if (!preferences.edit().putString(marker, local.getString("credential_revision")).commit()) {
-                            throw new IllegalStateException("Cannot record account confirmation", error);
-                        }
-                    }
-                    Log.w(TAG, "sync capability=" + capability + " errorClass=" + error.getClass().getSimpleName());
-                }
-            }
+            // A legacy encrypted pending flag is superseded by the durable marker.
+            // Confirmed parameters always come from the account, so no rewrite is needed.
+            if (!localRev.equals(confirmed)) confirm(field, localRev);
             output.put(capability, new JSONObject(remote.toString()).put("local_credential", true).put("account_synced", true));
         }
         return new JSONObject().put("profile_id", owner).put("services", output);
@@ -200,14 +210,6 @@ final class NativeByokStore {
         if (stored == null || !stored.getString("provider").equals(config.getString("provider"))) throw new IllegalStateException("Enter your key on this TV");
         if (!stored.getString("credential_revision").equals(config.optString("credential_revision"))) throw new IllegalStateException("Local key changed");
         return stored.getString("key");
-    }
-    private static boolean sameParameters(JSONObject left, JSONObject right) throws Exception {
-        if (left.length() != right.length()) return false;
-        for (java.util.Iterator<String> it = left.keys(); it.hasNext();) {
-            String name = it.next();
-            if (!left.get(name).equals(right.opt(name))) return false;
-        }
-        return true;
     }
     private void requireOwner() { if (prefix.isEmpty()) throw new IllegalStateException("No active account"); }
     private JSONObject read(String capability) throws Exception {
@@ -226,11 +228,9 @@ final class NativeByokStore {
         String encrypted = Base64.getEncoder().encodeToString(cipher.getIV()) + "."
                 + Base64.getEncoder().encodeToString(cipher.doFinal(record.toString().getBytes(StandardCharsets.UTF_8)));
         String field = prefix + capability;
-        SharedPreferences.Editor edit = preferences.edit().putString(field, encrypted);
-        if (record.getBoolean("pending")) edit.remove(field + ":confirmed");
-        else edit.putString(field + ":confirmed", record.getString("credential_revision"));
+        SharedPreferences.Editor edit = preferences.edit().putString(field, encrypted)
+                .putString(field + ":pending", record.getString("credential_revision")).remove(field + ":confirmed");
         if (!edit.commit()) throw new IllegalStateException("Cannot save encrypted key");
-        confirmed.remove(field);
     }
     private static SecretKey encryptionKey() throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore"); store.load(null);

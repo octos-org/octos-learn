@@ -55,7 +55,7 @@ async function mockVoiceAccount(page: Page, initial: Record<string, Service> = {
           services[capability] = { ...draft, key: draft.key ?? services[capability]?.key ?? "", revision: `r${++revision}`, execution_target: "client" };
         }
         const values = Object.fromEntries(Object.entries(services).map(([id, value]) => {
-          const { key, ...metadata } = value; return [id, { ...metadata, has_credential: !!key }];
+          const { key, ...metadata } = value; return [id, { ...metadata, has_credential: !!key, credential_revision: key ? "a".repeat(64) : "" }];
         }));
         body = { profile_id: "learner", services: values };
       }

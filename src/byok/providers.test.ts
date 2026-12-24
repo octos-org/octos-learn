@@ -6,6 +6,9 @@ import { resetClientServices, prepareClientServices, getServiceStatus, type Clie
 import { speechLanguageParameters, directJson, synthesizeDirect, transcribeDirect, validateService, azureRecognitionLanguage, speechResource, AZURE_MAX_WAV_BYTES } from "./providers";
 const config = (provider = "volcano"): ClientService => ({ provider, enabled: true, key: "own-canary-key", params: { voice: "test-voice", auth_mode: "api-key", resource_id: "seed-tts-2.0" }, revision: "r1", execution_target: "client" });
 const azure = (params: Record<string, string> = { region: "eastus", voice: "en-US-AnaNeural" }): ClientService => ({ provider: "azure", enabled: true, key: "own-azure-key", params, revision: "a1", execution_target: "client" });
+function savedSpeech({ provider, params, revision, enabled, execution_target }: ClientService) {
+  return { provider, params, revision, enabled, execution_target, has_credential: true, credential_revision: "a".repeat(64) };
+}
 beforeEach(() => { resetClientServices(); api.request.mockReset(); delete window.OctosNativeByok; });
 afterEach(() => { vi.unstubAllGlobals(); delete window.OctosNativeByok; });
 describe("BYOK provider transports", () => {
@@ -164,7 +167,7 @@ describe("BYOK provider transports", () => {
     await expect(result).rejects.toMatchObject({ name: "AbortError" });
   });
   it("does not label a saved draft ready without a successful call", async () => {
-    api.request.mockResolvedValue({ profile_id: "alice", services: { tts: { ...config(), key: undefined, has_credential: true } } });
+    api.request.mockResolvedValue({ profile_id: "alice", services: { tts: savedSpeech(config()) } });
     await prepareClientServices();
     expect(getServiceStatus("tts").state).toBe("configured_unverified");
   });
@@ -172,7 +175,7 @@ describe("BYOK provider transports", () => {
     const audio = { status: 200, body: '{"code":0,"data":"bXAz"}', code: null };
     const speakers = () => api.request.mock.calls.filter(([url]) => url === "/api/learn/byok/tts/relay").map(([, init]) => JSON.parse(init.body).payload.req_params.speaker);
     api.request.mockImplementation(async (url: string, init?: RequestInit) => {
-      if (url !== "/api/learn/byok/tts/relay") return { profile_id: "alice", services: { tts: { ...config(), key: undefined, has_credential: true } } };
+      if (url !== "/api/learn/byok/tts/relay") return { profile_id: "alice", services: { tts: savedSpeech(config()) } };
       return JSON.parse(init?.body as string).payload.req_params.speaker === "teacher-voice" ? { status: 200, body: '{"code":45000000}', code: null } : audio;
     });
     await prepareClientServices();
@@ -187,7 +190,7 @@ describe("BYOK provider transports", () => {
   it("uses an accepted teacher voice and never for voice tests", async () => {
     api.request.mockImplementation(async (url: string) => url === "/api/learn/byok/tts/relay"
       ? { status: 200, body: '{"code":0,"data":"bXAz"}', code: null }
-      : { profile_id: "alice", services: { tts: { ...config(), key: undefined, has_credential: true } } });
+      : { profile_id: "alice", services: { tts: savedSpeech(config()) } });
     await prepareClientServices();
     const teacher = { "seed-tts-2.0": { id: "calm-voice" } };
     await synthesizeDirect("一", undefined, undefined, teacher); await synthesizeDirect("试听", undefined, config(), teacher);
@@ -225,7 +228,7 @@ describe("Azure AI Speech (US English)", () => {
   it("narrates a lesson with the presenter's Azure voice, listed under the provider", async () => {
     api.request.mockImplementation(async (url: string) => url === "/api/learn/byok/tts/relay"
       ? { status: 200, body: btoa("mp3"), code: null }
-      : { profile_id: "alice", services: { tts: { ...azure(), key: undefined, has_credential: true } } });
+      : { profile_id: "alice", services: { tts: savedSpeech(azure()) } });
     await prepareClientServices();
     await synthesizeDirect("Hi", undefined, undefined, { azure: { id: "en-US-AndrewNeural" }, "seed-tts-2.0": { id: "zh-voice" } });
     const relayed = api.request.mock.calls.filter(([url]) => url === "/api/learn/byok/tts/relay").map(([, init]) => JSON.parse(init.body));

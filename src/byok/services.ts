@@ -18,6 +18,7 @@ export interface ServiceMetadata {
   account_synced?: boolean;
   account_revision?: string | null;
 }
+type ServiceSnapshot = ServiceMetadata & { key: string };
 export interface ClientService extends Omit<ServiceMetadata, "has_credential"> { key: string; has_credential?: boolean }
 export interface ServiceDraft { provider: string; enabled: boolean; params: Record<string, string>; key?: string }
 interface Envelope<T> { profile_id: string; services: Partial<Record<Capability, T>> }
@@ -26,10 +27,12 @@ let scope = "";
 let generation = 0;
 let loaded = false;
 let lessonConfigured: boolean | undefined;
-let snapshots: Partial<Record<Capability, ClientService>> = {};
+let snapshots: Partial<Record<Capability, ServiceSnapshot>> = {};
 let states: Partial<Record<Capability, CapabilityStatus>> = {};
 let pending: Promise<void> | undefined;
 let envelope: Envelope<ServiceMetadata> = { profile_id: "", services: {} };
+// A pending TV draft can temporarily mask a different account credential.
+let accountSnapshot: Envelope<ServiceMetadata> | undefined;
 const PREFIX = "/api/learn/byok";
 
 /** The TV app's native bridge, for the services the TV calls itself: speech,
@@ -55,32 +58,45 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 }
-// Binding can clear the previous scope. Check the entire speech payload first.
-function validSpeechMetadata(capability: string, value: unknown): boolean {
-  return (capability === "tts" || capability === "asr") && isRecord(value) && !("key" in value)
-    && (value.provider === "volcano" || value.provider === "azure")
+// Binding can clear the previous scope. Validate even entries handled by the relay.
+const parameterNames = {
+  volcano: ["auth_mode", "resource_id", "voice"],
+  azure: ["region", "voice"],
+  typesafe: ["model"],
+};
+function validMetadata(capability: string, value: unknown): boolean {
+  if (!isRecord(value) || "key" in value) return false;
+  const provider = value.provider;
+  if (provider !== "volcano" && provider !== "azure" && provider !== "typesafe") return false;
+  return (provider === "typesafe" ? capability === "admission" : capability === "tts" || capability === "asr")
     && typeof value.enabled === "boolean" && typeof value.has_credential === "boolean"
     && value.execution_target === "client" && typeof value.revision === "string" && !!value.revision.trim()
     && typeof value.credential_revision === "string"
     && (value.has_credential ? /^[0-9a-f]{64}$/.test(value.credential_revision) : value.credential_revision === "")
-    && isRecord(value.params) && Object.values(value.params).every(param => typeof param === "string");
+    && isRecord(value.params) && Object.entries(value.params).every(([name, param]) =>
+      parameterNames[provider].includes(name) && typeof param === "string");
 }
-function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata> {
+function validateEnvelope(result: Envelope<ServiceMetadata>) {
   const records = result?.services;
   const selected = getSelectedProfileId();
-  const bridge = window.OctosNativeByok;
   if (!isRecord(records) || typeof result.profile_id !== "string" || !result.profile_id.trim()
     || (selected && selected !== result.profile_id)
-    || (bridge && Object.entries(records).some(([name, value]) => name !== "admission" && !validSpeechMetadata(name, value)))) {
+    || Object.entries(records).some(([name, value]) => !validMetadata(name, value))) {
     throw new Error(tr("Could not load service configuration. Reload to try again."));
   }
+}
+function reconcile(result: Envelope<ServiceMetadata>, confirmOnly?: Capability): Envelope<ServiceMetadata> {
+  const bridge = window.OctosNativeByok;
   if (!bridge) return result;
-  nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
-  removeStaleJevCopy(bridge);
+  if (!confirmOnly) {
+    nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
+    removeStaleJevCopy(bridge);
+  }
   // The TV keeps speech keys only: the native store is asked about speech, and
   // Jev's entry is always the account's.
   const { admission, ...speech } = result.services;
-  const local = JSON.parse(bridge.reconcile?.(JSON.stringify({ ...result, services: speech })) ?? "null") as Envelope<ServiceMetadata> | null;
+  const payload = { profile_id: result.profile_id, services: speech, confirm_only: confirmOnly };
+  const local = JSON.parse(bridge.reconcile?.(JSON.stringify(payload)) ?? "null") as Envelope<ServiceMetadata> | null;
   if (!local?.services || local.profile_id !== result.profile_id) throw new Error(tr("无法读取本机加密 Key，请在这台设备重新录入。"));
   const services = { ...local.services, admission };
   if (!admission) delete services.admission;
@@ -95,6 +111,7 @@ export function resetClientServices(): void {
   generation++;
   scope = identity();
   loaded = false;
+  accountSnapshot = undefined;
   lessonConfigured = undefined;
   snapshots = {};
   envelope = { profile_id: "", services: {} };
@@ -112,6 +129,7 @@ function invalidateCapability(capability: Capability): void {
   generation++;
   pending = undefined;
   loaded = false;
+  accountSnapshot = undefined;
   delete snapshots[capability];
   delete states[capability];
   requests.forEach((owner, controller) => { if (owner === capability) controller.abort(); });
@@ -125,7 +143,7 @@ export function subscribeServices(listener: () => void): () => void {
 export function setServiceStatus(capability: Capability, state: ServiceState, detail: string): void {
   ensureIdentity(); states = { ...states, [capability]: { state, detail } }; emit();
 }
-export function getService(capability: Capability): ClientService | undefined {
+export function getService(capability: Capability): ServiceSnapshot | undefined {
   ensureIdentity(); return snapshots[capability];
 }
 export function getServiceStatus(capability: Capability): CapabilityStatus {
@@ -144,6 +162,7 @@ export function pendingClientServices(): Promise<void> | undefined { ensureIdent
 function applyMetadata(result: Envelope<ServiceMetadata>) {
   const previous = snapshots;
   envelope = reconcile(result);
+  accountSnapshot = result;
   generation++;
   snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
   loaded = true;
@@ -173,6 +192,7 @@ export function prepareClientServices(force = false): Promise<void> {
   const task = request<Envelope<ServiceMetadata>>(`${PREFIX}/prepare`, { method: "POST", signal: controller.signal })
     .then(result => {
       if (owner !== identity() || version !== generation) return;
+      validateEnvelope(result);
       applyMetadata(result);
     }).finally(() => { clearTimeout(timeout); if (pending === task) pending = undefined; });
   pending = task;
@@ -191,6 +211,13 @@ export async function getServiceForTest(capability: Capability, signal: AbortSig
 export async function listClientServices(): Promise<Envelope<ServiceMetadata>> {
   await prepareClientServices(true);
   return envelope;
+}
+// A read started before the write may still be in flight. Supersede that read
+// without discarding the last good snapshot if the new request fails.
+function refreshAfterWrite() {
+  generation++;
+  pending = undefined;
+  return prepareClientServices(true);
 }
 export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string,
   checkIdentity?: (profileId?: string) => void): Promise<ServiceMetadata | undefined> {
@@ -219,10 +246,10 @@ export async function saveClientService(capability: Capability, draft: ServiceDr
     check();
     const localKey = bridge ? draft.key : undefined;
     // A lost response can hide a committed write. Recover its revision for retry.
-    if (localKey !== undefined || !(error instanceof ApiError)) {
-      invalidateCapability(capability);
+    if (localKey !== undefined || !(error instanceof ApiError) || (!bridge && [502, 503, 504].includes(error.status))) {
+      if (localKey !== undefined && version === generation) invalidateCapability(capability);
       check();
-      await prepareClientServices().catch(() => undefined);
+      await refreshAfterWrite().catch(() => undefined);
       check();
     }
     if (localKey !== undefined) {
@@ -231,16 +258,43 @@ export async function saveClientService(capability: Capability, draft: ServiceDr
     throw error;
   }
   check(result?.profile_id);
-  const needsRefresh = !result || generation !== version;
-  invalidateCapability(capability);
-  check();
-  // Use the committed envelope unless a refresh or another tab overtook it.
-  // Revisions are opaque, so only a new read can order those responses.
-  if (needsRefresh) await prepareClientServices();
-  else applyMetadata(result);
-  check(envelope.profile_id);
-  announceChange(capability);
-  return envelope.services[capability];
+  if (result) validateEnvelope(result);
+  try {
+    // A successful PUT proves this credential was committed, even if another
+    // read already saw its replacement. Never publish the confirmation as a snapshot.
+    if (result && bridge && draft.key?.trim()) {
+      try { reconcile(result, capability); }
+      catch (error) {
+        check();
+        await refreshAfterWrite().catch(() => undefined);
+        throw error;
+      }
+    }
+    check();
+    if (!result || generation !== version) {
+      // A successful conditional write had to follow the expected revision.
+      // If an intervening read saw a third revision behind this same pending
+      // key, honor it immediately, even if the next read goes offline.
+      const current = envelope.services[capability];
+      if (bridge && result && accountSnapshot?.profile_id === result.profile_id && current?.account_synced === false
+        && current.credential_revision === result.services[capability]?.credential_revision
+        && (accountSnapshot.services[capability]?.revision ?? null) !== expected) {
+        applyMetadata(accountSnapshot);
+        check();
+        await refreshAfterWrite().catch(() => undefined);
+      } else {
+        await refreshAfterWrite();
+      }
+    } else {
+      invalidateCapability(capability);
+      check();
+      applyMetadata(result);
+    }
+    check(envelope.profile_id);
+    return envelope.services[capability];
+  } finally {
+    if (owner === identity()) announceChange(capability);
+  }
 }
 export async function deleteClientService(capability: Capability, revision: string): Promise<void> {
   const owner = identity();

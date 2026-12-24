@@ -84,6 +84,8 @@ describe("owner-scoped metadata and local native keys", () => {
     expect(bridge.reconcile).not.toHaveBeenCalled();
   });
   it.each([
+    { params: { key: "unexpected" } }, { params: { region: "eastus" } },
+    { provider: "azure", params: { auth_mode: "unexpected" } }, { provider: "azure", params: { key: "unexpected" } },
     { params: [] }, { params: { voice: 1 } }, { provider: "typesafe" }, { key: "unexpected" },
     { revision: " " }, { has_credential: "false" }, { enabled: 1 }, { execution_target: "server" },
     { credential_revision: "bad" }, { has_credential: false, enabled: false, credential_revision: "bad" },
@@ -95,6 +97,49 @@ describe("owner-scoped metadata and local native keys", () => {
     expect(bridge.bindScope).not.toHaveBeenCalled();
     expect(bridge.removeCredential).not.toHaveBeenCalled();
     expect(bridge.reconcile).not.toHaveBeenCalled();
+  });
+  it.each([
+    null, { provider: "volcano" }, { params: { key: "unexpected" } }, { params: { voice: "unexpected" } },
+    { params: { model: 1 } }, { credential_revision: "invalid" }, { has_credential: "true" },
+  ])("rejects malformed admission metadata before native mutation (%j)", async change => {
+    const bridge = native();
+    const admission = change && { ...jev(), ...change };
+    api.request.mockResolvedValue({ profile_id: "alice", services: { ...configured().services, admission } });
+    await expect(prepareClientServices()).rejects.toThrow();
+    expect(bridge.bindScope).not.toHaveBeenCalled();
+    expect(bridge.removeCredential).not.toHaveBeenCalled();
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+  });
+  it("rejects out-of-provider parameters on the web without replacing cached metadata", async () => {
+    const value = configured();
+    api.request.mockResolvedValueOnce(value).mockResolvedValueOnce({
+      ...value, services: { admission: { ...jev(), params: { key: "unexpected" } } },
+    });
+    await prepareClientServices();
+    await expect(prepareClientServices(true)).rejects.toThrow();
+    expect(getService("tts")?.revision).toBe("r1");
+    expect(getService("admission")).toBeUndefined();
+  });
+  it("validates a PUT envelope before even confirming its pending revision", async () => {
+    const bridge = native();
+    api.request.mockResolvedValueOnce(configured()).mockResolvedValueOnce({
+      profile_id: "alice", services: { ...configured().services, admission: { ...jev(), params: { key: "unexpected" } } },
+    });
+    await prepareClientServices();
+    vi.clearAllMocks();
+    await expect(saveClientService("tts", { provider: "volcano", enabled: true, params: {}, key: "replacement" }, "r1")).rejects.toThrow();
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+    expect(bridge.bindScope).not.toHaveBeenCalled();
+    expect(bridge.removeCredential).not.toHaveBeenCalled();
+  });
+  it("keeps the last good web snapshot if transport recovery also fails", async () => {
+    api.request.mockResolvedValueOnce(configured()).mockRejectedValue(new TypeError("offline"));
+    await prepareClientServices();
+    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true }, "r1")).rejects.toThrow("offline");
+    expect(api.request).toHaveBeenCalledTimes(3);
+    expect(getService("tts")?.revision).toBe("r1");
+    await prepareClientServices();
+    expect(api.request).toHaveBeenCalledTimes(3);
   });
   it.each(["refresh", "storage"])("never reconciles a delayed PUT over a newer %s result", async source => {
     const bridge = native();
@@ -177,7 +222,7 @@ describe("owner-scoped metadata and local native keys", () => {
   });
 });
 
-const jev = (hasCredential = true) => ({ provider: "typesafe", enabled: hasCredential, has_credential: hasCredential, params: { model: "jev-latest" }, credential_revision: hasCredential ? "jev-hash" : "", revision: "j1", execution_target: "client" });
+const jev = (hasCredential = true) => ({ provider: "typesafe", enabled: hasCredential, has_credential: hasCredential, params: { model: "jev-latest" }, credential_revision: hasCredential ? "b".repeat(64) : "", revision: "j1", execution_target: "client" });
 const account = (admission?: ReturnType<typeof jev>) => ({ profile_id: "alice", services: { ...configured().services, ...(admission ? { admission } : {}) } });
 /** What the TV's store (NativeByokStore.reconcile) answers about Jev, by the
  * copy an earlier app version left there: none, one it can no longer read, or

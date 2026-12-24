@@ -307,6 +307,8 @@
   "Remove key": "Remove key",
   "Undo removal": "Undo removal",
   "Will be removed on save": "Will be removed on save",
+  "The account key changed. Check the current key before saving again.": "The account key changed. Check the current key before saving again.",
+  "The speech provider changed. Enter a key for the current provider.": "The speech provider changed. Enter a key for the current provider.",
   "Enter the actual key without mask characters.": "Enter the actual key without mask characters.",
   "Could not load service configuration. Reload to try again.": "Could not load service configuration. Reload to try again.",
   "Keys are stored per profile. To disconnect a speech or learning service, select Remove key and save.": "Keys are stored per profile. To disconnect a speech or learning service, select Remove key and save.",
