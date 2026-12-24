@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
 import type { QuizChoice } from "./worksheet-entry";
-import { useWorksheetStart } from "./worksheet-start";
+import { AgainButton, useWorksheetStart } from "./worksheet-start";
 
 const { ask } = vi.hoisted(() => ({ ask: vi.fn() }));
 vi.mock("../learner-profile/use-learner-profile-prompt", () => ({ useLearnerProfilePrompt: () => ({ ask, dialog: null }) }));
@@ -11,7 +11,7 @@ vi.mock("../history/history-api", () => ({ openHistoryApi: async (token: string)
 
 const profile: LearnerProfileFields = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation" };
 const signIn = (account: string) => { localStorage.setItem("octos_session_token", `token-${account}`); window.dispatchEvent(new Event("octos:identity-changed")); };
-function Bar({ onStart }: { onStart?: (choice: QuizChoice) => void }) { const { button, panel } = useWorksheetStart(onStart); return <>{button}{panel}</>; }
+function Bar({ onStart }: { onStart?: (choice: QuizChoice) => void }) { const { button, panel, again } = useWorksheetStart(onStart); return <>{button}{panel}{again ? <AgainButton again={again} testId="again" /> : null}</>; }
 const open = async () => { fireEvent.click(screen.getByTestId("worksheet-start-button")); await screen.findByTestId("worksheet-start-panel"); };
 const chosen = () => screen.getAllByRole("radio", { hidden: true }).filter((radio) => (radio as HTMLInputElement).checked).map((radio) => (radio as HTMLInputElement).value);
 
@@ -86,6 +86,26 @@ describe("starting a worksheet", () => {
     await act(async () => answer(null));
     await waitFor(() => expect(screen.getByTestId("worksheet-start-button")).toHaveProperty("disabled", false));
     expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+  });
+
+  it("starts another one in a press, with the style and topic of the last and the counts of the profile", async () => {
+    ask.mockResolvedValue({ ...profile, default_warmup_count: 10, default_question_count: 8 });
+    rememberChoice("alice", profile, { style: "thinking", topic: "queues", question_count: 2, warmup_count: 1 });
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    const again = screen.getByTestId("again");
+    fireEvent.click(again); fireEvent.click(again);
+    expect(again).toHaveProperty("disabled", true);
+    await waitFor(() => expect(onStart).toHaveBeenCalled());
+    expect(onStart).toHaveBeenCalledExactlyOnceWith({ style: "thinking", topic: "queues", question_count: 8, warmup_count: 10 });
+    expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+    // Nothing for an account that signed in while it was being asked for.
+    let answer!: (value: LearnerProfileFields) => void;
+    ask.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    fireEvent.click(screen.getByTestId("again"));
+    act(() => signIn("bob"));
+    await act(async () => { answer(profile); });
+    expect(onStart).toHaveBeenCalledTimes(1);
   });
 
   it("tells another grade what the questions are for", async () => {

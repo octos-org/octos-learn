@@ -1,0 +1,39 @@
+/* Marks by hand. Used in Chromium 101 on a TV as well: only dash offsets, transforms and opacity move, no filters. */
+.learning-worksheet-mark { position: absolute; z-index: 2; overflow: visible; fill: currentColor; pointer-events: none; }
+.learning-worksheet-percent > svg { display: block; overflow: visible; fill: currentColor; }
+.learning-worksheet-sign { display: block; width: 15px; height: 15px; overflow: visible; fill: currentColor; }
+.red-pen-line { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1.02; animation: red-pen-draw 300ms cubic-bezier(.35, .1, .45, 1) both; }
+.red-pen-seal { transform: rotate(-8deg); transform-origin: 24px 24px; }
+.red-pen-seal[data-pen-state="drawing"] { animation: red-pen-stamp 300ms cubic-bezier(.2, .8, .3, 1.2) both; animation-delay: var(--seal-at, 0ms); }
+[data-pen-state="waiting"] { opacity: 0; }
+@keyframes red-pen-draw { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
+@keyframes red-pen-stamp { from { opacity: 0; transform: rotate(-20deg) scale(1.7); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
+.learning-worksheet-handwriting { display: block; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.learning-worksheet-handwriting > text { fill: currentColor; stroke: none; font-family: "Kaiti SC", STKaiti, KaiTi, cursive; }
+
+/* What the learner has put right: their own strokes stay to be seen, faintly, under what they say it is. */
+.learning-worksheet-ink > g { transition: opacity .35s ease-out; }
+.learning-worksheet-ink > g[data-corrected] { opacity: .2; }
+.learning-worksheet-corrected { position: absolute; top: 0; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #1f3d6b; pointer-events: none; animation: worksheet-corrected-in .35s ease-out both; }
+.learning-worksheet-corrected > em { position: absolute; top: 3px; right: 5px; padding: 0 4px; border-radius: 6px; background: rgba(31, 61, 107, .1); color: #40557a; font-size: 11px; font-style: normal; font-weight: 600; line-height: 15px; white-space: nowrap; }
+@keyframes worksheet-corrected-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* The moment a worksheet is marked. It lies over everything and is in nobody's way: presses go through it. */
+.worksheet-cheer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 80; overflow: hidden; pointer-events: none; }
+.worksheet-cheer > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.worksheet-cheer > div { position: absolute; bottom: 64px; left: 14px; display: flex; box-sizing: border-box; align-items: center; gap: 12px; max-width: min(430px, calc(100% - 28px)); padding: 10px 18px 10px 12px; border: 2px solid currentColor; border-radius: 20px 20px 20px 6px; background: #fffdf8; box-shadow: 0 12px 34px rgba(59, 47, 34, .22); animation: worksheet-cheer-in .38s cubic-bezier(.2, .8, .3, 1.15) both; }
+.worksheet-cheer > div > svg { flex: none; }
+.worksheet-cheer p { margin: 0; color: #23312f; font-size: 17px; font-weight: 600; line-height: 25px; }
+.worksheet-cheer p > b { display: block; color: #5b6b68; font-size: 13px; line-height: 18px; }
+.worksheet-cheer.is-full > div { top: 30%; right: 0; bottom: auto; left: 0; width: max-content; max-width: min(660px, calc(100% - 48px)); margin: 0 auto; padding: 18px 30px 18px 22px; gap: 18px; border-width: 3px; border-radius: 26px; }
+.worksheet-cheer.is-full p { font-size: 22px; line-height: 32px; }
+.worksheet-cheer.is-full p > b { font-size: 16px; line-height: 22px; }
+.worksheet-cheer.is-leaving { opacity: 0; transition: opacity .4s ease-in; }
+@keyframes worksheet-cheer-in { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .red-pen-line, .red-pen-seal[data-pen-state="drawing"], .learning-worksheet-corrected, .worksheet-cheer > div { animation: none; }
+  .red-pen-line { stroke-dashoffset: 0; }
+  [data-pen-state="waiting"] { opacity: 1; }
+  .learning-worksheet-ink > g, .worksheet-cheer.is-leaving { transition: none; }
+}

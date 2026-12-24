@@ -1,6 +1,7 @@
 import { WORKSHEET_DRAFT_PREFIX as PREFIX, WORKSHEET_READING_PREFIX, WORKSHEET_SUBMISSION_PREFIX, isDeletedBoard } from "../deleted-boards";
 import { learningDocument } from "../learning-document-store";
 import type { Worksheet, WorksheetSubmissionRequest } from "./worksheet-contract";
+import type { WorksheetCorrections } from "./worksheet-corrections";
 
 /** What this device keeps of a board's worksheet while it is being answered. The ink has its own document. */
 export interface WorksheetDraft {
@@ -10,13 +11,17 @@ export interface WorksheetDraft {
   active_item_id?: string;
   /** Started on another device, whose ink and choices are not here. */
   started_elsewhere?: true;
+  corrected?: WorksheetCorrections;
 }
+const isCorrections = (value: unknown): value is WorksheetCorrections => typeof value === "object" && value !== null
+  && Object.values(value).every((parts) => Array.isArray(parts) && parts.every(Number.isSafeInteger));
 /** `owner` is the signed-in account as the server names it, which has no colon in it. */
 const key = (owner: string, sessionId: string) => `${PREFIX}${owner}:${sessionId}`;
 
 export function loadWorksheetDraft(owner: string, sessionId: string, storage: Storage = localStorage): WorksheetDraft | null {
   try {
     const value = JSON.parse(storage.getItem(key(owner, sessionId)) ?? "null") as WorksheetDraft | null;
+    if (value?.corrected !== undefined && !isCorrections(value.corrected)) delete value.corrected;
     return value?.version === 1 && value.worksheet?.format === "octos.worksheet" && value.worksheet.session_id === sessionId
       && Array.isArray(value.worksheet.items) && typeof value.choices === "object" && value.choices ? value : null;
   } catch { return null; }

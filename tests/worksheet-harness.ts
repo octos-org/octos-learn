@@ -64,6 +64,8 @@ export class Harness {
   /** Repeatable chance: the same seed gives the same quizzes. */
   seed = 1;
   private random() { this.seed = (this.seed + 0x6D2B79F5) | 0; let t = Math.imul(this.seed ^ (this.seed >>> 15), 1 | this.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  /** Every worksheet there is, the first one made first. */
+  boards() { return this.store.db.prepare("SELECT worksheet_id,session_id FROM worksheets ORDER BY rowid").all() as unknown as { worksheet_id: string; session_id: string }[]; }
   saveProfile(profile: object) { this.store.saveLearnerProfile("learner", profile, 0); }
   /** What the service alone knows of the newest quiz: by item, the right answer. */
   answers(): Record<string, { kind: string; choice_id?: string; accepted?: string[][]; blanks?: string[]; explanation: string; family_id: string }> {

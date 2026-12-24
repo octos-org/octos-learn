@@ -3,11 +3,18 @@ import { createPortal } from "react-dom";
 import { ArrowDown, Check, Lightbulb, Pencil, RotateCcw } from "lucide-react";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { answerLine, isPaged, isSettled, isWrittenItem, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
+import { answerLine, isPaged, isSettled, isWrittenItem, worksheetPercent, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 import { rowDividers } from "./worksheet-composite";
 import { footerBox, hasNext, placeIn, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
 import { WorksheetPager, WorksheetPages } from "./worksheet-pages";
-import { Confirmation, FrozenInk, Score } from "./worksheet-parts";
+import { ANSWER_BORDER, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
+import { useSelectedTeacher } from "../teachers/teachers";
+import { redPenOf, type RedPen } from "./red-pen";
+import { RedPenMark, RedPenScore } from "./red-pen-drawing";
+import { markKind, markLabel, useGradingShow, type GradingShow } from "./use-grading-show";
+import { correctedAnswers } from "./worksheet-corrections";
+import { WorksheetCheer } from "./worksheet-cheer";
+import { AgainButton, type WorksheetAgain } from "./worksheet-start";
 import { useArrival } from "./use-arrival";
 import { useConfirmation } from "./use-confirmation";
 import { useHandIn, type WorksheetHandIn } from "./use-hand-in";
@@ -75,7 +82,7 @@ export interface WorksheetViewProps {
 }
 
 /** The worksheet: on the board at its own coordinates, and with pages also the bar that turns them, over the board. */
-export function WorksheetView({ host, page, isAtPage, shown, endAction, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
+export function WorksheetView({ host, page, isAtPage, shown, endAction, again: startAgain, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
   /** The board's layer it is drawn on. */
   host: HTMLElement;
   /** The page the learner is at. */
@@ -86,6 +93,8 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, onTurn, 
   shown: boolean;
   /** What the bar offers at the end once the worksheet is handed in. */
   endAction?: ReactNode;
+  /** Starts another worksheet at once: offered on every page as soon as this one is marked. */
+  again?: WorksheetAgain;
   onTurn: (page: number) => void;
   /** Goes back to the worksheet, to a question. */
   onShowItem: (itemId: string) => void;
@@ -97,10 +106,16 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, onTurn, 
   const { controller, ink, answered } = view, { worksheet } = controller;
   const handIn = useHandIn({ controller, ready: ink === "ready", answered, onSubmit });
   const arrived = useArrival(host, page, isAtPage);
-  if (!isPaged(worksheet)) return createPortal(<WorksheetLayer {...view} handIn={handIn} onNext={onNext} />, host);
+  const { teacher } = useSelectedTeacher(), pen = redPenOf(teacher.id);
+  const show = useGradingShow(controller, page, shown);
+  const marked = worksheet && controller.submission && worksheetPercent(worksheet, controller.submission.results) !== null;
+  const again = marked ? startAgain : undefined;
+  const cheer = show.settled === null ? null : <WorksheetCheer percent={show.settled} pen={pen} onDone={show.onSettledShown} />;
+  if (!isPaged(worksheet)) return <>{createPortal(<WorksheetLayer {...view} handIn={handIn} pen={pen} show={show} again={again} onNext={onNext} />, host)}{cheer}</>;
   return <>
-    {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} onShowItem={onShowItem} />, host)}
-    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready" && arrived} handIn={handIn} endAction={endAction} onTurn={onTurn} /> : null}
+    {cheer}
+    {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} pen={pen} show={show} again={again} endAction={endAction} onShowItem={onShowItem} />, host)}
+    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready" && arrived} handIn={handIn} endAction={endAction} again={again} onTurn={onTurn} /> : null}
   </>;
 }
 
@@ -108,26 +123,30 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, onTurn, 
  * A worksheet from before there were pages: one long strip. While it is answered the learner's ink lies over it; after
  * submission it shows the strokes as they were and takes no more ink.
  */
-function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled, handIn, onNext, onExplain, onViewLesson }: WorksheetViewProps & {
-  handIn: WorksheetHandIn; onNext: (itemId: string) => void;
+function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled, handIn, pen, show, again, onNext, onExplain, onViewLesson }: WorksheetViewProps & {
+  handIn: WorksheetHandIn; pen: RedPen; show: GradingShow; again?: WorksheetAgain; onNext: (itemId: string) => void;
 }) {
   const { submission, frozenInk, phase, choices, problem } = controller;
   const worksheet = controller.worksheet && shownSheet(controller.worksheet, phase === "submitted");
   if (!worksheet) return null;
   const { frame } = worksheet, { missing, warned, submitting } = handIn;
   const answering = phase === "answering";
+  const percent = submission ? worksheetPercent(worksheet, submission.results) : null, corrected = correctedAnswers(worksheet, submission, controller.corrections);
   return (
     <section className={`learning-worksheet is-${phase}`} data-testid="learning-worksheet" aria-label={worksheet.title}
       style={{ left: frame.x, top: frame.y, width: frame.width, height: sheetHeight(worksheet, phase === "submitted") }}>
       <header style={placeIn(worksheet.header, frame)}>
         <h2>{worksheet.title}</h2>
         <p data-testid="worksheet-score">{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} /> : !answering ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在左边的框里，草稿写在右边。")}</p>
+        {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId="worksheet-percent" {...show.score} />}
       </header>
       {worksheet.sections?.map((section) => <h3 key={section.section_id} data-testid={`worksheet-section-${section.section_id}`} style={placeIn(section.bbox, frame)}><span>{section.title}</span></h3>)}
       {worksheet.items.map((item) => {
         const next = answering && hasNext(worksheet, item);
         const result = submission?.results.find((candidate) => candidate.item_id === item.item_id);
         const written = isWrittenItem(item);
+        const mark = (box: { width: number; height: number }, border: number) => result && !controller.readingItems.includes(item.item_id)
+          ? <RedPenMark kind={markKind(result)} label={markLabel(result)} status={result.status} box={box} border={border} pen={pen} {...show.mark(item.item_id)} /> : null;
         return (
           <article key={item.item_id} className={item.compact ? "is-compact" : undefined} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={placeIn(item.item_bbox, frame)}>
             <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }}><b>{item.label}</b><span>{item.prompt}</span>
@@ -136,13 +155,16 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
               <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
                 {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 12px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
                 {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
+                {result ? <CorrectedParts item={item} result={result} corrected={corrected[item.item_id]} /> : null}
+                {mark(item.answer_bbox, ANSWER_BORDER)}
               </div>
               <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={placeIn(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div>
             </>) : (
               <div className="learning-worksheet-choices" role="radiogroup" aria-label={item.prompt} style={{ gridTemplateColumns: `repeat(${item.choices.length}, 1fr)` }}>
                 {item.choices.map((choice) => (
                   <button key={choice.choice_id} type="button" role="radio" aria-checked={choices[item.item_id] === choice.choice_id} disabled={!answering}
-                    onClick={() => controller.choose(item.item_id, choice.choice_id)}>{choice.text}</button>
+                    onClick={() => controller.choose(item.item_id, choice.choice_id)}>{choice.text}
+                    {choices[item.item_id] === choice.choice_id ? mark({ width: (item.item_bbox.width - 48 - 20 * (item.choices.length - 1)) / item.choices.length, height: 76 }, 2) : null}</button>
                 ))}
               </div>
             )}
@@ -168,9 +190,10 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
           </>) : phase === "submitting" ? <span role="status">{tr("正在交卷…")}</span>
             : phase === "restoring" ? <span role="status">{tr("正在打开练习…")}</span>
               // Also here, where the learner has just handed it in.
-              : submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} /> : null}
+              : submission ? <><Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
+                {again ? <div className="learning-worksheet-actions"><AgainButton again={again} testId="worksheet-again" /></div> : null}</> : null}
       </footer>
-      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} /> : null}
+      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} /> : null}
     </section>
   );
 }

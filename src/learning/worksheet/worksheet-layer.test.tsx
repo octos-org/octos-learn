@@ -6,7 +6,7 @@ import type { WorksheetItemResult, WorksheetState } from "./worksheet-contract";
 import { WorksheetView } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
-  owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false,
+  owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
   choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
@@ -55,6 +55,18 @@ describe("a marked worksheet", () => {
     fireEvent.change(input, { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "就是它" }));
     expect(confirm).toHaveBeenCalledWith("b", ["42"]);
+  });
+  it("has the marks, the mark out of 100 and what was put right on a worksheet without pages as well", () => {
+    const start = vi.fn();
+    const { worksheet, submission } = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "correct", source: "learner", recognized_text: "42" }]);
+    show("ready", { worksheet, submission, phase: "submitted", frozenInk: submission!.ink, corrections: { b: [0] } }, { again: { start, busy: false } });
+    expect(screen.getByTestId("worksheet-percent").textContent).toBe("100分");
+    expect(document.querySelectorAll(".learning-worksheet-mark[data-mark='right']")).toHaveLength(2);
+    expect(screen.getByTestId("worksheet-corrected-b-0").querySelector("svg")!.getAttribute("aria-label")).toBe("42");
+    expect(document.querySelector(".learning-worksheet-ink > g")!.hasAttribute("data-corrected")).toBe(true);
+    fireEvent.click(screen.getByTestId("worksheet-again"));
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("worksheet-cheer")).toBeNull();
   });
   it("offers no correction for what the learner said themselves", () => {
     marked({ status: "incorrect", source: "learner", recognized_text: "47", revision: 3 });
@@ -245,12 +257,67 @@ describe("a worksheet of pages", () => {
     expect(screen.getAllByRole("textbox")).toHaveLength(2);
   });
   it("gives the mark out of 100 with how each part went, and what comes next on the last page", () => {
-    marked([...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect", source: "learner", recognized_texts: ["1", "1"] }], {}, { page: 2, endAction: <button type="button">再来</button> });
+    marked([...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect", source: "learner", recognized_texts: ["1", "1"] }], {}, { page: 2, again: { start: vi.fn(), busy: false }, endAction: <button type="button">再来</button> });
     expect(screen.getByTestId("worksheet-percent").textContent).toBe("75分");
     expect(screen.getByTestId("worksheet-score").textContent).toBe("热身 2/2 · 正卷 1/2");
     expect(line("q2")!.textContent).toBe("你写的是每人 1，还剩 1讲解这道题");
     expect(screen.getByRole("button", { name: "再来" })).toBeTruthy();
     expect(screen.queryByTestId("worksheet-submit")).toBeNull();
+  });
+  it("offers another worksheet on every page once it is marked, and not before", () => {
+    const start = vi.fn(), again = { start, busy: false };
+    marked([...right("w1", "w2", "q1"), { item_id: "q2", status: "unclear" }], {}, { page: 2, again });
+    expect(screen.queryByTestId("worksheet-again")).toBeNull();
+    expect(screen.queryByTestId("worksheet-again-overview")).toBeNull();
+    for (const page of [0, 1, 2]) {
+      cleanup();
+      marked(right("w1", "w2", "q1", "q2"), {}, { page, again });
+      fireEvent.click(screen.getByTestId("worksheet-again"));
+      // The buttons that turn the page keep their places, so a quick second press does something else nowhere.
+      expect(screen.getByTestId("worksheet-next-page")).toHaveProperty("disabled", page === 2);
+    }
+    fireEvent.click(screen.getByTestId("worksheet-again-overview"));
+    expect(start).toHaveBeenCalledTimes(4);
+    cleanup();
+    marked(right("w1", "w2", "q1", "q2"), {}, { page: 0, again: { start, busy: true } });
+    expect(screen.getByTestId("worksheet-again")).toHaveProperty("disabled", true);
+  });
+  it("marks with the pen of the teacher chosen, a mistake circled and an open question in no red", () => {
+    const tips = { alan: "brush", doudou: "crayon", sufei: "fountain", someone: "brush" };
+    for (const [teacher, tip] of Object.entries(tips)) {
+      localStorage.setItem("octos-learn-teacher", teacher);
+      marked([...right("w1"), { item_id: "w2", status: "incorrect" }, { item_id: "q1", status: "unanswered" }, { item_id: "q2", status: "unclear" }]);
+      const marks = [...document.querySelectorAll<SVGElement>(".learning-worksheet-mark")];
+      expect(marks.map((mark) => [mark.dataset.mark, mark.getAttribute("aria-label"), mark.dataset.pen])).toEqual([["right", "答对了", tip], ["wrong", "还不对", tip], ["wrong", "还没有作答", tip], ["open", "还要你确认", tip]]);
+      expect(marks[3]!.style.color).not.toBe(marks[0]!.style.color);
+      expect(document.querySelector("[data-pen-state='drawing']")).toBeNull();
+      cleanup();
+    }
+    localStorage.removeItem("octos-learn-teacher");
+  });
+  it("shows what the learner put right over their own strokes, only in the blanks they put right", () => {
+    const at = (part: number) => screen.queryByTestId(`worksheet-corrected-q2-${part}`);
+    const results = [{ item_id: "w1", status: "correct" as const, source: "learner" as const, recognized_text: "56" }, ...right("w2", "q1"), { item_id: "q2", status: "correct" as const, source: "learner" as const, recognized_texts: ["3", "15"] }];
+    const strokes = inkFixture(["s1", "w1", "answer"], ["s2", "w1", "scratch"], ["left", "q2", "answer"], ["right", "q2", "answer"]);
+    strokes.strokes[3]!.paths[0]!.d = "M500,900L520,950";
+    Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value(this: SVGElement) { return this.querySelector("path")!.getAttribute("d")!.startsWith("M500") ? { x: 500, y: 900, width: 20, height: 50 } : { x: 360, y: 900, width: 20, height: 50 }; } });
+    marked(results, { corrections: { w1: [0], q2: [1] }, frozenInk: strokes });
+    expect(at(0)).toBeNull();
+    expect(at(1)!.textContent).toBe("已更正");
+    expect(at(1)!.querySelector("svg")!.getAttribute("aria-label")).toBe("15");
+    expect([at(1)!.style.left, at(1)!.style.width]).toEqual(["117px", "120px"]);
+    const faded = () => [...document.querySelectorAll(".learning-worksheet-ink > g")].map((stroke) => stroke.hasAttribute("data-corrected"));
+    expect(faded()).toEqual([true, false, false, true]);
+    cleanup();
+    // Taken as it was read: nothing to put right.
+    marked(results, { corrections: { w1: [], q2: [] }, frozenInk: strokes });
+    expect(document.querySelector(".learning-worksheet-corrected")).toBeNull();
+    expect(faded()).toEqual([false, false, false, false]);
+    cleanup();
+    // Settled on another device: what was read there is not known, only what the learner said.
+    marked(results, { corrections: {}, frozenInk: strokes });
+    expect([at(0)!.textContent, at(1)!.textContent, screen.getByTestId("worksheet-corrected-w1-0").textContent]).toEqual(["已确认", "已确认", "已确认"]);
+    Reflect.deleteProperty(SVGElement.prototype, "getBBox");
   });
   it("leads to a lesson that is there, also from a right answer", () => {
     const { onViewLesson } = marked(right("w1", "w2", "q1", "q2"), {}, { lessons: { w1: "ready", w2: "asking" } });
