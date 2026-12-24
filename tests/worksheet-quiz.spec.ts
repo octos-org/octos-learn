@@ -4,7 +4,7 @@ import { atRest, Harness, lesson, markOf, turnTo, write } from "./worksheet-harn
 const SHOTS = process.env.WORKSHEET_SHOTS;
 const PROFILE = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" };
 /** A quiz with a choice, three plain numbers and a row: see `Harness.seed`. */
-const EVERY_KIND = { seed: 34, topic: "移多补少" };
+const EVERY_KIND = { seed: 9, topic: "巧算与推理" };
 test.use({ actionTimeout: 10_000 });
 let h: Harness;
 let errors: string[];
@@ -411,14 +411,15 @@ for (const { warmUps, main, topic, columns } of [{ warmUps: 10, main: 5, topic: 
     expect(ink.x).toBeGreaterThanOrEqual(answer.x);
     expect(ink.y).toBeGreaterThanOrEqual(answer.y);
     expect(ink.y + ink.height).toBeLessThanOrEqual(answer.y + answer.height);
-    // Its words are whole and there is room left for one more button.
+    // Its words are whole beside all three buttons.
     const used = await page.getByTestId("worksheet-result-w2").evaluate((element) => {
       const text = element.querySelector("small")!, buttons = [...element.querySelectorAll("button")];
       const range = document.createRange(); range.selectNodeContents(text);
       return { cut: text.scrollWidth > text.clientWidth, free: buttons[0]!.getBoundingClientRect().left - range.getBoundingClientRect().right };
     });
     expect(used.cut).toBe(false);
-    expect(used.free).toBeGreaterThanOrEqual(60);
+    expect(used.free).toBeGreaterThanOrEqual(4);
+    await expect(page.getByTestId("worksheet-result-w2").getByRole("button")).toHaveText(["改一下", "讲解这道题", "更多此类练习"]);
     await shot(page, `9-${warmUps}-results`);
     await page.getByTestId("worksheet-misread-w2").click();
     expect(apart((await page.locator("[data-worksheet-editing=w2]").boundingBox())!, answer)).toBe(true);

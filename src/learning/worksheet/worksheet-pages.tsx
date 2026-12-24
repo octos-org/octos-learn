@@ -1,16 +1,16 @@
 import { useState, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronUp, Lightbulb, Pencil, RotateCcw } from "lucide-react";
+import { Castle, Check, ChevronDown, ChevronUp, Dumbbell, Lightbulb, Pencil, RotateCcw } from "lucide-react";
 import { tr } from "@/i18n";
 import { answerLine, isSettled, isWrittenItem, recognizedTexts, worksheetPercent, type PagedWorksheet, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 import { rowDividers } from "./worksheet-composite";
 import { itemsOnPage, placeIn } from "./worksheet-geometry";
 import { questionName } from "./worksheet-lesson";
-import { ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
+import { ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score, TowerGoal } from "./worksheet-parts";
 import { RedPenMark, RedPenScore, RedPenSign } from "./red-pen-drawing";
 import type { RedPen } from "./red-pen";
 import { markKind, markLabel, type GradingShow } from "./use-grading-show";
 import { correctedAnswers } from "./worksheet-corrections";
-import { AgainButton, type WorksheetAgain } from "./worksheet-start";
+import { OnwardButtons, type WorksheetOnward } from "./worksheet-onward";
 import { useConfirmation } from "./use-confirmation";
 import type { WorksheetHandIn } from "./use-hand-in";
 import type { WorksheetController } from "./use-worksheet";
@@ -25,9 +25,9 @@ const shortLabel = (item: WorksheetItem) => /\d+$/u.exec(item.label)?.[0] ?? ite
 const CHOICE_GAP = 8;
 
 /** The one line under a question that is wrong or was not read for sure; a right one needs none. */
-function ResultLine({ item, result, controller, lesson, explainDisabled, onExplain, onViewLesson }: {
+function ResultLine({ item, result, controller, lesson, explainDisabled, onExplain, onViewLesson, onDrill }: {
   item: WorksheetItem; result: WorksheetItemResult; controller: WorksheetController;
-  lesson?: WorksheetLessonState; explainDisabled: boolean; onExplain: () => void; onViewLesson: () => void;
+  lesson?: WorksheetLessonState; explainDisabled: boolean; onExplain: () => void; onViewLesson: () => void; onDrill?: () => void;
 }) {
   /** The result being put right; that is over as soon as it changes. */
   const [correcting, setCorrecting] = useState<number | null>(null);
@@ -46,7 +46,7 @@ function ResultLine({ item, result, controller, lesson, explainDisabled, onExpla
   return (<>
     <div className="learning-worksheet-line" data-status={result.status} data-testid={`worksheet-result-${item.item_id}`} style={placeIn(item.result_bbox!, item.item_bbox)}>
       <span>{!isWrittenItem(item) || result.status === "unanswered" ? markLabel(result)
-        : read ? <><small>{result.source === "learner" ? tr("你写的是") : tr("老师看到的是")}</small><b title={read}>{read}</b></>
+        : read ? <><small>{result.source === "learner" ? tr("你写的是") : tr("老师看到的是")}</small><b className={item.answer_format === "row" ? "is-row" : undefined} title={read}>{read}</b></>
           : controller.readerUnavailable ? tr("老师看不了手写") : result.status === "unclear" ? tr("老师没看清") : tr("还没有批改")}</span>
       {open && read && texts.every((text) => text.trim()) ? (
         // Not beside the box where the reading is being put right, which has a button of this name for what is typed.
@@ -57,6 +57,7 @@ function ResultLine({ item, result, controller, lesson, explainDisabled, onExpla
       {mayCorrect ? <button type="button" data-testid={`worksheet-misread-${item.item_id}`} aria-expanded={editing}
         onClick={() => setCorrecting((current) => current === result.revision ? null : result.revision)}><Pencil size={13} aria-hidden="true" />{tr("改一下")}</button> : null}
       {explain}
+      {open || !onDrill ? null : <button type="button" className="worksheet-drill" data-testid={`worksheet-drill-${item.item_id}`} onClick={onDrill}><Dumbbell size={14} aria-hidden="true" />{tr("更多此类练习")}</button>}
     </div>
     {editing ? (
       // Over the scratch box, so that what the learner wrote as their answer stays in sight.
@@ -104,15 +105,15 @@ function Question({ item, controller, answering, pen, show, corrected, children 
 }
 
 /** Every question at a glance: before handing in what is still open, afterwards how each came out. A press goes there. */
-function Overview({ worksheet, controller, handIn, answering, pen, again, endAction, onShowItem }: {
-  worksheet: PagedWorksheet; controller: WorksheetController; handIn: WorksheetHandIn; answering: boolean; pen: RedPen; again?: WorksheetAgain; endAction?: ReactNode; onShowItem: (itemId: string) => void;
+function Overview({ worksheet, controller, handIn, answering, pen, onward, endAction, onShowItem }: {
+  worksheet: PagedWorksheet; controller: WorksheetController; handIn: WorksheetHandIn; answering: boolean; pen: RedPen; onward?: WorksheetOnward; endAction?: ReactNode; onShowItem: (itemId: string) => void;
 }) {
   const parts: { section_id?: string; title?: string }[] = worksheet.sections ?? [{}];
   return (
     <section className="learning-worksheet-overview" data-testid="worksheet-overview" aria-label={tr("所有题目")}>
       <header><p role={handIn.warned && answering ? "status" : undefined} className={handIn.warned && answering ? "is-warning" : undefined}>{!answering ? tr("点一下就到那道题")
         : handIn.warned ? tr("还有 {{v0}} 题没有答案。再点一次就交卷，交卷后不能改。", { v0: handIn.missing.length }) : tr("交卷前看一看：绿色的写好了，点一下就到那道题")}</p>
-        {again ? <div className="learning-worksheet-actions">{endAction}<AgainButton again={again} testId="worksheet-again-overview" /></div> : null}</header>
+        {onward ? <div className="learning-worksheet-actions">{endAction}<OnwardButtons onward={onward} place="-overview" /></div> : null}</header>
       {parts.map(({ section_id, title }) => (
         <div key={section_id ?? ""}>
           {title ? <span>{title}</span> : null}
@@ -147,10 +148,10 @@ function trouble({ controller, answering, ink, onRetryInk }: { controller: Works
  * The worksheet on the board, page under page. While it is answered the learner's ink lies over it; after submission it
  * shows the strokes as they were and takes no more.
  */
-export function WorksheetPages({ worksheet, controller, page: current, handIn, ink, onRetryInk, lessons, explainDisabled, pen, show, again, endAction, onShowItem, onExplain, onViewLesson }: WorksheetViewProps & {
+export function WorksheetPages({ worksheet, controller, page: current, handIn, ink, onRetryInk, lessons, explainDisabled, pen, show, onward, onDrill, endAction, onShowItem, onExplain, onViewLesson }: WorksheetViewProps & {
   worksheet: PagedWorksheet; page: number; handIn: WorksheetHandIn; pen: RedPen; show: GradingShow;
   /** Given once the worksheet is marked: what the learner may go on to. */
-  again?: WorksheetAgain; endAction?: ReactNode; onShowItem: (itemId: string) => void;
+  onward?: WorksheetOnward; onDrill?: (itemId: string) => void; endAction?: ReactNode; onShowItem: (itemId: string) => void;
 }) {
   const { submission, frozenInk, phase } = controller, { frame, pages, overview } = worksheet;
   const answering = phase === "answering";
@@ -165,10 +166,11 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
         return (
           <section key={page.page_id} className="learning-worksheet-page" data-testid={`worksheet-page-${index + 1}`} aria-label={tr("第 {{v0}} / {{v1}} 页", { v0: index + 1, v1: pages.length })} style={placeIn(page.bbox, frame)}>
             <header>
-              <h2>{worksheet.sections?.find((part) => part.section_id === page.section_id)?.title ?? (page.section_id || !worksheet.sections ? worksheet.title : tr("最后看一看"))}</h2>
+              {worksheet.tower_floor !== undefined ? <h2 className="is-tower" data-testid={index === 0 ? "worksheet-tower" : undefined}><Castle size={16} aria-hidden="true" />{tr("爬塔 · 第 {{v0}} 层", { v0: worksheet.tower_floor })}</h2>
+                : <h2>{worksheet.sections?.find((part) => part.section_id === page.section_id)?.title ?? (page.section_id || !worksheet.sections ? worksheet.title : tr("最后看一看"))}</h2>}
               {(index === current && notice) || <p data-testid={index === 0 ? "worksheet-score" : undefined}>{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
                 : phase === "restoring" ? tr("正在打开练习…") : phase === "submitting" ? tr("正在交卷…")
-                  : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : tr("答案写在实线框里，草稿写在虚线框里。")}</p>}
+                  : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : worksheet.mode === "tower" ? <TowerGoal worksheet={worksheet} /> : tr("实线框写答案，虚线框写草稿。")}</p>}
             </header>
             {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined} hidden={index > 0}
               start={show.score.start} since={show.score.since} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}
@@ -177,12 +179,12 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
               return <div key={item.item_id} className="learning-worksheet-cell" style={placeIn(item.item_bbox, page.bbox)}>
                 <Question item={item} controller={controller} answering={answering} pen={pen} show={show} corrected={corrected[item.item_id]}>
                   {result ? <ResultLine item={item} result={result} controller={controller} lesson={lessons[item.item_id]} explainDisabled={explainDisabled}
-                    onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} /> : null}
+                    onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} onDrill={onDrill && (() => onDrill(item.item_id))} /> : null}
                 </Question>
               </div>;
             })}
             {last && overview ? <div className="learning-worksheet-cell" style={placeIn(overview, page.bbox)}>
-              <Overview worksheet={worksheet} controller={controller} handIn={handIn} answering={answering} pen={pen} again={again} endAction={endAction} onShowItem={onShowItem} /></div> : null}
+              <Overview worksheet={worksheet} controller={controller} handIn={handIn} answering={answering} pen={pen} onward={onward} endAction={endAction} onShowItem={onShowItem} /></div> : null}
           </section>
         );
       })}
@@ -192,19 +194,19 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
 }
 
 /** Turns the pages, and hands in on the last one. It lies over the strip every page leaves free at the bottom. */
-export function WorksheetPager({ page, pages, phase, ready, handIn, endAction, again, onTurn }: {
+export function WorksheetPager({ page, pages, phase, ready, handIn, endAction, onward, onTurn }: {
   page: number; pages: number; phase: WorksheetController["phase"];
   /** It can be handed in: the saved ink is back, and the board rests on this page. The next page's button was in the same place a moment ago. */
   ready: boolean; handIn: WorksheetHandIn; endAction?: ReactNode;
   /** Given once the worksheet is marked. */
-  again?: WorksheetAgain; onTurn: (page: number) => void;
+  onward?: WorksheetOnward; onTurn: (page: number) => void;
 }) {
   return (
     <nav className="learning-worksheet-pager" data-testid="worksheet-pager" data-oll-ink-input="ignore" aria-label={tr("翻页")}>
-      {again ? <div className="learning-worksheet-actions"><AgainButton again={again} testId="worksheet-again" /></div> : null}
+      {onward ? <div className="learning-worksheet-actions"><OnwardButtons onward={onward} /></div> : null}
       <button type="button" data-testid="worksheet-previous-page" disabled={page === 0} onClick={() => onTurn(page - 1)}><ChevronUp size={18} aria-hidden="true" />{tr("上一屏")}</button>
       <span data-testid="worksheet-page" aria-live="polite">{tr("第 {{v0}} / {{v1}} 页", { v0: page + 1, v1: pages })}</span>
-      {page < pages - 1 || again ? <button key="next" type="button" className={again ? undefined : "is-go"} data-testid="worksheet-next-page" disabled={page === pages - 1} onClick={() => onTurn(page + 1)}>{tr("下一屏")}<ChevronDown size={18} aria-hidden="true" /></button>
+      {page < pages - 1 || onward ? <button key="next" type="button" className={onward ? undefined : "is-go"} data-testid="worksheet-next-page" disabled={page === pages - 1} onClick={() => onTurn(page + 1)}>{tr("下一屏")}<ChevronDown size={18} aria-hidden="true" /></button>
         : phase === "submitted" ? endAction ?? null
           // A double press is one wish: it does not also answer the warning about what is still open.
           : <button key="submit" type="button" className="is-go" data-testid="worksheet-submit" disabled={phase !== "answering" || !ready || handIn.submitting} onClick={(event) => { if (event.detail < 2) handIn.press(); }}>

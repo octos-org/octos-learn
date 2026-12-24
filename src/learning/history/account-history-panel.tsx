@@ -7,11 +7,15 @@ import { openHistoryApi, type HistoryApi, type HistoryEventsPage, type HistoryRu
 import type { HistoryEvent } from '../../../services/learning-history/event-contract.mjs';
 import { topicLabel } from '../map/taxonomy-labels';
 
+/** A worksheet has a run of its own, with neither questions to the teacher nor lessons in it. */
+const isWorksheetRun = (run: LearningRunSummary) => run.run_id.startsWith("worksheet:");
+const runTitle = (run: LearningRunSummary) => run.question_preview || run.course?.id || (isWorksheetRun(run) ? tr("练习卷") : tr("课程学习"));
+
 function EventDetail({ event }: { event: HistoryEvent }) {
   useLocale();
   const d = event.data;
   const title: Record<string, string> = { question_submitted: tr("学生提问"), answer_delivered: tr("老师交付的文字"), course_delivered: tr("课程交付"), request_failed: tr("一次请求执行未完成"),
-    run_started: tr("开始学习"), playback_position: tr("浏览与播放位置"), beat_completed: tr("片段实际播放完成"), narration_ended: tr("旁白结束"), task_attempt: tr("一次作答"), task_hint: tr("查看提示") };
+    run_started: tr("开始学习"), playback_position: tr("浏览与播放位置"), beat_completed: tr("片段实际播放完成"), narration_ended: tr("旁白结束"), task_attempt: tr("一次作答"), task_hint: tr("查看提示"), worksheet_settled: tr("练习卷批改完成") };
   const reasons: Record<string, string> = { ended: tr("正常播完"), disabled: tr("关闭语音"), failed: tr("语音失败"), cancelled: tr("已取消"), play: tr("播放推进"), view: tr("查看"), seek: tr("跳转"), skip: tr("手动跳过"), restore: tr("恢复位置") };
   return <article className="learning-history-evidence">
     <strong>{title[event.kind] ?? tr("课堂操作")}</strong>
@@ -24,6 +28,7 @@ function EventDetail({ event }: { event: HistoryEvent }) {
     {event.kind === 'playback_position' && <p>{reasons[String(d.reason)]} {tr("· 位置") + " "}{String(d.cursor)}{tr("；不能据此推断此前内容全部学过。")}</p>}
     {event.kind === 'task_attempt' && <p>{String(d.task_id)}：{d.result === 'succeeded' ? tr("达到本题程序条件") : tr("未达到本题程序条件")} {tr("· 已用提示") + " "}{String(d.hints_used)} {tr("次")}</p>}
     {event.kind === 'task_hint' && <p>{String(d.task_id)} {tr("· 第") + " "}{String(d.hint_index)} {tr("条提示")}</p>}
+    {event.kind === 'worksheet_settled' && <p>{typeof d.tower_floor === 'number' ? tr("爬塔 · 第 {{v0}} 层", { v0: d.tower_floor }) + " · " : d.mode === 'drill' ? tr("更多此类练习") + " · " : ""}{tr("{{v0}} 分，答对 {{v1}} / {{v2}} 题", { v0: Number(d.percent), v1: Number(d.correct), v2: Number(d.questions) })}</p>}
     <details><summary>{tr("查看原始依据编号")}</summary><p>{tr("记录：")}{event.id}<br />{tr("学习：")}{event.run_id}{event.log_id && <><br />{tr("日志：")}{event.log_id}</>}</p></details>
   </article>;
 }
@@ -176,17 +181,17 @@ export function AccountHistoryPanel({ onSelect, topic, onTopicClose }: {
       {api && page && <TopicEvidence key={`${api.owner}:${topic.id}`} api={api} topicId={topic.id} through={page.through} />}
     </> : selected ? <>
       <button onClick={() => { setSelected(undefined); setDetail(undefined); }}>{tr("返回列表")}</button>
-      <h3>{selected.question_preview || selected.course?.id || tr("课程学习")}</h3>
-      <p>{tr("提问") + " "}{selected.question_count} {tr("次 · 已播放") + " "}{selected.completed_beats} {tr("个不同片段 · 作答") + " "}{selected.task_attempts} {tr("次")}</p>
+      <h3>{runTitle(selected)}</h3>
+      {isWorksheetRun(selected) ? null : <><p>{tr("提问") + " "}{selected.question_count} {tr("次 · 已播放") + " "}{selected.completed_beats} {tr("个不同片段 · 作答") + " "}{selected.task_attempts} {tr("次")}</p>
       <p>{tr("同一遍重复回放同一片段只计一次；下面保留每次原始记录。旧保存位置不能补成过去的学习次数。")}</p>
-      {api && page && <CourseCoverage key={`${api.owner}:${selected.run_id}`} api={api} run={selected} through={page.through} />}
+      {api && page && <CourseCoverage key={`${api.owner}:${selected.run_id}`} api={api} run={selected} through={page.through} />}</>}
       {local && <button onClick={() => onSelect(local)}>{tr("继续这块白板")}</button>}
       <button onClick={() => void remove()} disabled={busy}>{tr("删除这次学习记录")}</button>
       {detail?.events.filter(row => row.event.kind !== 'question_routed').map(row => <EventDetail key={row.seq} event={row.event} />)}
       {detail?.next_after != null && <button onClick={() => void moreDetails()} disabled={busy}>{tr("继续查看原始记录")}</button>}
     </> : <>
       {!!page?.runs.length && <div className="learning-history-runs">{page.runs.map(run => <button className="learning-history-item" key={run.run_id} onClick={() => void open(run)}>
-        <strong>{run.question_preview || run.course?.id || tr("课程学习")}</strong><span>{new Date(run.first_occurred_at).toLocaleString(getLocale())} {tr("· 提问") + " "}{run.question_count} {tr("次 · 已播放") + " "}{run.completed_beats} {tr("个片段 · 作答") + " "}{run.task_attempts} {tr("次")}</span>
+        <strong>{runTitle(run)}</strong><span>{new Date(run.first_occurred_at).toLocaleString(getLocale())}{isWorksheetRun(run) ? null : <> {tr("· 提问") + " "}{run.question_count} {tr("次 · 已播放") + " "}{run.completed_beats} {tr("个片段 · 作答") + " "}{run.task_attempts} {tr("次")}</>}</span>
       </button>)}</div>}
       {page?.runs.length === 0 && <p>{tr("还没有已同步的学习经过。此前的白板仍可从“白板与课程”打开。")}</p>}
       {page?.next_before != null && <button onClick={() => void loadMore()} disabled={busy}>{tr("加载更多")}</button>}

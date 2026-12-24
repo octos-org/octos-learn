@@ -17,7 +17,7 @@ describe("the word from the teacher", () => {
     const host = document.body.appendChild(document.createElement("div")), nothing = () => undefined;
     const at = (phase: WorksheetController["phase"], b?: WorksheetItemStatus): WorksheetController => {
       const { worksheet, submission } = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: b ?? "pending" }]);
-      return { owner: "alice", worksheet, submission: b ? submission : null, frozenInk: inkFixture(), phase, choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
+      return { owner: "alice", worksheet, submission: b ? submission : null, frozenInk: inkFixture(), phase, choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {}, opening: false, refresh: async () => null,
         choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn() };
     };
     const view = (controller: WorksheetController) => <WorksheetView host={host} page={0} isAtPage={() => true} shown controller={controller} ink="ready" answered={["b"]} lessons={{}} explainDisabled={false}

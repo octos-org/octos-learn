@@ -24,6 +24,8 @@ export interface WorksheetController {
   frozenInk: WorksheetInk | null;
   /** `restoring`: a saved worksheet whose state is not known yet, so nothing can be written over it. */
   phase: "none" | "restoring" | "answering" | "submitting" | "submitted";
+  /** The board is being opened: whether it holds a worksheet, or how that one stands, is still being asked. */
+  opening: boolean;
   choices: Record<string, string>;
   activeItemId: string | undefined;
   /** Questions being read now. */
@@ -44,6 +46,8 @@ export interface WorksheetController {
   /** What the learner says they wrote: one text, or one for each blank of a row. */
   confirm(itemId: string, texts: readonly string[]): Promise<void>;
   linkLesson(itemId: string, turnId: string): void;
+  /** Returns a reader for this session's latest merged submission, or null if progress could not be verified. */
+  refresh(): Promise<(() => WorksheetSubmission | null) | null>;
 }
 
 interface View {
@@ -55,6 +59,7 @@ interface View {
   choices: Record<string, string>;
   activeItemId: string | undefined;
   phase: WorksheetController["phase"];
+  opening: boolean;
   readingItems: readonly string[];
   problem: WorksheetProblem | null;
   readerUnavailable: boolean;
@@ -62,9 +67,9 @@ interface View {
   startedElsewhere: boolean;
   corrections: WorksheetCorrections;
 }
-const blankView = (wanted: boolean): View => ({
+const blankView = (wanted: boolean, opening = wanted): View => ({
   owner: null, worksheet: null, submission: null, sentInk: null, choices: {}, activeItemId: undefined,
-  phase: wanted ? "restoring" : "none", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
+  phase: wanted ? "restoring" : "none", opening, readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
 });
 
 /**
@@ -76,10 +81,18 @@ interface Session {
   transcriber: WorksheetTranscriber;
   live(): boolean;
   update(change: Partial<View> | ((view: View) => Partial<View>)): void;
+  latest: WorksheetSubmission | null;
   reading: Set<string>;
   submitting: boolean;
   /** The submission being sent, should this device be unable to store it. */
   waiting: WorksheetSubmissionRequest | null;
+}
+
+// Network replies can arrive in the same render batch. Navigation needs the same revisions as the
+// next render, including any replies that React has not committed yet.
+function mergeReply(session: Session, incoming: WorksheetSubmission) {
+  session.latest = mergeSubmission(session.latest, incoming);
+  session.update({ submission: session.latest });
 }
 
 /**
@@ -106,7 +119,7 @@ async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmissio
     // Recorded even if the board was closed meanwhile, so the same ink need not be read twice. It is still the same
     // account's: the service interface refuses anything else.
     const state = await session.api.transcription(reading);
-    session.update((view) => state.submission ? { submission: mergeSubmission(view.submission, state.submission) } : {});
+    if (state.submission) mergeReply(session, state.submission);
   } catch {
     // Not recorded: the questions stay unread and the learner can try again.
     session.update({ problem: "read" });
@@ -118,7 +131,8 @@ async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmissio
 
 function applySubmission(session: Session, sheet: Worksheet, sent: WorksheetSubmission) {
   session.waiting = null;
-  session.update((view) => ({ submission: mergeSubmission(view.submission, sent), choices: sent.choices, phase: "submitted", problem: null }));
+  mergeReply(session, sent);
+  session.update({ choices: sent.choices, phase: "submitted", problem: null });
   void worksheetOutbox.clear(session.api.owner, sheet).catch(() => undefined);
   void read(session, sheet, sent, unreadItems(sent.results));
 }
@@ -169,12 +183,12 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     const record = worksheetPrototypeEnabled() ? getLearningSession(sessionId) : null;
     return record !== null && record.status !== "provisional" && !record.source;
   };
-  const [view, setView] = useState(() => blankView(Boolean(wanted) || stored()));
+  const [view, setView] = useState(() => blankView(Boolean(wanted) || stored(), Boolean(wanted) || stored() || mayHaveOne()));
   const [opens, setOpens] = useState(() => Boolean(wanted) || stored() || mayHaveOne());
   const [viewToken, setViewToken] = useState(token);
   if (viewToken !== token) {
     setViewToken(token);
-    setView(blankView(Boolean(wanted) || stored()));
+    setView(blankView(Boolean(wanted) || stored(), Boolean(wanted) || stored() || mayHaveOne()));
     setOpens(Boolean(wanted) || stored() || mayHaveOne());
   }
   const [attempt, setAttempt] = useState(0);
@@ -198,7 +212,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     void (async () => {
       const api = await connect(token);
       if (!live()) return;
-      const session: Session = { api, transcriber, live, update, reading: new Set(), submitting: false, waiting: null };
+      const session: Session = { api, transcriber, live, update, latest: null, reading: new Set(), submitting: false, waiting: null };
       sessionRef.current = session;
       const draft = loadWorksheetDraft(api.owner, sessionId);
       if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
@@ -218,7 +232,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       if (waiting) await send(session, sheet, waiting);
       else update({ phase: "answering" });
       // On a board not known to have a worksheet, not being able to ask is no problem of the learner's.
-    })().catch(() => update((current) => current.worksheet || wanted ? { problem: "open" } : { phase: "none" }));
+    })().catch(() => update((current) => current.worksheet || wanted ? { problem: "open" } : { phase: "none" })).finally(() => update({ opening: false }));
     return () => { open = false; };
   }, [attempt, connect, wanted, sessionId, token, transcriber, opens]);
 
@@ -242,7 +256,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
 
   const retry = useCallback(async (itemId?: string) => {
     if (phase === "restoring") {
-      setView((current) => ({ ...current, problem: null }));
+      setView((current) => ({ ...current, problem: null, opening: true }));
       setAttempt((current) => current + 1);
       return;
     }
@@ -269,22 +283,36 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       const settled = state.submission?.results.find((result) => result.item_id === itemId);
       // What was read before it is known only when nothing came between.
       const putRight = settled?.source === "learner" && settled.revision === known.revision + 1 ? partsPutRight(known, settled) : null;
+      if (state.submission) mergeReply(open, state.submission);
       open.update((current) => ({
         ...(putRight ? { corrections: { ...current.corrections, [itemId]: putRight } } : {}),
         ...(state.unreadable ? { unreadableItemId: itemId } : {}),
-        ...(state.submission ? { submission: mergeSubmission(current.submission, state.submission) } : {}),
       }));
     } catch { open.update({ problem: "confirm" }); }
   }, [session, submission, worksheet]);
 
   const linkLesson = useCallback((itemId: string, turnId: string) => {
     const open = session();
-    if (!open || !worksheet || !submission) return;
-    open.update((current) => current.submission ? { submission: { ...current.submission,
-      results: current.submission.results.map((result) => result.item_id === itemId ? { ...result, lesson_turn_id: turnId } : result) } } : {});
+    if (!open?.latest || !worksheet || !submission) return;
+    open.latest = { ...open.latest,
+      results: open.latest.results.map((result) => result.item_id === itemId ? { ...result, lesson_turn_id: turnId } : result) };
+    open.update({ submission: open.latest });
     // The board's own question record names the item too, so a link lost here is sent again when the board is opened.
     void open.api.linkLesson(worksheet.worksheet_id, submission.submission_id, itemId, turnId).catch(() => undefined);
   }, [session, submission, worksheet]);
+
+  const refresh = useCallback(async () => {
+    const open = session();
+    if (!open || !worksheet) return null;
+    const state = await open.api.forSession(worksheet.session_id).catch(() => null);
+    const now = state?.submission;
+    if (!open.live() || !now || state.worksheet?.worksheet_id !== worksheet.worksheet_id
+      || now.submission_id !== open.latest?.submission_id
+      || !Number.isSafeInteger(now.tower_cleared) || !Number.isSafeInteger(now.tower_revision)) return null;
+    mergeReply(open, now);
+    // Another reply can merge before the caller resumes after awaiting refresh().
+    return () => open.live() ? open.latest : null;
+  }, [session, worksheet]);
 
   const choose = useCallback((itemId: string, choiceId: string) => {
     if (phase !== "answering") return;
@@ -293,8 +321,8 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   const activate = useCallback((itemId: string) => setView((current) => ({ ...current, activeItemId: itemId })), []);
 
   return useMemo(() => {
-    const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId } = view;
-    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere, corrections,
-      choose, activate, submit, retry, confirm, linkLesson };
-  }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, corrections, choose, activate, submit, retry, confirm, linkLesson]);
+    const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId, opening } = view;
+    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, opening, choices, activeItemId, readingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere, corrections,
+      choose, activate, submit, retry, confirm, linkLesson, refresh };
+  }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, corrections, choose, activate, submit, retry, confirm, linkLesson, refresh]);
 }

@@ -1,13 +1,13 @@
 import { tr } from "@/i18n";
 import { cutText } from "../clip-text";
-import { QUESTION_COUNT, WARM_UP_COUNT } from "../../../services/learning-history/worksheet-request.mjs";
+import { QUESTION_COUNT, WARM_UP_COUNT, type WorksheetStyle } from "../../../services/learning-history/worksheet-request.mjs";
 import { NOTES_LIMIT, type ChallengeStyle, type Curriculum, type Grade, type LearnerProfileFields, type Term } from "../../../services/learning-history/learner-profile-contract.mjs";
 
 export const curriculumLabel = (id: Curriculum): string => ({
   cn_mainland: tr("中国大陆"), sg_moe: tr("新加坡（MOE）"), us_ccss: tr("美国（Common Core）"), uk_national: tr("英国（National Curriculum）"), ib_international: tr("国际课程（IB）"),
 })[id];
 export const termLabel = (id: Term): string => id === "autumn" ? tr("上学期") : tr("下学期");
-export const styleLabel = (id: ChallengeStyle): string => ({ foundation: tr("夯实基础"), thinking: tr("思维进阶"), olympiad: tr("竞赛探索") })[id];
+export const styleLabel = (id: ChallengeStyle | WorksheetStyle): string => ({ foundation: tr("夯实基础"), thinking: tr("思维进阶"), olympiad: tr("奥赛挑战"), challenge: tr("奥赛挑战") })[id];
 export const styleHint = (id: ChallengeStyle): string => ({
   foundation: tr("一步一步，把学过的练扎实"), thinking: tr("题目不难算，要多想一步"), olympiad: tr("有挑战的题，慢慢琢磨"),
 })[id];

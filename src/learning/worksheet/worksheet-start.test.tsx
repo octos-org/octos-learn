@@ -169,19 +169,21 @@ describe("starting a worksheet", () => {
     expect(screen.queryByTestId("worksheet-start-button")).toBeNull();
   });
 
-  it("follows a changed profile style, takes the style below for the hardest one, and survives damaged storage", () => {
+  it("follows a changed profile style, gives the hardest one its own questions, and survives damaged storage", () => {
     const styled = (challenge_style: LearnerProfileFields["challenge_style"]) => ({ ...profile, challenge_style });
     const chose = { topic: "patterns", question_count: 5, warmup_count: 3 } as const;
     rememberChoice("alice", profile, { ...chose, style: "thinking" });
     expect(rememberedChoice("alice", profile)).toEqual({ ...chose, style: "thinking" });
     rememberChoice("alice", styled("thinking"), { ...chose, style: "thinking" });
     expect(rememberedChoice("alice", profile)).toEqual({ ...chose, style: "foundation" });
-    // Both of these give the same questions, but going from one to the other is still a change of mind.
-    for (const [before, after] of [["thinking", "olympiad"], ["olympiad", "thinking"]] as const) {
+    for (const [before, after, style] of [["thinking", "olympiad", "challenge"], ["olympiad", "thinking", "thinking"]] as const) {
       rememberChoice("alice", styled(before), { ...chose, style: "foundation" });
       expect(rememberedChoice("alice", styled(before)).style).toBe("foundation");
-      expect(rememberedChoice("alice", styled(after)).style).toBe("thinking");
+      expect(rememberedChoice("alice", styled(after)).style).toBe(style);
     }
+    // Kept when the hardest style had no questions of its own: now it has.
+    localStorage.setItem("octos-learn-worksheet-choice:v1:alice", '{"style":"thinking","topic":"queues","profile_style":"olympiad"}');
+    expect(rememberedChoice("alice", styled("olympiad"))).toMatchObject({ style: "challenge", topic: "queues" });
     // Kept by an earlier version, which had a switch for warm-ups.
     localStorage.setItem("octos-learn-worksheet-choice:v1:alice", '{"size":5,"style":"thinking","topic":"queues","warm_up":false,"profile_style":"foundation"}');
     expect(rememberedChoice("alice", profile)).toEqual({ style: "thinking", topic: "queues", question_count: 5, warmup_count: 3 });

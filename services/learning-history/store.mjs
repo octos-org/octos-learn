@@ -7,7 +7,7 @@ import { storedLearnerProfile, validateLearnerProfile } from "./learner-profile-
 import { validateCourseMaterial } from "./course-material.mjs";
 import { createAnalysisSchema, enqueueAnalysis, deleteAnalysisRun } from "./topic-analysis-store.mjs";
 import { createReportCommentSchema, deleteReportComments } from "./report-comments.mjs";
-import { createWorksheetSchema, deleteSessionWorksheets } from "./worksheets.mjs";
+import { createWorksheetSchema, deleteSessionWorksheets, recordEarlierWorksheets } from "./worksheets.mjs";
 
 export class HistorySnapshotChanged extends Error {}
 export class HistoryStore {
@@ -47,6 +47,7 @@ export class HistoryStore {
         run_id TEXT NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         operation_key TEXT, PRIMARY KEY(owner,event_id), UNIQUE(owner,operation_key)
       );
+      CREATE INDEX IF NOT EXISTS receipts_owner_run ON receipts(owner,run_id);
       CREATE TABLE IF NOT EXISTS deleted_runs(
         owner TEXT NOT NULL, run_id TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY(owner,run_id)
       );
@@ -100,6 +101,7 @@ export class HistoryStore {
     createReportCommentSchema(this.db);
     createWorksheetSchema(this.db);
     this.db.exec("UPDATE history_schema SET version=5; COMMIT;");
+    recordEarlierWorksheets(this);
     } catch (error) { this.db.close(); throw error; }
   }
 

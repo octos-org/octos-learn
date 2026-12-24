@@ -5,7 +5,7 @@ import { answerCrops, planComposite } from "./worksheet-composite";
 import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
-import { quizHref, requestedWorksheet } from "./worksheet-entry";
+import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref } from "./worksheet-entry";
 import { footerBox, hasNext, isCentred, itemLift, itemsOnPage, itemView, leadsTo, nextStripView, pageInView, pageOfItem, resultCovers, seenThrough, sheetHeight, shownSheet, stripView } from "./worksheet-geometry";
 import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { inkZonesBeside, trackWorksheetInk, worksheetInkClosing, worksheetInkStore, worksheetInkZones, type WorksheetInkLedger } from "./worksheet-ink";
@@ -36,10 +36,18 @@ describe("worksheet entry", () => {
     expect(requestedWorksheet("")).toBeUndefined();
     const choice = { style: "foundation", topic: "queues" } as const;
     for (const [warmup_count, question_count] of [[0, 1], [3, 5], [20, 20]] as const) {
-      expect(requestedWorksheet(new URL(quizHref({ ...choice, warmup_count, question_count }), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice, warmup_count, question_count });
+      expect(requestedWorksheet(new URL(worksheetHref({ ...choice, warmup_count, question_count }), "http://learn.test").search)).toEqual({ pack_id: "cn-g2-spring-math", ...choice, warmup_count, question_count });
     }
     const counts = "question_count=5&warmup_count=3";
     for (const bad of [`${counts}&style=olympiad&topic=mixed`, `${counts}&style=thinking&topic=toString`, "style=thinking&topic=mixed", ...["question_count=0&warmup_count=3", "question_count=21&warmup_count=3", "question_count=5&warmup_count=21", "question_count=5&warmup_count=-1", "question_count=5&warmup_count=", "question_count=1e1&warmup_count=3"].map((some) => `${some}&style=thinking&topic=mixed`)]) expect(requestedWorksheet(`?worksheet=quiz&${bad}`), bad).toBeUndefined();
+    const drill = { mode: "drill", source_worksheet_id: "sheet-1", source_item_id: "w2" } as const, tower = { mode: "tower", tower_floor: 12 } as const;
+    for (const sheet of [drill, tower]) {
+      const url = new URL(worksheetHref(sheet), "http://learn.test");
+      expect(requestedWorksheet(url.search)).toEqual({ pack_id: "cn-g2-spring-math", ...sheet });
+      // Taken out of the address once the board is there.
+      expect([...url.searchParams.keys()].filter((name) => !(WORKSHEET_PARAMETERS as readonly string[]).includes(name))).toEqual([]);
+    }
+    for (const bad of ["drill&source=sheet-1", "drill&item=q1", "drill&source=a b&item=q1", "tower", "tower&floor=0", "tower&floor=1.5", "tower&floor=-1", "tower&floor=1e3", "tower&floor=99999999999999999999"]) expect(requestedWorksheet(`?worksheet=${bad}`), bad).toBeUndefined();
     vi.stubEnv("DEV", false);
     expect(requestedWorksheet("?worksheet=prototype")).toBeUndefined();
     vi.stubEnv("VITE_ENABLE_WORKSHEET_PROTOTYPE", "true");
@@ -127,6 +135,18 @@ describe("worksheet results", () => {
       expect(statuses(merged)).toEqual(["correct", "correct"]);
       expect(merged.grading).toBe("complete");
     }
+  });
+  it("keep the floor of the tower from the later answer, also when it is a lower one", () => {
+    const floor = (tower_cleared?: number, tower_revision?: number) => ({ ...of("correct", 1, "correct", 1), ...(tower_cleared === undefined ? {} : { tower_cleared }), ...(tower_revision === undefined ? {} : { tower_revision }) });
+    // A board was deleted at 8. Whichever answer comes last, and once more after that.
+    for (const order of [[[2, 7], [1, 8]], [[1, 8], [2, 7]], [[2, 7], [1, 8], [2, 7]]] as const) {
+      const merged = order.map(([cleared, revision]) => floor(cleared, revision)).reduce((known, next) => mergeSubmission(known, next));
+      expect([merged.tower_cleared, merged.tower_revision]).toEqual([1, 8]);
+    }
+    expect(mergeSubmission(floor(1, 8), floor(2, 9)).tower_cleared).toBe(2);
+    // From a service that says nothing of it.
+    expect(mergeSubmission(floor(3, 4), floor()).tower_cleared).toBe(3);
+    expect(mergeSubmission(floor(), floor())).not.toHaveProperty("tower_cleared");
   });
   it("keep the lesson the page linked, and move a failed reading on", () => {
     expect(mergeSubmission(of("correct", 1, "service_error", 2, "turn-2"), of("correct", 1, "unclear", 3, "turn-1")).results).toMatchObject([{ lesson_turn_id: "turn-2" }, { status: "unclear" }]);

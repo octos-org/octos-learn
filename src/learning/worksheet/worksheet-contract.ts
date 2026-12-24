@@ -1,3 +1,4 @@
+import { scoreOf, WORKSHEET_HIGH_SCORE, type WorksheetMode } from "../../../services/learning-history/worksheet-request.mjs";
 import type { WhiteboardRect } from "../whiteboard-placement";
 
 /**
@@ -55,6 +56,14 @@ export interface Worksheet {
   language: string;
   title: string;
   created_at: string;
+  /** Missing on an ordinary one, and on all from before there were others. */
+  mode?: WorksheetMode;
+  /** Practice on one question: of which sheet, and what it was about. */
+  source_worksheet_id?: string;
+  focus_family_id?: string;
+  focus_topic?: string;
+  /** Which floor of the tower this is, from 1. */
+  tower_floor?: number;
   frame: WhiteboardRect;
   header: WhiteboardRect;
   footer: WhiteboardRect;
@@ -99,6 +108,10 @@ export interface WorksheetSubmission {
   ink: WorksheetInk;
   results: WorksheetItemResult[];
   grading: "open" | "complete";
+  /** The highest floor of the tower this account has cleared, 0 before the first. */
+  tower_cleared?: number;
+  /** Counted up by the service with every change of the account's record: which of two `tower_cleared` is the later one. */
+  tower_revision?: number;
 }
 export interface WorksheetState { worksheet: Worksheet | null; submission: WorksheetSubmission | null }
 export interface WorksheetSubmissionRequest { submission_id: string; choices: Record<string, string>; ink: WorksheetInk }
@@ -152,13 +165,33 @@ export function worksheetScores(worksheet: Worksheet, results: readonly Workshee
 /** The mark out of 100 for the whole paper, warm-ups included. Null until every question is settled. */
 export function worksheetPercent(worksheet: Worksheet, results: readonly WorksheetItemResult[]): number | null {
   if (!worksheet.items.length || !worksheet.items.every((item) => results.some((result) => result.item_id === item.item_id && isSettled(result)))) return null;
-  return Math.round(results.filter((result) => result.status === "correct").length * 100 / worksheet.items.length);
+  return scoreOf(results.filter((result) => result.status === "correct").length, worksheet.items.length);
+}
+
+/**
+ * The floor of the tower that is next. `first`: no floor cleared yet. `next`: after an ordinary sheet, where the learner
+ * left off. `on`: this floor is cleared. `retry`: it is not, and is asked again with new questions. Never a floor that is
+ * not open: when a board further down was deleted, the way on starts from what is still cleared.
+ */
+export interface Climb { floor: number; from: "first" | "next" | "on" | "retry" }
+export function climbOf(worksheet: Worksheet, submission: WorksheetSubmission): Climb | null {
+  const percent = worksheetPercent(worksheet, submission.results), { mode, tower_floor } = worksheet;
+  if (percent === null) return null;
+  const high = percent >= WORKSHEET_HIGH_SCORE;
+  const cleared = submission.tower_cleared;
+  if (mode === "tower" && tower_floor !== undefined) {
+    const climb: Climb = high ? { floor: tower_floor + 1, from: "on" } : { floor: tower_floor, from: "retry" };
+    return cleared !== undefined && climb.floor > cleared + 1 ? { floor: cleared + 1, from: "next" } : climb;
+  }
+  if (mode !== undefined || !high || cleared === undefined) return null;
+  return { floor: cleared + 1, from: cleared ? "next" : "first" };
 }
 
 /**
  * What the page knows of a submission together with one more answer from the service. Each request about one item is
  * answered with all of them as they were then, and answers can arrive out of order, so every item keeps its latest
- * revision. A lesson the page has linked is newer than one in an answer.
+ * revision. A lesson the page has linked is newer than one in an answer. How far the tower is cleared is taken from the
+ * later answer as well, also when that is less than before.
  */
 export function mergeSubmission(current: WorksheetSubmission | null, incoming: WorksheetSubmission): WorksheetSubmission {
   if (current?.submission_id !== incoming.submission_id) return incoming;
@@ -169,5 +202,7 @@ export function mergeSubmission(current: WorksheetSubmission | null, incoming: W
     const lesson = known.lesson_turn_id ?? result.lesson_turn_id;
     return lesson === undefined ? latest : { ...latest, lesson_turn_id: lesson };
   });
-  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open" };
+  const { tower_cleared, tower_revision } = incoming.tower_cleared === undefined || (current.tower_revision ?? 0) > (incoming.tower_revision ?? 0) ? current : incoming;
+  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open",
+    ...(tower_cleared === undefined ? {} : { tower_cleared }), ...(tower_revision === undefined ? {} : { tower_revision }) };
 }

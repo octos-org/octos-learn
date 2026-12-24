@@ -23,6 +23,10 @@ export interface GradingShow {
   /** The mark out of 100 has just been written, before the learner's eyes, and the teacher has something to say. */
   settled: number | null;
   onSettledShown(): void;
+  /** The mark out of 100 has become known, or better, since the board was opened, and is not on the paper yet. */
+  scored: boolean;
+  /** Something of this is on the screen now, or about to be. */
+  busy: boolean;
 }
 interface Shown {
   submissionId: string;
@@ -99,5 +103,7 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
     justCorrected: (itemId) => drawn !== null && !drawn.corrected.includes(itemId),
     settled,
     onSettledShown: () => setSettled(null),
+    scored: Boolean(freshPercent),
+    busy: Boolean(freshPercent) || settled !== null || inSight.length > 0,
   };
 }

@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { canonicalHistoryJson, HistoryValidationError } from "./event-contract.mjs";
+import { canonicalHistoryJson, HistoryValidationError, validateHistoryEvent } from "./event-contract.mjs";
 import { checkNumericAnswer } from "./numeric-answer.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
+import { WORKSHEET_HIGH_SCORE, isFloor, isMode, scoreOf } from "./worksheet-request.mjs";
 
 /** The request does not fit what is already stored: a second submission, or one identifier used for two contents. */
 export class WorksheetConflict extends Error {}
@@ -59,7 +60,7 @@ export function createWorksheetSchema(db) {
   add("worksheet_results", "recognized_texts", "TEXT");
   // A key first named its one answer in `completion`; a question can have several, and several parts, since.
   db.exec(`UPDATE worksheet_answer_keys SET key_json=json_remove(json_set(key_json,'$.accepted',json_array(json_array(json_extract(key_json,'$.completion.answer')))),'$.completion')
-    WHERE json_type(key_json,'$.completion.answer')='text' AND json_type(key_json,'$.accepted') IS NULL`);
+    WHERE CASE WHEN json_valid(key_json) THEN json_type(key_json,'$.completion.answer')='text' AND json_type(key_json,'$.accepted') IS NULL END`);
 }
 
 /** Called inside the caller's transaction when a board is deleted. */
@@ -69,6 +70,72 @@ export function deleteSessionWorksheets(db, owner, sessionId) {
       db.prepare(`DELETE FROM ${table} WHERE owner=? AND worksheet_id=?`).run(owner, worksheet_id);
     }
   }
+}
+
+/** The learning record's run of a worksheet: one for each. */
+const runOf = worksheetId => `worksheet:${worksheetId}`;
+const SETTLED = ["correct", "incorrect", "unanswered"];
+
+/** History and the tower must score the same complete paper. Each result can cover only one public question. */
+function settledScore(items, results) {
+  if (!Array.isArray(items) || !items.length || items.length !== results.length) return null;
+  const remaining = new Map(results.map(result => [result.item_id, result]));
+  let correct = 0;
+  for (const item of items) {
+    const id = item?.item_id;
+    if (typeof id !== "string" || !id.trim()) return null;
+    const answer = remaining.get(id);
+    if (!SETTLED.includes(answer?.status)) return null;
+    remaining.delete(id);
+    if (answer.status === "correct") correct++;
+  }
+  return { correct, questions: items.length, percent: scoreOf(correct, items.length) };
+}
+
+/**
+ * What the learning history says of a stored worksheet once every question of it is settled, and with what score; null
+ * before that. Reads nothing itself, and throws when what is stored does not make a valid record.
+ */
+function settledEvent({ worksheet_id, session_id, public_json }, results, teacher) {
+  const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
+  const score = settledScore(items, results);
+  if (!score) return null;
+  return validateHistoryEvent({
+    version: 1, id: `${runOf(worksheet_id)}:${score.percent}`, kind: "worksheet_settled", occurred_at: results.map(answer => answer.updated_at).sort().at(-1), device_id: "worksheets", session_id, run_id: runOf(worksheet_id),
+    data: { worksheet_id, mode, ...score, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
+  });
+}
+const settledResults = (db, owner, worksheetId) => db.prepare("SELECT item_id,status,updated_at FROM worksheet_results WHERE owner=? AND worksheet_id=?").all(owner, worksheetId);
+/**
+ * Records that every question of a worksheet is settled. Called inside the caller's transaction after any change; the
+ * same score is recorded once, and a better one after a correction beside it.
+ */
+function recordSettled(store, owner, worksheetId) {
+  const sheet = store.db.prepare("SELECT worksheet_id,session_id,public_json FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
+  const event = settledEvent(sheet, settledResults(store.db, owner, worksheetId), store.teacherChoice(owner)?.teacher_id);
+  if (!event || store.db.prepare("SELECT 1 FROM receipts WHERE owner=? AND event_id=?").get(owner, event.id)) return;
+  store.appendOne(owner, event);
+}
+/**
+ * Worksheets marked before they were recorded count as well. Called once when the store opens. A damaged one is left
+ * out, whatever is wrong with it: it must not keep the others, or the service, from starting. Trouble with the database
+ * itself is no such thing and does. Who marked these was not kept, so no teacher is named.
+ */
+export function recordEarlierWorksheets(store) {
+  const rows = store.db.prepare(`SELECT s.owner, w.worksheet_id, w.session_id, w.public_json FROM worksheet_submissions s JOIN worksheets w ON w.owner=s.owner AND w.worksheet_id=s.worksheet_id
+    WHERE NOT EXISTS(SELECT 1 FROM receipts r WHERE r.owner=s.owner AND r.run_id='worksheet:' || s.worksheet_id) ORDER BY s.submitted_at`).all();
+  if (!rows.length) return;
+  store.db.exec("BEGIN IMMEDIATE");
+  try {
+    for (const { owner, ...sheet } of rows) {
+      const results = settledResults(store.db, owner, sheet.worksheet_id);
+      let event = null;
+      try { event = settledEvent(sheet, results); } catch { /* Damaged: left out. */ }
+      if (event) store.appendOne(owner, event);
+    }
+    store.db.exec("COMMIT");
+  }
+  catch (error) { store.db.exec("ROLLBACK"); throw error; }
 }
 
 /** The learner's ink as it was at submission: strokes of known boxes only, as plain path data (no markup is stored). */
@@ -123,18 +190,44 @@ export class WorksheetStore {
       WHERE k.owner=? AND json_extract(k.key_json,'$.family_id') IS NOT NULL ORDER BY w.created_at DESC, w.rowid DESC LIMIT 5000`).all(owner);
   }
 
+  /** The highest floor of the tower this learner has cleared, 0 before the first. */
+  towerCleared(owner) {
+    const papers = this.db.prepare(`SELECT json_extract(w.request_json,'$.tower_floor') AS floor, w.public_json,
+        json_group_array(json_object('item_id',r.item_id,'status',r.status)) AS results
+      FROM worksheets w JOIN worksheet_results r ON r.owner=w.owner AND r.worksheet_id=w.worksheet_id
+      WHERE w.owner=? AND CASE WHEN json_valid(w.request_json) THEN json_extract(w.request_json,'$.mode')='tower' END
+        AND json_valid(w.public_json) GROUP BY w.worksheet_id ORDER BY floor DESC`).iterate(owner);
+    for (const { floor, public_json, results } of papers) {
+      const score = settledScore(JSON.parse(public_json)?.items, JSON.parse(results));
+      if (isFloor(floor) && score && score.percent >= WORKSHEET_HIGH_SCORE) return floor;
+    }
+    return 0;
+  }
+
+  /** What is stored of the question practice is asked for: one of this account's, and marked. `wrong`: practice may be started on it. */
+  focus(owner, { source_worksheet_id, source_item_id }) {
+    const row = this.db.prepare(`SELECT k.key_json, r.status FROM worksheet_answer_keys k JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
+      WHERE k.owner=? AND k.worksheet_id=? AND k.item_id=?`).get(owner, id(source_worksheet_id, "Invalid worksheet"), id(source_item_id, "Unknown worksheet item"));
+    if (!row || OPEN.includes(row.status)) invalid("There is no marked question to practise");
+    return { ...JSON.parse(row.key_json), wrong: row.status === "incorrect" || row.status === "unanswered" };
+  }
+
   /** The board's worksheet, created once: asking again returns the same one. */
   create(owner, body) {
-    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "warmup_count"], "Invalid worksheet request");
+    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "warmup_count", "mode", "source_worksheet_id", "source_item_id", "tower_floor"], "Invalid worksheet request");
     const { session_id: _session, ...request } = body;
     const sessionId = id(body.session_id, "Invalid worksheet board");
     if (!LANGUAGES.includes(body.language)) invalid("Invalid worksheet language");
+    if (body.mode !== undefined && !isMode(body.mode)) invalid("Unknown kind of worksheet");
     return this.transaction(() => {
       if (this.db.prepare("SELECT 1 FROM deleted_sessions WHERE owner=? AND session_id=?").get(owner, sessionId)) throw new WorksheetConflict("This board was deleted");
-      const worksheetId = randomUUID(), createdAt = this.store.now();
-      const sheet = composeSheet(request, { profile: this.store.learnerProfile(owner), history: this.history(owner), now: Date.parse(createdAt), random: this.random }) ?? invalid("Unknown worksheet");
+      const worksheetId = randomUUID(), createdAt = this.store.now(), focus = body.mode === "drill" ? this.focus(owner, body) : undefined;
+      const sheet = composeSheet(request, { profile: this.store.learnerProfile(owner), history: this.history(owner), now: Date.parse(createdAt), random: this.random, ...(focus ? { focus } : {}) }) ?? invalid("Unknown worksheet");
       const existing = this.forSession(owner, sessionId);
+      // Also practice on a question that was put right since.
       if (existing.worksheet) return existing;
+      if (focus && !focus.wrong) invalid("There is nothing to practise on a question that was right");
+      if (body.mode === "tower" && body.tower_floor > this.towerCleared(owner) + 1) invalid("This floor is not open yet");
       const worksheet = publicWorksheet(sheet, { worksheetId, sessionId, createdAt });
       this.db.prepare("INSERT INTO worksheets(owner,worksheet_id,session_id,pack_id,pack_version,public_json,created_at,request_json) VALUES(?,?,?,?,?,?,?,?)")
         .run(owner, worksheetId, sessionId, sheet.pack_id, sheet.pack_version, JSON.stringify(worksheet), createdAt, JSON.stringify({ ...request, profile_revision: this.store.learnerProfileRevision(owner) }));
@@ -175,6 +268,8 @@ export class WorksheetStore {
       submission_id: row.submission_id, submitted_at: row.submitted_at,
       choices: JSON.parse(row.choices_json), ink: JSON.parse(row.ink_json), results,
       grading: results.some(result => OPEN.includes(result.status)) ? "open" : "complete",
+      // How far the account is, and of which moment that is: it goes back when a board is deleted.
+      tower_cleared: this.towerCleared(owner), tower_revision: this.store.upperBound(owner),
     };
   }
 
@@ -242,6 +337,7 @@ export class WorksheetStore {
           this.result(owner, worksheetId, item, { status: answered ? "pending" : "unanswered" });
         }
       }
+      recordSettled(this.store, owner, worksheetId);
       return this.read(owner, worksheetId);
     });
   }
@@ -283,6 +379,7 @@ export class WorksheetStore {
         const graded = reading.status === "read" && confidence === "high" ? judge(this.key(owner, worksheetId, item.item_id), texts) : null;
         this.result(owner, worksheetId, item, { status: graded ?? "unclear", source: "recognition", texts, confidence });
       }
+      recordSettled(this.store, owner, worksheetId);
       return this.read(owner, worksheetId);
     });
   }
@@ -307,6 +404,7 @@ export class WorksheetStore {
       const graded = texts && judge(this.key(owner, worksheetId, item.item_id), texts);
       if (!graded) return { ...this.read(owner, worksheetId), unreadable: true };
       this.result(owner, worksheetId, item, { status: graded, source: "learner", texts });
+      recordSettled(this.store, owner, worksheetId);
       return this.read(owner, worksheetId);
     });
   }

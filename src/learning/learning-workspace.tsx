@@ -10,7 +10,7 @@ import { classroomTeacher } from "./teachers/classroom-teacher";
 import { useLessonTeachers } from "./teachers/lesson-teachers";
 import { narrationTeacher } from "./teachers/narration-teacher";
 import { NEUTRAL_REACTIONS, teacherProfile, teacherReactions, teacherStoredName, useSelectedTeacher, type TeacherDefinition } from "./teachers/teachers";
-import { holdAwards, muteAwardVoice } from "./academy/award-events";
+import { acquireAwardHold, muteAwardVoice } from "./academy/award-events";
 import { getMyMemory } from "../settings/settings-api";
 import { recordDeliveredLesson, recordFailedRequest, recordTeacherText } from "./history/delivered-material";
 import type { PlaybackHistoryBinding, PlaybackHistoryContext } from "./history/playback-recorder";
@@ -178,7 +178,7 @@ import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
 import { useWorksheet } from "./worksheet/use-worksheet";
 import { useWorksheetStart } from "./worksheet/worksheet-start";
-import type { QuizChoice, WorksheetRequest } from "./worksheet/worksheet-entry";
+import type { QuizChoice, SpecialSheet, WorksheetRequest } from "./worksheet/worksheet-entry";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
 import { isPaged } from "./worksheet/worksheet-contract";
 import type { WorksheetLessonState } from "./worksheet/worksheet-layer";
@@ -390,7 +390,7 @@ export interface LearningWorkspaceProps {
   /** The worksheet to put on this board, when it was opened for one. */
   worksheetRequest?: WorksheetRequest;
   /** Leaves for a new board with the worksheet the learner chose. */
-  onStartWorksheet?: (choice: QuizChoice) => void;
+  onStartWorksheet?: (sheet: QuizChoice | SpecialSheet) => void;
 }
 
 function inkPlaybackRunStorageKey(sessionId: string): string {
@@ -2761,14 +2761,14 @@ export function LearningWorkspace({
   // Award ceremonies wait while the teacher is busy: a lesson from generation
   // until it has played to the end (also while paused, not once it failed), a
   // spoken question being answered, or a reply that is still being read. They stay quiet while the learner
-  // has muted the teacher on this board.
+  // has muted the teacher on this board. They also wait while a worksheet is being opened, so that one that was still to
+  // come on the board before does not appear over the new questions.
+  const worksheetOpening = worksheet.opening && !worksheet.problem;
   const replyAudible = Boolean(plainReplyNarrationId) && narrationAudioEnabled && runtime.ttsReady;
   const teacherBusy = historyClassroomBusy || conv.state === "thinking" || conv.state === "speaking" || replyAudible
     || Boolean(ollLesson && !ollLesson.completed && !ollLesson.failure && ollLesson.cursor > 0);
-  useEffect(() => {
-    holdAwards(`classroom:${sessionId}`, teacherBusy);
-    return () => holdAwards(`classroom:${sessionId}`, false);
-  }, [sessionId, teacherBusy]);
+  const busy = teacherBusy || worksheetOpening;
+  useEffect(() => { if (busy) return acquireAwardHold(); }, [busy]);
   useEffect(() => {
     muteAwardVoice(`classroom:${sessionId}`, !narrationAudioEnabled);
     return () => muteAwardVoice(`classroom:${sessionId}`, false);
@@ -4046,7 +4046,7 @@ export function LearningWorkspace({
           inkSessionId={coursePreview ? undefined : inkSessionId}
           worksheet={worksheet.phase === "none" ? undefined : {
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
-            shown: atWorksheet, endAction: worksheetStart.button, again: worksheetStart.again,
+            shown: atWorksheet, endAction: worksheetStart.button, again: worksheetStart.again, onSheet: onStartWorksheet,
             explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
             onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson, onReturn: returnToWorksheet,
           }}

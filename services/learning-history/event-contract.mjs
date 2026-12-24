@@ -1,6 +1,10 @@
+import { WORKSHEET_MODES, isFloor, scoreOf } from "./worksheet-request.mjs";
+
 // Shared by the device queue and product service. These are observations, not
 // instructions to Octos and not evidence that a learner has mastered a topic.
 export const HISTORY_VERSION = 1;
+/** Recorded by this service from what it did itself. A device cannot report them. */
+export const SERVICE_KINDS = Object.freeze(["lesson_taught", "worksheet_settled"]);
 export const HISTORY_BATCH_LIMIT = 100;
 const identifier = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -127,6 +131,18 @@ export function validateHistoryEvent(candidate) {
       integer(d.cards, "cards"); integer(d.practice_tasks, "practice_tasks");
       if (!d.cards) fail("A taught lesson has cards");
       if (typeof d.content_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(d.content_sha256)) fail("Invalid taught lesson digest");
+      break;
+    case "worksheet_settled":
+      // Recorded by the worksheet service when every question of a sheet is settled, and again when a reading put
+      // right makes the score better; one run per sheet.
+      fields(d, ["worksheet_id", "mode", "percent", "correct", "questions", "tower_floor", "teacher_id"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
+      id(d.worksheet_id, "worksheet id");
+      if (e.run_id !== `worksheet:${d.worksheet_id}`) fail("A worksheet is its own run");
+      choice(d.mode, "worksheet mode", ["regular", ...WORKSHEET_MODES]);
+      integer(d.correct, "correct"); integer(d.questions, "questions");
+      if (!d.questions || d.correct > d.questions || d.percent !== scoreOf(d.correct, d.questions)) fail("Invalid worksheet score");
+      if (d.mode === "tower" ? !isFloor(d.tower_floor) : d.tower_floor !== undefined) fail("Invalid tower floor");
+      if (d.teacher_id !== undefined) id(d.teacher_id, "teacher id");
       break;
     default: fail("Unknown history event kind");
   }

@@ -2,6 +2,12 @@
 export const RUBRIC_VERSION = "1";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
+export const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
+/** Every combination of the listed values that `keep` accepts. */
+export function grid(lists, keep = () => true) {
+  return Object.entries(lists).reduce((sets, [name, values]) => sets.flatMap(set => values.map(value => ({ ...set, [name]: value }))), [{}]).filter(keep);
+}
+
 /** One question as its numbers name it: the same family with the same numbers is the same question. */
 export const instanceId = (familyId, params) => [familyId, ...Object.keys(params).sort().map(name => `${name}=${params[name]}`)].join(":");
 

@@ -50,6 +50,8 @@ export class Harness {
   holdUploads = false;
   /** The board's earlier jobs cannot be asked for. */
   jobsUnreachable = false;
+  /** How long the list of boards takes, which a page waits for before it opens one. */
+  boardListTakes = 0;
   private uploads = new Map<string, Buffer>();
   /** Every worksheet request the page made, with what the service answered. */
   worksheet: Exchange[] = [];
@@ -59,13 +61,17 @@ export class Harness {
   refusing: { end: string; status: number }[] = [];
   /** The learner profile service cannot be reached. */
   profileOffline = false;
-  private store!: { learnerProfile(owner: string): LearnerProfile | null; saveLearnerProfile(owner: string, profile: object, revision: number): unknown; close(): void;
+  private store!: { learnerProfile(owner: string): LearnerProfile | null; saveLearnerProfile(owner: string, profile: object, revision: number): unknown; deleteSession(owner: string, sessionId: string): unknown; close(): void;
     db: { prepare(sql: string): { all(...values: unknown[]): Record<string, string>[] } } };
+  /** The learning record can be reached as well, and with it the achievements. Set before `install`. */
+  academy = false;
   /** Repeatable chance: the same seed gives the same quizzes. */
   seed = 1;
   private random() { this.seed = (this.seed + 0x6D2B79F5) | 0; let t = Math.imul(this.seed ^ (this.seed >>> 15), 1 | this.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   /** Every worksheet there is, the first one made first. */
   boards() { return this.store.db.prepare("SELECT worksheet_id,session_id FROM worksheets ORDER BY rowid").all() as unknown as { worksheet_id: string; session_id: string }[]; }
+  /** As from another device. */
+  deleteBoard(sessionId: string) { this.store.deleteSession("learner", sessionId); }
   saveProfile(profile: object) { this.store.saveLearnerProfile("learner", profile, 0); }
   /** What the service alone knows of the newest quiz: by item, the right answer. */
   answers(): Record<string, { kind: string; choice_id?: string; accepted?: string[][]; blanks?: string[]; explanation: string; family_id: string }> {
@@ -137,6 +143,13 @@ export class Harness {
     const base = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
     await page.route((url) => url.hostname !== "127.0.0.1" && url.hostname !== "localhost", (route) => { this.outside.push(route.request().url()); return route.abort(); });
     await page.route((url) => url.pathname.startsWith("/api/"), (route) => route.fulfill({ status: 503, body: "offline test" }));
+    if (this.academy) await page.route((url) => url.pathname.startsWith("/api/learn/history/"), async (route) => {
+      const request = route.request(), url = new URL(request.url()), sent = request.headers();
+      const answer = await fetch(`${base}${url.pathname}${url.search}`, { method: request.method(), headers: { authorization: sent.authorization ?? "", "x-learning-owner": sent["x-learning-owner"] ?? "", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) })
+        // Asked for as the test came to its end, when the service is gone already.
+        .catch(() => null);
+      return answer ? route.fulfill({ status: answer.status, contentType: "application/json", body: await answer.text() }) : route.abort("connectionfailed");
+    });
     await page.route((url) => url.pathname.startsWith("/api/learn/history/worksheets"), async (route) => {
       const request = route.request(), url = new URL(request.url());
       const failed = this.failing.findIndex((end) => url.pathname.endsWith(end));
@@ -231,7 +244,7 @@ export class Harness {
             if (reading) return reply(frame.id, { job: wireReading(reading) });
             return reply(frame.id, { job: wire(this.jobs.find((job) => job.job_id === params.job_id) ?? this.jobs.at(-1)!) });
           }
-          case "session/list": return reply(frame.id, { sessions: [] });
+          case "session/list": setTimeout(() => reply(frame.id, { sessions: [] }), this.boardListTakes); return;
           default: return reply(frame.id, {});
         }
       });
@@ -282,7 +295,7 @@ export async function turnTo(page: Page, id: string) {
     const now = Number(/\d+/u.exec(await label.innerText())![0]);
     if (now === wanted) break;
     await page.getByTestId(now < wanted ? "worksheet-next-page" : "worksheet-previous-page").click();
-    await expect(label).toContainText(`${now + Math.sign(wanted - now)} /`);
+    await expect(label).toContainText(new RegExp(`^\\D*${now + Math.sign(wanted - now)}\\D`, "u"));
   }
   await page.waitForTimeout(60);
   await atRest(page, page.getByTestId("learning-worksheet"));

@@ -79,7 +79,9 @@ export type AchievementId = "first-footprint" | "did-it-alone" | "regular-guest"
 /** Achievements that grant a title get a line of their own. */
 export type TitledAchievementId = "hundred-stars" | "many-stars" | "three-domains" | "thirty-days" | "hundred-days" | "fifty-alone"
   | "fifty-questions" | "alan-30" | "doudou-30" | "sufei-30" | "three-teachers" | "night-owl" | "early-star" | "old-friend" | "pi-day" | "leap-day"
-  | "ten-lessons";
+  | "ten-lessons" | "worksheet-perfect" | "worksheet-ten" | "worksheet-drill-win" | "worksheet-tower-3" | "worksheet-tower-5";
+/** Untitled awards that still have words of their own. */
+export type NamedAchievementId = "worksheet-first" | "worksheet-tower-1";
 export type AwardRarity = AchievementDefinition["rarity"];
 /** Plain award wording: the four first awards each have a line; `other`
  * ({name} is the award's name) covers the rest. */
@@ -89,6 +91,7 @@ export type PlainAwards = Readonly<Record<AchievementId | "other", string>>;
 export type TeacherAwards = PlainAwards & {
   readonly rarity: Readonly<Record<AwardRarity, string>>;
   readonly titled: Readonly<Record<TitledAchievementId, string>>;
+  readonly named: Readonly<Record<NamedAchievementId, string>>;
 };
 
 /** Suggestions decided by suggestions-v1. A missing record is "not visited
@@ -110,7 +113,7 @@ export interface TeacherReportLines {
   monthQuiet: string;
 }
 
-export const TEACHER_CATALOG_VERSION = 9;
+export const TEACHER_CATALOG_VERSION = 10;
 
 export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
   {
@@ -178,6 +181,15 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "pi-day": "三月十四日，和圆一起过。π 写不完，问题也是。",
         "leap-day": "二月二十九日，四年才有一次。这节课，值得记住。",
         "ten-lessons": "十节课，都是你自己讲的。我也坐在下面听过几回。",
+        "worksheet-perfect": "一百分。每一步的理由都站得住，这张卷子值得留着。",
+        "worksheet-ten": "十张卷子。翻回第一张看看，你会发现自己走了多远。",
+        "worksheet-drill-win": "上次绊住你的那一类题，这次你自己找到了路。",
+        "worksheet-tower-3": "第三层。往上走的每一步，你都想清楚了才迈出去。",
+        "worksheet-tower-5": "第五层。这里很安静，看得见很远。能走到这儿，我为你高兴。",
+      },
+      named: {
+        "worksheet-first": "第一张卷子批好了。对的错的，都是接下来聊天的好话题。",
+        "worksheet-tower-1": "第一层过了。上面的题要多想一会儿，不着急。",
       },
     },
     report: {
@@ -281,6 +293,15 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "pi-day": "π 日快乐！今天的圆，都在为你转圈圈！",
         "leap-day": "闰日！四年才一次的日子，被你用来上课啦！",
         "ten-lessons": "十节课！小先生，下一节我要坐第一排！",
+        "worksheet-perfect": "一百分！满满一页红勾，像放了一串小鞭炮！",
+        "worksheet-ten": "十张卷子！叠得高高的，快要塞不进我的口袋啦！",
+        "worksheet-drill-win": "上回难住你的小怪兽，这回被你收进口袋啦！",
+        "worksheet-tower-3": "第三层！登塔勇士，这里的风把我的幻象都吹得飘起来啦！",
+        "worksheet-tower-5": "第五层！！伸手就是星星，快，帮我也摘一颗！",
+      },
+      named: {
+        "worksheet-first": "第一张卷子交上来啦！红笔都高兴得跳起来了！",
+        "worksheet-tower-1": "第一层，过！塔里还有好多层，我给你打灯！",
       },
     },
     report: {
@@ -383,6 +404,15 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "pi-day": "三月十四日，一节关于圆的课。π 的朋友，确认。",
         "leap-day": "二月二十九日的一节课。四年一次，记录在案。",
         "ten-lessons": "十节课，每一节都讲清了来处。小先生，名副其实。",
+        "worksheet-perfect": "一百分。逐题核对过，没有一处要改。",
+        "worksheet-ten": "十张卷子，十份记录。我数过，一张不少。",
+        "worksheet-drill-win": "同一类题，上次错，这次对。前后两份记录都在。",
+        "worksheet-tower-3": "第三层。题更难，步骤没有乱。记录在案。",
+        "worksheet-tower-5": "第五层。能量到这个高度的人不多。我核对过，确实是你。",
+      },
+      named: {
+        "worksheet-first": "第一张卷子，批改完毕。从这里开始有据可查。",
+        "worksheet-tower-1": "第一层，通过。上一层的标准，会更严一点。",
       },
     },
     report: {

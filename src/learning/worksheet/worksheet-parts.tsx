@@ -1,5 +1,6 @@
 import { Fragment, useId, useState } from "react";
 import { tr } from "@/i18n";
+import { WORKSHEET_HIGH_SCORE } from "../../../services/learning-history/worksheet-request.mjs";
 import { answerParts, isSettled, isWrittenItem, recognizedTexts, worksheetScores, type Worksheet, type WorksheetInk, type WorksheetInkStroke, type WorksheetItemResult, type WorksheetSubmission, type WorksheetWrittenItem } from "./worksheet-contract";
 import { questionName } from "./worksheet-lesson";
 import { itemLift, shownSheet } from "./worksheet-geometry";
@@ -84,6 +85,9 @@ export function Score({ worksheet, submission, reading }: { worksheet: Worksheet
       title ? `${title} ${right}/${total}` : tr("答对 {{v0}}/{{v1}} 题", { v0: right, v1: total })).join(" · ")}</strong>
   );
 }
+
+/** What a floor of the tower asks for, in questions: a child counts those, not hundredths. */
+export const TowerGoal = ({ worksheet }: { worksheet: Worksheet }) => <>{tr("答对 {{v0}} 题就闯过这一层。", { v0: Math.ceil(worksheet.items.length * WORKSHEET_HIGH_SCORE / 100) })}</>;
 
 /** What the learner says they wrote: one field, or one for each blank of a row. */
 export function Confirmation({ item, result, unreadable, unsaved, readerUnavailable, sending, focus = false, onConfirm, onCancel }: {

@@ -84,6 +84,7 @@
 .learning-worksheet-page { position: absolute; border-radius: 18px; background: #fffdf8; box-shadow: 0 0 0 2px rgba(23, 107, 98, .2); pointer-events: auto; }
 .learning-worksheet-page > header { position: absolute; top: 49px; right: 192px; left: 328px; display: flex; align-items: center; gap: 12px; height: 34px; }
 .learning-worksheet-page h2 { flex: none; color: #176b62; font-size: 19px; line-height: 34px; }
+.learning-worksheet-page h2.is-tower { display: flex; align-items: center; gap: 6px; box-sizing: border-box; height: 30px; padding: 0 12px; border-radius: 15px; background: #4a3f86; color: #fff; font-size: 16px; line-height: 30px; white-space: nowrap; }
 .learning-worksheet-page > header > p { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; margin: 0; color: #5b6b68; font-size: 15px; line-height: 17px; }
 .learning-worksheet-page > header > p > strong { color: #176b62; font-size: 17px; }
 .learning-worksheet-page > header > p > span, .learning-worksheet-page > header > p[role="alert"] { color: #a4501f; font-weight: 600; }
@@ -105,13 +106,22 @@
 .learning-worksheet-choices > button { position: relative; }
 .learning-worksheet-line { display: flex; align-items: center; gap: 6px; margin: 0; color: #5b6b68; font-size: 13px; line-height: 16px; }
 .learning-worksheet-line > span { flex: 1; min-width: 0; overflow: hidden; }
+/* What was read is always there to be seen, whatever the buttons beside it are called. */
+.is-narrow > .learning-worksheet-line > span { min-width: 64px; }
 .learning-worksheet-line > span > small { display: block; font-size: 11px; line-height: 14px; white-space: nowrap; }
 .learning-worksheet-line > span > b { display: block; overflow: hidden; color: #23312f; font-size: 16px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
-.learning-worksheet .learning-worksheet-line > button { position: relative; flex: none; gap: 3px; min-height: 36px; padding: 0 7px; border-width: 1.5px; border-radius: 10px; font-size: 13px; }
+.learning-worksheet .learning-worksheet-line > button { position: relative; flex: none; gap: 3px; white-space: nowrap; min-height: 36px; padding: 0 7px; border-width: 1.5px; border-radius: 10px; font-size: 13px; }
+/* Every blank of a row is told, on a second line if need be. */
+.learning-worksheet-line > span > small:not(:only-child) { line-height: 12px; }
+.learning-worksheet-line > span > b.is-row { max-height: 26px; font-size: 12px; line-height: 13px; text-overflow: clip; white-space: normal; }
 /* Three to a row there is room for the words only. */
 .is-narrow > .learning-worksheet-line > button > svg:not(.lucide-rotate-ccw) { display: none; }
+/* A wrong one has the most beside it: what was read, putting that right, the lesson, and more like it. */
+.learning-worksheet-line[data-status="incorrect"], .learning-worksheet-line[data-status="unanswered"] { gap: 5px; }
+.learning-worksheet .learning-worksheet-line[data-status="incorrect"] > button, .learning-worksheet .learning-worksheet-line[data-status="unanswered"] > button { padding: 0 5px; font-size: 12px; }
+.learning-worksheet-line[data-status="incorrect"] > button > svg, .learning-worksheet-line[data-status="unanswered"] > button > svg { display: none; }
 /* Pressed a little beside it as well: the row is no taller than this. */
-.learning-worksheet-line > button::after { content: ""; position: absolute; top: -5px; right: -3px; bottom: -5px; left: -3px; }
+.learning-worksheet-line > button::after { content: ""; position: absolute; top: -5px; right: -2px; bottom: -5px; left: -2px; }
 .learning-worksheet-popover { z-index: 3; padding: 6px 8px; overflow: auto; border: 2px solid #176b62; border-radius: 12px; background: #fffdf8; box-shadow: 0 8px 22px rgba(59, 47, 34, .2); }
 .learning-worksheet-popover .learning-worksheet-confirm > p { margin: 0 0 4px; font-size: 13px; line-height: 17px; }
 .learning-worksheet-popover .learning-worksheet-confirm > div { flex-wrap: wrap; gap: 6px; }
@@ -137,7 +147,7 @@
 .learning-worksheet-overview [data-state="correct"] > i, .learning-worksheet-overview [data-state="incorrect"] > i, .learning-worksheet-overview [data-state="unanswered"] > i { color: #d3281f; font-weight: 700; }
 /* Over the strip each page leaves free at the bottom. Sizes are screen px. */
 .learning-worksheet-pager { position: absolute; right: 12px; bottom: 6px; z-index: 12; display: flex; align-items: center; gap: 8px; }
-.learning-worksheet-pager > button, .learning-worksheet-pager .worksheet-again { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 44px; padding: 0 16px; border: 2px solid #176b62; border-radius: 12px; background: #fff; color: #174f49; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.learning-worksheet-pager > button, .learning-worksheet-pager .worksheet-again, .learning-worksheet-pager .worksheet-climb { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 44px; padding: 0 16px; border: 2px solid #176b62; border-radius: 12px; background: #fff; color: #174f49; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .learning-worksheet-pager > button.is-go, .learning-worksheet-pager > .worksheet-start-button { min-width: 118px; background: #176b62; color: #fff; }
 .learning-worksheet-pager button:disabled { opacity: .35; cursor: default; }
 .learning-worksheet-pager button:focus-visible { outline: 3px solid #e2a13a; outline-offset: 2px; }
@@ -145,4 +155,5 @@
 /* What a marked worksheet leads to, side by side: there is room for one more beside it. */
 .learning-worksheet-actions { display: flex; flex: none; align-items: center; gap: 8px; }
 .learning-worksheet .learning-worksheet-actions > button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.learning-worksheet .learning-worksheet-actions > .worksheet-climb, .learning-worksheet-pager .worksheet-climb { border-color: #4a3f86; background: #4a3f86; color: #fff; }
 .learning-worksheet .learning-worksheet-actions > .worksheet-again, .learning-worksheet-pager .worksheet-again { border-color: #c4541c; background: #c4541c; color: #fff; }

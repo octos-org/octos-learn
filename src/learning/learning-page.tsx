@@ -73,9 +73,11 @@ import {
   updateLearningSession,
   type LearningSessionRecord,
 } from "./learning-session-store";
+import { holdAwards } from "./academy/award-events";
+import { useAwardTransition } from "./academy/use-award-transition";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
-import { quizHref, requestedWorksheet, WORKSHEET_PARAMETERS, worksheetPrototypeEnabled, type QuizChoice } from "./worksheet/worksheet-entry";
+import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
 import {
@@ -256,7 +258,7 @@ function LearningServerSync({
   return null;
 }
 
-export function LearningPage() {
+export function LearningPage({ visit }: { visit?: symbol }) {
   useLocale();
   const navigate = useNavigate();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -640,6 +642,7 @@ export function LearningPage() {
 
   const inkSaveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const leavingRef = useRef(false);
+  const beginTransition = useAwardTransition();
   /** Until this page is gone: whatever is still being saved then must not take the learner anywhere. */
   const hereRef = useRef(false);
   useEffect(() => { hereRef.current = true; return () => { hereRef.current = false; }; }, []);
@@ -692,10 +695,14 @@ export function LearningPage() {
   const leaveTo = useCallback(async (destination: string) => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    // On success, unmount releases this save's hold after the destination acquires its own.
+    const transition = destination.startsWith("/board") ? beginTransition() : null;
     try {
       await inkSaveHandlerRef.current?.();
       await flushLearningDocumentWrites();
     } catch {
+      transition?.finish();
+      if (!hereRef.current) return;
       leavingRef.current = false;
       window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
       return;
@@ -706,9 +713,9 @@ export function LearningPage() {
       updateLearningSession(current.id, { status: "paused" });
     }
     navigate(destination);
-  }, [navigate]);
+  }, [beginTransition, navigate]);
 
-  const startWorksheet = useCallback((choice: QuizChoice) => void leaveTo(quizHref(choice)), [leaveTo]);
+  const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
   const finishAndLeave = useCallback(async () => {
     if (leavingRef.current) return;
@@ -728,6 +735,13 @@ export function LearningPage() {
     }
     navigate("/");
   }, [navigate, record.id]);
+
+  // Child effects run first, so an opening worksheet already has its own hold at handoff.
+  const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
+  const workspaceReady = serverSyncReady && !coursePackLoad.loading;
+  useEffect(() => {
+    if (visit && (noBoard || workspaceReady)) holdAwards(visit, false);
+  }, [visit, noBoard, workspaceReady]);
 
   if (!hasTabLease) {
     return (
@@ -794,7 +808,7 @@ export function LearningPage() {
             <div className="flex h-full items-center justify-center text-sm text-red-200">
               {coursePackLoad.error}
             </div>
-          ) : serverSyncReady && !coursePackLoad.loading ? (
+          ) : workspaceReady ? (
             <LearningWorkspace
               key={`${record.id}:${coursePackLoad.source?.pack.archiveSha256 ?? "live"}`}
               sessionId={record.id}

@@ -1,4 +1,4 @@
-import { isCount, QUESTION_COUNT, WARM_UP_COUNT, WORKSHEET_BANK_ID, WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS, type CountRange, type WorksheetStyle, type WorksheetTopic } from "../../../services/learning-history/worksheet-request.mjs";
+import { isCount, isFloor, QUESTION_COUNT, WARM_UP_COUNT, WORKSHEET_BANK_ID, WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS, type CountRange, type WorksheetStyle, type WorksheetTopic } from "../../../services/learning-history/worksheet-request.mjs";
 
 /**
  * Worksheets are opened on purpose only: on a development server, or in a build made with
@@ -10,8 +10,10 @@ export const worksheetPrototypeEnabled = (): boolean =>
 export interface QuizChoice { style: WorksheetStyle; topic: WorksheetTopic | typeof WORKSHEET_MIXED; question_count: number;
   /** So many warm-ups before the questions, or none. Which ones is up to the service. */
   warmup_count: number }
-/** What a worksheet is made from: a fixed one by name, or a quiz from the question bank. */
-export type WorksheetRequest = { pack_id: "prototype-three" } | ({ pack_id: typeof WORKSHEET_BANK_ID } & QuizChoice);
+/** More questions like one that went wrong, or a floor of the tower. The service decides what is on them. */
+export type SpecialSheet = { mode: "drill"; source_worksheet_id: string; source_item_id: string } | { mode: "tower"; tower_floor: number };
+/** What a worksheet is made from: a fixed one by name, or questions from the bank. */
+export type WorksheetRequest = { pack_id: "prototype-three" } | ({ pack_id: typeof WORKSHEET_BANK_ID } & (QuizChoice | SpecialSheet));
 
 const one = <T,>(list: readonly T[], value: unknown): T | undefined => list.find((candidate) => String(candidate) === value);
 /** The digits a Chinese input method types, as plain ones. */
@@ -35,15 +37,25 @@ function quizChoice(value: { [name: string]: unknown }): QuizChoice | undefined 
   return kind && question_count !== undefined && warmup_count !== undefined ? { ...kind, question_count, warmup_count } : undefined;
 }
 
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u;
+function specialSheet(query: URLSearchParams): SpecialSheet | undefined {
+  const source = query.get("source") ?? "", item = query.get("item") ?? "", floor = query.get("floor") ?? "";
+  if (query.get("worksheet") === "drill") return IDENTIFIER.test(source) && IDENTIFIER.test(item) ? { mode: "drill", source_worksheet_id: source, source_item_id: item } : undefined;
+  return query.get("worksheet") === "tower" && /^[1-9][0-9]*$/u.test(floor) && isFloor(Number(floor)) ? { mode: "tower", tower_floor: Number(floor) } : undefined;
+}
+
 /** The worksheet this address asks for, if any. */
 export function requestedWorksheet(search: string): WorksheetRequest | undefined {
   if (!worksheetPrototypeEnabled()) return undefined;
   const query = new URLSearchParams(search);
   if (query.get("worksheet") === "prototype") return { pack_id: "prototype-three" };
-  const choice = query.get("worksheet") === "quiz" ? quizChoice(Object.fromEntries(query)) : undefined;
+  const choice = query.get("worksheet") === "quiz" ? quizChoice(Object.fromEntries(query)) : specialSheet(query);
   return choice && { pack_id: WORKSHEET_BANK_ID, ...choice };
 }
-export const WORKSHEET_PARAMETERS = ["worksheet", "style", "topic", "question_count", "warmup_count"] as const;
-/** A new board with a quiz on it. */
-export const quizHref = ({ style, topic, question_count, warmup_count }: QuizChoice): string =>
-  `/board?${new URLSearchParams({ worksheet: "quiz", style, topic, question_count: String(question_count), warmup_count: String(warmup_count) })}`;
+export const WORKSHEET_PARAMETERS = ["worksheet", "style", "topic", "question_count", "warmup_count", "source", "item", "floor"] as const;
+/** A new board with this worksheet on it. */
+export function worksheetHref(sheet: QuizChoice | SpecialSheet): string {
+  const query: Record<string, string> = !("mode" in sheet) ? { worksheet: "quiz", style: sheet.style, topic: sheet.topic, question_count: String(sheet.question_count), warmup_count: String(sheet.warmup_count) }
+    : sheet.mode === "drill" ? { worksheet: "drill", source: sheet.source_worksheet_id, item: sheet.source_item_id } : { worksheet: "tower", floor: String(sheet.tower_floor) };
+  return `/board?${new URLSearchParams(query)}`;
+}

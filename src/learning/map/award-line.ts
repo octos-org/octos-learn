@@ -1,7 +1,7 @@
 import { tr } from "@/i18n";
 import type { EarnedAchievement } from "../history/history-api";
 import { ACHIEVEMENT_BY_ID } from "@/learning/academy/achievement-catalog";
-import { getTeacher, isTeacherId, PLAIN_AWARDS, resolveSelectedTeacherId, type AchievementId, type TeacherDefinition, type TitledAchievementId } from "../teachers/teachers";
+import { getTeacher, isTeacherId, PLAIN_AWARDS, resolveSelectedTeacherId, type AchievementId, type NamedAchievementId, type TeacherDefinition, type TitledAchievementId } from "../teachers/teachers";
 import { topicLabel } from "./taxonomy-labels";
 
 const ORIGINAL: readonly string[] = ["first-footprint", "did-it-alone", "regular-guest", "reunion"];
@@ -34,7 +34,7 @@ export function awardLine(achievement: EarnedAchievement, tone: AwardTone): stri
   const id = achievement.achievement_id;
   const definition = ACHIEVEMENT_BY_ID.get(id);
   const template = ORIGINAL.includes(id) ? (awards ?? PLAIN_AWARDS)[id as AchievementId]
-    : awards ? awards.titled[id as TitledAchievementId] ?? (definition ? awards.rarity[definition.rarity] : awards.other)
+    : awards ? awards.titled[id as TitledAchievementId] ?? awards.named[id as NamedAchievementId] ?? (definition ? awards.rarity[definition.rarity] : awards.other)
       : PLAIN_AWARDS.other;
   return template.replaceAll("{name}", achievementName(id))
     .replaceAll("{topic}", achievement.topic_name ? topicLabel(achievement.scope, achievement.topic_name) : tr("这个知识点"));

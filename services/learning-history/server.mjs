@@ -1,7 +1,7 @@
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { HistoryStore, HistorySnapshotChanged } from "./store.mjs";
-import { HISTORY_BATCH_LIMIT, HistoryValidationError } from "./event-contract.mjs";
+import { HISTORY_BATCH_LIMIT, HistoryValidationError, SERVICE_KINDS } from "./event-contract.mjs";
 
 import { queryTopic, queryRunCoverage } from "./topic-query.mjs";
 import { TopicAnalysisStore } from "./topic-analysis-store.mjs";
@@ -196,7 +196,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
         if (!body || Object.keys(body).some(key => !["events", "materials"].includes(key)) || !Array.isArray(body.events) || !body.events.length || body.events.length > HISTORY_BATCH_LIMIT
           || (body.materials !== undefined && (!Array.isArray(body.materials) || body.materials.length > body.events.length))) throw new HttpError(400, "Invalid event batch");
         // A taught lesson is recorded only by the learner-lessons service, after it has checked the saved package.
-        if (body.events.some(event => event?.kind === "lesson_taught")) throw new HttpError(403, "Taught lessons are recorded when a lesson is saved");
+        if (body.events.some(event => SERVICE_KINDS.includes(event?.kind))) throw new HttpError(403, "Taught lessons and worksheets are recorded by the service itself");
         send(200, { profile_id: owner, ...store().append(owner, body.events, body.materials) });
       } else if (request.method === "GET" && path.length === 1 && ["map", "achievements"].includes(path[0])) {
         if ([...url.searchParams.keys()].some(key => key !== "utc_offset_minutes") || url.searchParams.getAll("utc_offset_minutes").length > 1) throw new HttpError(400, "Unknown query field");
