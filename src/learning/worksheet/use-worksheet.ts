@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getSelectedProfileId, getToken } from "@/api/client";
 import { getLocale } from "@/i18n";
-import { getLearningSession } from "../learning-session-store";
-import { useSignedInToken } from "../history/use-signed-in-token";
+import { getLearningSession, onLearningSessionAdopted, type LearningSessionRecord } from "../learning-session-store";
+import { onIdentityChange, useSignedInToken } from "../history/use-signed-in-token";
 import { isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { answerCrops, planComposite, renderComposite } from "./worksheet-composite";
 import { answerParts, isWrittenItem, mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
@@ -160,6 +160,25 @@ async function send(session: Session, sheet: Worksheet, request: WorksheetSubmis
   }
 }
 
+// Only the initial read is retried. A failed write can already have reached the service.
+async function loadSession(api: WorksheetApi, id: string, live: () => boolean) {
+  const delays = [250, 750];
+  for (let attempt = 0; ; attempt++) {
+    try { return await api.forSession(id); }
+    catch (error) {
+      const transient = error instanceof WorksheetRequestError ? error.status >= 500 && error.status < 600
+        : error instanceof TypeError || error instanceof DOMException && ["TimeoutError", "NetworkError", "AbortError"].includes(error.name);
+      const delay = delays[attempt];
+      if (!transient || delay === undefined || !live()) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      if (!live()) throw error;
+    }
+  }
+}
+
+const mayHaveWorksheet = (record?: LearningSessionRecord | null) =>
+  !!record && !record.source && (record.worksheet || record.status !== "provisional");
+
 /**
  * One board's worksheet. The product service holds the worksheet, the submission and every result; this device holds
  * the unfinished answers. On a board not known here to have one, the service is asked once, in the background: it may
@@ -180,20 +199,35 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   const [firstToken] = useState(token);
   // The worksheet was asked for by the account that opened the board, not by one that signs in later.
   const wanted = token === firstToken ? request : undefined;
-  const stored = () => worksheetPrototypeEnabled() && hasWorksheetDraft(sessionId);
-  /** A board of this device's list that may hold a worksheet from another device. Course boards never do. */
-  const mayHaveOne = () => {
-    const record = worksheetPrototypeEnabled() ? getLearningSession(sessionId) : null;
-    return record !== null && record.status !== "provisional" && !record.source;
+  const initial = () => {
+    const enabled = worksheetPrototypeEnabled();
+    const record = enabled ? getLearningSession(sessionId) : null;
+    const known = Boolean(wanted || (record?.worksheet && !record.source) || (enabled && hasWorksheetDraft(sessionId)));
+    return blankView(known, known || mayHaveWorksheet(record));
   };
-  const [view, setView] = useState(() => blankView(Boolean(wanted) || stored(), Boolean(wanted) || stored() || mayHaveOne()));
-  const [opens, setOpens] = useState(() => Boolean(wanted) || stored() || mayHaveOne());
+  const [view, setView] = useState(initial);
+  const [opens, setOpens] = useState(view.opening);
   const [viewToken, setViewToken] = useState(token);
   if (viewToken !== token) {
+    const next = initial();
     setViewToken(token);
-    setView(blankView(Boolean(wanted) || stored(), Boolean(wanted) || stored() || mayHaveOne()));
-    setOpens(Boolean(wanted) || stored() || mayHaveOne());
+    setView(next);
+    setOpens(next.opening);
   }
+  useEffect(() => {
+    if (opens || !worksheetPrototypeEnabled()) return;
+    // History may arrive after the board, including from another device.
+    const check = (record?: LearningSessionRecord | null) => {
+      if (!mayHaveWorksheet(record)) return;
+      setView(blankView(Boolean(record?.worksheet), true));
+      setOpens(true);
+    };
+    const stop = onLearningSessionAdopted((record) => { if (record.id === sessionId) check(record); });
+    const refresh = () => check(getLearningSession(sessionId));
+    const stopIdentity = onIdentityChange(refresh);
+    refresh();
+    return () => { stop(); stopIdentity(); };
+  }, [opens, sessionId, token]);
   const [attempt, setAttempt] = useState(0);
   const sessionRef = useRef<Session | null>(null);
   const onStartedRef = useRef(onStarted);
@@ -219,7 +253,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       sessionRef.current = session;
       const draft = loadWorksheetDraft(api.owner, sessionId);
       if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
-      let state = await api.forSession(sessionId);
+      let state = await loadSession(api, sessionId, live);
       if (!draft && !wanted && state.worksheet && !state.submission) update({ startedElsewhere: true });
       if (!state.worksheet && wanted && live()) state = await api.create(sessionId, wanted, getLocale());
       if (!live()) return;
@@ -235,7 +269,12 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       if (waiting) await send(session, sheet, waiting);
       else update({ phase: "answering" });
       // On a board not known to have a worksheet, not being able to ask is no problem of the learner's.
-    })().catch(() => update((current) => current.worksheet || wanted ? { problem: "open" } : { phase: "none" })).finally(() => update({ opening: false }));
+    })().catch(() => {
+      if (!live()) return;
+      const selected = getSelectedProfileId();
+      const listed = getLearningSession(sessionId)?.worksheet || (selected && loadWorksheetDraft(selected, sessionId));
+      update((current) => current.worksheet || wanted || listed ? { phase: "restoring", problem: "open" } : { phase: "none" });
+    }).finally(() => update({ opening: false }));
     return () => { open = false; };
   }, [attempt, connect, wanted, sessionId, token, transcriber, opens]);
 

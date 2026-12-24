@@ -415,12 +415,23 @@ export function listWorksheetSessions(boards: LearningSessionRecord[], complete:
   if (next.some((record, index) => record !== records[index])) writeRecords(next, account);
 }
 
+// Report history hydration separately from local activity on a newly created board.
+const adoptionListeners = new Set<(record: LearningSessionRecord) => void>();
+export function onLearningSessionAdopted(listener: (record: LearningSessionRecord) => void) {
+  adoptionListeners.add(listener);
+  return () => { adoptionListeners.delete(listener); };
+}
+
 export function adoptLearningSession(
   record: LearningSessionRecord,
   account = listedAccount(),
 ): LearningSessionRecord {
   const records = readRecords(account);
   const existing = records.find((item) => item.id === record.id);
+  const adopted = (session: LearningSessionRecord) => {
+    if (adoptionListeners.size && account === listedAccount()) adoptionListeners.forEach((listener) => listener(session));
+    return session;
+  };
   if (existing) {
     // The server transcript is authoritative evidence that a provisional
     // client entry became a real learning session. This also repairs the
@@ -443,10 +454,10 @@ export function adoptLearningSession(
       records.map((item) => (item.id === record.id ? reconciled : item)),
       account,
     );
-    return reconciled;
+    return adopted(reconciled);
   }
   writeRecords([record, ...records], account);
-  return record;
+  return adopted(record);
 }
 
 export function isSubstantiveLearningText(text: string): boolean {

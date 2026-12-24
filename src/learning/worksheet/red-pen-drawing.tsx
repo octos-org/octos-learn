@@ -112,12 +112,12 @@ export function scoreDuration(percent: number): number {
   return scoreOf(percent).duration;
 }
 /** The mark out of 100 as the teacher writes it, underlined twice, with their seal. */
-export const RedPenScore = memo(function RedPenScore({ percent, pen, state = "still", start = 0, since, className = "", testId, hidden }: { percent: number; pen: RedPen; state?: PenState; start?: number; since?: number; className?: string; testId?: string; hidden?: boolean }) {
+export const RedPenScore = memo(function RedPenScore({ percent, pen, state = "still", start = 0, since, className = "", testId }: { percent: number; pen: RedPen; state?: PenState; start?: number; since?: number; className?: string; testId?: string }) {
   useLocale();
   const sign = tr("分");
   const { strokes, seal } = scoreOf(percent);
   return (
-    <div className={`learning-worksheet-percent ${className}`} data-testid={testId} data-score-state={state} data-pen={pen.tip} aria-hidden={hidden || undefined}>
+    <div className={`learning-worksheet-percent ${className}`} data-testid={testId} data-score-state={state} data-pen={pen.tip}>
       <span className="sr-only">{percent}{sign}</span>
       <svg viewBox={`0 0 ${SCORE_BOX.width} ${SCORE_BOX.height}`} width={SCORE_BOX.width} height={SCORE_BOX.height} aria-hidden="true" style={{ color: pen.color }}>
         <PenDrawing key={`${state}:${percent}`} strokes={strokes} pen={pen} state={state} start={start} since={since} />

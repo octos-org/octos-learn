@@ -88,6 +88,8 @@
 .learning-worksheet-page > header > p { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; margin: 0; color: #5b6b68; font-size: 15px; line-height: 17px; }
 .learning-worksheet-page > header > p > strong { color: #176b62; font-size: 17px; }
 .learning-worksheet-page > header > p > span, .learning-worksheet-page > header > p[role="alert"] { color: #a4501f; font-weight: 600; }
+.learning-worksheet.is-restoring .learning-worksheet-page > header > p[role="alert"] { padding: 4px 10px; border-radius: 8px; background: #ffeed5; }
+.learning-worksheet.is-restoring .learning-worksheet-page > header > p[role="alert"] button { flex: none; min-height: 34px; padding: 0 12px; font-size: 16px; }
 .learning-worksheet-percent { position: absolute; top: 0; right: 8px; }
 .learning-worksheet > header > .learning-worksheet-percent { top: -6px; right: 0; }
 .learning-worksheet-cell { position: absolute; }

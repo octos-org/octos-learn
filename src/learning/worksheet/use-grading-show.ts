@@ -42,12 +42,13 @@ interface Shown {
  * is marked from then on is drawn once, when the learner is there to see it: a page's marks as they turn to it, and the
  * mark out of 100 once the last question is settled.
  */
-export function useGradingShow({ worksheet, submission, phase, readingItems, corrections }: Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">, page: number, shown: boolean, arrived = true): GradingShow {
+export function useGradingShow({ worksheet, submission, phase, readingItems, corrections }: Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">, page: number, shown: boolean, cameraSettled = true): GradingShow {
   /** Handed in here and now: then nothing of it has been marked before. */
   const [handedIn, setHandedIn] = useState(false);
   const handing = phase === "answering" || phase === "submitting" || handedIn && phase === "submitted";
   if (handedIn !== handing) setHandedIn(handing);
-  const marks: Record<string, MarkKind> = Object.fromEntries((submission?.results ?? []).filter((result) => !readingItems.includes(result.item_id)).map((result) => [result.item_id, markKind(result)]));
+  const results = (submission?.results ?? []).filter((result) => !readingItems.includes(result.item_id));
+  const marks: Record<string, MarkKind> = Object.fromEntries(results.map((result) => [result.item_id, markKind(result)]));
   const percent = worksheet && submission ? worksheetPercent(worksheet, submission.results) : null;
   const [known, setKnown] = useState<Shown | null>(null);
   const [settled, setSettled] = useState<number | null>(null);
@@ -57,6 +58,7 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
       ? current : { ...current, corrected: [...current.corrected, itemId] });
   }, [submissionId, setKnown]);
   let drawn = known;
+  if (!submission && known) setKnown(null);
   if (submission && known?.submissionId !== submission.submission_id) {
     drawn = { submissionId: submission.submission_id, corrected: Object.keys(corrections),
       ...(handing ? { marks: {}, percent: null, said: "nothing" } : { marks, percent, said: percent === null ? "nothing" : percent === 100 ? "full" : "marked" }) };
@@ -65,9 +67,11 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   // The learner went elsewhere, or what was said is no longer so: the moment is over.
   if (settled !== null && (!shown || settled !== percent)) setSettled(null);
   const pageOf = (itemId: string) => isPaged(worksheet) ? pageOfItem(worksheet, itemId) : 0, here = isPaged(worksheet) ? page : 0;
-  const fresh = Object.keys(marks).filter((itemId) => drawn && drawn.marks[itemId] !== marks[itemId]);
-  const pending = shown ? fresh.filter((itemId) => pageOf(itemId) === here) : [];
-  const inSight = arrived ? pending : [];
+  const fresh = (id: string) => drawn && marks[id] !== undefined && drawn.marks[id] !== marks[id];
+  // A learner can correct a visible question on a different page after panning.
+  const pending = shown ? results.filter(({ item_id, source }) => fresh(item_id) && (source === "learner" || pageOf(item_id) === here))
+    .map(({ item_id }) => item_id) : [];
+  const inSight = cameraSettled ? pending : [];
   // A single one is what the learner has just settled: at once. Several are what a page brings.
   const startOf = (itemId: string) => inSight.length === 1 ? 0 : inSight.indexOf(itemId) * NEXT_MARK_MS;
   const freshPercent = drawn && percent !== null && drawn.percent !== percent;
@@ -89,7 +93,7 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   /** The mark out of 100 being written goes on where it is while pages are turned. */
   const [writing, setWriting] = useState<{ percent: number; start: number; since: number } | null>(null);
   if (writing && writing.percent !== scoring) setWriting(null);
-  else if (!writing && arrived && scoring !== null) {
+  else if (!writing && cameraSettled && scoring !== null) {
     setWriting({ percent: scoring, start: inSight.length ? Math.min(inSight.length, 5) * NEXT_MARK_MS : 150, since: clock() });
   }
   const said = drawn?.said;
@@ -105,7 +109,7 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   }, [writing, said]);
 
   return {
-    mark: (itemId) => inSight.includes(itemId) ? { state: "drawing", start: startOf(itemId) } : { state: fresh.includes(itemId) ? "waiting" : "still", start: 0 },
+    mark: (itemId) => inSight.includes(itemId) ? { state: "drawing", start: startOf(itemId) } : { state: fresh(itemId) ? "waiting" : "still", start: 0 },
     score: writing && writing.percent === scoring ? { state: "drawing", start: writing.start, since: writing.since } : { state: freshPercent ? "waiting" : "still", start: 0 },
     justCorrected: (itemId) => drawn !== null && Object.hasOwn(corrections, itemId) && !drawn.corrected.includes(itemId),
     onCorrectionShown,

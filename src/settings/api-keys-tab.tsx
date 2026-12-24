@@ -20,9 +20,20 @@ import {
 } from "./settings-api";
 import { LLM_PROVIDERS } from "./llm-providers";
 import { SERVICE_CAPABILITIES, SERVICE_DEFINITIONS, SPEECH_PROVIDERS, isSpeechProvider, savedProvider, serviceParams, supportsService } from "@/byok/service-config";
-import { saveClientService, type Capability } from "@/byok/services";
+import { saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
 import { useServiceMetadata } from "@/byok/use-service-metadata";
 const STORED_KEY = "••••••••";
+
+const needsLocalKey = (service?: ServiceMetadata) => service?.local_credential === false || !!service?.local_storage_error;
+
+function serviceHint(capability: Capability, current?: ServiceMetadata) {
+  if (!supportsService(capability, current)) return tr("Replace the previous credential with a new Volcano API Key.");
+  if (current?.local_storage_error) return tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed.");
+  if (current?.has_credential && current.local_credential === false) return tr("Account key saved. Enter it once on this TV to enable direct calls; keys are not downloaded from the server.");
+  if (current?.account_synced === false) return tr("Saved on this TV. Account sync failed; enter and save again to retry.");
+  if (window.OctosNativeByok && current?.local_credential && current.has_credential) return tr("Key encrypted and saved on this TV.");
+  return tr("Save a key to connect automatically. Leave unchanged to keep. Clear and save to disconnect.");
+}
 
 interface ApiKeysTabProps {
   profile: Profile;
@@ -133,15 +144,19 @@ function KeyFieldRow({
   onChange,
   showIdentifier = true,
   disabled = false,
+  service,
 }: {
   field: KeyField;
   value: string;
   onChange: (val: string) => void;
   showIdentifier?: boolean;
   disabled?: boolean;
+  service?: ServiceMetadata;
 }) {
   useLocale();
-  const configured = Boolean(value.trim());
+  const localMissing = needsLocalKey(service);
+  const tvNeeded = localMissing && (service?.has_credential || service?.local_storage_error);
+  const configured = showIdentifier ? Boolean(value.trim()) : service?.has_credential && !localMissing;
 
   return (
     <div className="rounded-xl bg-surface-container/60 p-4 border border-transparent hover:border-border transition">
@@ -154,11 +169,11 @@ function KeyFieldRow({
         <div className="shrink-0 flex items-center gap-1.5">
           <span
             className={`inline-block h-2 w-2 rounded-full ${
-              configured ? "bg-green-400" : "bg-muted/30"
+              tvNeeded ? "bg-amber-400" : configured ? "bg-green-400" : "bg-muted/30"
             }`}
           />
-          <span className="text-[10px] font-medium text-muted">
-            {configured ? tr("Configured") : tr("Not set")}
+          <span className={`text-xs font-medium ${tvNeeded ? "text-amber-400" : "text-muted"}`}>
+            {tvNeeded ? tr("TV key needed") : configured ? tr("Configured") : tr("Not set")}
           </span>
         </div>
       </div>
@@ -168,8 +183,9 @@ function KeyFieldRow({
         disabled={disabled}
         aria-label={field.key}
         value={value}
+        onFocus={(e) => { if (value === STORED_KEY) e.target.select(); }}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={tr("Enter {{v0}}", { v0: field.name })}
+        placeholder={localMissing ? tr("Enter key on this TV") : tr("Enter {{v0}}", { v0: field.name })}
         spellCheck={false}
         autoComplete="off"
         className="w-full rounded-xl bg-surface-dark/50 px-4 py-2.5 text-sm text-text placeholder-muted/50 outline-none border border-transparent focus:border-accent/30 transition font-mono"
@@ -188,6 +204,7 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
   );
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [speechOnly, setSpeechOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const services = useServiceMetadata();
@@ -195,8 +212,12 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
     if (window.location.hash === "#speech-services") document.getElementById("speech-services")?.scrollIntoView({ block: "start" });
   }, []);
   const [serviceValues, setServiceValues] = useState<Partial<Record<Capability, string>>>({});
-  const originalKey = (capability: Capability) => services.metadata[capability]?.has_credential ? STORED_KEY : "";
-  const dirtyServices = SERVICE_CAPABILITIES.filter(capability => serviceValues[capability] !== undefined && serviceValues[capability] !== originalKey(capability));
+  const originalKey = (capability: Capability) => {
+    const current = services.metadata[capability];
+    return current?.has_credential && !needsLocalKey(current) ? STORED_KEY : "";
+  };
+  const dirtyServices = SERVICE_CAPABILITIES.filter(capability => serviceValues[capability] !== undefined && serviceValues[capability]?.trim() !== originalKey(capability));
+  const dirtySpeech = dirtyServices.filter(capability => capability !== "admission");
   const envDirty = ALL_FIELDS.some(
     (f) => (values[f.key] ?? "") !== (original[f.key] ?? ""),
   );
@@ -208,33 +229,34 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
     return () => clearTimeout(timer);
   }, [saved]);
 
-  const handleSave = async () => {
+  const handleSave = async (onlySpeech: boolean) => {
+    setSpeechOnly(onlySpeech);
+    setSaved(false);
     setSaving(true);
     setError(null);
 
-    // Merge over the existing env vars so unrelated keys (search engines,
-    // TTS tokens, free-form vars) survive. Untouched fields still hold their
-    // masked value — the backend restores the real secret for those. A
-    // cleared field removes the key.
-    const mergedEnv: Record<string, string> = { ...profile.config.env_vars };
-    for (const field of ALL_FIELDS) {
-      const val = (values[field.key] ?? "").trim();
-      if (val) {
-        mergedEnv[field.key] = val;
-      } else {
-        delete mergedEnv[field.key];
-      }
-    }
-
     try {
-      if (envDirty) {
+      if (!onlySpeech && envDirty) {
+        // Merge over the existing env vars so unrelated keys (search engines,
+        // TTS tokens, free-form vars) survive. Untouched fields still hold their
+        // masked value — the backend restores the real secret for those. A
+        // cleared field removes the key.
+        const mergedEnv: Record<string, string> = { ...profile.config.env_vars };
+        for (const field of ALL_FIELDS) {
+          const val = (values[field.key] ?? "").trim();
+          if (val) {
+            mergedEnv[field.key] = val;
+          } else {
+            delete mergedEnv[field.key];
+          }
+        }
         const result = await updateMyProfileConfig(profile, { env_vars: mergedEnv });
         onProfileUpdated(result);
         const next = profileToValues(result);
         setValues(next);
         setOriginal(next);
       }
-      for (const capability of dirtyServices) {
+      for (const capability of onlySpeech ? dirtySpeech : dirtyServices) {
         const current = services.metadata[capability];
         const key = (serviceValues[capability] ?? "").trim();
         const next = await saveClientService(capability, {
@@ -245,6 +267,7 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
         }, current?.revision);
         if (!next) throw new Error(tr("Reload {{v0}} before saving again.", { v0: SERVICE_DEFINITIONS[capability].title }));
         services.setMetadata(previous => ({ ...previous, [capability]: next }));
+        if (key && needsLocalKey(next)) throw new Error(tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed."));
         setServiceValues(previous => { const remaining = { ...previous }; delete remaining[capability]; return remaining; });
       }
       setSaved(true);
@@ -308,14 +331,23 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
                 const speech = capability !== "admission" && isSpeechProvider(provider) ? SPEECH_PROVIDERS[provider] : undefined;
                 return <div key={capability}>
                   <KeyFieldRow field={{ key: provider === "azure" ? tr("Azure Speech key") : definition.keyLabel, name: capability === "admission" ? definition.providerName : `${speech?.name ?? definition.providerName} · ${capability === "tts" ? "TTS" : "ASR"}`, description: definition.description }}
-                    value={serviceValues[capability] ?? originalKey(capability)} disabled={saving} showIdentifier={false}
-                    onChange={value => { setServiceValues(previous => ({ ...previous, [capability]: value })); setSaved(false); setError(null); }} />
+                    value={serviceValues[capability] ?? originalKey(capability)} disabled={saving} showIdentifier={false} service={current}
+                    onChange={value => { setServiceValues(previous => ({ ...previous, [capability]: value.replace(STORED_KEY, "") })); setSaved(false); setError(null); }} />
                   {provider === "azure" && <p className="mt-2 px-1 text-xs leading-5 text-muted">{tr("Use Key 1 or Key 2 of your Azure AI Speech resource, and the region it was created in. Azure works on the web; the TV app supports Volcano only for now.")} {tr("Choose the provider in the Voice tab.")}</p>}
                   {provider === "volcano" && <p className="mt-2 px-1 text-xs leading-5 text-muted">{tr("Use an API Key from the Doubao Speech console. An Ark / LLM API Key or a legacy Access Token cannot be used here. The same Speech Key can be entered for TTS and ASR if both services are enabled in its project.")}</p>}
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted">
-                    <span>{!supportsService(capability, current) ? tr("Replace the previous credential with a new Volcano API Key.") : current?.local_storage_error ? tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed.") : current?.local_credential === false ? tr("Account key saved. Enter it once on this TV to enable direct calls; keys are not downloaded from the server.") : current?.account_synced === false ? tr("Saved on this TV. Account sync failed; enter and save again to retry.") : tr("Save a key to connect automatically. Leave unchanged to keep. Clear and save to disconnect.")}</span>
+                    <span>{serviceHint(capability, current)}</span>
                     <a className="inline-flex items-center gap-1 text-accent hover:underline" href={speech?.consoleUrl ?? definition.consoleUrl} target="_blank" rel="noreferrer">{tr("Get API Key") + " "}<ExternalLink size={11} /></a>
                   </div>
+                  {capability === "asr" && <div className="my-4 flex items-center gap-3">
+                    <button type="button" onClick={() => void handleSave(true)} disabled={saving || !dirtySpeech.length}
+                      className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-dim disabled:opacity-30 transition">
+                      {saving && speechOnly ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                      {tr("Save speech keys")}
+                    </button>
+                    {speechOnly && saved && <span role="status" className="text-sm text-green-400">{tr("Saved")}</span>}
+                    {speechOnly && error && <span role="alert" className="text-sm text-red-400">{translateStatus(error)}</span>}
+                  </div>}
                 </div>;
               })}</div>}
           </section>}
@@ -332,19 +364,19 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
       {/* Save actions */}
       <div className="flex items-center gap-3">
         <button
-          onClick={handleSave}
+          onClick={() => void handleSave(false)}
           disabled={saving || !isDirty}
           aria-live="polite"
           className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-accent-dim disabled:opacity-30 transition"
         >
-          {saving ? (
+          {saving && !speechOnly ? (
             <Loader2 size={14} className="animate-spin" />
-          ) : saved ? (
+          ) : saved && !speechOnly ? (
             <Check size={14} />
           ) : (
             <Save size={14} />
           )}
-          {saved ? tr("Saved") : tr("Save Changes")}
+          {saved && !speechOnly ? tr("Saved") : tr("Save Changes")}
         </button>
         {isDirty && (
           <button
@@ -355,7 +387,7 @@ export function ApiKeysTab({ profile, onProfileUpdated }: ApiKeysTabProps) {
             <RotateCcw size={14} />
             {tr("Reset")}</button>
         )}
-        {error && (
+        {!speechOnly && error && (
           <span role="alert" className="text-xs text-red-400">{translateStatus(error)}</span>
         )}
       </div>

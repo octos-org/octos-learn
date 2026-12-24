@@ -482,6 +482,87 @@ describe("Android page window", () => {
     expect(visible(new Set([2])).strokes.map((s) => s.stroke_id)).toEqual(["a", "c"]);
     expect(visible(new Set([0, 1, 2])).strokes).toEqual(ink.strokes);
   });
+  it("offers retry on every mounted page after a failed restore", () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const retry = vi.fn();
+    show("ready", { worksheet: longSheet(), phase: "restoring", problem: "open", retry }, { page: 1 });
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(3);
+    fireEvent.click(alerts[0]!.querySelector("button")!);
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("restores still grades and updates every mounted header through two corrections while zoomed away from the page", async () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const worksheet = pagedFixture();
+    const wrong = { status: "incorrect", source: "recognition" } as const;
+    const initial = submittedFixture([{ item_id: "w1", ...wrong, recognized_text: "55" },
+      { item_id: "w2", status: "correct" }, { item_id: "q1", status: "correct" },
+      { item_id: "q2", ...wrong, recognized_texts: ["6", "1"] }]).submission!;
+    const corrected = (both: boolean) => ({ worksheet, submission: submittedFixture([
+      both ? { item_id: "w1", status: "correct", source: "learner", recognized_text: "56", revision: 2 } : initial.results[0]!,
+      ...initial.results.slice(1, 3), { item_id: "q2", status: "correct", source: "learner", recognized_texts: ["6", "2"], revision: 2 },
+    ]).submission });
+    const confirm = vi.fn().mockResolvedValueOnce(corrected(false)).mockResolvedValueOnce(corrected(true));
+    const connect = async () => ({ owner: "student", forSession: async () => ({ worksheet, submission: initial }), confirm }) as unknown as WorksheetApi;
+    const request = { pack_id: "prototype-three" } as const;
+    const host = document.body.appendChild(document.createElement("div"));
+    const frame = { camera: { panX: 30, panY: -20, scale: .55 }, viewport: new DOMRect(0, 0, 960, 540), settled: false };
+    let settle = () => {};
+    const camera: WorksheetCamera = {
+      getCameraSnapshot: () => frame,
+      subscribeCamera: (listener) => { listener(frame.camera, frame); return () => {}; },
+      subscribeCameraSettled: (listener) => { settle = () => { frame.settled = true; listener(frame); }; return () => {}; },
+    };
+    function Paper({ page }: { page: number }) {
+      const state = useWorksheet({ sessionId: worksheet.session_id, request, connect });
+      return <WorksheetView host={host} camera={camera} page={page} isAtPage={() => false} shown controller={state}
+        ink="ready" answered={[]} lessons={{}} explainDisabled={false} onSubmit={vi.fn()} onRetryInk={vi.fn()}
+        onTurn={vi.fn()} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
+    }
+    const { rerender } = render(<Paper page={1} />);
+    await screen.findByTestId("worksheet-percent");
+    const headers = (summary: string, score: string) => {
+      const pages = host.querySelectorAll(".learning-worksheet-page");
+      expect(pages).toHaveLength(3);
+      for (const page of pages) {
+        expect(page.querySelector("header strong")?.textContent).toBe(summary);
+        expect(page.querySelector("[data-score-state]")?.textContent).toBe(score);
+        expect(page.querySelector("[data-pen-state=waiting]")).toBeNull();
+      }
+    };
+    headers("热身 1/2 · 正卷 1/2", "50分");
+    expect(host.querySelectorAll(".learning-worksheet-mark")).toHaveLength(4);
+    expect(host.querySelectorAll("[data-score-state=still]")).toHaveLength(3);
+    expect(host.querySelector("[data-pen-state]:not([data-pen-state=still])")).toBeNull();
+    act(() => settle());
+    const drawing = () => host.querySelector("[data-score-state=drawing]")!;
+    const correct = async (id: string, value: string) => {
+      fireEvent.click(screen.getByTestId("worksheet-misread-" + id));
+      fireEvent.change(screen.getAllByRole("textbox").at(-1)!, { target: { value } });
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "就是它" })); });
+    };
+    vi.useFakeTimers();
+    try {
+      await correct("q2", "2");
+      headers("热身 1/2 · 正卷 2/2", "75分");
+      const firstMask = drawing().querySelector("mask")!;
+      expect(drawing().querySelector("[mask]")?.getAttribute("mask")).toBe(`url(#${firstMask.id})`);
+      await correct("w1", "56");
+      headers("热身 2/2 · 正卷 2/2", "100分");
+      expect(firstMask.isConnected).toBe(false);
+      expect(drawing().querySelector("mask")!.id).not.toBe(firstMask.id);
+      const digit = drawing().querySelector("g[mask] path")!.getAttribute("d");
+      rerender(<Paper page={0} />);
+      headers("热身 2/2 · 正卷 2/2", "100分");
+      expect(screen.getByTestId("worksheet-percent")).toBe(drawing());
+      act(() => vi.advanceTimersByTime(8000));
+      expect(host.querySelectorAll("[data-score-state=still]")).toHaveLength(3);
+      expect(host.querySelector("mask, [mask], [data-pen-state=waiting]")).toBeNull();
+      expect(screen.getByTestId("worksheet-percent").querySelector("path")!.getAttribute("d")).toBe(digit);
+    } finally { vi.useRealTimers(); }
+  });
+
   it("pins a pending correction and rejects the stale reading even after a forced remount", async () => {
     document.documentElement.dataset.runtimePlatform = "android";
     const worksheet = longSheet();

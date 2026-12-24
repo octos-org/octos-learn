@@ -221,7 +221,7 @@ export function WorksheetPages({ camera, worksheet, controller, page: current, h
   const partition = useMemo(() => frozenInk && windowed ? partitionInk(worksheet, frozenInk) : null, [worksheet, frozenInk, windowed]);
   const visibleInk = useMemo(() => partition && mounted ? partition(mounted) : frozenInk, [partition, mounted, frozenInk]);
   const explain = usePageAction(onExplain), viewLesson = usePageAction(onViewLesson), drill = usePageAction(onDrill);
-  // Said once, where the learner is.
+  // A failed restore must be retryable even after panning away from the selected page.
   const notice = trouble({ controller, answering, ink, onRetryInk });
   return (
     <section className={`learning-worksheet is-paged is-${phase}`} data-testid="learning-worksheet" aria-label={worksheet.title} style={placeIn(frame, { ...frame, x: 0, y: 0 })}>
@@ -234,12 +234,12 @@ export function WorksheetPages({ camera, worksheet, controller, page: current, h
               <header>
                 {worksheet.tower_floor !== undefined ? <h2 className="is-tower" data-testid={index === 0 ? "worksheet-tower" : undefined}><Castle size={16} aria-hidden="true" />{tr("爬塔 · 第 {{v0}} 层", { v0: worksheet.tower_floor })}</h2>
                   : <h2>{worksheet.sections?.find((part) => part.section_id === page.section_id)?.title ?? (page.section_id || !worksheet.sections ? worksheet.title : tr("最后看一看"))}</h2>}
-                {(index === current && notice) || <p data-testid={index === 0 ? "worksheet-score" : undefined}>{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
+                {((controller.problem === "open" || index === current) && notice) || <p data-testid={index === 0 ? "worksheet-score" : undefined}>{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
                   : phase === "restoring" ? tr("正在打开练习…") : phase === "submitting" ? tr("正在交卷…")
                     : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : worksheet.mode === "tower" ? <TowerGoal worksheet={worksheet} /> : tr("实线框写答案，虚线框写草稿。")}</p>}
               </header>
-              {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined} hidden={mounted ? index !== current : index > 0}
-                start={show.score.start} since={show.score.since} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}
+              {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined}
+                {...(index === current ? show.score : {})} />}
               <PageBody items={itemsOnPage(worksheet, index)} bbox={page.bbox} controller={controller} results={results} corrected={corrected}
                 pen={pen} show={show} lessons={lessons} explainDisabled={explainDisabled} setEdits={setEdits}
                 onExplain={explain} onViewLesson={viewLesson} onDrill={onDrill && drill} />
