@@ -381,34 +381,57 @@ describe("asking for the profile", () => {
     } finally { vi.useRealTimers(); alice.api.learnerProfile = read; }
 
     localStorage.removeItem("octos-learn-learner-profile:v1:alice"); alice.stored = null;
-    let ask!: () => Promise<LearnerProfileFields | null>;
+    let ask!: () => Promise<LearnerProfileFields | null | undefined>;
     const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
     render(<Host />);
-    let asked!: Promise<LearnerProfileFields | null>;
+    let asked!: Promise<LearnerProfileFields | null | undefined>;
     await act(async () => { asked = ask(); });
     fireEvent.click(await screen.findByTestId("learner-profile-skip"));
     expect(await asked).toBeNull();
     await waitFor(() => expect(screen.queryByTestId("learner-profile-dialog")).toBeNull());
   });
 
+  it("tells leaving from skipping: neither Escape nor the page being gone is an answer", async () => {
+    const alice = account(); alice.stored = null; opened.api = alice.api;
+    let ask!: () => Promise<LearnerProfileFields | null | undefined>;
+    const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
+    const { unmount } = render(<Host />);
+    let asked!: Promise<LearnerProfileFields | null | undefined>;
+    await act(async () => { asked = ask(); });
+    fireEvent(await screen.findByTestId("learner-profile-dialog"), new Event("cancel", { cancelable: true }));
+    expect(await asked).toBeUndefined();
+    await waitFor(() => expect(screen.queryByTestId("learner-profile-dialog")).toBeNull());
+    await act(async () => { asked = ask(); });
+    await screen.findByTestId("learner-profile-dialog");
+    unmount();
+    expect(await asked).toBeUndefined();
+    // Gone before the account had answered.
+    let answer!: () => void;
+    opened.api = { ...alice.api, learnerProfile: () => new Promise((resolve) => { answer = () => resolve({ revision: 0, learner_profile: null }); }) };
+    const again = render(<Host />);
+    await act(async () => { asked = ask(); });
+    again.unmount(); answer();
+    expect(await asked).toBeUndefined();
+  });
+
   it("closes without an answer when another account signs in, and saves nothing for either", async () => {
     const alice = account(), bob = account("bob"); opened.api = alice.api;
-    let ask!: () => Promise<LearnerProfileFields | null>;
+    let ask!: () => Promise<LearnerProfileFields | null | undefined>;
     const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
     render(<Host />);
-    let asked!: Promise<LearnerProfileFields | null>;
+    let asked!: Promise<LearnerProfileFields | null | undefined>;
     await act(async () => { asked = ask(); });
     fireEvent.change(await screen.findByTestId("learner-profile-grade"), { target: { value: "primary_6" } });
     opened.api = bob.api;
     await act(async () => signIn("other"));
-    expect(await asked).toBeNull();
+    expect(await asked).toBeUndefined();
     expect(screen.queryByTestId("learner-profile-dialog")).toBeNull();
     expect([alice.sent, bob.sent]).toEqual([[], []]);
   });
 
   it("gives nothing when another account signed in elsewhere and this page has not heard of it yet", async () => {
     const alice = account(); opened.api = alice.api;
-    let ask!: () => Promise<LearnerProfileFields | null>;
+    let ask!: () => Promise<LearnerProfileFields | null | undefined>;
     const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
     const later = (ms = 5) => new Promise<void>((resolve) => { setTimeout(resolve, ms); });
     // Before the answers are sent, and while they are.
@@ -417,7 +440,7 @@ describe("asking for the profile", () => {
       const switched = () => localStorage.setItem("octos_session_token", "other"); // No event: it is still on its way.
       opened.api = { ...alice.api, saveLearnerProfile: async (next: LearnerProfileFields, base: number) => { await later(); if (during) switched(); return alice.api.saveLearnerProfile(next, base); } };
       const { unmount } = render(<Host />);
-      let asked!: Promise<LearnerProfileFields | null>;
+      let asked!: Promise<LearnerProfileFields | null | undefined>;
       await act(async () => { asked = ask(); });
       fireEvent.change(await screen.findByTestId("learner-profile-grade"), { target: { value: "primary_6" } });
       if (!during) switched();
@@ -426,7 +449,7 @@ describe("asking for the profile", () => {
       await act(() => later(20));
       expect(answered.mock.calls.flat().filter(Boolean)).toEqual([]);
       await act(async () => { window.dispatchEvent(new Event("storage")); });
-      expect(await asked).toBeNull();
+      expect(await asked).toBeUndefined();
       unmount();
     }
     expect(alice.sent).toHaveLength(1);
@@ -437,10 +460,10 @@ describe("asking for the profile", () => {
     let answer!: () => void;
     opened.api = { ...alice.api, learnerProfile: () => new Promise((resolve) => { answer = () => resolve({ revision: 1, learner_profile: alice.stored }); }) };
     const { result } = renderHook(() => useLearnerProfilePrompt());
-    let asked!: Promise<LearnerProfileFields | null>;
+    let asked!: Promise<LearnerProfileFields | null | undefined>;
     await act(async () => { asked = result.current.ask(); });
     signIn("other"); answer();
-    expect(await asked).toBeNull();
+    expect(await asked).toBeUndefined();
     expect(result.current.dialog).toBeNull();
   });
 

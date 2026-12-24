@@ -7,10 +7,11 @@ import { useLearnerProfile } from "./use-learner-profile";
 
 /**
  * The profile form over the page. Always optional: skipping it, or Escape, gives null and goes on. So does another
- * account signing in, which was not the one asked. `onDone` is called once.
+ * account signing in, which was not the one asked. `onDone` is called once. With `onDismiss`, Escape and the system's
+ * way back are told apart from skipping, and call that instead.
  */
-export function LearnerProfileDialog({ title, intro, submitLabel, onDone }: {
-  title: string; intro: string; submitLabel?: string; onDone: (profile: LearnerProfileFields | null) => void;
+export function LearnerProfileDialog({ title, intro, submitLabel, onDone, onDismiss }: {
+  title: string; intro: string; submitLabel?: string; onDone: (profile: LearnerProfileFields | null) => void; onDismiss?: () => void;
 }) {
   useLocale();
   const { account, view, save } = useLearnerProfile();
@@ -28,7 +29,10 @@ export function LearnerProfileDialog({ title, intro, submitLabel, onDone }: {
   }, []);
   return (
     <dialog ref={dialog} className="learner-profile-dialog" aria-labelledby={titleId} data-testid="learner-profile-dialog" data-oll-ink-input="ignore"
-      onCancel={(event) => { event.preventDefault(); finish(null); }}>
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!onDismiss) finish(null); else if (!done.current) { done.current = true; onDismiss(); }
+      }}>
       <header><h2 id={titleId}>{title}</h2><p>{intro}</p></header>
       <LearnerProfileForm account={account} view={view} save={save} submitLabel={submitLabel} onSaved={finish}
         secondary={<button type="button" className="workbench-button" data-testid="learner-profile-skip" onClick={() => finish(null)}>{tr("稍后再填")}</button>} />

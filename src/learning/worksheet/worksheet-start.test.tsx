@@ -3,20 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
 import type { QuizChoice } from "./worksheet-entry";
-import { useWorksheetStart } from "./worksheet-start";
+import { AgainButton, useWorksheetStart } from "./worksheet-start";
 
-const { ask } = vi.hoisted(() => ({ ask: vi.fn() }));
+const { ask, connect } = vi.hoisted(() => ({ ask: vi.fn(), connect: vi.fn() }));
 vi.mock("../learner-profile/use-learner-profile-prompt", () => ({ useLearnerProfilePrompt: () => ({ ask, dialog: null }) }));
-vi.mock("../history/history-api", () => ({ openHistoryApi: async (token: string) => ({ owner: token.replace("token-", "") }) }));
+vi.mock("../history/history-api", () => ({ openHistoryApi: connect }));
 
 const profile: LearnerProfileFields = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation" };
 const signIn = (account: string) => { localStorage.setItem("octos_session_token", `token-${account}`); window.dispatchEvent(new Event("octos:identity-changed")); };
-function Bar({ onStart }: { onStart?: (choice: QuizChoice) => void }) { const { button, panel } = useWorksheetStart(onStart); return <>{button}{panel}</>; }
+function Bar({ onStart }: { onStart?: (choice: QuizChoice) => void }) { const { button, panel, again } = useWorksheetStart(onStart); return <>{button}{panel}{again ? <AgainButton again={again} testId="again" /> : null}</>; }
 const open = async () => { fireEvent.click(screen.getByTestId("worksheet-start-button")); await screen.findByTestId("worksheet-start-panel"); };
 const chosen = () => screen.getAllByRole("radio", { hidden: true }).filter((radio) => (radio as HTMLInputElement).checked).map((radio) => (radio as HTMLInputElement).value);
 
 describe("starting a worksheet", () => {
-  beforeEach(() => { localStorage.clear(); signIn("alice"); ask.mockReset().mockResolvedValue(profile); });
+  beforeEach(() => { localStorage.clear(); signIn("alice"); ask.mockReset().mockResolvedValue(profile); connect.mockReset().mockImplementation(async (token: string) => ({ owner: token.replace("token-", "") })); });
   afterEach(cleanup);
 
   it("starts from the profile's style and mixed topics, and remembers the next choice for this account only", async () => {
@@ -77,15 +77,84 @@ describe("starting a worksheet", () => {
     ask.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
     render(<Bar onStart={vi.fn()} />);
     fireEvent.click(screen.getByTestId("worksheet-start-button"));
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
     await act(async () => answer(null));
     await screen.findByTestId("worksheet-start-panel");
     expect(chosen()).toEqual(["thinking", "mixed"]);
     fireEvent.click(screen.getByRole("button", { name: "取消", hidden: true }));
     fireEvent.click(screen.getByTestId("worksheet-start-button"));
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
     act(() => signIn("bob"));
     await act(async () => answer(null));
     await waitFor(() => expect(screen.getByTestId("worksheet-start-button")).toHaveProperty("disabled", false));
     expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+  });
+
+  it("starts another one in a press, with the style and topic of the last and the counts of the profile", async () => {
+    ask.mockResolvedValue({ ...profile, default_warmup_count: 10, default_question_count: 8 });
+    rememberChoice("alice", profile, { style: "thinking", topic: "queues", question_count: 2, warmup_count: 1 });
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    const again = screen.getByTestId("again");
+    fireEvent.click(again); fireEvent.click(again);
+    expect(again).toHaveProperty("disabled", true);
+    await waitFor(() => expect(onStart).toHaveBeenCalled());
+    expect(onStart).toHaveBeenCalledExactlyOnceWith({ style: "thinking", topic: "queues", question_count: 8, warmup_count: 10 });
+    expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+    // Nothing for an account that signed in while it was being asked for.
+    let answer!: (value: LearnerProfileFields) => void;
+    ask.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    fireEvent.click(screen.getByTestId("again"));
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    act(() => signIn("bob"));
+    await act(async () => { answer(profile); });
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts another one after skipping the form, but not after dismissing it or leaving the page", async () => {
+    const onStart = vi.fn(), again = () => fireEvent.click(screen.getByTestId("again"));
+    let answer!: (value: LearnerProfileFields | null | undefined) => void;
+    ask.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    const { unmount } = render(<Bar onStart={onStart} />);
+    again();
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+    await act(async () => answer(undefined));
+    expect(onStart).not.toHaveBeenCalled();
+    again();
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    await act(async () => answer(null));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    // Whatever comes of it once the page is gone: also a profile that was filled in, and one that was skipped.
+    again();
+    await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+    unmount();
+    for (const late of [null, profile]) await act(async () => answer(late));
+    expect(onStart).toHaveBeenCalledTimes(1);
+    // Gone while the account was still being opened: nothing is even asked.
+    let open!: (api: { owner: string }) => void;
+    connect.mockReturnValueOnce(new Promise((resolve) => { open = resolve; }));
+    const second = render(<Bar onStart={onStart} />);
+    again();
+    second.unmount();
+    await act(async () => open({ owner: "alice" }));
+    expect(ask).toHaveBeenCalledTimes(3);
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the account once, and says so when it cannot be had instead of starting something else", async () => {
+    rememberChoice("alice", profile, { style: "thinking", topic: "reasoning", question_count: 5, warmup_count: 3 });
+    const onStart = vi.fn(), button = () => screen.getByTestId("again");
+    render(<Bar onStart={onStart} />);
+    connect.mockRejectedValueOnce(new TypeError("offline"));
+    fireEvent.click(button());
+    await waitFor(() => expect(button().textContent).toBe("没连上，再点一次"));
+    expect([onStart.mock.calls.length, ask.mock.calls.length, screen.queryByTestId("worksheet-start-panel")]).toEqual([0, 0, null]);
+    // Any second look-up would fail.
+    connect.mockResolvedValueOnce({ owner: "alice" }).mockRejectedValue(new TypeError("offline"));
+    fireEvent.click(button());
+    await waitFor(() => expect(onStart).toHaveBeenCalledExactlyOnceWith({ style: "thinking", topic: "reasoning", question_count: 5, warmup_count: 3 }));
+    expect(connect).toHaveBeenCalledTimes(2);
+    expect(button().textContent).toBe("再来一套练习");
   });
 
   it("tells another grade what the questions are for", async () => {

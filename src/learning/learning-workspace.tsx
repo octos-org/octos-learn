@@ -4046,7 +4046,7 @@ export function LearningWorkspace({
           inkSessionId={coursePreview ? undefined : inkSessionId}
           worksheet={worksheet.phase === "none" ? undefined : {
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
-            shown: atWorksheet, endAction: worksheetStart.button,
+            shown: atWorksheet, endAction: worksheetStart.button, again: worksheetStart.again,
             explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
             onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson, onReturn: returnToWorksheet,
           }}

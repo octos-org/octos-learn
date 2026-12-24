@@ -67,7 +67,7 @@ const watchPlacement = (page: Page) => page.evaluate(() => {
   look();
 });
 const frozen = (page: Page) => page.getByTestId("worksheet-frozen-ink").evaluate((svg) =>
-  [...svg.querySelectorAll<SVGGElement>("g")].map((g) => ({ item: g.dataset.worksheetItem, region: g.dataset.worksheetInkRegion, d: [...g.querySelectorAll("path")].map((path) => path.getAttribute("d")).join("|") })));
+  [...svg.querySelectorAll<SVGGElement>("g[data-worksheet-item]")].map((g) => ({ item: g.dataset.worksheetItem, region: g.dataset.worksheetInkRegion, d: [...g.querySelectorAll("path")].map((path) => path.getAttribute("d")).join("|") })));
 
 test("worksheet: written, reloaded, handed in, explained beside it, returned to and reopened", async ({ page }) => {
   test.setTimeout(150_000);

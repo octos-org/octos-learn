@@ -209,6 +209,29 @@ describe("useWorksheet", () => {
     expect(result.current.submission?.results[1]!.status).toBe("correct");
   });
 
+  it("remembers on this device what was put right, for when the board is opened again", async () => {
+    const read = (revision: number, change: object) => submittedFixture([{ item_id: "a", status: "correct", revision: 1 }, { item_id: "b", status: "incorrect", revision, ...change }]);
+    const { api, held } = service(read(2, { source: "recognition", recognized_text: "90" }));
+    const first = mount(api, "pack");
+    await waitFor(() => expect(first.result.current.phase).toBe("submitted"));
+    api.confirm.mockResolvedValueOnce(held.state = read(3, { status: "correct", source: "learner", recognized_text: "42" }));
+    await act(() => first.result.current.confirm("b", ["42"]));
+    expect(first.result.current.corrections).toEqual({ b: [0] });
+    first.unmount();
+    const again = mount(api);
+    await waitFor(() => expect(again.result.current.phase).toBe("submitted"));
+    expect(again.result.current.corrections).toEqual({ b: [0] });
+    again.unmount();
+    // Something else came between: what this was read as is not known here.
+    localStorage.clear();
+    const other = service(read(2, { source: "recognition", recognized_text: "90" })), third = mount(other.api, "pack");
+    await waitFor(() => expect(third.result.current.phase).toBe("submitted"));
+    other.api.confirm.mockRejectedValueOnce(new WorksheetRequestError(409));
+    other.held.state = read(5, { status: "correct", source: "learner", recognized_text: "42" });
+    await act(() => third.result.current.confirm("b", ["42"]));
+    expect(third.result.current.corrections).toEqual({});
+  });
+
   it("shows how a question is now when it was changed meanwhile", async () => {
     const { api, held } = service(written(["correct", 1], ["incorrect", 2]));
     const { result } = mount(api, "pack");

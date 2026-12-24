@@ -640,6 +640,9 @@ export function LearningPage() {
 
   const inkSaveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const leavingRef = useRef(false);
+  /** Until this page is gone: whatever is still being saved then must not take the learner anywhere. */
+  const hereRef = useRef(false);
+  useEffect(() => { hereRef.current = true; return () => { hereRef.current = false; }; }, []);
   const handleInkSaveHandlerChange = useCallback((
     handler: (() => Promise<void>) | null,
   ) => {
@@ -697,6 +700,7 @@ export function LearningPage() {
       window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
       return;
     }
+    if (!hereRef.current) return;
     const current = recordRef.current;
     if (current.status === "active") {
       updateLearningSession(current.id, { status: "paused" });

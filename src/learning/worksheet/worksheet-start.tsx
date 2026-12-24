@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ClipboardPenLine } from "lucide-react";
+import { ClipboardPenLine, RotateCw } from "lucide-react";
 import { getToken } from "@/api/client";
 import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
@@ -79,30 +79,52 @@ function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; p
   );
 }
 
+/** Another worksheet like the ones before, without a question asked. */
+export interface WorksheetAgain { start: () => void; busy: boolean;
+  /** The last press led nowhere, for want of a connection. */
+  failed: boolean }
+export const AgainButton = ({ again, testId }: { again: WorksheetAgain; testId: string }) => (
+  <button type="button" className="worksheet-again" data-testid={testId} disabled={again.busy} onClick={again.start}><RotateCw size={18} aria-hidden="true" /><span role="status">{again.failed ? tr("没连上，再点一次") : tr("再来一套练习")}</span></button>
+);
+
 /**
  * The way into a new worksheet: a button for the bar over the composer, and what it opens. A learner without a profile
- * is asked for it first and goes straight on, also after skipping it. Everything open closes when another account signs in.
+ * is asked for it first and goes straight on, also after skipping it. Everything open closes when another account signs
+ * in, and nothing starts any more once the learner has left the page.
  */
-export function useWorksheetStart(onStart: ((choice: QuizChoice) => void) | undefined): { button: ReactNode; panel: ReactNode } {
+export function useWorksheetStart(onStart: ((choice: QuizChoice) => void) | undefined): { button: ReactNode; panel: ReactNode; again: WorksheetAgain | undefined } {
   const { ask, dialog } = useLearnerProfilePrompt();
   const token = useSignedInToken();
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<{ token: string; owner: string | null; profile: LearnerProfileFields | null; first: QuizChoice } | null>(null);
-  const start = useCallback(async () => {
+  const [failed, setFailed] = useState(false);
+  const here = useRef(false);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const start = useCallback(async (again: boolean) => {
     const asked = getToken();
     if (!asked || asking) return;
+    const still = () => here.current && getToken() === asked;
     setAsking(true);
+    setFailed(false);
     try {
-      const profile = await ask();
-      const owner = await openHistoryApi(asked).then((api) => api.owner).catch(() => null);
-      if (getToken() === asked) setOpen({ token: asked, owner, profile, first: rememberedChoice(owner, profile) });
+      const api = await openHistoryApi(asked).catch(() => null);
+      if (!still()) return;
+      // Without the account its last choice is not known, and nothing on the screen would say that another one was made.
+      if (again && !api) { setFailed(true); return; }
+      const answer = await ask(api);
+      if (!still()) return;
+      // Dismissing the form is no wish for a worksheet. The panel comes with a choice of its own, so it still opens.
+      if (again && answer === undefined) return;
+      const owner = api?.owner ?? null, profile = answer ?? null, first = rememberedChoice(owner, profile);
+      if (again) onStart?.(first); else setOpen({ token: asked, owner, profile, first });
     } finally { setAsking(false); }
-  }, [ask, asking]);
-  if (!onStart) return { button: null, panel: null };
+  }, [ask, asking, onStart]);
+  if (!onStart) return { button: null, panel: null, again: undefined };
   return {
-    button: <button type="button" className="worksheet-start-button" data-testid="worksheet-start-button" data-air-command="start-worksheet" disabled={asking} onClick={() => void start()}>
+    button: <button type="button" className="worksheet-start-button" data-testid="worksheet-start-button" data-air-command="start-worksheet" disabled={asking} onClick={() => void start(false)}>
       <ClipboardPenLine size={16} aria-hidden="true" />{tr("出张试卷")}</button>,
     panel: <>{dialog}{open && open.token === token ? <StartPanel first={open.first} profile={open.profile} onClose={() => setOpen(null)}
       onStart={(choice) => { rememberChoice(open.owner, open.profile, choice); onStart(choice); }} /> : null}</>,
+    again: { start: () => void start(true), busy: asking, failed },
   };
 }

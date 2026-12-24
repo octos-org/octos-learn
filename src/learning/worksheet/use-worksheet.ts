@@ -6,6 +6,7 @@ import { useSignedInToken } from "../history/use-signed-in-token";
 import { isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { answerCrops, planComposite, renderComposite } from "./worksheet-composite";
 import { answerParts, isWrittenItem, mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
+import { partsPutRight, type WorksheetCorrections } from "./worksheet-corrections";
 import { hasWorksheetDraft, loadWorksheetDraft, saveWorksheetDraft, worksheetOutbox } from "./worksheet-draft";
 import { worksheetPrototypeEnabled, type WorksheetRequest } from "./worksheet-entry";
 import { coachReader } from "./worksheet-reader";
@@ -34,6 +35,7 @@ export interface WorksheetController {
   unreadableItemId: string | null;
   /** Started on another device: what was written there is not here. */
   startedElsewhere: boolean;
+  corrections: WorksheetCorrections;
   choose(itemId: string, choiceId: string): void;
   activate(itemId: string): void;
   submit(ink: WorksheetInk): Promise<void>;
@@ -58,10 +60,11 @@ interface View {
   readerUnavailable: boolean;
   unreadableItemId: string | null;
   startedElsewhere: boolean;
+  corrections: WorksheetCorrections;
 }
 const blankView = (wanted: boolean): View => ({
   owner: null, worksheet: null, submission: null, sentInk: null, choices: {}, activeItemId: undefined,
-  phase: wanted ? "restoring" : "none", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false,
+  phase: wanted ? "restoring" : "none", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
 });
 
 /**
@@ -179,10 +182,11 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   const onStartedRef = useRef(onStarted);
   useEffect(() => { onStartedRef.current = onStarted; }, [onStarted]);
 
-  const { owner, worksheet, submission, choices, activeItemId, phase, startedElsewhere } = view;
+  const { owner, worksheet, submission, choices, activeItemId, phase, startedElsewhere, corrections } = view;
   useEffect(() => {
-    if (owner && worksheet) saveWorksheetDraft(owner, { version: 1, worksheet, choices, ...(activeItemId ? { active_item_id: activeItemId } : {}), ...(startedElsewhere ? { started_elsewhere: true } : {}) });
-  }, [owner, worksheet, choices, activeItemId, startedElsewhere]);
+    if (owner && worksheet) saveWorksheetDraft(owner, { version: 1, worksheet, choices, ...(activeItemId ? { active_item_id: activeItemId } : {}), ...(startedElsewhere ? { started_elsewhere: true } : {}),
+      ...(Object.keys(corrections).length ? { corrected: corrections } : {}) });
+  }, [owner, worksheet, choices, activeItemId, startedElsewhere, corrections]);
 
   useEffect(() => {
     if (!opens) return;
@@ -197,7 +201,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       const session: Session = { api, transcriber, live, update, reading: new Set(), submitting: false, waiting: null };
       sessionRef.current = session;
       const draft = loadWorksheetDraft(api.owner, sessionId);
-      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere) });
+      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
       let state = await api.forSession(sessionId);
       if (!draft && !wanted && state.worksheet && !state.submission) update({ startedElsewhere: true });
       if (!state.worksheet && wanted && live()) state = await api.create(sessionId, wanted, getLocale());
@@ -262,7 +266,11 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
         if (!(error instanceof WorksheetRequestError && error.status === 409)) throw error;
         return { ...await open.api.forSession(worksheet.session_id), unreadable: undefined };
       });
+      const settled = state.submission?.results.find((result) => result.item_id === itemId);
+      // What was read before it is known only when nothing came between.
+      const putRight = settled?.source === "learner" && settled.revision === known.revision + 1 ? partsPutRight(known, settled) : null;
       open.update((current) => ({
+        ...(putRight ? { corrections: { ...current.corrections, [itemId]: putRight } } : {}),
         ...(state.unreadable ? { unreadableItemId: itemId } : {}),
         ...(state.submission ? { submission: mergeSubmission(current.submission, state.submission) } : {}),
       }));
@@ -286,7 +294,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
 
   return useMemo(() => {
     const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId } = view;
-    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere,
+    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, choices, activeItemId, readingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere, corrections,
       choose, activate, submit, retry, confirm, linkLesson };
-  }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, choose, activate, submit, retry, confirm, linkLesson]);
+  }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, corrections, choose, activate, submit, retry, confirm, linkLesson]);
 }

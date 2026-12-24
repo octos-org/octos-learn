@@ -4,6 +4,55 @@ import { AWARD_TIERS } from "./award-tiers";
 const TAU = Math.PI * 2;
 const STARLIGHT = ["#fff3c4", "#d6c8ff", "#9be8e0", "#ffd772"];
 
+function drawStar(g: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number) {
+  g.save(); g.translate(x, y); g.rotate(rotation); g.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? size * 0.42 : size, a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  g.fill(); g.restore();
+}
+
+interface Confetto { x: number; y: number; vy: number; rot: number; vr: number; s: number; c: string }
+/** Pieces above the canvas, ready to fall over all of it. */
+const confettiFor = (canvas: HTMLCanvasElement, count: number, dpr: number, colors: readonly string[]): Confetto[] => {
+  const random = Math.random;
+  return Array.from({ length: count }, () => ({ x: random() * canvas.width, y: -random() * canvas.height * 0.6,
+    vy: (1.2 + random() * 2.4) * dpr, rot: random() * TAU, vr: (random() - 0.5) * 0.15, s: (4 + random() * 6) * dpr, c: colors[(random() * colors.length) | 0]! }));
+};
+/** Moves a piece on by so many frames of a 60 Hz screen, swaying. */
+function fall(c: Confetto, t: number, dpr: number, frames = 1) {
+  c.y += c.vy * frames; c.x += Math.sin(t * 2 + c.rot) * 0.6 * dpr * frames; c.rot += c.vr * frames;
+}
+
+/** Confetti by itself: stars and slips of paper over the whole screen, until the last has fallen. As fast on a screen
+ * that shows fewer frames. Returns a stop function. */
+export function runConfetti(canvas: HTMLCanvasElement, colors: readonly string[] = STARLIGHT): () => void {
+  const g = canvas.getContext("2d");
+  if (!g) return () => undefined;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
+  const pieces = confettiFor(canvas, 110, dpr, colors).map((piece, index) => ({ ...piece, vy: piece.vy * 1.5, slip: index % 3 !== 0 }));
+  const start = performance.now();
+  let last = start, raf = 0;
+  const frame = (now: number) => {
+    const t = (now - start) / 1000, frames = Math.min(4, (now - last) / (1000 / 60));
+    last = now;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    let falling = false;
+    for (const piece of pieces) {
+      fall(piece, t, dpr, frames);
+      if (piece.y > canvas.height + piece.s * 2) continue;
+      falling = true;
+      g.fillStyle = piece.c;
+      if (!piece.slip) { drawStar(g, piece.x, piece.y, piece.s, piece.rot); continue; }
+      // A slip turns over as it falls: seen from the side it is thin.
+      g.save(); g.translate(piece.x, piece.y); g.rotate(piece.rot); g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(t * 4 + piece.x)));
+      g.fillRect(-piece.s * 0.9, -piece.s * 0.5, piece.s * 1.8, piece.s); g.restore();
+    }
+    if (falling && t < 12) raf = requestAnimationFrame(frame); else g.clearRect(0, 0, canvas.width, canvas.height);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
+}
+
 /** The canvas layer of a ceremony: dust gathers into the medal and bursts as
  * it lands; silver and up add shards; gold and up draw a constellation;
  * starlight rains star confetti. Returns a stop function. */
@@ -40,14 +89,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
     const angle = Math.PI * (1.04 + (0.92 * i) / (points - 1)), radius = (230 + (i % 2) * 60) * reach;
     return { x: cx() + Math.cos(angle) * radius, y: cy() + Math.sin(angle) * radius * 0.8 };
   }) : [];
-  const confetti = level >= 3 ? Array.from({ length: 90 }, () => ({ x: random() * canvas.width, y: -random() * canvas.height * 0.6,
-    vy: (1.2 + random() * 2.4) * dpr, rot: random() * TAU, vr: (random() - 0.5) * 0.15, s: (4 + random() * 6) * dpr, c: STARLIGHT[(random() * 4) | 0] })) : [];
-
-  const star = (x: number, y: number, size: number, rotation: number) => {
-    g.save(); g.translate(x, y); g.rotate(rotation); g.beginPath();
-    for (let i = 0; i < 10; i++) { const r = i % 2 ? size * 0.42 : size, a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-    g.fill(); g.restore();
-  };
+  const confetti = level >= 3 ? confettiFor(canvas, 90, dpr, STARLIGHT) : [];
 
   const start = performance.now();
   let raf = 0;
@@ -75,12 +117,12 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
       constellation.forEach((s, i) => { if (i < upto) { if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); } });
       g.stroke();
       g.fillStyle = "#fff";
-      constellation.forEach((s, i) => { if (i < upto) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); star(s.x, s.y, 6 * dpr, t); } });
+      constellation.forEach((s, i) => { if (i < upto) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); drawStar(g, s.x, s.y, 6 * dpr, t); } });
     }
     g.globalCompositeOperation = "source-over";
     if (t > 1.2) for (const c of confetti) {
-      c.y += c.vy; c.x += Math.sin(t * 2 + c.rot) * 0.6 * dpr; c.rot += c.vr;
-      g.globalAlpha = 0.9; g.fillStyle = c.c; star(c.x, c.y, c.s, c.rot);
+      fall(c, t, dpr);
+      g.globalAlpha = 0.9; g.fillStyle = c.c; drawStar(g, c.x, c.y, c.s, c.rot);
     }
     g.globalAlpha = 1;
     if (t < 8) raf = requestAnimationFrame(frame);

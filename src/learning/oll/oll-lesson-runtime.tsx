@@ -151,6 +151,7 @@ import { withPluginVisualKinds } from "./visual-node-kinds";
 import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
 import { inkZonesBeside, trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, worksheetInkZones, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
 import { WorksheetView, type WorksheetLessonState } from "../worksheet/worksheet-layer";
+import type { WorksheetAgain } from "../worksheet/worksheet-start";
 import { isPaged, type Worksheet } from "../worksheet/worksheet-contract";
 import { isCentred, CLEAR_OF_TOOLS, itemView, nextStripView, pageInView, pageOfItem, seenThrough, shownSheet, stripView } from "../worksheet/worksheet-geometry";
 import type { WorksheetController } from "../worksheet/use-worksheet";
@@ -774,6 +775,8 @@ export interface WhiteboardWorksheet {
   shown: boolean;
   /** What the worksheet's bar offers at the end, once it is handed in. */
   endAction?: ReactNode;
+  /** Starts another worksheet at once: offered as soon as this one is marked. */
+  again?: WorksheetAgain;
 }
 /** The strip at the bottom of the board that the worksheet's bar and the teacher take. */
 const WORKSHEET_BAR = 56;
@@ -4757,7 +4760,7 @@ export function LearningWhiteboard({
       {worksheet && worksheetLayer ? (
         <WorksheetView host={worksheetLayer} controller={worksheet.controller} lessons={worksheet.lessons} explainDisabled={worksheet.explainDisabled}
           answered={worksheetAnswered} ink={inkAvailable ? "ready" : inkRestoreFailed ? "failed" : "restoring"} onRetryInk={() => remountInkRef.current?.()}
-          page={worksheetPage} isAtPage={isAtWorksheetPage} shown={worksheet.shown} endAction={worksheet.endAction} onTurn={turnWorksheetPage}
+          page={worksheetPage} isAtPage={isAtWorksheetPage} shown={worksheet.shown} endAction={worksheet.endAction} again={worksheet.again} onTurn={turnWorksheetPage}
           onShowItem={showWorksheetItem} onNext={showNextWorksheetItem} onSubmit={submitWorksheet}
           onExplain={(itemId) => explainWorksheetItem(itemId, worksheet.onExplain)} onViewLesson={(itemId) => explainWorksheetItem(itemId, worksheet.onViewLesson)} />
       ) : null}
