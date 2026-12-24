@@ -125,7 +125,7 @@ describe("a worksheet of pages", () => {
   const marked = (results: Omit<WorksheetItemResult, "revision">[], change: Partial<WorksheetController> = {}, props: Partial<Parameters<typeof WorksheetView>[0]> = {}, sheet: object = {}, tower_cleared?: number) => {
     const submission: WorksheetState["submission"] = { submission_id: "sub-1", submitted_at: "2026-12-01T00:01:00.000Z", choices: { q1: "x" }, ink: inkFixture(["s1", "w1", "answer"]), results: results.map((result) => ({ revision: 2, ...result })), grading: "open", ...(tower_cleared === undefined ? {} : { tower_cleared }) };
     const confirm = vi.fn(async () => undefined);
-    return { confirm, ...show("ready", { worksheet: { ...pagedFixture(), ...sheet }, submission, refresh: async () => submission, phase: "submitted", choices: submission.choices, confirm, ...change }, props) };
+    return { confirm, ...show("ready", { worksheet: { ...pagedFixture(), ...sheet }, submission, refresh: async () => () => submission, phase: "submitted", choices: submission.choices, confirm, ...change }, props) };
   };
   const right = (...ids: string[]) => ids.map((item_id) => ({ item_id, status: "correct" as const }));
   const line = (id: string) => screen.queryByTestId(`worksheet-result-${id}`);
@@ -326,7 +326,7 @@ describe("a worksheet of pages", () => {
   it("asks how far the account is before it goes up, and when the page is seen again", async () => {
     const again = { start: vi.fn(), busy: false, failed: false }, all = ["w1", "w2", "q1", "q2"], sheet = { mode: "tower", tower_floor: 3 };
     let answer!: (now: WorksheetState["submission"]) => void;
-    const refresh = vi.fn(() => new Promise<WorksheetState["submission"]>((resolve) => { answer = resolve; }));
+    const refresh = vi.fn(() => new Promise<() => WorksheetState["submission"]>((resolve) => { answer = (now) => resolve(() => now); }));
     const results = [...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect" as const }];
     const { onSheet } = marked(results, { refresh }, { page: 2, again }, sheet, 2), button = screen.getByTestId<HTMLButtonElement>("worksheet-climb");
     const now = (tower_cleared: number) => ({ ...submittedFixture([]).submission!, results: all.map((item_id) => ({ item_id, status: item_id === "q2" ? "incorrect" : "correct", revision: 1 })), tower_cleared }) as NonNullable<WorksheetState["submission"]>;

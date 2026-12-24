@@ -31,7 +31,8 @@ export function useClimb({ worksheet, submission, refresh }: Pick<WorksheetContr
     // No medal comes up between the press and the next board.
     const transition = begin();
     try {
-      const now = await refresh();
+      const latestSubmission = await refresh();
+      const now = latestSubmission?.();
       if (transition.active() && now && climbOf(worksheet, now)?.floor === climb.floor) onSheet({ mode: "tower", tower_floor: climb.floor });
     } finally { transition.finish(); setChecking(false); }
   };

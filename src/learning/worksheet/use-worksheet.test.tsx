@@ -86,6 +86,20 @@ describe("useWorksheet", () => {
     expect([result.current.climb?.floor, result.current.checking, awardsHeld()]).toEqual([2, false, false]);
   });
 
+  it("does not climb when a visibility refresh lowers the next floor in the same batch", async () => {
+    const { api, result, onSheet } = await offerClimb();
+    const climb = held<WorksheetState>(), visibility = held<WorksheetState>();
+    api.forSession.mockReturnValueOnce(climb.answer).mockReturnValueOnce(visibility.answer);
+    act(() => result.current.onClimb());
+    document.dispatchEvent(new Event("visibilitychange"));
+    await act(async () => {
+      climb.release(towerProgress(2, 11));
+      visibility.release(towerProgress(1, 12));
+    });
+    expect(onSheet).not.toHaveBeenCalled();
+    expect([result.current.climb?.floor, result.current.checking, awardsHeld()]).toEqual([2, false, false]);
+  });
+
   it("does nothing on a board that has no worksheet and was not asked for one", async () => {
     const { api } = service();
     const { result } = mount(api);

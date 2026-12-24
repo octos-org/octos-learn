@@ -46,8 +46,8 @@ export interface WorksheetController {
   /** What the learner says they wrote: one text, or one for each blank of a row. */
   confirm(itemId: string, texts: readonly string[]): Promise<void>;
   linkLesson(itemId: string, turnId: string): void;
-  /** Returns the latest merged submission, or null if progress could not be verified. */
-  refresh(): Promise<WorksheetSubmission | null>;
+  /** Returns a reader for this session's latest merged submission, or null if progress could not be verified. */
+  refresh(): Promise<(() => WorksheetSubmission | null) | null>;
 }
 
 interface View {
@@ -93,7 +93,6 @@ interface Session {
 function mergeReply(session: Session, incoming: WorksheetSubmission) {
   session.latest = mergeSubmission(session.latest, incoming);
   session.update({ submission: session.latest });
-  return session.latest;
 }
 
 /**
@@ -310,7 +309,9 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     if (!open.live() || !now || state.worksheet?.worksheet_id !== worksheet.worksheet_id
       || now.submission_id !== open.latest?.submission_id
       || !Number.isSafeInteger(now.tower_cleared) || !Number.isSafeInteger(now.tower_revision)) return null;
-    return mergeReply(open, now);
+    mergeReply(open, now);
+    // Another reply can merge before the caller resumes after awaiting refresh().
+    return () => open.live() ? open.latest : null;
   }, [session, worksheet]);
 
   const choose = useCallback((itemId: string, choiceId: string) => {
