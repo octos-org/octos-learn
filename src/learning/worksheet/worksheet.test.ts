@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { InkDocumentRecord, InkRuntime } from "octos-lesson-language/ink-runtime";
-import { mergeSubmission, unansweredItems, worksheetRegionAt, worksheetScores, type Worksheet, type WorksheetItem } from "./worksheet-contract";
+import { isPaged, mergeSubmission, unansweredItems, worksheetPercent, worksheetRegionAt, worksheetScores, type Worksheet, type WorksheetItem } from "./worksheet-contract";
 import { answerCrops, planComposite } from "./worksheet-composite";
 import { markBoardDeleted } from "../deleted-boards";
 import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import { quizHref, requestedWorksheet } from "./worksheet-entry";
-import { footerBox, itemLift, itemView, leadsTo, resultCovers, sheetHeight, shownSheet } from "./worksheet-geometry";
-import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
-import { trackWorksheetInk, worksheetInkClosing, worksheetInkStore, type WorksheetInkLedger } from "./worksheet-ink";
+import { footerBox, hasNext, isCentred, itemLift, itemsOnPage, itemView, leadsTo, nextStripView, pageInView, pageOfItem, resultCovers, seenThrough, sheetHeight, shownSheet, stripView } from "./worksheet-geometry";
+import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
+import { inkZonesBeside, trackWorksheetInk, worksheetInkClosing, worksheetInkStore, worksheetInkZones, type WorksheetInkLedger } from "./worksheet-ink";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet-lesson";
 import { failedTranscription, parseTranscription, transcriptionRequest } from "./worksheet-transcription";
 
@@ -229,7 +229,7 @@ describe("worksheet ink", () => {
   afterEach(() => { cleanups.splice(0).forEach((cleanup) => cleanup()); delete (window as { OctosNativeInk?: unknown }).OctosNativeInk; delete (window as { __octosNativeInkBatch?: unknown }).__octosNativeInkBatch; document.body.innerHTML = ""; });
 
   /** An ink runtime reduced to what the tracker reads: strokes appear while the pointer's end is handled. */
-  function setup(native = false, restoring = false) {
+  function setup(native = false, restoring = false, worksheet = sheet) {
     const viewport = document.createElement("div");
     document.body.append(viewport);
     document.elementFromPoint = () => viewport;
@@ -262,9 +262,13 @@ describe("worksheet ink", () => {
     };
     const committed: string[] = [];
     const cancel = vi.fn();
-    if (native) Object.assign(window, { OctosNativeInk: { cancel }, __octosNativeInkBatch: (batch: { action: string; pointerId: number }) => { if (batch.action === "up") { committed.push(`n${batch.pointerId}`); add(`n${batch.pointerId}`, String(batch.pointerId)); } } });
-    const onRefused = vi.fn(), onAnswered = vi.fn(), onActiveItem = vi.fn();
-    const tracker = trackWorksheetInk({ ink: runtime as unknown as InkRuntime, view: { viewportToBoard: (point) => point }, viewport, worksheet: sheet, ledger, onRefused, onAnswered, onActiveItem });
+    const from = new Map<number, string>();
+    if (native) Object.assign(window, { OctosNativeInk: { cancel }, __octosNativeInkBatch: ({ action, pointerId, points: [{ x, y }] }: { action: string; pointerId: number; points: [{ x: number; y: number }] }) => {
+      if (action === "down") from.set(pointerId, `M${x},${y}`);
+      if (action === "up") { committed.push(`n${pointerId}`); add(`n${pointerId}`, String(pointerId), `${from.get(pointerId)}L${x},${y}`); }
+    } });
+    const onAnswered = vi.fn(), onActiveItem = vi.fn();
+    const tracker = trackWorksheetInk({ ink: runtime as unknown as InkRuntime, view: { viewportToBoard: (point) => point }, viewport, worksheet, ledger, onAnswered, onActiveItem });
     cleanups.push(() => tracker.destroy());
     let count = 0;
     // Like the runtime, which keeps a cancelled stroke; every stroke here is drawn within one millisecond.
@@ -282,7 +286,7 @@ describe("worksheet ink", () => {
       pieces.forEach(([id, d]) => { const group = document.createElementNS("http://www.w3.org/2000/svg", "g"); group.innerHTML = `<path d="${d}" fill="none" stroke="#000" stroke-width="3"></path>`; strokes.set(id, group); changed.add(id); });
       changes();
     };
-    return { cut, restored, broken, tracker, ledger, runtime, add, erase, send, onRefused, onAnswered, onActiveItem, committed, cancel };
+    return { cut, restored, broken, tracker, ledger, runtime, add, erase, send, onAnswered, onActiveItem, committed, cancel };
   }
 
   it("keeps the box a stroke started in, wherever it ends", async () => {
@@ -301,15 +305,20 @@ describe("worksheet ink", () => {
       { stroke_id: "s2", item_id: "b", region: "scratch", paths: [{ d: "M2,2L2,4", fill: "none", stroke: "#000", stroke_width: 3 }] },
     ]);
   });
-  it("stops a stroke that starts outside every box before the editor sees it", () => {
+  it("leaves a press outside every box to the board, and a palm during a stroke does not change the question", () => {
     const probe = setup();
     const reached = vi.fn();
     document.body.firstElementChild!.addEventListener("pointerdown", reached);
     const event = probe.send("pointerdown", 370, 500);
-    expect(event.defaultPrevented).toBe(true);
-    expect(reached).not.toHaveBeenCalled();
-    expect(probe.onRefused).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(false);
+    expect(reached).toHaveBeenCalledTimes(1);
+    expect(probe.onActiveItem).not.toHaveBeenCalled();
     expect(probe.ledger.size).toBe(0);
+    probe.send("pointerdown", 60, 450);
+    const palm = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, composed: true, clientX: 700, clientY: 500, button: 0 });
+    Object.defineProperties(palm, { pointerId: { value: 2 }, pointerType: { value: "touch" } });
+    document.body.firstElementChild!.dispatchEvent(palm);
+    expect(probe.onActiveItem).toHaveBeenCalledTimes(1);
   });
   it("gives pieces the eraser leaves to their stroke's owner, and leaves unknown ink out", async () => {
     const probe = setup();
@@ -354,21 +363,46 @@ describe("worksheet ink", () => {
     expect(probe.runtime.getVectorInkUpdate()).toMatchObject({ kind: "delta", upsert: [{ id: "s9" }], remove_ids: ["s1"] });
     expect(probe.runtime.getVectorInkUpdate()).toMatchObject({ kind: "delta", upsert: [], remove_ids: [] });
   });
-  it("owns or refuses the APK's native strokes the same way", () => {
+  it("owns the APK's native strokes the same way, and leaves one outside every box to the runtime", () => {
     const probe = setup(true);
     const batch = (action: string, pointerId: number, x: number, y: number) =>
       (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
     batch("down", 1, 60, 450); batch("up", 1, 60, 460);
     batch("down", 2, 370, 500); batch("move", 2, 60, 450); batch("up", 2, 60, 460);
-    expect(probe.committed).toEqual(["n1"]);
-    expect(probe.cancel).toHaveBeenCalledWith(2);
+    expect(probe.onActiveItem.mock.calls).toEqual([["b"]]);
+    // The real runtime takes the second back (it is outside the zones); this one keeps it, and it is nobody's.
+    expect(probe.committed).toEqual(["n1", "n2"]);
+    expect(probe.ledger.has("n2")).toBe(false);
     expect(probe.ledger.get("n1")).toMatchObject({ item_id: "b", region: "answer" });
-    expect(probe.onRefused).toHaveBeenCalledTimes(1);
     // One the APK cancels is dropped by the runtime, and leaves nothing for the next stroke.
     batch("down", 3, 60, 450); batch("cancel", 3, 60, 460);
     batch("down", 4, 700, 500); batch("up", 4, 700, 510);
     expect(probe.ledger.get("n4")).toEqual({ item_id: "b", region: "scratch" });
     expect(probe.ledger.has("n3")).toBe(false);
+  });
+  it("follows the question in hand after a pinch the runtime took back, of which nothing more is told", () => {
+    const probe = setup(true, false, pagedFixture());
+    const batch = (action: string, pointerId: number, x: number, y: number) =>
+      (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
+    batch("down", 1, 60, 180);
+    expect(probe.onActiveItem).not.toHaveBeenCalled();
+    batch("down", 2, 60, 180); batch("up", 2, 80, 190);
+    batch("down", 3, 530, 180); batch("up", 3, 550, 190);
+    expect(probe.onActiveItem.mock.calls).toEqual([["w1"], ["w2"]]);
+    expect([...probe.ledger]).toEqual([["n2", { item_id: "w1", region: "answer" }], ["n3", { item_id: "w2", region: "answer" }]]);
+  });
+  it("gives a native stroke to the box it lies in, however late it comes and wherever the board is by then", () => {
+    const probe = setup(true);
+    const batch = (action: string, pointerId: number, x: number, y: number) =>
+      (window as unknown as { __octosNativeInkBatch(value: unknown): void }).__octosNativeInkBatch({ action, pointerId, points: [{ x, y }] });
+    // Added once the page's own event has come, after another stroke's end.
+    batch("down", 1, 370, 500);
+    probe.add("late", "1", "M700,500L710,505");
+    expect(probe.ledger.get("late")).toEqual({ item_id: "b", region: "scratch" });
+    batch("cancel", 1, 370, 500);
+    probe.add("next", "2", "M 60 450 Q 62 452 64 455");
+    expect(probe.ledger.get("next")).toEqual({ item_id: "b", region: "answer" });
+    expect(probe.onActiveItem.mock.calls).toEqual([["b"], ["b"]]);
   });
   it("stores owners with the ink, and opens a document only after its last save", async () => {
     const records = new Map<string, InkDocumentRecord>();
@@ -488,12 +522,51 @@ describe("a worksheet with short questions side by side", () => {
     while (shown && visited.length < 9) {
       const { y, height } = itemView(mixed, shown, false), inView = mixed.items.filter((item) => item.item_bbox.y >= y && item.item_bbox.y < y + height);
       visited.push(inView.map((item) => item.item_id).join());
-      shown = inView.map((item) => leadsTo(mixed, item)).find(Boolean);
+      shown = leadsTo(mixed, shown, (item) => inView.includes(item));
     }
     expect(visited).toEqual(["w1,w2", "w3", "w4,w5,w6", "q1"]);
   });
-  it("shows two rows at a time, and leads on past them from the top row of each view", () => {
-    expect(pairs.items.map((item) => leadsTo(pairs, item)?.item_id)).toEqual([undefined, "w5", undefined, undefined, "q1", undefined]);
+  it("leads on from the end of every row to the first question not in sight, however much that is", () => {
+    expect(pairs.items.filter((item) => hasNext(pairs, item)).map((item) => item.item_id)).toEqual(["w2", "w4", "w5"]);
+    const next = (from: string, seen: string[]) => leadsTo(pairs, at(pairs, from), (item) => seen.includes(item.item_id))?.item_id;
+    expect(next("w2", ["w1", "w2"])).toBe("w3");
+    expect(next("w2", ["w1", "w2", "w3", "w4"])).toBe("w5");
+    expect(next("w2", ["w1", "w2", "w3", "w4", "w5"])).toBe("q1");
+    expect(next("w4", [])).toBe("w5");
+  });
+  it("is shown at one scale from view to view, between the bars, and at the learner's own while the question fits", () => {
+    const screen = { width: 960, height: 540 }, free = { x: 24, y: 92, width: 912, height: 380 };
+    const views = pairs.items.map((item) => stripView(pairs, item, screen, free, .8));
+    expect(new Set(views.map((view) => view.scale)).size).toBe(1);
+    const cameraFor = ({ rect, scale }: { rect: { x: number; y: number; width: number; height: number }; scale: number }) => ({ scale, panX: screen.width / 2 - (rect.x + rect.width / 2) * scale, panY: screen.height / 2 - (rect.y + rect.height / 2) * scale });
+    for (const [index, view] of views.entries()) {
+      const seen = seenThrough(cameraFor(view), free), asked = itemView(pairs, pairs.items[index]!, false);
+      expect(seen.x).toBeLessThanOrEqual(asked.x + 1e-6);
+      expect(seen.y).toBeLessThanOrEqual(asked.y + 1e-6);
+      expect(seen.y + seen.height).toBeGreaterThanOrEqual(asked.y + asked.height - 1e-6);
+    }
+    const step = (camera: { scale: number; panX: number; panY: number }, theirs: boolean) => nextStripView(pairs, at(pairs, "w2"), camera, theirs, screen, free, .8);
+    const start = cameraFor(views[0]!);
+    expect(step(start, false)).toMatchObject({ item: { item_id: "w5" }, scale: start.scale });
+    // Larger, by the learner: the next is the one whose box is cut off there, and it comes at the size they chose.
+    const larger = { scale: 1, panX: 0, panY: 92 - 172 };
+    const moved = step(larger, true);
+    expect(moved.scale).toBe(1);
+    expect(moved.item.item_id).toBe("w3");
+    // The answer box in sight is not the question: with its scratch box, or its lower edge, cut off it is still ahead.
+    const beside = { scale: 1, panX: 24 - 508, panY: 92 - 172 }, w3 = at(pairs, "w3"), w5 = at(pairs, "w5");
+    if (w3.kind === "choice") throw new Error("w3 is written");
+    expect(nextStripView(pairs, at(pairs, "w1"), beside, true, screen, free, .8).item.item_id).toBe("w3");
+    const cut = { ...screen, width: 32 + w3.scratch_bbox.x + 60 }, narrow = { ...free, x: 0, width: w3.scratch_bbox.x + 60, y: 0, height: 520 };
+    expect(w3.answer_bbox.x + w3.answer_bbox.width).toBeLessThan(narrow.width);
+    expect(nextStripView(pairs, at(pairs, "w2"), { scale: 1, panX: 0, panY: -w3.item_bbox.y }, true, cut, narrow, .8).item.item_id).toBe("w3");
+    // Whole at the very edge it is seen, whatever the rounding.
+    const { y, height } = w5.item_bbox, exact = { x: 0, y: 0, width: 960, height };
+    expect(nextStripView(pairs, at(pairs, "w4"), { scale: 1, panX: 0, panY: -y - .3 }, true, screen, exact, .8).item.item_id).toBe("q1");
+    // So large that no question fits: back to the worksheet's own.
+    expect(step({ scale: 2.2, panX: 0, panY: -300 }, true).scale).toBe(start.scale);
+  });
+  it("shows two rows at a time", () => {
     const view = itemView(pairs, at(pairs, "w1"), false);
     expect(view).toEqual(itemView(pairs, at(pairs, "w4"), false));
     // From the part's name, without the title above it.
@@ -513,4 +586,60 @@ it("keeps an older worksheet's boxes free of the button, though it has less room
   expect(footerBox(older, false).y).toBeGreaterThanOrEqual(898 + 336);
   expect(footerBox(older, false).y).toBeLessThanOrEqual(1282);
   expect(resultCovers(last)).toBe(true);
+});
+
+describe("a worksheet of pages", () => {
+  const paged = pagedFixture();
+  it("is told from an older one, which keeps its layout", () => {
+    expect([isPaged(paged), isPaged(sheet), isPaged(null)]).toEqual([true, false, false]);
+    expect(shownSheet(paged, true)).toBe(paged);
+  });
+  it("knows what is on a page, which page a question is on, and which one is in sight", () => {
+    expect([0, 1, 2].map((page) => itemsOnPage(paged, page).map((item) => item.item_id))).toEqual([["w1", "w2"], ["q1", "q2"], []]);
+    expect(["w2", "q2", "gone", undefined].map((id) => pageOfItem(paged, id))).toEqual([0, 1, 0, 0]);
+    const screen = { x: 0, y: 0, width: 960, height: 540 }, at = (panX: number, panY: number, scale = 1) => pageInView(paged, seenThrough({ panX, panY, scale }, screen));
+    expect([at(0, 0), at(0, -250), at(0, -350), at(0, -1200)]).toEqual([0, 0, 1, 2]);
+    expect(at(-1500, 0)).toBeNull();
+    // From far away more than one page is whole in sight: the first of them.
+    expect(at(0, -120, .2)).toBe(1);
+  });
+  it("knows a page is where it was going only when it is in the middle of the screen", () => {
+    const screen = { width: 960, height: 540 }, last = paged.pages[2]!;
+    expect(isCentred(last, { panX: 0, panY: -1200, scale: 1 }, screen)).toBe(true);
+    expect(isCentred(last, { panX: 0, panY: -1190, scale: 1 }, screen)).toBe(false);
+    expect(isCentred(last, { panX: 160, panY: -1600, scale: 4 / 3 }, { width: 1600, height: 720 })).toBe(true);
+  });
+  it("has room to work beside a choice, which an older one has not", () => {
+    expect(worksheetRegionAt(paged, { x: 600, y: 700 })).toEqual({ item_id: "q1", region: "scratch" });
+    expect(worksheetRegionAt(paged, { x: 400, y: 700 })).toBeNull();
+    expect(unansweredItems(paged, {}, ["w1", "w2", "q2"])).toEqual(["q1"]);
+  });
+  it("is marked out of 100 over the whole paper once every question is settled", () => {
+    const results = (...states: ("correct" | "incorrect" | "unanswered" | "unclear")[]) => states.map((status, index) => ({ item_id: paged.items[index]!.item_id, status, revision: 1 }));
+    expect(worksheetPercent(paged, results("correct", "correct", "correct", "correct"))).toBe(100);
+    expect(worksheetPercent(paged, results("correct", "correct", "incorrect", "unanswered"))).toBe(50);
+    expect(worksheetPercent(paged, results("correct", "correct", "correct", "unclear"))).toBeNull();
+    expect(worksheetPercent(paged, results("correct", "correct"))).toBeNull();
+    const eighths: Worksheet = { ...paged, items: Array.from({ length: 8 }, (_, index) => ({ ...paged.items[0]!, item_id: `i${index}` })) };
+    expect(worksheetPercent(eighths, eighths.items.map(({ item_id }, index) => ({ item_id, status: index < 7 ? "correct" : "incorrect", revision: 1 })))).toBe(88);
+  });
+
+  const board = { left: 0, top: 0, right: 960, bottom: 540 };
+  it("takes ink in its boxes only, where they are on the screen, in whole pixels inside them", () => {
+    const zones = worksheetInkZones(paged, { panX: 0, panY: 0, scale: 1 }, board);
+    expect(zones).toEqual([[20, 128, 190, 235], [198, 128, 467, 235], [493, 128, 663, 235], [671, 128, 940, 235]].map(([left, top, right, bottom]) => ({ left, top, right, bottom })));
+    // Moved and at another size, on a board that does not begin at the corner of the page.
+    expect(worksheetInkZones(paged, { panX: 10.5, panY: -400, scale: .5 }, { left: 100, top: 50, right: 1060, bottom: 590 }))
+      .toEqual([{ left: 410, top: 50, right: 580, bottom: 87 }, { left: 286, top: 99, right: 405, bottom: 189 }, { left: 410, top: 99, right: 580, bottom: 189 }]);
+    expect(worksheetInkZones(paged, { panX: 2000, panY: 0, scale: 1 }, board)).toEqual([]);
+  });
+  it("leaves the board's own ink the place beside it once it is handed in, and all of it when none of it is in sight", () => {
+    expect(inkZonesBeside(paged, { panX: 0, panY: 0, scale: 1 }, board)).toEqual([]);
+    expect(inkZonesBeside(paged, { panX: -900, panY: 0, scale: 1 }, board)).toEqual([{ left: 60, top: 0, right: 960, bottom: 540 }]);
+    expect(inkZonesBeside(paged, { panX: -960, panY: 0, scale: 1 }, board)).toBeNull();
+    // Whatever is partly paper is the paper's, down to a strip thinner than a pixel.
+    expect(inkZonesBeside(paged, { panX: -899.6, panY: 0, scale: 1 }, board)).toEqual([{ left: 61, top: 0, right: 960, bottom: 540 }]);
+    expect(inkZonesBeside(paged, { panX: -959.6, panY: 0, scale: 1 }, board)).toEqual([{ left: 1, top: 0, right: 960, bottom: 540 }]);
+    expect(inkZonesBeside(paged, { panX: 959.6, panY: 10.4, scale: 1 }, board)).toEqual([{ left: 0, top: 0, right: 960, bottom: 10 }, { left: 0, top: 10, right: 959, bottom: 540 }]);
+  });
 });

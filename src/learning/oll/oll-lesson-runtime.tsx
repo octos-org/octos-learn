@@ -136,6 +136,7 @@ import {
 import {
   WhiteboardCameraController,
   type WhiteboardCameraDecision,
+  type WhiteboardCameraRequest,
 } from "../whiteboard-camera-controller";
 import {
   COURSE_PENDING_FOOTPRINT_HEIGHT,
@@ -148,10 +149,10 @@ import {
 import "octos-lesson-language/web-runtime/styles.css";
 import { withPluginVisualKinds } from "./visual-node-kinds";
 import { dockedCardsKeptCourse, dockedDimmingCss } from "./docked-dimming";
-import { trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
-import { WorksheetLayer, type WorksheetLessonState } from "../worksheet/worksheet-layer";
-import type { Worksheet } from "../worksheet/worksheet-contract";
-import { CLEAR_OF_TOOLS, itemView, shownSheet } from "../worksheet/worksheet-geometry";
+import { inkZonesBeside, trackWorksheetInk, worksheetInkClosing, worksheetInkDocumentId, worksheetInkStorageKey, worksheetInkStore, worksheetInkZones, type WorksheetInkLedger, type WorksheetInkTracker } from "../worksheet/worksheet-ink";
+import { WorksheetView, type WorksheetLessonState } from "../worksheet/worksheet-layer";
+import { isPaged, type Worksheet } from "../worksheet/worksheet-contract";
+import { isCentred, CLEAR_OF_TOOLS, itemView, nextStripView, pageInView, pageOfItem, seenThrough, shownSheet, stripView } from "../worksheet/worksheet-geometry";
 import type { WorksheetController } from "../worksheet/use-worksheet";
 
 type LearningInkState = InkRuntimeState & {
@@ -765,8 +766,24 @@ export interface WhiteboardWorksheet {
   explainDisabled: boolean;
   onExplain: (itemId: string) => void;
   onViewLesson: (itemId: string) => void;
+  /** The learner goes back to the worksheet, wherever they are: `focus` is bumped. */
+  onReturn: () => void;
   /** Bumped when the learner asks to go back to the worksheet; `active` until they return to a lesson. */
   focus: { sequence: number; active: boolean };
+  /** The learner is at the worksheet rather than at a lesson: its bar and its chrome are shown. */
+  shown: boolean;
+  /** What the worksheet's bar offers at the end, once it is handed in. */
+  endAction?: ReactNode;
+}
+/** The strip at the bottom of the board that the worksheet's bar and the teacher take. */
+const WORKSHEET_BAR = 56;
+/** How large a worksheet without pages is shown at most: as large as the platform's camera would. */
+const largestStripScale = () => isAndroidRuntime() ? .8 : 1.1;
+/** The screen, and the part of it the app's own bars leave free for such a worksheet. */
+function stripScreen(viewport: HTMLElement) {
+  const screen = { width: viewport.clientWidth, height: viewport.clientHeight }, insets = learningBoardInsets(viewport);
+  const left = Math.max(insets.left ?? 0, 24), top = Math.max(insets.top ?? 0, 24);
+  return { screen, free: { x: left, y: top, width: screen.width - left - Math.max(insets.right ?? 0, 24), height: screen.height - top - Math.max(insets.bottom ?? 0, WORKSHEET_BAR) } };
 }
 
 export function LearningWhiteboard({
@@ -1022,7 +1039,10 @@ export function LearningWhiteboard({
   const worksheetTrackerRef = useRef<WorksheetInkTracker | null>(null);
   const [worksheetLayer, setWorksheetLayer] = useState<HTMLDivElement | null>(null);
   const [worksheetAnswered, setWorksheetAnswered] = useState<readonly string[]>([]);
-  const [worksheetRefused, setWorksheetRefused] = useState(false);
+  /** The page the learner is at, on a worksheet with pages. It follows them when they move the board themselves. */
+  const [worksheetPage, setWorksheetPage] = useState(0);
+  const worksheetPageRef = useRef(0);
+  const worksheetSheetRef = useRef<Worksheet | null>(null);
   /** The worksheet whose ink the board shows, with where that ink is kept: the one wanted, and the one mounted. */
   const worksheetInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
   const mountedInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
@@ -1031,6 +1051,7 @@ export function LearningWhiteboard({
   const [inkRestoreFailed, setInkRestoreFailed] = useState(false);
   useLayoutEffect(() => {
     worksheetControllerRef.current = worksheet?.controller;
+    worksheetSheetRef.current = worksheetSheet;
     const owner = worksheet?.controller.owner;
     worksheetInkSheetRef.current = worksheetInkActive && worksheetSheet && owner ? { sheet: worksheetSheet, key: worksheetInkStorageKey(owner, worksheetSheet) } : null;
   });
@@ -1338,42 +1359,106 @@ export function LearningWhiteboard({
     handledFollowRequestRef.current = followLessonRequest;
     followLesson("control");
   }, [followLessonRequest, followLesson]);
-  // The worksheet's question in hand, framed close enough to read. Opened with no lesson beside it, it is where the
+  // Where the worksheet is shown: the page the learner is at, exactly as large as the screen. One without pages shows the
+  // question in hand, before it is handed in at one scale for all of it. Opened with no lesson beside it, it is where the
   // board starts; with one, the board opens on the lesson as always. A worksheet kept on this device is framed only once
-  // it is known whether it was handed in, for then its questions are elsewhere, or once that could not be found out; by
-  // then the learner may have moved the board, and keeps it where it is.
-  const worksheetRect = useCallback((itemId?: string): WhiteboardRect | null => {
-    const controller = worksheetControllerRef.current;
+  // it is known whether it was handed in, for then an older one's questions are elsewhere, or once that could not be found
+  // out; by then the learner may have moved the board, and keeps it where it is.
+  const worksheetView = useCallback((): Pick<WhiteboardCameraRequest, "rect" | "exact"> | null => {
+    const controller = worksheetControllerRef.current, viewport = viewportRef.current;
     const submitted = controller?.phase === "submitted", sheet = controller?.worksheet && shownSheet(controller.worksheet, submitted);
-    const item = sheet?.items.find((candidate) => candidate.item_id === (itemId ?? controller?.activeItemId)) ?? sheet?.items[0];
-    if (!sheet || !item) return null;
-    return itemView(sheet, item, submitted, isAndroidRuntime() ? 0 : CLEAR_OF_TOOLS);
+    if (!sheet || !viewport) return null;
+    if (isPaged(sheet)) return { rect: sheet.pages[Math.min(worksheetPageRef.current, sheet.pages.length - 1)]!.bbox, exact: {} };
+    const item = sheet.items.find((candidate) => candidate.item_id === controller?.activeItemId) ?? sheet.items[0];
+    if (!item) return null;
+    if (submitted) return { rect: itemView(sheet, item, true, isAndroidRuntime() ? 0 : CLEAR_OF_TOOLS) };
+    const { screen, free } = stripScreen(viewport), { rect, scale } = stripView(sheet, item, screen, free, largestStripScale());
+    return { rect, exact: { scale } };
   }, []);
-  const worksheetItemsShownRef = useRef(0);
-  const showWorksheetItem = useCallback((itemId: string) => {
-    const rect = worksheetRect(itemId);
+  const toWorksheetPage = useCallback((page: number) => { worksheetPageRef.current = page; setWorksheetPage(page); }, []);
+  const toPageOfItem = useCallback((itemId: string | undefined) => {
+    const sheet = worksheetControllerRef.current?.worksheet;
+    if (isPaged(sheet)) toWorksheetPage(pageOfItem(sheet, itemId));
+  }, [toWorksheetPage]);
+  const worksheetMovesRef = useRef(0);
+  /** Moves to the worksheet's page, or to a place on it. Lessons are kept away only if they already were. */
+  const moveOnWorksheet = useCallback((view: Pick<WhiteboardCameraRequest, "rect" | "exact"> | null) => {
     const camera = cameraControllerRef.current;
-    if (!rect || !camera) return;
+    worksheetMovesRef.current += 1;
+    if (view && camera) camera.returnToWorksheet({ key: `worksheet-move:${worksheetMovesRef.current}`, ...view }, camera.isOnWorksheet());
+  }, []);
+  const turnWorksheetPage = useCallback((page: number) => { toWorksheetPage(page); moveOnWorksheet(worksheetView()); }, [moveOnWorksheet, toWorksheetPage, worksheetView]);
+  const isAtWorksheetPage = useCallback((page: number) => {
+    const view = mountedRef.current?.view, viewport = viewportRef.current, sheet = worksheetSheetRef.current;
+    if (!view || !viewport || !isPaged(sheet)) return true;
+    return view.isLearnerHeld() || isCentred(sheet.pages[Math.min(page, sheet.pages.length - 1)]!, view.getCameraState(), { width: viewport.clientWidth, height: viewport.clientHeight });
+  }, []);
+  // Also from a lesson, with the board moved to the worksheet by hand: from here on the learner is at the worksheet.
+  const returnToWorksheet = worksheet?.onReturn;
+  const showWorksheetItem = useCallback((itemId: string) => {
     worksheetControllerRef.current?.activate(itemId);
-    worksheetItemsShownRef.current += 1;
-    camera.returnToWorksheet({ key: `worksheet-item:${worksheetItemsShownRef.current}`, rect }, camera.isOnWorksheet());
-  }, [worksheetRect]);
+    toPageOfItem(itemId);
+    returnToWorksheet?.();
+  }, [returnToWorksheet, toPageOfItem]);
+  // On a worksheet without pages: on from this question, past every one the learner sees already.
+  const showNextWorksheetItem = useCallback((itemId: string) => {
+    const sheet = worksheetSheetRef.current, view = mountedRef.current?.view, viewport = viewportRef.current;
+    const item = sheet?.items.find((candidate) => candidate.item_id === itemId);
+    if (!sheet || !item || !view || !viewport) return;
+    const { screen, free } = stripScreen(viewport);
+    const next = nextStripView(sheet, item, view.getCameraState(), view.isLearnerHeld(), screen, free, largestStripScale());
+    worksheetControllerRef.current?.activate(next.item.item_id);
+    moveOnWorksheet({ rect: next.rect, exact: { scale: next.scale } });
+  }, [moveOnWorksheet]);
+  // A lesson about a question is asked for on its page, and that is where the learner comes back to.
+  const explainWorksheetItem = useCallback((itemId: string, go: (itemId: string) => void) => { toPageOfItem(itemId); go(itemId); }, [toPageOfItem]);
   const framedWorksheetRef = useRef<string | null>(null);
   const worksheetSettled = Boolean(worksheet && (["answering", "submitted"].includes(worksheet.controller.phase) || worksheet.controller.problem));
   useEffect(() => {
     if (!worksheetLayer || !worksheetSheet || !worksheetSettled || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
     framedWorksheetRef.current = worksheetSheet.worksheet_id;
-    const rect = worksheetRect();
-    if (rect && questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, rect }, false);
-  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetRect]);
+    toPageOfItem(worksheetControllerRef.current?.activeItemId);
+    const view = worksheetView();
+    if (view && questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, ...view }, false);
+  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetView, toPageOfItem]);
+  // The learner's own moves of the board turn the pages as well.
+  useEffect(() => {
+    const view = mountedRef.current?.view, viewport = viewportRef.current;
+    if (!worksheetLayer || !view || !viewport || !isPaged(worksheetSheet)) return;
+    return view.subscribeCamera(() => {
+      if (!view.isLearnerHeld()) return;
+      const page = pageInView(worksheetSheet, seenThrough(view.getCameraState(), { x: 0, y: 0, width: viewport.clientWidth, height: viewport.clientHeight }));
+      if (page !== null && page !== worksheetPageRef.current) toWorksheetPage(page);
+    });
+  }, [worksheetLayer, worksheetSheet, toWorksheetPage]);
+  // A page is as large as the screen, so it is shown anew when that changes. An on-screen keyboard can take half of it:
+  // the question being put right is then shown by itself, not a page too small to read.
+  const worksheetShown = Boolean(worksheet?.shown);
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!worksheetShown || !viewport || !isPaged(worksheetSheet) || typeof ResizeObserver === "undefined") return;
+    let size = { width: viewport.clientWidth, height: viewport.clientHeight }, tallest = size.height;
+    const observer = new ResizeObserver(() => {
+      const { clientWidth: width, clientHeight: height } = viewport;
+      if (!width || !height || width === size.width && height === size.height) return;
+      tallest = width === size.width ? Math.max(tallest, height) : height;
+      size = { width, height };
+      if (framedWorksheetRef.current !== worksheetSheet.worksheet_id || mountedRef.current?.view.isLearnerHeld()) return;
+      const editing = height < tallest * .8 ? viewport.ownerDocument.activeElement?.closest<HTMLElement>("[data-worksheet-editing]")?.dataset.worksheetEditing : undefined;
+      const item = worksheetSheet.items.find((candidate) => candidate.item_id === editing);
+      moveOnWorksheet(item ? { rect: item.item_bbox, exact: {} } : worksheetView());
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [worksheetShown, worksheetSheet, moveOnWorksheet, worksheetView]);
   const worksheetFocusSequence = worksheet?.focus.sequence ?? 0;
   const handledWorksheetFocusRef = useRef(worksheetFocusSequence);
   useEffect(() => {
     if (worksheetFocusSequence === handledWorksheetFocusRef.current) return;
     handledWorksheetFocusRef.current = worksheetFocusSequence;
-    const rect = worksheetRect();
-    if (rect) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet:${worksheetFocusSequence}`, rect });
-  }, [worksheetFocusSequence, worksheetRect]);
+    const view = worksheetView();
+    if (view) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet:${worksheetFocusSequence}`, ...view });
+  }, [worksheetFocusSequence, worksheetView]);
   const worksheetFocused = Boolean(worksheet?.focus.active);
   useEffect(() => {
     // Left by any other way than "back to the lesson" (a lesson played, a new question): lessons move the camera again.
@@ -3001,6 +3086,10 @@ export function LearningWhiteboard({
     };
     const cameraController = new WhiteboardCameraController(
       (request) => {
+        if (request.exact) {
+          mounted.view.showWorldRect(request.rect, { ...request.exact, exclusive: true });
+          return;
+        }
         const courseFrame = request.source === "course-end"
           || request.source === "course-restore";
         // A card the learner works at natural size (OLL 0026): this one move has a floor of one unit a pixel.
@@ -3096,6 +3185,7 @@ export function LearningWhiteboard({
     });
 
     let destroyAndroidInkDensity: (() => void) | null = null;
+    let unsubscribeInkZones: (() => void) | null = null;
     let inkCameraGate: InkCameraGate<typeof mounted.view> | null = null;
     const destroyInk = (): Promise<void> | undefined => {
       if (!ink || inkDestroyed) return undefined;
@@ -3103,6 +3193,8 @@ export function LearningWhiteboard({
       inkDestroyed = true;
       worksheetTrackerRef.current?.destroy();
       worksheetTrackerRef.current = null;
+      unsubscribeInkZones?.();
+      unsubscribeInkZones = null;
       destroyAndroidInkDensity?.();
       destroyAndroidInkDensity = null;
       if (inkCameraGateRef.current === inkCameraGate) {
@@ -3128,6 +3220,13 @@ export function LearningWhiteboard({
       inkDestroyed = false;
       let restored = false;
       const ledger: WorksheetInkLedger = new Map();
+      // Where the pen writes. Off a worksheet, and with none on screen, that is anywhere.
+      const inkZones = () => {
+        const beside = sheet ? null : worksheetSheetRef.current;
+        if (!sheet && !beside) return null;
+        const { left, top, right, bottom } = viewport.getBoundingClientRect(), camera = mounted.view.getCameraState();
+        return sheet ? worksheetInkZones(sheet, camera, { left, top, right, bottom }) : inkZonesBeside(beside!, camera, { left, top, right, bottom });
+      };
       inkCameraGate = createInkCameraGate(mounted.view);
       const current = ink = mountInkRuntime({
         board: inkCameraGate.editorBoard,
@@ -3136,16 +3235,18 @@ export function LearningWhiteboard({
         store: sheet ? worksheetInkStore(indexedInkStore, ledger) : indexedInkStore,
         documentId: sheet ? worksheetInkDocumentId(sheet) : `learning-session:${inkSessionId}:student-ink`,
         locale: getLocale(),
+        inkZones,
         touchMarqueeActivation:
           import.meta.env.MODE === "android" ? "direct" : "hold",
       }) as LearningInkRuntime;
       const isCurrent = () => active && ink === current;
+      // The live camera: the editor's can lag behind it (`createInkCameraGate`).
+      unsubscribeInkZones = mounted.view.subscribeCamera(() => current.refreshInkZones?.());
       // Before the Android mirror, which then reads the ink through the tracker.
       if (sheet) {
         worksheetTrackerRef.current = trackWorksheetInk({
           ink: current as unknown as InkRuntime, view: mounted.view, viewport, worksheet: sheet, ledger,
-          onActiveItem: (itemId) => { setWorksheetRefused(false); worksheetControllerRef.current?.activate(itemId); },
-          onRefused: () => setWorksheetRefused(true),
+          onActiveItem: (itemId) => worksheetControllerRef.current?.activate(itemId),
           onAnswered: (itemIds) => setWorksheetAnswered((known) => known.join() === itemIds.join() ? known : itemIds),
         });
       }
@@ -3308,7 +3409,6 @@ export function LearningWhiteboard({
       androidCoursePreview?.destroy();
       setInkAvailable(false);
       setInkState(emptyInkState);
-      setWorksheetRefused(false);
       inkSelectionVersionRef.current = { documentVersion: 0, selectedCount: 0, selectionRevision: 0 };
       selectionSourceCheckVersionRef.current = null;
       try { mountInk(); } catch (cause) {
@@ -3365,6 +3465,7 @@ export function LearningWhiteboard({
   // Submitting hands the board back to its own ink document, and opening a worksheet takes it.
   useLayoutEffect(() => {
     if (mountedInkSheetRef.current?.key !== worksheetInkSheetRef.current?.key) remountInkRef.current?.();
+    else inkRuntimeRef.current?.refreshInkZones?.();
   }, [worksheetInkActive, worksheetSheet]);
 
   // The board animates a tap card's demonstration step as long as the session gives it (OLL #129: 2,000 ms of motion
@@ -4653,12 +4754,12 @@ export function LearningWhiteboard({
       ) : null}
       {/* B1 (owner 2026-12-17): a lesson alone on the board has no zone; with two or more, each is a dashed outline
           round the outside of its parts (no fill, no seam), so the board shows through. */}
-      {worksheet && worksheetLayer ? createPortal(
-        <WorksheetLayer controller={worksheet.controller} lessons={worksheet.lessons} explainDisabled={worksheet.explainDisabled}
-          writing={inkState.mode !== "navigate"} answered={worksheetAnswered} refused={worksheetRefused}
-          ink={inkAvailable ? "ready" : inkRestoreFailed ? "failed" : "restoring"} onRetryInk={() => remountInkRef.current?.()}
-          onShowItem={showWorksheetItem} onSubmit={submitWorksheet} onExplain={worksheet.onExplain} onViewLesson={worksheet.onViewLesson} />,
-        worksheetLayer,
+      {worksheet && worksheetLayer ? (
+        <WorksheetView host={worksheetLayer} controller={worksheet.controller} lessons={worksheet.lessons} explainDisabled={worksheet.explainDisabled}
+          answered={worksheetAnswered} ink={inkAvailable ? "ready" : inkRestoreFailed ? "failed" : "restoring"} onRetryInk={() => remountInkRef.current?.()}
+          page={worksheetPage} isAtPage={isAtWorksheetPage} shown={worksheet.shown} endAction={worksheet.endAction} onTurn={turnWorksheetPage}
+          onShowItem={showWorksheetItem} onNext={showNextWorksheetItem} onSubmit={submitWorksheet}
+          onExplain={(itemId) => explainWorksheetItem(itemId, worksheet.onExplain)} onViewLesson={(itemId) => explainWorksheetItem(itemId, worksheet.onViewLesson)} />
       ) : null}
       {zoneLayer && zones.length >= 2
         ? createPortal(

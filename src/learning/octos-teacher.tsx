@@ -31,6 +31,7 @@ export function OctosTeacher({
   disabled = false,
   teacherId,
   recordedVoice = false,
+  docked = false,
 }: {
   state: VoiceState;
   speech: string;
@@ -42,6 +43,8 @@ export function OctosTeacher({
   /** A course pack plays its own recorded narration, not the teacher's
    * voice; the caption says so instead of implying the teacher is speaking. */
   recordedVoice?: boolean;
+  /** At a worksheet: a small round portrait in the strip under the page, which nothing makes room for. */
+  docked?: boolean;
 }) {
   useLocale();
   const { skin } = useTeacherSkin();
@@ -59,7 +62,7 @@ export function OctosTeacher({
   return (
     // All captions are transient, including the completion prompt. Their
     // appearance and dismissal must not change board layout or camera framing.
-    <div className="octos-teacher">
+    <div className={docked ? "octos-teacher is-docked" : "octos-teacher"}>
       {speech && (
         <div className="octos-teacher-caption" aria-live="polite">
           {recordedVoice && (
@@ -74,7 +77,8 @@ export function OctosTeacher({
       <button
         type="button"
         className="octos-teacher-avatar"
-        data-learning-board-occlusion=""
+        data-learning-board-occlusion={docked ? undefined : ""}
+        data-oll-ink-input={docked ? "ignore" : undefined}
         data-state={state}
         data-portrait={skin === "portrait" ? "true" : undefined}
         data-preparing={preparing ? "true" : undefined}

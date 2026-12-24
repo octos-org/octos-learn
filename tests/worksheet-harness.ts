@@ -69,6 +69,31 @@ export class Harness {
   answers(): Record<string, { kind: string; choice_id?: string; accepted?: string[][]; blanks?: string[]; explanation: string; family_id: string }> {
     return Object.fromEntries(this.store.db.prepare("SELECT item_id,key_json FROM worksheet_answer_keys WHERE worksheet_id=(SELECT worksheet_id FROM worksheets ORDER BY rowid DESC LIMIT 1)").all().map((row) => [row.item_id, JSON.parse(row.key_json!)]));
   }
+  /** Turns the newest worksheet into one from before there were pages: a strip of questions, short ones two to a row. */
+  asStrip() {
+    const [row] = this.store.db.prepare("SELECT worksheet_id,public_json FROM worksheets ORDER BY rowid DESC LIMIT 1").all(), sheet = JSON.parse(row!.public_json!);
+    let y = 120, left: number | null = null;
+    const box = (x: number, top: number, width: number, height: number) => ({ x, y: top, width, height });
+    let section: string | undefined;
+    for (const item of sheet.items) {
+      if (item.section_id !== section) { left = null; section = item.section_id; const part = sheet.sections.find((one: { section_id: string }) => one.section_id === section); part.bbox = box(32, y, 936, 44); y += 52; }
+      for (const field of ["prompt_bbox", "choices_bbox", "result_bbox", "scratch_bbox"]) delete item[field];
+      if (section === "warm_up" && !item.blanks && item.kind !== "choice") {
+        const right: number | null = left, x = right === null ? 32 : 508, top = right ?? y;
+        Object.assign(item, { compact: true, item_bbox: box(x, top, 460, 198), answer_bbox: box(x + 16, top + 56, 190, 130), scratch_bbox: box(x + 220, top + 56, 224, 130) });
+        left = right === null ? top : null;
+        if (right === null) y += 214;
+        continue;
+      }
+      left = null;
+      const inner = y + 104, choice = item.kind === "choice", height = 104 + (choice ? 76 : 230) + 12 + 176, width = item.blanks ? item.blanks.length * 220 : 300;
+      Object.assign(item, { item_bbox: box(32, y, 936, height) }, choice ? {} : { answer_bbox: box(56, inner, width, 200), scratch_bbox: box(88 + width, inner, 856 - width, 230) });
+      y += height + 24;
+    }
+    delete sheet.pages; delete sheet.overview;
+    Object.assign(sheet, { frame: box(0, 0, 1000, y + 98), header: box(32, 24, 936, 80), footer: box(32, y, 936, 74) });
+    this.store.db.prepare("UPDATE worksheets SET public_json=? WHERE worksheet_id=?").all(JSON.stringify(sheet), row!.worksheet_id);
+  }
   profileOf(owner: string) { return this.store.learnerProfile(owner); }
   private server!: Server;
   private handler!: ReturnType<typeof createHistoryHandler>;
@@ -246,6 +271,22 @@ export async function atRest(page: Page, target: Locator) {
     }
   }).toPass({ timeout: 10_000 });
 }
+
+/** Turns the pages of the worksheet until the question is on the one in sight. */
+export async function turnTo(page: Page, id: string) {
+  const at = page.locator(".learning-worksheet-page").filter({ has: page.getByTestId(`worksheet-item-${id}`) });
+  const wanted = Number((await at.getAttribute("data-testid"))!.split("-").at(-1)), label = page.getByTestId("worksheet-page");
+  for (;;) {
+    const now = Number(/\d+/u.exec(await label.innerText())![0]);
+    if (now === wanted) break;
+    await page.getByTestId(now < wanted ? "worksheet-next-page" : "worksheet-previous-page").click();
+    await expect(label).toContainText(`${now + Math.sign(wanted - now)} /`);
+  }
+  await page.waitForTimeout(60);
+  await atRest(page, page.getByTestId("learning-worksheet"));
+}
+/** How a question on a page came out: the mark in its answer. */
+export const markOf = (page: Page, id: string, mark: "答对了" | "还不对" | "还没有作答" | "还要你确认") => page.getByTestId(`worksheet-item-${id}`).getByRole("img", { name: mark });
 
 /** One stroke inside an element, its points as fractions of the element's box. */
 export async function write(page: Page, target: Locator, points: [number, number][]) {

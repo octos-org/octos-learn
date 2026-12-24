@@ -1,5 +1,5 @@
 import type { WhiteboardRect } from "../whiteboard-placement";
-import { isWrittenItem, type Worksheet, type WorksheetItem } from "./worksheet-contract";
+import { isWrittenItem, type PagedWorksheet, type Worksheet, type WorksheetItem } from "./worksheet-contract";
 
 /** Kept free under every question by the service (worksheet-packs.mjs) for its result and explanation. */
 const RESULT_HEIGHT = 176;
@@ -16,6 +16,8 @@ const ROWS_IN_VIEW = 2;
 export const CLEAR_OF_TOOLS = 100;
 
 const bottom = (box: WhiteboardRect) => box.y + box.height;
+/** Where a box is drawn inside another, for its style. */
+export const placeIn = (box: WhiteboardRect, outer: WhiteboardRect) => ({ left: box.x - outer.x, top: box.y - outer.y, width: box.width, height: box.height });
 export const resultHeight = (item: WorksheetItem) => item.compact ? COMPACT_RESULT_HEIGHT : RESULT_HEIGHT;
 
 /** The room a question's prompt has: what is above its boxes, or its choices. */
@@ -81,14 +83,19 @@ function together(sheet: Worksheet, item: WorksheetItem, rows: number): Workshee
   const view = (candidate: WorksheetItem) => Math.floor(tops.indexOf(candidate.item_bbox.y) / rows);
   return run.filter((candidate) => view(candidate) === view(item));
 }
-/**
- * Where a question's button leads: past everything shown together with it. In a view of short ones only the last of the
- * top row has the button, for further down on the right the teacher may stand over it.
- */
-export function leadsTo(sheet: Worksheet, item: WorksheetItem): WorksheetItem | undefined {
-  const shown = together(sheet, item, ROWS_IN_VIEW), top = shown.filter((candidate) => candidate.item_bbox.y === shown[0]!.item_bbox.y);
-  return top.at(-1) === item ? sheet.items[sheet.items.indexOf(shown.at(-1)!) + 1] : undefined;
+/** Whether a question has the button to the next one: the last of every row but the last. */
+export const hasNext = (sheet: Worksheet, item: WorksheetItem): boolean => {
+  const after = sheet.items[sheet.items.indexOf(item) + 1];
+  return Boolean(after) && after!.item_bbox.y !== item.item_bbox.y;
+};
+/** Where that button leads: to the first question after this one the learner cannot see whole. */
+export function leadsTo(sheet: Worksheet, item: WorksheetItem, inView: (item: WorksheetItem) => boolean): WorksheetItem | undefined {
+  let next = sheet.items.indexOf(item) + 1;
+  while (next < sheet.items.length && inView(sheet.items[next]!)) next += 1;
+  return sheet.items[next];
 }
+/** A question without the room kept for its result: what has to be on screen of it for it to be seen. */
+export const questionBox = (item: WorksheetItem): WhiteboardRect => ({ ...item.item_bbox, height: unmarkedBottom(item) - item.item_bbox.y });
 
 /**
  * What the camera shows of a question: with its result once there is one; before, the first with the title and the last
@@ -105,4 +112,53 @@ export function itemView(sheet: Worksheet, item: WorksheetItem, submitted: boole
   const top = begin === sheet.items[0] && !(item.compact && section) ? sheet.header.y : (section?.bbox ?? begin.item_bbox).y - clear;
   const end = last === sheet.items.at(-1) ? bottom(footerBox(sheet, false)) : unmarkedBottom(last);
   return { ...across, y: top, height: end - top };
+}
+
+const within = (inner: WhiteboardRect, outer: WhiteboardRect, slack = 0) => inner.x >= outer.x - slack && inner.y >= outer.y - slack
+  && inner.x + inner.width <= outer.x + outer.width + slack && bottom(inner) <= bottom(outer) + slack;
+export interface BoardCamera { panX: number; panY: number; scale: number }
+/** The part of the board seen in a part of the screen. */
+export const seenThrough = (camera: BoardCamera, screen: WhiteboardRect): WhiteboardRect => ({ x: (screen.x - camera.panX) / camera.scale,
+  y: (screen.y - camera.panY) / camera.scale, width: screen.width / camera.scale, height: screen.height / camera.scale });
+/** The rectangle whose middle, shown in the middle of the screen, brings this one to the middle of the part left free. */
+const centred = (rect: WhiteboardRect, scale: number, screen: { width: number; height: number }, free: WhiteboardRect): WhiteboardRect =>
+  ({ ...rect, x: rect.x + (screen.width / 2 - free.x - free.width / 2) / scale, y: rect.y + (screen.height / 2 - free.y - free.height / 2) / scale });
+
+/**
+ * A view of a worksheet from before there were pages, between the app's bars. One scale serves the whole worksheet, the
+ * smallest that any of its views needs, so that going on does not change the size of what is written.
+ */
+export function stripView(sheet: Worksheet, item: WorksheetItem, screen: { width: number; height: number }, free: WhiteboardRect, largest: number): { rect: WhiteboardRect; scale: number } {
+  const scale = sheet.items.reduce((least, candidate) => {
+    const view = itemView(sheet, candidate, false);
+    return Math.min(least, free.width / view.width, free.height / view.height);
+  }, largest);
+  return { rect: centred(itemView(sheet, item, false), scale, screen, free), scale };
+}
+/** Where "next" leads on such a worksheet from what the learner sees now. A scale of their own is kept while the question fits at it. */
+export function nextStripView(sheet: Worksheet, item: WorksheetItem, camera: BoardCamera, theirs: boolean, screen: { width: number; height: number }, free: WhiteboardRect, largest: number): { item: WorksheetItem; rect: WhiteboardRect; scale: number } {
+  const seen = seenThrough(camera, free), next = leadsTo(sheet, item, (candidate) => within(questionBox(candidate), seen, 1)) ?? sheet.items.at(-1)!;
+  const alone = questionBox(next);
+  return theirs && alone.width * camera.scale <= free.width && alone.height * camera.scale <= free.height
+    ? { item: next, rect: centred(alone, camera.scale, screen, free), scale: camera.scale } : { item: next, ...stripView(sheet, next, screen, free, largest) };
+}
+
+/** The questions on a page. */
+export const itemsOnPage = (sheet: PagedWorksheet, page: number): WorksheetItem[] => sheet.items.filter((item) => within(item.item_bbox, sheet.pages[page]!.bbox));
+/** The page a question is on. */
+export const pageOfItem = (sheet: PagedWorksheet, itemId: string | undefined): number => {
+  const item = sheet.items.find((candidate) => candidate.item_id === itemId);
+  return Math.max(0, item ? sheet.pages.findIndex((page) => within(item.item_bbox, page.bbox)) : 0);
+};
+/** Whether a page is in the middle of the screen, where every move to it ends. */
+export function isCentred({ bbox }: PagedWorksheet["pages"][number], camera: BoardCamera, screen: { width: number; height: number }): boolean {
+  const x = camera.panX + (bbox.x + bbox.width / 2) * camera.scale, y = camera.panY + (bbox.y + bbox.height / 2) * camera.scale;
+  return Math.abs(x - screen.width / 2) <= 1 && Math.abs(y - screen.height / 2) <= 1;
+}
+/** The page that fills most of what is seen of the board; null when no page is. */
+export function pageInView(sheet: PagedWorksheet, seen: WhiteboardRect): number | null {
+  const shown = sheet.pages.map(({ bbox }) => Math.max(0, Math.min(bbox.x + bbox.width, seen.x + seen.width) - Math.max(bbox.x, seen.x))
+    * Math.max(0, Math.min(bottom(bbox), bottom(seen)) - Math.max(bbox.y, seen.y)));
+  const most = Math.max(...shown);
+  return most > 0 ? shown.indexOf(most) : null;
 }

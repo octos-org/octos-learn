@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { Harness, lesson, panTo, write } from "./worksheet-harness";
+import { atRest, Harness, lesson, markOf, turnTo, write } from "./worksheet-harness";
 
 declare global {
   interface Window { __placement?: { loading: number; question: number; overlapping: string[] }; __holdInk?: boolean }
@@ -39,12 +39,9 @@ const saved = (page: Page) => expect(page.locator(".learning-ink-status")).toCon
 /** Answers all three questions: a choice, "1 1" in the second answer box, and both boxes of the third. */
 async function fill(page: Page) {
   await page.getByRole("radio", { name: "8", exact: true }).click();
-  await page.getByTestId("worksheet-next-q1").click();
-  await page.waitForTimeout(700);
   await write(page, answer(page, "q2"), [[.3, .3], [.3, .8]]);
   await write(page, answer(page, "q2"), [[.6, .3], [.6, .8]]);
-  await page.getByTestId("worksheet-next-q2").click();
-  await page.waitForTimeout(700);
+  await turnTo(page, "q3");
   await write(page, scratch(page, "q3"), [[.2, .3], [.5, .6]]);
   await write(page, answer(page, "q3"), [[.3, .3], [.7, .7]]);
   await saved(page);
@@ -81,10 +78,19 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   await expect(page.locator(".learning-input-dock")).toHaveCount(0);
   await shot(page, "1-open");
 
-  // Ink outside every box is refused, not given to the nearest one.
-  await write(page, item(page, "q1"), [[1.02, .5], [1.05, .9]]);
-  await expect(page.getByText("请写在答案框或草稿框里")).toBeVisible();
+  // Outside the boxes the pen moves the paper, exactly as far as it goes, and writes nothing.
+  const paper = page.getByTestId("learning-worksheet"), before = (await paper.boundingBox())!, prompt = (await item(page, "q1").locator(".learning-worksheet-prompt").boundingBox())!;
+  await page.mouse.move(prompt.x + 40, prompt.y + 90);
+  await page.mouse.down();
+  await page.mouse.move(prompt.x + 160, prompt.y + 160, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  const moved = (await paper.boundingBox())!;
+  expect([moved.x - before.x, moved.y - before.y].map(Math.round)).toEqual([120, 70]);
   expect(await inkCount(page)).toBe(0);
+  await page.getByTestId("back-to-worksheet").click();
+  await expect.poll(async () => (await paper.boundingBox())!.x).toBeCloseTo(before.x, 0);
+  await atRest(page, paper);
   await fill(page);
   expect(await inkCount(page)).toBe(4);
   await shot(page, "2-written");
@@ -98,8 +104,8 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   const socketsBefore = [...h.sockets];
 
   await handIn(page);
-  await expect(item(page, "q1")).toContainText("还不对");
-  await expect(item(page, "q2")).toContainText("还不对");
+  await expect(markOf(page, "q1", "还不对")).toBeAttached();
+  await expect(markOf(page, "q2", "还不对")).toBeAttached();
   const strokes = await frozen(page);
   expect(strokes.map(({ item, region }) => `${item}/${region}`)).toEqual(["q2/answer", "q2/answer", "q3/scratch", "q3/answer"]);
 
@@ -130,18 +136,20 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   expect(reading.items).toEqual([{ item_id: "q2", label: "2", answer_format: "number" }, { item_id: "q3", label: "3", answer_format: "number" }]);
   expect(leaks(JSON.stringify(reading.items))).toBe(false);
   if (SHOTS) writeFileSync(`${SHOTS}/3-composite.png`, image);
-  await panTo(page, item(page, "q3"));
+  await expect(page.getByTestId("worksheet-result-q3")).toContainText("老师看到的是85");
+  await page.getByTestId("worksheet-misread-q3").click();
   await shot(page, "4-confirm");
   await expect(page.getByTestId("worksheet-confirm-q3").getByRole("textbox")).toHaveValue("85");
   await page.getByTestId("worksheet-confirm-q3").getByRole("textbox").fill("三十五");
-  await page.getByRole("button", { name: "就是它" }).click();
+  await page.getByTestId("worksheet-confirm-q3").getByRole("button", { name: "就是它" }).click();
   await expect(page.getByText("请只写一个数")).toBeVisible();
   await page.getByTestId("worksheet-confirm-q3").getByRole("textbox").fill("35");
-  await page.getByRole("button", { name: "就是它" }).click();
-  await expect(item(page, "q3")).toContainText("答对了");
+  await page.getByTestId("worksheet-confirm-q3").getByRole("button", { name: "就是它" }).click();
+  await expect(markOf(page, "q3", "答对了")).toBeVisible();
+  await expect(page.getByTestId("worksheet-percent")).toHaveText("33分");
 
   // One press asks for one lesson directly; neither the question nor its context can hold the reference answer.
-  await panTo(page, item(page, "q2"));
+  await turnTo(page, "q2");
   await watchPlacement(page);
   await page.getByTestId("worksheet-explain-q2").click();
   await expect.poll(() => h.invokes.length).toBe(1);
@@ -209,10 +217,10 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   const asked = h.worksheet.length;
   await page.reload();
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached({ timeout: 60_000 });
-  await expect(page.getByTestId("worksheet-explain-q2")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  await expect(page.getByTestId("worksheet-explain-q2")).toContainText("看讲解", { timeout: 60_000 });
   expect(await frozen(page)).toEqual(strokes);
-  await expect(item(page, "q1")).toContainText("还不对");
-  await expect(item(page, "q3")).toContainText("答对了");
+  await expect(markOf(page, "q1", "还不对")).toBeAttached();
+  await expect(markOf(page, "q3", "答对了")).toBeAttached();
   await expect(page.getByTestId("worksheet-submit")).toHaveCount(0);
   await page.waitForTimeout(1000);
   expect(h.worksheet.slice(asked).map((exchange) => exchange.request)).toEqual(h.worksheet.slice(asked).map(() => ""));
@@ -220,15 +228,15 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   await shot(page, "8-reopened");
 });
 
-test("worksheet: the APK's own pen writes only in the boxes and never over a control", async ({ page }) => {
+for (const apk of ["this one", "an older one"] as const) test(`worksheet: the pen of the APK (${apk}) writes only in the boxes and never over a control`, async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });
-  await page.addInitScript(() => {
-    const pen = { cancelled: [] as number[], rects: "" };
-    Object.assign(window, { pen, OctosNativeInk: { configure() {}, acknowledge() {}, cancel(id: number) { pen.cancelled.push(id); }, setExclusionRects(rects: string) { pen.rects = rects; } } });
-  });
+  await page.addInitScript((zones) => {
+    const pen = { cancelled: [] as number[], rects: "", zones: [] as string[] };
+    Object.assign(window, { pen, OctosNativeInk: { configure() {}, acknowledge() {}, cancel(id: number) { pen.cancelled.push(id); }, setExclusionRects(rects: string) { pen.rects = rects; },
+      ...(zones ? { setInkZones(list: string) { pen.zones.push(list); } } : {}) } });
+  }, apk === "this one");
   await open(page);
-  await page.getByTestId("worksheet-next-q1").click();
-  await page.waitForTimeout(700);
+  const pen = () => page.evaluate(() => (window as unknown as { pen: { cancelled: number[]; rects: string; zones: string[] } }).pen);
   const stroke = (id: number, x: number, y: number) => page.evaluate(([id, x, y]) => {
     const batch = (window as unknown as { __octosNativeInkBatch(batch: unknown): void }).__octosNativeInkBatch;
     batch({ action: "down", pointerId: id, pointerType: "touch", points: [{ x, y, pressure: .5, time: 1 }] });
@@ -236,38 +244,52 @@ test("worksheet: the APK's own pen writes only in the boxes and never over a con
     batch({ action: "up", pointerId: id, pointerType: "touch", points: [{ x: x! + 20, y: y! + 30, pressure: .5, time: 3 }] });
   }, [id, x, y] as const);
   const middle = async (locator: ReturnType<typeof answer>) => { const box = (await locator.boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
+  const over = async (list: string, locator: ReturnType<typeof answer>) => {
+    const flat = (JSON.parse(list || "[]") ?? []) as number[], [x, y] = await middle(locator);
+    return Array.from({ length: flat.length / 4 }, (_, at) => flat.slice(at * 4, at * 4 + 4)).some(([left, top, right, bottom]) => x >= left! && x < right! && y >= top! && y < bottom!);
+  };
+  if (apk === "this one") {
+    // Told where the boxes are, so nothing is ever drawn elsewhere: the scratch box beside the choices is one of them.
+    for (const box of [answer(page, "q2"), scratch(page, "q2"), scratch(page, "q1")]) await expect.poll(async () => over((await pen()).zones.at(-1)!, box)).toBe(true);
+    // The line about saving lies over the board, not on it: a box may be moved under it.
+    await expect.poll(async () => over((await pen()).rects, page.locator(".learning-history-sync-status"))).toBe(true);
+    for (const text of ["q1", "q2"]) expect(await over((await pen()).zones.at(-1)!, item(page, text).locator(".learning-worksheet-prompt"))).toBe(false);
+    // While the page glides away nothing may be written, and then only where the boxes are now.
+    const told = (await pen()).zones.length;
+    await turnTo(page, "q3");
+    await expect.poll(async () => over((await pen()).zones.at(-1)!, answer(page, "q3"))).toBe(true);
+    expect((await pen()).zones.slice(told)[0]).toBe("[]");
+    await turnTo(page, "q2");
+    await expect.poll(async () => over((await pen()).zones.at(-1)!, answer(page, "q2"))).toBe(true);
+  }
   await stroke(1, ...await middle(answer(page, "q2")));
   await stroke(2, ...await middle(scratch(page, "q2")));
   await expect.poll(() => inkCount(page)).toBe(2);
-  const box = (await answer(page, "q2").boundingBox())!, side = (await scratch(page, "q2").boundingBox())!;
-  await stroke(3, (box.x + box.width + side.x) / 2, box.y + 60);
-  await expect(page.getByText("请写在答案框或草稿框里")).toBeAttached();
-  const pen = () => page.evaluate(() => (window as unknown as { pen: { cancelled: number[]; rects: string } }).pen);
-  expect((await pen()).cancelled).toContain(3);
+  // One an older APK draws outside every box is taken back.
+  await stroke(3, ...await middle(item(page, "q2").locator(".learning-worksheet-prompt")));
+  await expect.poll(async () => (await pen()).cancelled).toContain(3);
   expect(await inkCount(page)).toBe(2);
   // The Activity is told to leave every control in view alone, and to keep the boxes.
-  const rects = async () => { const flat = JSON.parse((await pen()).rects) as number[]; return Array.from({ length: flat.length / 4 }, (_, at) => flat.slice(at * 4, at * 4 + 4)); };
-  const over = async (locator: ReturnType<typeof answer>) => { const [x, y] = await middle(locator); return (await rects()).some(([left, top, right, bottom]) => x >= left! && x <= right! && y >= top! && y <= bottom!); };
-  await page.getByTestId("worksheet-next-q2").scrollIntoViewIfNeeded();
-  await expect.poll(() => over(page.getByTestId("worksheet-item-q2").locator(".learning-worksheet-prompt > span"))).toBe(true);
-  expect(await over(answer(page, "q2"))).toBe(false);
-  expect(await over(scratch(page, "q2"))).toBe(false);
+  await expect.poll(async () => over((await pen()).rects, page.getByTestId("worksheet-next-page"))).toBe(true);
+  await expect.poll(async () => over((await pen()).rects, page.locator(".octos-teacher-avatar"))).toBe(true);
+  expect(await over((await pen()).rects, answer(page, "q2"))).toBe(false);
+  expect(await over((await pen()).rects, scratch(page, "q2"))).toBe(false);
   await saved(page);
-  await page.getByTestId("worksheet-next-q2").click();
-  await page.waitForTimeout(700);
+  await turnTo(page, "q3");
   await page.getByTestId("worksheet-submit").click();
   await expect(page.getByText("还有 2 题没有答案")).toBeVisible();
+  await page.waitForTimeout(600); // two presses of their own, not a double one
   await page.getByTestId("worksheet-submit").click();
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
   expect((await frozen(page)).map(({ item, region }) => `${item}/${region}`)).toEqual(["q2/answer", "q2/scratch"]);
-  await expect(item(page, "q1")).toContainText("还没有作答");
-  await expect(item(page, "q3")).toContainText("还没有作答");
+  await expect(markOf(page, "q1", "还没有作答")).toBeAttached();
+  await expect(markOf(page, "q3", "还没有作答")).toBeVisible();
 });
 
 test("worksheet: a lost connection loses nothing, and a lesson that arrives at the worksheet waits", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1366, height: 768 });
-  h.readings = { q2: { status: "read", text: "14", confidence: "high" }, q3: { status: "read", text: "35", confidence: "high" } };
+  h.readings = { q2: { status: "read", text: "15", confidence: "high" }, q3: { status: "read", text: "36", confidence: "high" } };
   await open(page);
   await fill(page);
   h.failing.push("/submissions", "/transcription");
@@ -279,8 +301,8 @@ test("worksheet: a lost connection loses nothing, and a lesson that arrives at t
   await page.reload();
   await expect(page.getByText("暂时没能批改，写的都还在。")).toBeVisible();
   await page.getByRole("button", { name: "重试", exact: true }).click();
-  await expect(item(page, "q3")).toContainText("答对了");
-  await expect(item(page, "q2")).toContainText("答对了");
+  await expect(markOf(page, "q3", "还不对")).toBeAttached();
+  await expect(markOf(page, "q2", "还不对")).toBeAttached();
   // (React's development double mount may send it twice; the service answers both with the one submission.)
   const submissions = h.worksheet.filter((exchange) => exchange.url.endsWith("/submissions"));
   expect(new Set(submissions.map((exchange) => exchange.request)).size).toBe(1);
@@ -291,7 +313,7 @@ test("worksheet: a lost connection loses nothing, and a lesson that arrives at t
   await expect.poll(() => h.invokes.length).toBe(1);
   await page.getByTestId("back-to-worksheet").click();
   h.finishLatest(lesson("竖式题", "63-28", 2));
-  await expect(page.getByTestId("worksheet-explain-q3")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  await expect(page.getByTestId("worksheet-explain-q3")).toContainText("看讲解", { timeout: 60_000 });
   const play = page.getByRole("button", { name: "播放 OLL 课程", exact: true }), pause = page.getByRole("button", { name: "暂停 OLL 课程", exact: true });
   await expect(play).toBeVisible();
   const framed = await item(page, "q3").boundingBox();
@@ -304,7 +326,7 @@ test("worksheet: a lost connection loses nothing, and a lesson that arrives at t
   // Left part-way for another question's explanation: that one plays from its own beginning.
   await page.getByTestId("back-to-worksheet").click();
   await expect(play).toBeVisible();
-  await panTo(page, item(page, "q2"));
+  await turnTo(page, "q2");
   await page.getByTestId("worksheet-explain-q2").click();
   await expect.poll(() => h.invokes.length).toBe(2);
   h.finishLatest(lesson("第二课", "36+x=50", 2));
@@ -332,7 +354,7 @@ test("worksheet: nothing can be handed in before the saved ink is back", async (
   await page.evaluate(() => sessionStorage.setItem("hold-ink", "1"));
   await page.reload();
   await expect(page.getByText("正在找回写过的笔迹…")).toBeAttached();
-  await expect(page.getByTestId("worksheet-submit")).toHaveCount(0);
+  await expect(page.getByTestId("worksheet-submit")).toBeDisabled();
   await page.evaluate(() => { window.__holdInk = false; });
   await penReady(page);
   expect(await inkCount(page)).toBe(4);
@@ -392,7 +414,7 @@ test("worksheet: one the service will not take is given back to be changed, and 
   const submissions = () => h.worksheet.filter((exchange) => exchange.url.endsWith("/submissions"));
   expect(submissions()).toHaveLength(1);
   await handIn(page);
-  await expect(item(page, "q1")).toContainText("还不对");
+  await expect(markOf(page, "q1", "还不对")).toBeAttached();
   expect(submissions().map(({ status }) => status)).toEqual([413, 200]);
   expect(new Set(submissions().map(({ request }) => (JSON.parse(request) as { submission_id: string }).submission_id)).size).toBe(2);
 });
@@ -404,14 +426,14 @@ test("worksheet: a question still finding its place when the learner goes back d
   await open(page);
   await fill(page);
   await handIn(page);
-  await panTo(page, item(page, "q2"));
+  await turnTo(page, "q2");
   await expect(page.getByTestId("worksheet-explain-q2")).toBeVisible();
-  // Both presses come before the next frame, in which the question would get its place.
-  await page.evaluate(() => {
-    const press = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)!.click();
-    press("worksheet-explain-q2");
-    press("back-to-worksheet");
-  });
+  // Back the moment there is a way back, before the frame in which the question would get its place.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const find = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+    new MutationObserver((_, observer) => { const back = find("back-to-worksheet"); if (back) { observer.disconnect(); back.click(); resolve(); } }).observe(document.body, { childList: true, subtree: true });
+    find("worksheet-explain-q2")!.click();
+  }));
   await expect.poll(() => h.invokes.length).toBe(1);
   await page.waitForTimeout(1200);
   const framed = (await item(page, "q2").boundingBox())!;
@@ -419,7 +441,7 @@ test("worksheet: a question still finding its place when the learner goes back d
   expect(framed.x + framed.width).toBeLessThanOrEqual(1366);
   await expect(page.locator("[data-loading-id]")).toBeAttached();
   h.finishLatest(lesson("填空题", "36+x=50", 2));
-  await expect(page.getByTestId("worksheet-explain-q2")).toContainText("看这道题的讲解", { timeout: 60_000 });
+  await expect(page.getByTestId("worksheet-explain-q2")).toContainText("看讲解", { timeout: 60_000 });
   await page.waitForTimeout(1500);
   expect(await item(page, "q2").boundingBox()).toEqual(framed);
 });

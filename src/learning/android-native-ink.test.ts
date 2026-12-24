@@ -73,12 +73,12 @@ describe("Android native ink pipeline", () => {
     expect(ollRuntime).toContain("smoothedInkPathData(pathPoints)");
     expect(ollRuntime).toContain("Stroke.fromStroked(path");
     expect(ollRuntime).toContain("this.editor.dispatch(this.editor.image.addComponent(stroke))");
-    expect(ollRuntime).toContain("bridge.acknowledge(pointerId)");
+    expect(ollRuntime).toMatch(/bridge\??\.acknowledge\(pointerId\)/u);
     expect(ollRuntime).toContain("hostWindow.requestAnimationFrame(acknowledge)");
   });
 
   it("uses per-stroke ids so a late acknowledgement cannot clear the next stroke", () => {
-    expect(bridge).toContain("activeMotionPointerId");
+    expect(bridge).toContain("event.findPointerIndex(drawing.id())");
     expect(bridge).toContain("activeStrokeId = nextStrokeId++");
     expect(bridge).toContain("overlay.begin(activeStrokeId");
     expect(bridge).toContain('batch.put("pointerId", strokeId)');
@@ -140,9 +140,27 @@ describe("Android native ink pipeline", () => {
 
   it("never starts native ink on a control the whiteboard reports", () => {
     expect(bridge).toContain("public void setExclusionRects(String rectsJson)");
-    expect(bridge).toContain("if (!inkBoundsPx.contains(x, y) || isExcluded(x, y)) return;");
+    expect(bridge).toMatch(/if \(!inkBoundsPx\.contains\(x, y\)\s*\|\| !drawing\.down\(event\.getPointerId\(index\), x \/ cssPixelRatio, y \/ cssPixelRatio\)\) return;/u);
     expect(ollRuntime).toContain("bridge.setExclusionRects?.(key)");
     expect(ollRuntime).toContain('typeof bridge.setExclusionRects !== "function"');
+  });
+
+  it("asks where a stroke may start before it draws anything", () => {
+    expect(bridge).toContain("public void setInkZones(String zonesJson)");
+    expect(bridge.indexOf("!drawing.down(")).toBeLessThan(bridge.indexOf("overlay.begin("));
+    expect(ollRuntime).toContain("setInkZones");
+  });
+
+  // Which contact draws is decided in NativeInkPointer (NativeInkPointerTest); here is how the bridge asks it.
+  it("begins a stroke for a contact after a resting palm, and keeps the one being drawn when another comes down", () => {
+    const motion = bridge.slice(bridge.indexOf("void onMotionEvent("), bridge.indexOf("private void finishActiveStroke()"));
+    const start = motion.slice(motion.indexOf("if (action == MotionEvent.ACTION_DOWN\n"), motion.indexOf('dispatchBatch("down"'));
+    expect(start).toMatch(/^if \(action == MotionEvent\.ACTION_DOWN\s*\|\| \(action == MotionEvent\.ACTION_POINTER_DOWN && !drawing\.drawing\(\)\)\) \{/u);
+    expect(start).toContain("final int index = event.getActionIndex();");
+    // Nothing else is done for a second contact: only the system's own cancel takes a stroke back.
+    expect(motion.match(/ACTION_POINTER_DOWN/gu)).toHaveLength(1);
+    expect(motion.match(/dispatchBatch\("cancel"/gu)).toHaveLength(1);
+    expect(motion.slice(motion.indexOf("ACTION_CANCEL"), motion.indexOf('dispatchBatch("cancel"'))).not.toContain("}");
   });
 
   it("keeps the selected brush width identical in native preview and committed ink", () => {
