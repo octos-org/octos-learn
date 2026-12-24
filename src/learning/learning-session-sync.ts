@@ -2,7 +2,7 @@ import { tr } from "@/i18n";
 import { getMessages, getSessionFiles, listSessions, type SessionFileInfo } from "@/api/sessions";
 import { isDeletedBoard } from "./deleted-boards";
 import { DeviceHistoryQueue } from "./history/device-queue";
-import { getSelectedProfileId } from "@/api/client";
+import { onIdentityChange } from "./history/use-signed-in-token";
 import { buildApiHeaders } from "@/api/client";
 import { buildFileUrl } from "@/api/files";
 import { stripLearningContext } from "./learning-context";
@@ -36,8 +36,10 @@ async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: 
         buildFileUrl(file.path, { sessionId: id, workspaceScoped: true }),
         { headers: buildApiHeaders() },
       );
+      checkAccount();
       if (!response.ok) continue;
       const data = await response.json();
+      checkAccount();
       // A lesson title may carry inline math; the session list shows plain text.
       const title = usableTitle(typeof data?.lesson?.title === "string" ? lessonPlainText(data.lesson.title) : undefined);
       if (title) return title;
@@ -46,6 +48,7 @@ async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: 
   checkAccount();
   try {
     const messages = await getMessages(id, 50);
+    checkAccount();
     for (const message of messages) {
       if (message.role !== "user") continue;
       const title = usableTitle(message.content);
@@ -56,13 +59,24 @@ async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: 
 }
 
 /** The account's saved lessons, from any device. Fails when another account signs in before the list is complete. */
-export async function discoverServerLearningSessions(options: { recoverTitles?: boolean } = {}): Promise<LearningSessionRecord[]> {
-  const recoverTitles = options.recoverTitles !== false;
-  const checkAccount = signedInAccount();
-  const remote = await listSessions();
+export async function discoverServerLearningSessions({ recoverTitles = true, account = signedInAccount() }: {
+  recoverTitles?: boolean;
+  account?: ReturnType<typeof signedInAccount>;
+} = {}): Promise<LearningSessionRecord[]> {
+  // Observe even a profile resolved and replaced during a single request.
+  const stop = onIdentityChange(account.changed);
+  try {
+    return await discover(recoverTitles, account.check);
+  } finally {
+    stop();
+  }
+}
+
+async function discover(recoverTitles: boolean, checkAccount: () => string | null) {
   checkAccount();
+  const remote = await listSessions();
+  const localScope = checkAccount();
   let deleted = new Set<string>();
-  const localScope = getSelectedProfileId();
   // This only filters the local resume index; server authorization and fact
   // ownership still come from Octos, never from this browser selection.
   if (localScope) {
@@ -75,25 +89,31 @@ export async function discoverServerLearningSessions(options: { recoverTitles?: 
   const batchSize = 6;
   for (let start = 0; start < sessions.length; start += batchSize) {
     checkAccount();
-    const batch = await Promise.all(sessions.slice(start, start + batchSize).map(async session => {
+    // Drain siblings before propagating a failure so a retry cannot
+    // overlap the outstanding file requests from this batch.
+    const batch = await Promise.allSettled(sessions.slice(start, start + batchSize).map(async session => {
       // File-list errors propagate: an incomplete discovery must never be
       // treated as authoritative evidence for deleting the local index.
-      const files = await getSessionFiles(session.id);
       checkAccount();
+      const files = await getSessionFiles(session.id);
+      const scope = checkAccount() ?? "anonymous";
       if (!files.some(file => isOllLessonArtifact(file) || isSelectionEnhancementArtifact(file))) return null;
       const createdAt = sessionTimestamp(session.id);
       return { id: session.id, status: "paused" as const,
-        title: usableTitle(session.title) ?? usableTitle(getLearningSession(session.id)?.title) ?? (recoverTitles ? await recoverTitle(session.id, files, checkAccount) : null) ?? tr("已保存的学习"),
+        title: usableTitle(session.title) ?? usableTitle(getLearningSession(session.id, scope)?.title) ?? (recoverTitles ? await recoverTitle(session.id, files, checkAccount) : null) ?? tr("已保存的学习"),
         createdAt, updatedAt: createdAt };
     }));
-    for (const session of batch) if (session) result.push(session);
+    checkAccount();
+    for (const entry of batch) {
+      if (entry.status === "rejected") throw entry.reason;
+      if (entry.value) result.push(entry.value);
+    }
   }
-  checkAccount();
   // A board may have been deleted while another batch was in flight.
-  const owner = getSelectedProfileId();
+  const owner = checkAccount();
   if (owner) {
     const latest = await new DeviceHistoryQueue().deletedSessionIds(owner);
-    checkAccount(owner);
+    checkAccount();
     for (const id of latest) deleted.add(id);
   }
   return result.filter(({ id }) => !deleted.has(id) && !isDeletedBoard(owner ?? "anonymous", id));

@@ -1,10 +1,11 @@
-import { Fragment, memo, useId, useMemo, useState } from "react";
+import { Fragment, memo, useEffect, useId, useMemo, useState } from "react";
 import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
 import { WORKSHEET_HIGH_SCORE } from "../../../services/learning-history/worksheet-request.mjs";
 import { answerParts, isSettled, isWrittenItem, recognizedTexts, worksheetScores, type Worksheet, type WorksheetInk, type WorksheetInkStroke, type WorksheetItemResult, type WorksheetSubmission, type WorksheetWrittenItem } from "./worksheet-contract";
 import { questionName } from "./worksheet-lesson";
 import { itemLift, shownSheet } from "./worksheet-geometry";
+import type { GradingShow } from "./use-grading-show";
 import { HandwrittenText } from "./red-pen-drawing";
 
 /** What a learner's own strokes turn into where they have said what they are. */
@@ -15,14 +16,28 @@ const StrokePaths = ({ stroke, faded = false }: { stroke: WorksheetInkStroke; fa
   return <path key={index} d={path.d} fill={paint(path.fill)} stroke={paint(path.stroke)} strokeWidth={path.stroke_width} strokeLinecap="round" strokeLinejoin="round" />;
 });
 
-/** Further out than any stroke goes. */
-const FAR = 2000;
+// All parts mounted together get the same first reveal. Keep their CSS
+// animation running on this mount, but consume it above the page window.
+function useCorrectionReveal(show: GradingShow, id: string) {
+  const [animate] = useState(() => show.justCorrected(id));
+  const { onCorrectionShown } = show;
+  useEffect(() => {
+    if (animate) onCorrectionShown(id);
+  }, [animate, id, onCorrectionShown]);
+  return animate;
+}
+
+function PaleStroke({ stroke, show }: { stroke: WorksheetInkStroke; show: GradingShow }) {
+  const animate = useCorrectionReveal(show, stroke.item_id);
+  return <g data-corrected="" data-fresh={animate || undefined}><StrokePaths stroke={stroke} faded /></g>;
+}
+
 /** Blanks of a row as areas to draw in. Those at the ends go on outwards, and all of them up and down, as strokes may leave the box. */
-function BlankAreas({ item, parts }: { item: WorksheetWrittenItem; parts: readonly number[] }) {
-  const { x, y, width, height } = item.answer_bbox, count = answerParts(item), each = width / count;
+function BlankAreas({ item, parts, frame }: { frame: Worksheet["frame"]; item: WorksheetWrittenItem; parts: readonly number[] }) {
+  const { x, width } = item.answer_bbox, count = answerParts(item), each = width / count;
   return parts.map((part) => {
-    const left = part === 0 ? x - FAR : x + part * each, right = part === count - 1 ? x + width + FAR : x + (part + 1) * each;
-    return <rect key={part} x={left} y={y - FAR} width={right - left} height={height + FAR * 2} />;
+    const left = part === 0 ? frame.x : x + part * each, right = part === count - 1 ? frame.x + frame.width : x + (part + 1) * each;
+    return <rect key={part} x={left} y={frame.y} width={right - left} height={frame.height} />;
   });
 }
 
@@ -31,9 +46,8 @@ function BlankAreas({ item, parts }: { item: WorksheetWrittenItem; parts: readon
  * They are pale where the learner has put the answer right, and in a row only within the blanks it is about: a stroke
  * that runs over the line between two blanks is pale on one side of it.
  */
-export const FrozenInk = memo(function FrozenInk({ worksheet, submitted, ink, corrected, fresh }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk; corrected: Readonly<Record<string, readonly number[]>>;
-  /** Whether it was put right just now, and is seen to pale. */
-  fresh: (itemId: string) => boolean }) {
+export const FrozenInk = memo(function FrozenInk({ worksheet, submitted, ink, corrected, show }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk; corrected: Readonly<Record<string, readonly number[]>>;
+  show: GradingShow }) {
   useLocale();
   const { frame } = shownSheet(worksheet, submitted), prefix = `blanks${useId().replace(/[^\w-]/gu, "")}`;
   const owners = new Set(ink.strokes.map((stroke) => stroke.item_id));
@@ -42,19 +56,21 @@ export const FrozenInk = memo(function FrozenInk({ worksheet, submitted, ink, co
   /** Only the rows with visible strokes and partial corrections need clip paths. */
   const divided = worksheet.items.filter(isWrittenItem).filter((item) => owners.has(item.item_id)).flatMap((item, index) => {
     const parts = corrected[item.item_id], all = Array.from({ length: answerParts(item) }, (_, part) => part);
-    return parts && parts.length < all.length ? [{ item, index, pale: parts, kept: all.filter((part) => !parts.includes(part)) }] : [];
+    // Clip in the untranslated stroke coordinates of the owning group.
+    const bounds = { ...frame, y: frame.y + (lifts.get(item.item_id) ?? 0) };
+    return parts && parts.length < all.length ? [{ item, index, bounds, pale: parts, kept: all.filter((part) => !parts.includes(part)) }] : [];
   });
   const rows = new Map(divided.map((row) => [row.item.item_id, row]));
   return (
     <svg className="learning-worksheet-ink" data-testid="worksheet-frozen-ink" aria-label={tr("交卷时的笔迹")} role="img"
       width={frame.width} height={frame.height} viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}>
-      {divided.length ? <defs>{divided.map(({ item, index, pale, kept }) => <Fragment key={item.item_id}>
-        <clipPath id={`${prefix}-pale-${index}`}><BlankAreas item={item} parts={pale} /></clipPath>
-        <clipPath id={`${prefix}-kept-${index}`}><BlankAreas item={item} parts={kept} /></clipPath>
+      {divided.length ? <defs>{divided.map(({ item, index, bounds, pale, kept }) => <Fragment key={item.item_id}>
+        <clipPath id={`${prefix}-pale-${index}`}><BlankAreas frame={bounds} item={item} parts={pale} /></clipPath>
+        <clipPath id={`${prefix}-kept-${index}`}><BlankAreas frame={bounds} item={item} parts={kept} /></clipPath>
       </Fragment>)}</defs> : null}
       {ink.strokes.map((stroke) => {
         const row = rows.get(stroke.item_id);
-        const pale = <g data-corrected="" data-fresh={fresh(stroke.item_id) || undefined}><StrokePaths stroke={stroke} faded /></g>;
+        const pale = <PaleStroke stroke={stroke} show={show} />;
         return (
           <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} transform={`translate(0 ${-(lifts.get(stroke.item_id) ?? 0)})`}>
             {stroke.region !== "answer" || !corrected[stroke.item_id] ? <StrokePaths stroke={stroke} /> : !row ? pale
@@ -65,15 +81,15 @@ export const FrozenInk = memo(function FrozenInk({ worksheet, submitted, ink, co
     </svg>
   );
 }, (a, b) => a.worksheet === b.worksheet && a.submitted === b.submitted && a.ink === b.ink && a.corrected === b.corrected &&
-  Object.keys(a.corrected).every((id) => a.fresh(id) === b.fresh(id)));
+  Object.keys(a.corrected).every((id) => a.show.justCorrected(id) === b.show.justCorrected(id)));
 
 /** The border of an answer box, which its place on the board includes. */
 export const ANSWER_BORDER = 3;
 /** What the label of an answer put right takes at the top of its box, border included. A mistake is circled below it. */
 export const LABEL_HEIGHT = 27;
 /** What the learner says is in an answer box, written over what they wrote: only in the blanks they put right. */
-export function CorrectedParts({ item, result, corrected, fresh }: { item: WorksheetWrittenItem; result: WorksheetItemResult; corrected: readonly number[] | undefined; fresh: boolean }) {
-  if (!corrected) return null;
+export function CorrectedParts({ item, result, corrected, show }: { item: WorksheetWrittenItem; result: WorksheetItemResult; corrected: readonly number[]; show: GradingShow }) {
+  const fresh = useCorrectionReveal(show, item.item_id);
   const { width, height } = item.answer_bbox, each = width / answerParts(item), texts = recognizedTexts(result);
   return corrected.map((part) => (
     <span key={part} className="learning-worksheet-corrected" data-fresh={fresh || undefined} data-wrong={result.status === "correct" ? undefined : ""} data-testid={`worksheet-corrected-${item.item_id}-${part}`} style={{ left: part * each - ANSWER_BORDER, width: each }}>

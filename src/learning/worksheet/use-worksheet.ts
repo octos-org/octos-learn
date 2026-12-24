@@ -30,6 +30,7 @@ export interface WorksheetController {
   activeItemId: string | undefined;
   /** Questions being read now. */
   readingItems: readonly string[];
+  confirmingItems: readonly string[];
   problem: WorksheetProblem | null;
   /** The configured model cannot read the handwriting, so the learner types what they wrote. */
   readerUnavailable: boolean;
@@ -61,6 +62,7 @@ interface View {
   phase: WorksheetController["phase"];
   opening: boolean;
   readingItems: readonly string[];
+  confirmingItems: readonly string[];
   problem: WorksheetProblem | null;
   readerUnavailable: boolean;
   unreadableItemId: string | null;
@@ -69,7 +71,7 @@ interface View {
 }
 const blankView = (wanted: boolean, opening = wanted): View => ({
   owner: null, worksheet: null, submission: null, sentInk: null, choices: {}, activeItemId: undefined,
-  phase: wanted ? "restoring" : "none", opening, readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
+  phase: wanted ? "restoring" : "none", opening, readingItems: [], confirmingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
 });
 
 /**
@@ -83,6 +85,7 @@ interface Session {
   update(change: Partial<View> | ((view: View) => Partial<View>)): void;
   latest: WorksheetSubmission | null;
   reading: Set<string>;
+  confirming: Map<string, Set<string>>;
   submitting: boolean;
   /** The submission being sent, should this device be unable to store it. */
   waiting: WorksheetSubmissionRequest | null;
@@ -92,7 +95,7 @@ interface Session {
 // next render, including any replies that React has not committed yet.
 function mergeReply(session: Session, incoming: WorksheetSubmission) {
   session.latest = mergeSubmission(session.latest, incoming);
-  session.update({ submission: session.latest });
+  session.update({ submission: session.latest, confirmingItems: [...(session.confirming.get(session.latest.submission_id) ?? [])] });
 }
 
 /**
@@ -212,7 +215,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     void (async () => {
       const api = await connect(token);
       if (!live()) return;
-      const session: Session = { api, transcriber, live, update, latest: null, reading: new Set(), submitting: false, waiting: null };
+      const session: Session = { api, transcriber, live, update, latest: null, reading: new Set(), confirming: new Map(), submitting: false, waiting: null };
       sessionRef.current = session;
       const draft = loadWorksheetDraft(api.owner, sessionId);
       if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
@@ -272,7 +275,15 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     const open = session();
     const item = worksheet?.items.find((candidate) => candidate.item_id === itemId), known = submission?.results.find((candidate) => candidate.item_id === itemId);
     if (!open || !worksheet || !submission || !item || !isWrittenItem(item) || !known) return;
-    open.update({ unreadableItemId: null, problem: null });
+    // The session outlives windowed cards. Lock synchronously, including
+    // two submit events delivered before React commits the disabled state.
+    const id = submission.submission_id;
+    if (open.latest?.submission_id !== id) return;
+    const pending = open.confirming.get(id) ?? new Set<string>();
+    if (pending.has(itemId)) return;
+    pending.add(itemId);
+    open.confirming.set(id, pending);
+    open.update({ confirmingItems: [...pending], unreadableItemId: null, problem: null });
     try {
       const state = await open.api.confirm(worksheet.worksheet_id, submission.submission_id, { item_id: itemId, revision: known.revision,
         ...(answerParts(item) > 1 ? { texts: [...texts] } : { text: texts[0] ?? "" }) }).catch(async (error: unknown) => {
@@ -280,6 +291,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
         if (!(error instanceof WorksheetRequestError && error.status === 409)) throw error;
         return { ...await open.api.forSession(worksheet.session_id), unreadable: undefined };
       });
+      if (open.latest?.submission_id !== id) return;
       const settled = state.submission?.results.find((result) => result.item_id === itemId);
       // What was read before it is known only when nothing came between.
       const putRight = settled?.source === "learner" && settled.revision === known.revision + 1 ? partsPutRight(known, settled) : null;
@@ -288,7 +300,13 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
         ...(putRight ? { corrections: { ...current.corrections, [itemId]: putRight } } : {}),
         ...(state.unreadable ? { unreadableItemId: itemId } : {}),
       }));
-    } catch { open.update({ problem: "confirm" }); }
+    } catch {
+      if (open.latest?.submission_id === id) open.update({ problem: "confirm" });
+    } finally {
+      pending.delete(itemId);
+      if (!pending.size) open.confirming.delete(id);
+      if (open.latest?.submission_id === id) open.update({ confirmingItems: [...pending] });
+    }
   }, [session, submission, worksheet]);
 
   const linkLesson = useCallback((itemId: string, turnId: string) => {
@@ -322,7 +340,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
 
   return useMemo(() => {
     const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId, opening } = view;
-    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, opening, choices, activeItemId, readingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere, corrections,
+    return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, opening, choices, activeItemId, readingItems, confirmingItems: view.confirmingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere, corrections,
       choose, activate, submit, retry, confirm, linkLesson, refresh };
   }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, corrections, choose, activate, submit, retry, confirm, linkLesson, refresh]);
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { tr } from "@/i18n";
 import { isPaged, isSettled, worksheetPercent, type WorksheetItemResult } from "./worksheet-contract";
 import { pageOfItem } from "./worksheet-geometry";
@@ -18,6 +18,7 @@ export interface GradingShow {
   score: { state: PenState; start: number; since?: number };
   /** Something in this answer was put right just now, not before the board was opened. */
   justCorrected(itemId: string): boolean;
+  onCorrectionShown(itemId: string): void;
   /** The mark out of 100 has just been written, before the learner's eyes, and the teacher has something to say. */
   settled: number | null;
   onSettledShown(): void;
@@ -32,7 +33,7 @@ interface Shown {
   percent: number | null;
   /** What the teacher has said so far: once that it is marked, and once more should it become a full mark after that. */
   said: "nothing" | "marked" | "full";
-  /** What had been put right when the board was opened. */
+  /** Corrections already on paper at open or revealed since. */
   corrected: readonly string[];
 }
 
@@ -50,6 +51,11 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   const percent = worksheet && submission ? worksheetPercent(worksheet, submission.results) : null;
   const [known, setKnown] = useState<Shown | null>(null);
   const [settled, setSettled] = useState<number | null>(null);
+  const submissionId = submission?.submission_id;
+  const onCorrectionShown = useCallback((itemId: string) => {
+    setKnown((current) => !current || current.submissionId !== submissionId || current.corrected.includes(itemId)
+      ? current : { ...current, corrected: [...current.corrected, itemId] });
+  }, [submissionId, setKnown]);
   let drawn = known;
   if (submission && known?.submissionId !== submission.submission_id) {
     drawn = { submissionId: submission.submission_id, corrected: Object.keys(corrections),
@@ -101,7 +107,8 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   return {
     mark: (itemId) => inSight.includes(itemId) ? { state: "drawing", start: startOf(itemId) } : { state: fresh.includes(itemId) ? "waiting" : "still", start: 0 },
     score: writing && writing.percent === scoring ? { state: "drawing", start: writing.start, since: writing.since } : { state: freshPercent ? "waiting" : "still", start: 0 },
-    justCorrected: (itemId) => drawn !== null && !drawn.corrected.includes(itemId),
+    justCorrected: (itemId) => drawn !== null && Object.hasOwn(corrections, itemId) && !drawn.corrected.includes(itemId),
+    onCorrectionShown,
     settled,
     onSettledShown: () => setSettled(null),
     scored: Boolean(freshPercent),

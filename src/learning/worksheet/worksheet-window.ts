@@ -18,7 +18,7 @@ export function visiblePages(sheet: PagedWorksheet, { camera, viewport }: Camera
   return [...pages];
 }
 
-export function usePageWindow(sheet: PagedWorksheet, destination: number, board?: WorksheetCamera) {
+export function usePageWindow(sheet: PagedWorksheet, destination: number, confirmingItems: readonly string[], board?: WorksheetCamera) {
   const enabled = typeof document !== "undefined" && document.documentElement.dataset.runtimePlatform === "android";
   const [visible, setVisible] = useState<number[]>([]);
   const [focused, focus] = useState<number | null>(null);
@@ -43,9 +43,10 @@ export function usePageWindow(sheet: PagedWorksheet, destination: number, board?
       mounted.add(destination + 1);
     }
     if (focused !== null) mounted.add(focused);
+    for (const id of confirmingItems) mounted.add(pageOfItem(sheet, id));
     for (const id of edits) mounted.add(pageOfItem(sheet, id));
     return mounted;
-  }, [board, destination, edits, enabled, focused, sheet, visible]);
+  }, [board, confirmingItems, destination, edits, enabled, focused, sheet, visible]);
   return { pages, focus, setEdits };
 }
 

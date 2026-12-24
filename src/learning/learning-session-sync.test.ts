@@ -29,6 +29,17 @@ describe("historical learning titles", () => {
     api.list.mockImplementationOnce(async () => { who.profile = "alice"; return answer; });
     expect(await discoverServerLearningSessions()).toHaveLength(1);
   });
+  it("remembers a profile resolved and replaced before the first list returns", async () => {
+    api.list.mockImplementationOnce(async () => {
+      for (const profile of ["profile-a", "profile-b"]) {
+        who.profile = profile;
+        window.dispatchEvent(new Event("octos:identity-changed"));
+      }
+      return [saved];
+    });
+    await expect(discoverServerLearningSessions()).rejects.toThrow("account changed");
+    expect(api.files).not.toHaveBeenCalled();
+  });
   it("recovers a real lesson title and repairs an already cached fallback without changing content", async () => {
     adoptLearningSession(saved);
     const fetcher = vi.fn(async () => new Response(JSON.stringify({ lesson: { title: "认识等高线" } })));

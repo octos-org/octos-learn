@@ -2,8 +2,23 @@ package cc.pitun.learn;
 
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 public class NativeInkPointsTest {
+    @Test public void dispatchClearsSamplesEvenWhenDeliveryFails() {
+        NativeInkPoints points = new NativeInkPoints();
+        String empty = points.encode("up", 1, "pen");
+        points.add(1, 2, 1, 42);
+        String expected = points.encode("down", 1, "pen");
+        points.dispatch("down", 1, "pen", batch -> assertEquals(expected, batch));
+        assertEquals(empty, points.encode("up", 1, "pen"));
+        points.add(3, 4, 1, 43);
+        assertThrows(IllegalStateException.class, () -> points.dispatch("up", 1, "pen", batch -> {
+            throw new IllegalStateException();
+        }));
+        assertEquals(empty, points.encode("up", 1, "pen"));
+    }
+
     @Test public void preservesHistoryAcrossGrowthAndReusesBuffer() {
         NativeInkPoints points = new NativeInkPoints();
         points.add(1.25f, -2f, Float.NaN, 42);

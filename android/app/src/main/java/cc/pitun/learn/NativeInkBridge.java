@@ -104,6 +104,7 @@ final class NativeInkBridge {
     public void cancel(int pointerId) {
         webView.post(() -> {
             if (pointerId == activeStrokeId) {
+                pendingPoints.clear();
                 drawing.release();
                 activeStrokeId = -1;
             }
@@ -135,7 +136,6 @@ final class NativeInkBridge {
             overlay.begin(activeStrokeId, x, y);
             collectPoints(event, index, false, false);
             dispatchBatch("down");
-            pendingPoints.clear();
             return;
         }
 
@@ -172,7 +172,6 @@ final class NativeInkBridge {
 
     private void finishActiveStroke() {
         dispatchBatch("up");
-        pendingPoints.clear();
         // Keep native ink visible until JavaScript commits and acknowledges it.
         drawing.release();
         activeStrokeId = -1;
@@ -214,9 +213,9 @@ final class NativeInkBridge {
     }
 
     private void dispatchBatch(String action) {
-        final String batch = pendingPoints.encode(action, activeStrokeId, activePointerType);
-        webView.evaluateJavascript("window.__octosNativeInkBatch&&window.__octosNativeInkBatch("
-                + batch + ");", null);
+        pendingPoints.dispatch(action, activeStrokeId, activePointerType, batch ->
+                webView.evaluateJavascript("window.__octosNativeInkBatch&&window.__octosNativeInkBatch("
+                        + batch + ");", null));
     }
 
     private void addPointIfValid(

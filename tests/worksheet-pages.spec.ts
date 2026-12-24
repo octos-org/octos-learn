@@ -389,3 +389,28 @@ test("Android keeps the worksheet shells in place and warms the destination of a
   await filled(page, 1);
   await expect(shells).toHaveCount(10);
 });
+
+test("a stationary touch on the paper releases hand-in and lets grading finish", async ({ page }) => {
+  await begin(page, 5, 1);
+  await page.getByTestId("worksheet-next-page").click();
+  const submit = page.getByTestId("worksheet-submit");
+  await expect(submit).toBeEnabled();
+  const session = await page.context().newCDPSession(page);
+  // The header is outside the answer, scratch and overview controls.
+  const press = () => touch(session, "touchStart", [[480, 74]]);
+  const release = () => touch(session, "touchEnd", []);
+  await press();
+  await expect(submit).toBeDisabled();
+  await release();
+  await expect(submit).toBeEnabled();
+  await submit.click();
+  await expect(submit).toHaveText("仍要交卷");
+  await submit.click();
+  const mark = page.getByTestId("worksheet-item-q1").locator("[data-pen-state]").first();
+  await expect(mark).toHaveAttribute("data-pen-state", "drawing");
+  await press();
+  await expect(mark).toHaveAttribute("data-pen-state", "waiting");
+  await release();
+  await expect(mark).toHaveAttribute("data-pen-state", "still");
+  await expect(page.getByTestId("worksheet-percent")).toHaveAttribute("data-score-state", "still");
+});

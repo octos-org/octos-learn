@@ -19,13 +19,9 @@ export function useArrival(board: WorksheetCamera | undefined, page: number, isA
       setAt((old) => old.page !== page || old.settled === settled ? old : { ...old, settled });
     };
     const unsubscribe = board.subscribeCameraSettled(check);
-    // A transition can finish before React subscribes. A later gesture can
-    // interrupt an arrival even when the chosen page has not changed.
-    let replay = true;
-    const stop = board.subscribeCamera((_, frame) => {
-      if (replay || !frame.settled) check(frame);
-      replay = false;
-    });
+    // A stationary press outside an ink box changes settled twice but
+    // never starts a camera move, so only the ordinary frames report it.
+    const stop = board.subscribeCamera((_, frame) => check(frame));
     return () => { stop(); unsubscribe(); };
   }, [board, page, isAt]);
   useEffect(() => {

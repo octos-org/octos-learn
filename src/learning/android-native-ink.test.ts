@@ -83,7 +83,12 @@ describe("Android native ink pipeline", () => {
     expect(bridge).toContain("event.findPointerIndex(drawing.id())");
     expect(bridge).toContain("activeStrokeId = nextStrokeId++");
     expect(bridge).toContain("overlay.begin(activeStrokeId");
-    expect(bridge).toContain('pendingPoints.encode(action, activeStrokeId, activePointerType)');
+    expect(bridge).toContain("pendingPoints.dispatch(action, activeStrokeId, activePointerType,");
+  });
+
+  it("drops buffered coordinates only when JavaScript cancels the active stroke", () => {
+    const cancel = bridge.slice(bridge.indexOf("public void cancel("), bridge.indexOf("void onMotionEvent("));
+    expect(cancel).toMatch(/if \(pointerId == activeStrokeId\) \{[^}]*pendingPoints\.clear\(\)/u);
   });
 
   it("ends the stroke when the drawing pointer lifts before another contact", () => {

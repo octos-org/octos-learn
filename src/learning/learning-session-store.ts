@@ -199,19 +199,21 @@ function generateSessionId(now: number): string {
 
 export function listLearningSessions(options?: {
   includeProvisional?: boolean;
+  account?: string;
 }): LearningSessionRecord[] {
   const includeProvisional = options?.includeProvisional ?? false;
-  return readRecords()
+  return readRecords(options?.account)
     .filter((record) => includeProvisional || record.status !== "provisional")
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export function getLearningSession(id: string): LearningSessionRecord | null {
-  return readRecords().find((record) => record.id === id) ?? null;
+export function getLearningSession(id: string, account = listedAccount()): LearningSessionRecord | null {
+  return readRecords(account).find((record) => record.id === id) ?? null;
 }
 
 export function createProvisionalLearningSession(
   now = Date.now(),
+  account = listedAccount(),
 ): LearningSessionRecord {
   const record: LearningSessionRecord = {
     id: generateSessionId(now),
@@ -220,8 +222,8 @@ export function createProvisionalLearningSession(
     createdAt: now,
     updatedAt: now,
   };
-  if (writeRecords([record, ...readRecords()])) {
-    localStorage.setItem(currentSessionKey(), record.id);
+  if (writeRecords([record, ...readRecords(account)], account)) {
+    localStorage.setItem(currentSessionKey(account), record.id);
   }
   return record;
 }
@@ -355,16 +357,17 @@ export function updateLearningSession(
   id: string,
   patch: Partial<Pick<LearningSessionRecord, "status" | "title">>,
   now = Date.now(),
+  account = listedAccount(),
 ): LearningSessionRecord | null {
   let updated: LearningSessionRecord | null = null;
-  const records = readRecords().map((record) => {
+  const records = readRecords(account).map((record) => {
     if (record.id !== id) return record;
     updated = { ...record, ...patch, updatedAt: now };
     return updated;
   });
   if (!updated) return null;
-  if (!writeRecords(records)) return null;
-  localStorage.setItem(currentSessionKey(), id);
+  if (!writeRecords(records, account)) return null;
+  localStorage.setItem(currentSessionKey(account), id);
   return updated;
 }
 
@@ -397,24 +400,26 @@ export function deleteLearningSession(id: string, owner: string | null, listed =
 }
 
 /** The boards the account has a worksheet on. `complete` when there are no others. */
-export function listWorksheetSessions(boards: LearningSessionRecord[], complete: boolean): void {
+export function listWorksheetSessions(boards: LearningSessionRecord[], complete: boolean, protectedId?: (id: string) => boolean, account = listedAccount()): void {
   const ids = new Set(boards.map((board) => board.id));
-  boards.forEach(adoptLearningSession);
-  const records = readRecords();
+  for (const board of boards) if (!protectedId?.(board.id)) adoptLearningSession(board, account);
+  const records = readRecords(account);
   const next = records.map((record): LearningSessionRecord => {
+    if (protectedId?.(record.id)) return record;
     if (ids.has(record.id)) return record.worksheet ? record : { ...record, worksheet: true };
     if (!complete || !record.worksheet) return record;
     const { worksheet: _gone, ...rest } = record;
     void _gone;
     return rest;
   });
-  if (next.some((record, index) => record !== records[index])) writeRecords(next);
+  if (next.some((record, index) => record !== records[index])) writeRecords(next, account);
 }
 
 export function adoptLearningSession(
   record: LearningSessionRecord,
+  account = listedAccount(),
 ): LearningSessionRecord {
-  const records = readRecords();
+  const records = readRecords(account);
   const existing = records.find((item) => item.id === record.id);
   if (existing) {
     // The server transcript is authoritative evidence that a provisional
@@ -436,10 +441,11 @@ export function adoptLearningSession(
     };
     writeRecords(
       records.map((item) => (item.id === record.id ? reconciled : item)),
+      account,
     );
     return reconciled;
   }
-  writeRecords([record, ...records]);
+  writeRecords([record, ...records], account);
   return record;
 }
 

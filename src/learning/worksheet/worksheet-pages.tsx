@@ -98,7 +98,7 @@ function Question({ item, result, controller, answering, pen, show, corrected, c
         <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
           {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 8px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
           {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
-          {result ? <CorrectedParts item={item} result={result} corrected={corrected} fresh={show.justCorrected(item.item_id)} /> : null}
+          {result && corrected ? <CorrectedParts item={item} result={result} corrected={corrected} show={show} /> : null}
           {mark(item.answer_bbox, { x: -ANSWER_BORDER, y: -ANSWER_BORDER })}
         </div>
       ) : (
@@ -196,6 +196,7 @@ const PageBody = memo(function PageBody({ items, bbox, controller, results, corr
     const before = a.show.mark(id), after = b.show.mark(id);
     return (left.activeItemId === id) === (right.activeItemId === id) && left.choices[id] === right.choices[id] &&
       (left.unreadableItemId === id) === (right.unreadableItemId === id) && left.readingItems.includes(id) === right.readingItems.includes(id) &&
+      left.confirmingItems.includes(id) === right.confirmingItems.includes(id) &&
       a.lessons[id] === b.lessons[id] && a.show.justCorrected(id) === b.show.justCorrected(id) &&
       before.state === after.state && before.start === after.start;
   });
@@ -215,7 +216,7 @@ export function WorksheetPages({ camera, worksheet, controller, page: current, h
   const percent = useMemo(() => submission ? worksheetPercent(worksheet, submission.results) : null, [worksheet, submission]);
   const corrected = useMemo(() => correctedAnswers(worksheet, submission, controller.corrections), [worksheet, submission, controller.corrections]);
   const results = useMemo(() => new Map(submission?.results.map((result) => [result.item_id, result])), [submission]);
-  const { pages: mounted, focus, setEdits } = usePageWindow(worksheet, current, camera);
+  const { pages: mounted, focus, setEdits } = usePageWindow(worksheet, current, controller.confirmingItems, camera);
   const windowed = mounted !== null;
   const partition = useMemo(() => frozenInk && windowed ? partitionInk(worksheet, frozenInk) : null, [worksheet, frozenInk, windowed]);
   const visibleInk = useMemo(() => partition && mounted ? partition(mounted) : frozenInk, [partition, mounted, frozenInk]);
@@ -248,7 +249,7 @@ export function WorksheetPages({ camera, worksheet, controller, page: current, h
           </section>
         );
       })}
-      {visibleInk ? <FrozenInk worksheet={worksheet} submitted={phase === "submitted"} ink={visibleInk} corrected={corrected} fresh={show.justCorrected} /> : null}
+      {visibleInk ? <FrozenInk worksheet={worksheet} submitted={phase === "submitted"} ink={visibleInk} corrected={corrected} show={show} /> : null}
     </section>
   );
 }

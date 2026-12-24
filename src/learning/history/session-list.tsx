@@ -5,12 +5,12 @@ import { Plus, Search } from "lucide-react";
 import type { LearningSessionRecord } from "../learning-session-store";
 import { useSavedSessions } from "./use-saved-sessions";
 
-interface SessionListProps { currentId?: string; onSelect: (session: LearningSessionRecord) => void; onNew: () => void }
+interface SessionListProps { currentId?: string; entryId?: string; onSelect: (session: LearningSessionRecord) => void; onNew: () => void }
 
 /** The saved boards and lessons, to pick one from. */
-export function SessionList({ currentId, onSelect, onNew }: SessionListProps) {
+export function SessionList({ currentId, entryId, onSelect, onNew }: SessionListProps) {
   useLocale();
-  const { sessions, search } = useSavedSessions();
+  const { sessions, search } = useSavedSessions(true, currentId, entryId);
   const [query, setQuery] = useState("");
   const visible = sessions.filter(s => s.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <>

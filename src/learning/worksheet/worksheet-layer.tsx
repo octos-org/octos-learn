@@ -164,7 +164,7 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
               <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
                 {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 12px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}
                 {rowDividers(item).map((x) => <i key={x} style={{ left: x - item.answer_bbox.x }} />)}
-                {result ? <CorrectedParts item={item} result={result} corrected={corrected[item.item_id]} fresh={show.justCorrected(item.item_id)} /> : null}
+                {result && corrected[item.item_id] ? <CorrectedParts item={item} result={result} corrected={corrected[item.item_id]} show={show} /> : null}
                 {mark(item.answer_bbox, { x: -ANSWER_BORDER, y: -ANSWER_BORDER })}
               </div>
               <div className="learning-worksheet-box is-scratch" data-testid={`worksheet-scratch-${item.item_id}`} style={placeIn(item.scratch_bbox, item.item_bbox)}><small>{tr("草稿")}</small></div>
@@ -203,7 +203,7 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
               : submission ? <><Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
                 {onward ? <div className="learning-worksheet-actions"><OnwardButtons onward={onward} /></div> : null}</> : null}
       </footer>
-      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} fresh={show.justCorrected} /> : null}
+      {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} show={show} /> : null}
     </section>
   );
 }

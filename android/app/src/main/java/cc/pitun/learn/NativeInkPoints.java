@@ -1,6 +1,7 @@
 package cc.pitun.learn;
 
 import java.util.Arrays;
+import java.util.function.Consumer;
 
 /** Reused for the down sample and then the ordered history through pen-up. */
 final class NativeInkPoints {
@@ -22,6 +23,14 @@ final class NativeInkPoints {
         samples[offset + 1] = y;
         samples[offset + 2] = Float.isFinite(pressure) ? pressure : 0.5f;
         times[size++] = time;
+    }
+
+    void dispatch(String action, int pointerId, String pointerType, Consumer<String> send) {
+        try {
+            send.accept(encode(action, pointerId, pointerType));
+        } finally {
+            clear();
+        }
     }
 
     /** Both strings are bridge constants. Widen coordinates as JSONObject.put(double) did. */

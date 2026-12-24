@@ -157,5 +157,7 @@ describe("which marks are drawn, and when", () => {
     to(at("submitted", submitted(ALL), [], { w1: [0] }));
     to(at("submitted", submitted(ALL), [], { w1: [0], w2: [0] }));
     expect([now().justCorrected("w1"), now().justCorrected("w2")]).toEqual([false, true]);
+    act(() => now().onCorrectionShown("w2"));
+    expect(now().justCorrected("w2")).toBe(false);
   });
 });

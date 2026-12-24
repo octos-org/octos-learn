@@ -1,7 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { awardsHeld } from "../academy/award-events";
-import type { WorksheetController } from "./use-worksheet";
+import { useWorksheet, type WorksheetController } from "./use-worksheet";
+import type { WorksheetCamera } from "./use-arrival";
+import type { WorksheetApi } from "./worksheet-api";
 import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import type { WorksheetItemResult, WorksheetState } from "./worksheet-contract";
 import { partitionInk, visiblePages } from "./worksheet-window";
@@ -9,7 +11,7 @@ import { WorksheetView } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
   owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {}, opening: false, refresh: async () => null,
-  choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
+  confirmingItems: [], choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
   const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn(), onSheet: vi.fn() };
@@ -196,6 +198,60 @@ describe("a worksheet of pages", () => {
       expect(screen.getByTestId("worksheet-submit")).toHaveProperty("disabled", true);
     } finally { vi.useRealTimers(); }
   });
+  it("resumes hand-in and grading on a stationary release outside a box without a movement callback", async () => {
+    vi.useFakeTimers();
+    try {
+      const host = document.body.appendChild(document.createElement("div"));
+      const worksheet = pagedFixture(), onSubmit = vi.fn(async () => undefined);
+      const listeners = new Set<Parameters<WorksheetCamera["subscribeCamera"]>[0]>();
+      const snapshot = (settled: boolean, panX = 0) => ({
+        camera: { panX, panY: 0, scale: 1 }, viewport: new DOMRect(0, 0, 960, 540), settled,
+      });
+      let frame = snapshot(true);
+      const camera: WorksheetCamera = {
+        getCameraSnapshot: () => frame,
+        subscribeCamera(listener) {
+          listeners.add(listener);
+          listener(frame.camera, frame);
+          return () => listeners.delete(listener);
+        },
+        subscribeCameraSettled: () => () => {},
+      };
+      const press = (settled: boolean, panX = 0) => act(() => {
+        frame = snapshot(settled, panX);
+        listeners.forEach((listener) => listener(frame.camera, frame));
+      });
+      const view = (page: number, change: Partial<WorksheetController> = {}) =>
+        <WorksheetView host={host} camera={camera} page={page} isAtPage={(_, f) => f.camera.panX === 0}
+          shown controller={controller({ worksheet, choices: { q1: "x" }, ...change })} ink="ready" answered={["w1", "w2", "q2"]}
+          lessons={{}} explainDisabled={false} onSubmit={onSubmit} onRetryInk={vi.fn()} onTurn={vi.fn()} onShowItem={vi.fn()}
+          onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
+      const { rerender } = render(view(1));
+      rerender(view(2));
+      const submit = screen.getByTestId("worksheet-submit");
+      press(false); press(true);
+      act(() => vi.advanceTimersByTime(699));
+      expect(submit).toHaveProperty("disabled", true);
+      act(() => vi.advanceTimersByTime(1));
+      expect(submit).toHaveProperty("disabled", false);
+      press(false); press(true, 20);
+      expect(submit).toHaveProperty("disabled", true);
+      press(false); press(true);
+      await act(async () => { fireEvent.click(submit); });
+      expect(onSubmit).toHaveBeenCalledOnce();
+
+      const { submission } = submittedFixture(right("w1", "w2", "q1", "q2"));
+      rerender(view(0, { phase: "submitted", submission }));
+      const mark = () => screen.getByTestId("worksheet-item-w1").querySelector("[data-pen-state]")?.getAttribute("data-pen-state");
+      expect(mark()).toBe("drawing");
+      press(false);
+      expect(mark()).toBe("waiting");
+      press(true);
+      expect(mark()).toBe("drawing");
+      act(() => vi.advanceTimersByTime(1500));
+      expect(mark()).toBe("still");
+    } finally { vi.useRealTimers(); }
+  });
   it("has no bar at a lesson, and cannot be handed in before the saved ink is back", () => {
     answering({ shown: false });
     expect(screen.queryByTestId("worksheet-pager")).toBeNull();
@@ -248,25 +304,6 @@ describe("a worksheet of pages", () => {
     expect(line("q2")!.textContent).toContain("每人 6，还剩 1");
     fireEvent.click(screen.getByTestId("worksheet-accept-q2"));
     expect(confirm).toHaveBeenCalledWith("q2", ["6", "1"]);
-  });
-  it("sends one answer at a time: the reading as it was is not offered while it is put right, nor on its way", async () => {
-    let finish!: () => void;
-    const confirm = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
-    marked([...right("w1", "w2", "q1"), { item_id: "q2", status: "unclear", recognized_texts: ["6", "1"], confidence: "medium" }], { confirm });
-    fireEvent.click(screen.getByTestId("worksheet-misread-q2"));
-    expect(screen.queryByTestId("worksheet-accept-q2")).toBeNull();
-    expect(screen.getAllByRole("button", { name: "就是它" })).toHaveLength(1);
-    expect(screen.queryByTestId("worksheet-explain-q2")).toBeNull();
-    fireEvent.change(screen.getAllByRole("textbox")[1]!, { target: { value: "2" } });
-    const form = screen.getByTestId("worksheet-confirm-q2");
-    act(() => { fireEvent.submit(form); fireEvent.submit(form); });
-    // Closed meanwhile, the old reading is back in sight, but cannot overtake what was typed.
-    fireEvent.click(screen.getByRole("button", { name: "不改了" }));
-    expect(screen.getByTestId("worksheet-accept-q2")).toHaveProperty("disabled", true);
-    fireEvent.click(screen.getByTestId("worksheet-accept-q2"));
-    expect(confirm.mock.calls).toEqual([["q2", ["6", "2"]]]);
-    await act(async () => finish());
-    expect(screen.getByTestId("worksheet-accept-q2")).toHaveProperty("disabled", false);
   });
   it("lets the learner type when nothing can read it, and look again when that merely failed", () => {
     const retry = vi.fn(async () => undefined);
@@ -386,7 +423,7 @@ describe("a worksheet of pages", () => {
     // A stroke of the row is drawn on both sides of the line at 470, and is pale only on the right one.
     const halves = [...document.querySelectorAll(".learning-worksheet-ink > g")][2]!.children;
     const area = (half: Element) => { const rect = document.getElementById(/#([^)]+)/u.exec(half.getAttribute("clip-path")!)![1]!)!.firstElementChild!, x = Number(rect.getAttribute("x")); return [x, x + Number(rect.getAttribute("width")), half.querySelector("[data-corrected]") !== null]; };
-    expect([...halves].map(area)).toEqual([[-1650, 470, false], [470, 2590, true]]);
+    expect([...halves].map(area)).toEqual([[0, 470, false], [470, 960, true]]);
     // It had been put right before: nothing moves.
     expect(document.querySelector("[data-fresh]")).toBeNull();
     cleanup();
@@ -445,6 +482,83 @@ describe("Android page window", () => {
     expect(visible(new Set([2])).strokes.map((s) => s.stroke_id)).toEqual(["a", "c"]);
     expect(visible(new Set([0, 1, 2])).strokes).toEqual(ink.strokes);
   });
+  it("pins a pending correction and rejects the stale reading even after a forced remount", async () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const worksheet = longSheet();
+    const { submission } = submittedFixture([{ item_id: "q2", status: "unclear", recognized_texts: ["6", "1"], confidence: "medium" }]);
+    let finish!: () => void;
+    const confirm = vi.fn(() => new Promise<WorksheetState>((resolve) => { finish = () => resolve({ worksheet, submission }); }));
+    const connect = async () => ({ owner: "student", forSession: async () => ({ worksheet, submission }), confirm }) as unknown as WorksheetApi;
+    const request = { pack_id: "prototype-three" } as const;
+    const host = document.body.appendChild(document.createElement("div"));
+    function Paper({ page, version }: { page: number; version: number }) {
+      const state = useWorksheet({ sessionId: worksheet.session_id, request, connect });
+      return state.worksheet && <WorksheetView key={version} host={host} page={page} isAtPage={() => true} shown controller={state}
+        ink="ready" answered={[]} lessons={{}} explainDisabled={false} onSubmit={vi.fn()} onRetryInk={vi.fn()}
+        onTurn={vi.fn()} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
+    }
+    const { rerender } = render(<Paper page={1} version={0} />);
+    fireEvent.click(await screen.findByTestId("worksheet-misread-q2"));
+    expect(screen.queryByTestId("worksheet-accept-q2")).toBeNull();
+    expect(screen.getAllByRole("button", { name: "就是它" })).toHaveLength(1);
+    expect(screen.queryByTestId("worksheet-explain-q2")).toBeNull();
+    fireEvent.change(screen.getAllByRole("textbox")[1]!, { target: { value: "2" } });
+    const form = screen.getByTestId("worksheet-confirm-q2");
+    act(() => { fireEvent.submit(form); fireEvent.submit(form); });
+    // Closed meanwhile, the old reading is back in sight, but cannot overtake what was typed.
+    fireEvent.click(screen.getByRole("button", { name: "不改了" }));
+    const original = screen.getByTestId("worksheet-accept-q2");
+    expect(original).toHaveProperty("disabled", true);
+    rerender(<Paper page={9} version={0} />);
+    expect(original.isConnected).toBe(true);
+    rerender(<Paper page={1} version={1} />);
+    expect(original.isConnected).toBe(false);
+    expect(screen.getByTestId("worksheet-accept-q2")).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByTestId("worksheet-accept-q2"));
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(worksheet.worksheet_id, "sub-1", { item_id: "q2", revision: 1, texts: ["6", "2"] });
+    await act(async () => finish());
+    expect(screen.getByTestId("worksheet-accept-q2")).toHaveProperty("disabled", false);
+    rerender(<Paper page={9} version={1} />);
+    expect(screen.queryByTestId("worksheet-item-q2")).toBeNull();
+  });
+
+  it("keeps both halves of a partially corrected overrun visible far below its owner", () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const worksheet = longSheet(), frozenInk = inkFixture(["long", "q2", "answer"]);
+    frozenInk.strokes[0]!.paths[0]!.d = "M410 940 L530 3800";
+    const { submission } = submittedFixture([{ item_id: "q2", status: "correct", source: "learner", recognized_texts: ["6", "2"] }]);
+    show("ready", { worksheet, submission, phase: "submitted", frozenInk, corrections: { q2: [1] } }, { page: 6 });
+    expect(screen.queryByTestId("worksheet-item-q2")).toBeNull();
+    const ink = screen.getByTestId("worksheet-frozen-ink");
+    expect(ink.querySelectorAll("g[clip-path] path")).toHaveLength(2);
+    const bounds = [...ink.querySelectorAll("clipPath rect")].map((rect) => {
+      const x = Number(rect.getAttribute("x")), y = Number(rect.getAttribute("y"));
+      return [x, x + Number(rect.getAttribute("width")), y, y + Number(rect.getAttribute("height"))];
+    });
+    expect(bounds).toEqual([[470, 960, 0, 5940], [0, 470, 0, 5940]]);
+  });
+
+  it("reveals the correction and fading ink just once across page windows", () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const host = document.body.appendChild(document.createElement("div"));
+    const worksheet = longSheet(), frozenInk = inkFixture(["answer", "w1", "answer"]);
+    const { submission } = submittedFixture([{ item_id: "w1", status: "correct", source: "learner", recognized_text: "56" }]);
+    const view = (page: number, corrections: WorksheetController["corrections"]) =>
+      <WorksheetView host={host} page={page} isAtPage={() => true} shown
+        controller={controller({ worksheet, submission, phase: "submitted", frozenInk, corrections })}
+        ink="ready" answered={[]} lessons={{}} explainDisabled={false} onSubmit={vi.fn()} onRetryInk={vi.fn()}
+        onTurn={vi.fn()} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
+    const { rerender } = render(view(0, {}));
+    const corrected = { w1: [0] };
+    rerender(view(0, corrected));
+    expect(host.querySelectorAll("[data-fresh]")).toHaveLength(2);
+    rerender(view(9, corrected));
+    expect(host.querySelector(".learning-worksheet-corrected, [data-corrected]")).toBeNull();
+    rerender(view(0, corrected));
+    expect(host.querySelectorAll(".learning-worksheet-corrected, [data-corrected]")).toHaveLength(2);
+    expect(host.querySelector("[data-fresh]")).toBeNull();
+  });
+
   it("keeps shells, prewarms the destination and pins an open correction until closed", () => {
     document.documentElement.dataset.runtimePlatform = "android";
     const worksheet = longSheet();

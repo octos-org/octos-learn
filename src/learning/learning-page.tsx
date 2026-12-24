@@ -78,6 +78,7 @@ import { useAwardTransition } from "./academy/use-award-transition";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
+import { onIdentityChange } from "./history/use-signed-in-token";
 import { signedInAccount } from "./history/signed-in-account";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
@@ -225,7 +226,7 @@ function LearningServerSync({
 }: {
   onDone: (
     discovered: LearningSessionRecord[],
-    authoritative: boolean,
+    owner: string | null,
   ) => void;
 }) {
   useLocale();
@@ -233,22 +234,30 @@ function LearningServerSync({
     let cancelled = false;
     let timer: number | undefined;
     let attempts = 0;
-    const checkAccount = signedInAccount();
+    const account = signedInAccount();
+    const stop = onIdentityChange(() => {
+      if (account.changed()) finish([], null);
+    });
+    function finish(sessions: LearningSessionRecord[], owner: string | null) {
+      if (cancelled) return;
+      cancelled = true;
+      stop();
+      if (timer !== undefined) window.clearTimeout(timer);
+      onDone(sessions, owner);
+    }
 
     const sync = async () => {
       attempts += 1;
       try {
-        checkAccount();
         // Board entry must not wait for historical lesson/title downloads.
-        const discovered = await discoverServerLearningSessions({ recoverTitles: false });
-        checkAccount();
-        if (!cancelled) onDone(discovered, true);
+        const discovered = await discoverServerLearningSessions({ recoverTitles: false, account });
+        finish(discovered, account.check() ?? "anonymous");
       } catch {
         if (cancelled) return;
-        if (attempts < 4) {
+        if (!account.changed() && attempts < 4) {
           timer = window.setTimeout(() => void sync(), 300);
         } else {
-          onDone([], false);
+          finish([], null);
         }
       }
     };
@@ -256,6 +265,7 @@ function LearningServerSync({
     void sync();
     return () => {
       cancelled = true;
+      stop();
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [onDone]);
@@ -450,9 +460,9 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   const handleServerSync = useCallback(
     (
       discovered: LearningSessionRecord[],
-      authoritative: boolean,
+      owner: string | null,
     ) => {
-      if (!authoritative) {
+      if (owner === null) {
         setServerSyncReady(true);
         return;
       }
@@ -462,18 +472,18 @@ export function LearningPage({ visit }: { visit?: symbol }) {
       // the entry record nor the live one belongs to this remote snapshot.
       const protectedId = (id: string) => freshBoard &&
         (id === initialEntry.record.id || id === recordRef.current.id);
-      const adopted = discovered.filter((session) => !protectedId(session.id)).map((session) => adoptLearningSession(session));
+      const adopted = discovered.filter((session) => !protectedId(session.id)).map((session) => adoptLearningSession(session, owner));
       // Known from the list of boards, not asked for here: opening a board does not wait for worksheets.
       const holdsWorksheet = (session: LearningSessionRecord) => Boolean(session.worksheet) && worksheetPrototypeEnabled();
       const keepIds = new Set(adopted.map((session) => session.id));
-      for (const local of listLearningSessions()) {
+      for (const local of listLearningSessions({ account: owner })) {
         if (protectedId(local.id) || local.source?.kind === "course-pack") continue;
         if (
           !keepIds.has(local.id)
           && !holdsWorksheet(local)
           && !hasDurableLocalWhiteboardContent(local.id)
         ) {
-          removeLearningSession(local.id);
+          removeLearningSession(local.id, owner);
         }
       }
 
@@ -502,17 +512,17 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         const latest = [...adopted].sort(
           (a, b) => b.updatedAt - a.updatedAt,
         )[0];
-        if (current.id !== latest.id) removeLearningSession(current.id);
+        if (current.id !== latest.id) removeLearningSession(current.id, owner);
         const resumed =
-          updateLearningSession(latest.id, { status: "active" }) ??
-          adoptLearningSession({ ...latest, status: "active" });
+          updateLearningSession(latest.id, { status: "active" }, Date.now(), owner) ??
+          adoptLearningSession({ ...latest, status: "active" }, owner);
         markerSentRef.current = false;
         boardContextRef.current = {};
         setReviewSessionId(resumed.id);
         setWakeSessionId(wakeAudio ? resumed.id : null);
         setRecord(resumed);
       } else if (currentWasRemoved) {
-        const next = createProvisionalLearningSession();
+        const next = createProvisionalLearningSession(Date.now(), owner);
         markerSentRef.current = false;
         boardContextRef.current = {};
         setReviewSessionId(null);
@@ -778,7 +788,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-black text-white">
-      {historyOpen && <LearningHistory currentId={record.id} onClose={() => setHistoryOpen(false)}
+      {historyOpen && <LearningHistory currentId={record.id} entryId={freshBoard ? initialEntry.record.id : undefined} onClose={() => setHistoryOpen(false)}
         onNew={draft => void leaveTo(newBoardHref(draft))}
         onOpenRecords={() => void leaveTo("/records?tab=facts")}
         onSelect={session => {
