@@ -6,11 +6,13 @@ import type { AchievementList, AchievementProgress, EarnedAchievement } from "..
  * announces; the ceremony host decides when to play. */
 export const AWARDS_EARNED_EVENT = "octos:achievements-earned";
 
+export const AWARDS_SYNC_EVENT = "octos:achievements-sync";
 export const AWARDS_PROGRESS_EVENT = "octos:achievements-progress";
 export interface AchievementProgressDelta extends AchievementProgress { previous: number }
-export interface AchievementProgressBatch { items: AchievementProgressDelta[]; moreCount: number }
+export interface AchievementProgressBatch { items: AchievementProgressDelta[] }
 
-const baselines = new Map<string, Map<string, number>>();
+const baselines = new Map<string, { through: number; counts: Map<string, number> }>();
+export const hasProgressBaseline = (owner: string) => baselines.has(owner);
 const catalogOrder = new Map(ACHIEVEMENTS.map((item, index) => [item.id, index]));
 
 export function resetProgressBaselines() {
@@ -19,13 +21,13 @@ export function resetProgressBaselines() {
 
 if (typeof window !== "undefined") {
   window.addEventListener("crew:token_cleared", resetProgressBaselines);
-  window.addEventListener("octos:identity-changed", resetProgressBaselines);
 }
 
 /** The first read establishes a quiet baseline. Replacing it also tracks
  * resets, withdrawals and disappearing rows without announcing a decrease. */
 export function announceProgressChanges(owner: string, list: AchievementList) {
   const baseline = baselines.get(owner);
+  if (baseline && list.through < baseline.through) return false;
   const earned = new Set(list.achievements.map(item => item.achievement_id));
   const snapshot = new Map<string, number>();
   const deltas: AchievementProgressDelta[] = [];
@@ -33,19 +35,19 @@ export function announceProgressChanges(owner: string, list: AchievementList) {
     snapshot.set(achievement_id, current);
     const definition = ACHIEVEMENT_BY_ID.get(achievement_id);
     if (!baseline || !definition || definition.hidden || earned.has(achievement_id)) continue;
-    const previous = baseline.get(achievement_id) ?? 0;
+    const previous = baseline.counts.get(achievement_id) ?? 0;
     if (current > previous && current < target) deltas.push({ achievement_id, previous, current, target });
   }
   for (const id of earned) snapshot.set(id, ACHIEVEMENT_BY_ID.get(id)?.target ?? 1);
-  baselines.set(owner, snapshot);
-  if (!deltas.length) return;
+  baselines.set(owner, { through: list.through, counts: snapshot });
+  if (!deltas.length) return true;
   deltas.sort((a, b) => b.current / b.target - a.current / a.target
     || (b.current - b.previous) - (a.current - a.previous)
     || catalogOrder.get(a.achievement_id)! - catalogOrder.get(b.achievement_id)!);
-  const items = deltas.slice(0, 3);
   window.dispatchEvent(new CustomEvent<AchievementProgressBatch>(AWARDS_PROGRESS_EVENT, {
-    detail: { items, moreCount: deltas.length - items.length },
+    detail: { items: deltas },
   }));
+  return true;
 }
 
 // An award is `new` only in the one read that recorded it, but two pages may
@@ -53,6 +55,8 @@ export function announceProgressChanges(owner: string, list: AchievementList) {
 const celebrated = new Set<string>();
 
 export function announceNewAwards(items: readonly EarnedAchievement[]) {
+  // A different tab may have recorded an award while progress was held.
+  if (items.length) window.dispatchEvent(new CustomEvent(AWARDS_SYNC_EVENT, { detail: items }));
   const fresh = items.filter((item) => {
     const key = `${item.achievement_id}\u0000${item.scope}\u0000${item.evidence_event_id}`;
     if (!item.new || celebrated.has(key)) return false;

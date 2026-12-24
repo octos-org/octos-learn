@@ -20,9 +20,12 @@ export function createAchievementSchema(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS achievements(
     owner TEXT NOT NULL, achievement_id TEXT NOT NULL, scope TEXT NOT NULL,
     rules_version TEXT NOT NULL, evidence_event_id TEXT NOT NULL, earned_at TEXT NOT NULL,
-    teacher_id TEXT, awarded_at TEXT NOT NULL,
+    teacher_id TEXT, awarded_at TEXT NOT NULL, partner_event_id TEXT,
     PRIMARY KEY(owner, achievement_id, scope)
   )`);
+  if (!db.prepare("PRAGMA table_info(achievements)").all().some(row => row.name === "partner_event_id")) {
+    db.exec("ALTER TABLE achievements ADD COLUMN partner_event_id TEXT");
+  }
   db.exec(`CREATE TABLE IF NOT EXISTS learner_titles(
     owner TEXT PRIMARY KEY, title_id TEXT NOT NULL, chosen_at TEXT NOT NULL
   )`);
@@ -87,8 +90,11 @@ export function qualifyingAwards(factsByTopic, utcOffsetMinutes = 0) {
 // value in latestSettled preserves that order even for a much later correction.
 function worksheetAwards(all, { award, reach, progress, day }) {
   const firstSettled = new Map(), latestSettled = new Map();
-  for (const event of all) {
-    if (event.kind !== "worksheet_settled") continue;
+  // A correction only raises the score. Numeric order keeps :100 after :75 even on the same clock tick.
+  const bySettlement = (a, b) => a.occurred_at.localeCompare(b.occurred_at)
+    || a.data.worksheet_id.localeCompare(b.data.worksheet_id) || a.data.percent - b.data.percent || a.id.localeCompare(b.id);
+  const settlements = all.filter(event => event.kind === "worksheet_settled").sort(bySettlement);
+  for (const event of settlements) {
     const id = event.data.worksheet_id;
     if (!firstSettled.has(id)) firstSettled.set(id, event);
     latestSettled.set(id, event);
@@ -99,26 +105,32 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     const id = `worksheet-${name}`;
     reach(id, completed, ACHIEVEMENT_BY_ID.get(id).target);
   }
-  award("worksheet-double-day", completed.find((event, i) => i > 0 && day(completed[i - 1]) === day(event)));
+  const pair = completed.findIndex((event, i) => i > 0 && day(completed[i - 1]) === day(event));
+  if (pair > 0) award("worksheet-double-day", completed[pair], "", completed[pair - 1].id);
 
   const ordered = [...latestSettled.values()];
   const high = event => event.data.percent >= WORKSHEET_HIGH_SCORE;
   const perfect = event => event.data.percent === 100;
-  award("worksheet-comeback", ordered.find((event, i) => i > 0 && !high(ordered[i - 1]) && event.data.percent >= 90));
+  const firstScore = (sheet, minimum) => settlements.find(event =>
+    event.data.worksheet_id === sheet.data.worksheet_id && event.data.percent >= minimum);
+  const comeback = ordered.findIndex((event, i) => i > 0 && !high(ordered[i - 1]) && event.data.percent >= 90);
+  if (comeback > 0) award("worksheet-comeback", firstScore(ordered[comeback], 90), "", ordered[comeback - 1].id);
   let streak = 0;
   const third = ordered.find(event => {
     streak = high(event) ? streak + 1 : 0;
     return streak === 3;
   });
-  if (third) award("worksheet-streak-3", third);
+  if (third) award("worksheet-streak-3", firstScore(third, WORKSHEET_HIGH_SCORE));
   else progress.set("worksheet-streak-3", { current: streak, target: 3 });
 
-  // For cumulative totals, use the time of each final result for evidence.
-  const final = ordered.sort(byTime);
+  // Count only the gain from each correction so the original crossing keeps its date and teacher.
   const accumulate = (id, count, target = ACHIEVEMENT_BY_ID.get(id).target) => {
+    const previous = new Map();
     let current = 0;
-    for (const event of final) {
-      current += count(event.data);
+    for (const event of settlements) {
+      const { worksheet_id } = event.data, value = count(event.data);
+      current += value - (previous.get(worksheet_id) ?? 0);
+      previous.set(worksheet_id, value);
       if (current >= target) return award(id, event);
     }
     if (!ACHIEVEMENT_BY_ID.get(id).hidden) progress.set(id, { current, target });
@@ -129,25 +141,25 @@ function worksheetAwards(all, { award, reach, progress, day }) {
   for (const topic of WORKSHEET_TOPICS) {
     const count = data => data.topic_correct?.[topic] ?? 0;
     accumulate(`topic-${topic}-10`, count);
-    const first = final.find(event => count(event.data) > 0);
+    const first = settlements.find(event => count(event.data) > 0);
     if (first) firstCorrect.push(first);
   }
-  reach("worksheet-all-topics", firstCorrect.sort(byTime), WORKSHEET_TOPICS.length);
+  reach("worksheet-all-topics", firstCorrect.sort(bySettlement), WORKSHEET_TOPICS.length);
 
-  const perfects = final.filter(perfect);
+  const perfects = settlements.filter(perfect);
   award("worksheet-perfect", perfects[0]);
-  reach("worksheet-perfect-3", perfects, 3);
-  reach("worksheet-warmup-3", final.filter(event => event.data.warm_up_perfect === true), 3);
-  const challenges = final.filter(event => event.data.style === "challenge");
+  accumulate("worksheet-perfect-3", data => data.percent === 100 ? 1 : 0);
+  accumulate("worksheet-warmup-3", data => data.warm_up_perfect ? 1 : 0);
+  const challenges = settlements.filter(event => event.data.style === "challenge");
   award("worksheet-challenge-first", challenges.find(high));
   award("worksheet-challenge-perfect", challenges.find(perfect));
-  const drills = final.filter(event => event.data.mode === "drill" && high(event));
+  const drills = settlements.filter(event => event.data.mode === "drill" && high(event));
   award("worksheet-drill-win", drills[0]);
   award("worksheet-drill-perfect", drills.find(perfect));
-  reach("worksheet-drill-five", drills, 5);
+  accumulate("worksheet-drill-five", data => data.mode === "drill" && data.percent >= WORKSHEET_HIGH_SCORE ? 1 : 0);
   award("worksheet-learn-and-win", drills.find(event => perfect(event) && event.data.source_explained === true));
   // A floor is only open once the one below it is cleared.
-  const floors = final.filter(event => event.data.mode === "tower" && high(event));
+  const floors = settlements.filter(event => event.data.mode === "tower" && high(event));
   for (const floor of [1, 2, 3, 5, 8, 10]) award(`worksheet-tower-${floor}`, floors.find(event => event.data.tower_floor >= floor));
 }
 
@@ -156,7 +168,9 @@ function worksheetAwards(all, { award, reach, progress, day }) {
  * toward counted ones. Pure: the caller supplies events, map and teachers. */
 export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcOffsetMinutes = 0 }) {
   const awards = [], progress = new Map();
-  const award = (id, event, scope = "") => { if (event) awards.push({ achievement_id: id, scope, event }); };
+  const award = (id, event, scope = "", partner = null) => {
+    if (event) awards.push({ achievement_id: id, scope, event, ...(partner ? { partner } : {}) });
+  };
   // The nth item of a time-ordered list meets a "reach n" rule; progress counts the rest.
   const reach = (id, ordered, target) => {
     if (ordered.length >= target) award(id, ordered[target - 1]);
@@ -410,21 +424,31 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
   try {
     // A worksheet award follows the sheets there still are. One that is no longer met goes, also when the sheet named as
     // its evidence is not the one deleted (ten sheets were counted); one that others still meet stays, without a new ceremony.
-    const met = new Map(awards.map(award => [`${award.achievement_id}\u0000${award.scope}`, award.event]));
-    for (const held of store.db.prepare("SELECT achievement_id,scope,evidence_event_id FROM achievements WHERE owner=?").all(owner)) {
+    const met = new Map(awards.map(award => [`${award.achievement_id}\u0000${award.scope}`, award]));
+    const settlements = events.filter(event => event.kind === "worksheet_settled");
+    const existing = new Set(settlements.map(event => event.id));
+    for (const held of store.db.prepare("SELECT achievement_id,scope,evidence_event_id,partner_event_id FROM achievements WHERE owner=?").all(owner)) {
       if (!WORKSHEET_ACHIEVEMENT_IDS.has(held.achievement_id)) continue;
-      const event = met.get(`${held.achievement_id}\u0000${held.scope}`);
-      if (!event) store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?").run(owner, held.achievement_id, held.scope);
-      else if (event.id !== held.evidence_event_id) store.db.prepare("UPDATE achievements SET evidence_event_id=?,earned_at=?,teacher_id=? WHERE owner=? AND achievement_id=? AND scope=?")
-        .run(event.id, event.occurred_at, presenter(event), owner, held.achievement_id, held.scope);
+      const candidate = met.get(`${held.achievement_id}\u0000${held.scope}`);
+      // Retain the original pair across offset changes and later corrections.
+      // Older double-day rows only recorded the second sheet.
+      if (existing.has(held.evidence_event_id)) {
+        if (held.partner_event_id) {
+          if (existing.has(held.partner_event_id)) continue;
+        } else if (candidate || (held.achievement_id === "worksheet-double-day"
+          && new Set(settlements.map(event => event.data.worksheet_id)).size >= 2)) continue;
+      }
+      if (!candidate) store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?").run(owner, held.achievement_id, held.scope);
+      else store.db.prepare("UPDATE achievements SET evidence_event_id=?,partner_event_id=?,earned_at=?,teacher_id=? WHERE owner=? AND achievement_id=? AND scope=?")
+        .run(candidate.event.id, candidate.partner ?? null, candidate.event.occurred_at, presenter(candidate.event), owner, held.achievement_id, held.scope);
     }
     // Withdraw awards whose evidence no longer exists (deleted run or session).
     store.db.prepare(`DELETE FROM achievements WHERE owner=? AND NOT EXISTS(
       SELECT 1 FROM events e WHERE e.owner=achievements.owner AND e.event_id=achievements.evidence_event_id)`).run(owner);
-    const insert = store.db.prepare(`INSERT OR IGNORE INTO achievements(owner,achievement_id,scope,rules_version,evidence_event_id,earned_at,teacher_id,awarded_at)
-      VALUES(?,?,?,?,?,?,?,?)`);
+    const insert = store.db.prepare(`INSERT OR IGNORE INTO achievements(owner,achievement_id,scope,rules_version,evidence_event_id,partner_event_id,earned_at,teacher_id,awarded_at)
+      VALUES(?,?,?,?,?,?,?,?,?)`);
     for (const award of awards) {
-      const inserted = insert.run(owner, award.achievement_id, award.scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.event.occurred_at,
+      const inserted = insert.run(owner, award.achievement_id, award.scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.partner ?? null, award.event.occurred_at,
         presenter(award.event), now());
       if (inserted.changes) fresh.add(`${award.achievement_id}\u0000${award.scope}`);
     }

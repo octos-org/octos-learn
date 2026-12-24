@@ -3,7 +3,8 @@ import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore 
 import { getSelectedProfileId, getToken } from "@/api/client";
 import { openHistoryApi, type EarnedAchievement } from "../history/history-api";
 import {
-  AWARDS_EARNED_EVENT, AWARDS_PROGRESS_EVENT, awardsHeld, resetProgressBaselines, subscribeAwardHold,
+  AWARDS_EARNED_EVENT, AWARDS_PROGRESS_EVENT, AWARDS_SYNC_EVENT, awardsHeld, hasProgressBaseline,
+  resetProgressBaselines, subscribeAwardHold,
   type AchievementProgressBatch,
 } from "./award-events";
 import { AwardProgressToast } from "./award-progress-toast";
@@ -25,7 +26,9 @@ export function AwardHost() {
       const items = (event as CustomEvent<EarnedAchievement[]>).detail;
       const batch = { id: next++, items };
       setQueue(current => [...current, batch]);
-      // A second read during a hold can finish a previously queued goal.
+    };
+    const onSync = (event: Event) => {
+      const items = (event as CustomEvent<EarnedAchievement[]>).detail;
       const earned = new Set(items.map(item => item.achievement_id));
       setProgress(current => current.map(entry => ({
         ...entry, items: entry.items.filter(item => !earned.has(item.achievement_id)),
@@ -36,36 +39,56 @@ export function AwardHost() {
       setProgress(current => [...current, batch]);
     };
 
-    let token = getToken(), profile = getSelectedProfileId(), generation = 0;
+    let token = getToken(), profile = getSelectedProfileId();
+    let controller: AbortController | undefined;
+    let resolving = false;
     const prime = () => {
-      const login = token, request = ++generation;
+      const login = token;
+      if (!login || (profile && hasProgressBaseline(profile))) return;
+      resolving = true;
+      controller = new AbortController();
+      const { signal } = controller;
       // Defer until mount settles so Strict Mode also makes just one read.
-      if (login) queueMicrotask(() => {
-        if (request !== generation) return;
-        void openHistoryApi(login).then(api => request === generation ? api.achievements() : undefined).catch(() => undefined);
+      queueMicrotask(() => {
+        if (signal.aborted) return;
+        void openHistoryApi(login).then(api => {
+          if (signal.aborted) return;
+          resolving = false;
+          const selected = getSelectedProfileId();
+          if (getToken() !== login || (selected && selected !== api.owner) || hasProgressBaseline(api.owner)) return;
+          return api.achievements({ signal });
+        }).catch(() => { if (!signal.aborted) resolving = false; });
       });
     };
     const changed = (event: Event) => {
       const current = getToken(), selected = getSelectedProfileId();
-      if (event.type === "storage" && token === current && profile === selected) return;
+      const sameLogin = current === token && event.type !== "crew:token_cleared";
+      if (sameLogin && profile === selected && (current || event.type === "storage")) return;
+      const resolved = sameLogin && !profile && selected;
       token = current;
       profile = selected;
+      if (resolved && hasProgressBaseline(resolved)) return;
       resetProgressBaselines();
       setProgress([]);
       setQueue([]);
       setShowing(null);
-      if (event.type === "crew:token_cleared") generation++;
-      else prime();
+      // A pending identity lookup will check the resolved owner before reading.
+      if (resolved && resolving) return;
+      controller?.abort();
+      resolving = false;
+      if (event.type !== "crew:token_cleared") prime();
     };
     const changes = ["crew:token_cleared", "octos:identity-changed", "storage"];
     for (const name of changes) window.addEventListener(name, changed);
     window.addEventListener(AWARDS_EARNED_EVENT, onEarned);
+    window.addEventListener(AWARDS_SYNC_EVENT, onSync);
     window.addEventListener(AWARDS_PROGRESS_EVENT, onProgress);
     prime();
     return () => {
-      generation++;
+      controller?.abort();
       for (const name of changes) window.removeEventListener(name, changed);
       window.removeEventListener(AWARDS_EARNED_EVENT, onEarned);
+      window.removeEventListener(AWARDS_SYNC_EVENT, onSync);
       window.removeEventListener(AWARDS_PROGRESS_EVENT, onProgress);
     };
   }, []);

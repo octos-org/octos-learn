@@ -161,7 +161,7 @@ export const PATTERNS = [
       const counted = row <= 8 ? `${row} × 4 = ${end}` : `先数8行有32个数，再数${row - 8}行有 ${row - 8} × 4 = ${end - 32} 个，共 32 + ${end - 32} = ${end}`;
       return {
         prompt: `每行4个数，左右交替拐弯。各行从左看依次是1、2、3、4，8、7、6、5，9、10、11、12……${number}在第几行、从左数第几列？`,
-        blanks: ["第几行", "第几列"], row: [row, column],
+        blanks: ["第几行", "第几列"], row: [row, column], units: ["行", "列"],
         explanation: `每行4个，${counted} 个。第${row}行从左数是${list(odd ? range(end - 3, end) : range(end - 3, end).reverse())}，所以${number}在第${column}列。`,
       };
     },
@@ -190,7 +190,7 @@ export const SUBSTITUTION = [
       const high = low + difference, short = kids * difference - extra, total = kids * low + extra;
       return {
         prompt: `老师分糖，每人分${low}颗就多${extra}颗，每人分${high}颗就少${short}颗。有几个小朋友？一共有几颗糖？`,
-        blanks: ["小朋友", "糖果"], row: [kids, total],
+        blanks: ["小朋友", "糖果"], row: [kids, total], units: [["个", "人"], "颗"],
         explanation: `每人多分 ${high} - ${low} = ${difference} 颗，要用掉多的再补上缺的，共多用 ${extra} + ${short} = ${extra + short} 颗。有 ${extra + short} ÷ ${difference} = ${kids} 个小朋友。按第一种分法，分出 ${kids} × ${low} = ${kids * low} 颗，共 ${kids * low} + ${extra} = ${total} 颗。`,
       };
     },

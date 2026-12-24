@@ -13,9 +13,11 @@ export function AwardProgressToast({ batch, onDone }: { batch: AchievementProgre
     return () => window.clearTimeout(timer);
   }, [onDone]);
 
+  const visible = batch.items.slice(0, 3);
+  const moreCount = batch.items.length - visible.length;
   return (
     <aside className="award-progress-toast" role="status" aria-atomic="true">
-      {batch.items.map(({ achievement_id, previous, current, target }) => {
+      {visible.map(({ achievement_id, previous, current, target }) => {
         const achievement = ACHIEVEMENT_BY_ID.get(achievement_id);
         if (!achievement || achievement.hidden) return null;
         return (
@@ -29,7 +31,7 @@ export function AwardProgressToast({ batch, onDone }: { batch: AchievementProgre
           </div>
         );
       })}
-      {batch.moreCount > 0 && <small>{tr("+{{count}} 项成就进度提升", { count: batch.moreCount })}</small>}
+      {moreCount > 0 && <small>{tr("+{{count}} 项成就进度提升", { count: moreCount })}</small>}
     </aside>
   );
 }

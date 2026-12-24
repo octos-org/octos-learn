@@ -271,3 +271,67 @@ test("deleting boards withdraws hidden and visible awards, silently reassigns ev
     assert.ok(empty.progress.every(item => !ACHIEVEMENT_BY_ID.get(item.achievement_id).hidden));
   } finally { store.close(); }
 });
+
+test("numeric score breaks ties between settlements at 75 and 100 percent", () => {
+  const first = { ...sheet(0, 3, { questions: 4, percent: 75 }), id: "worksheet:0:75" };
+  const last = { ...sheet(0, 4, { questions: 4, percent: 100 }), id: "worksheet:0:100" };
+  for (const events of [[first, last], [last, first]]) {
+    const result = run(events);
+    assert.equal(earned(result).get("worksheet-first"), first.id);
+    assert.equal(earned(result).get("worksheet-perfect"), last.id);
+    assert.equal(result.progress.get("worksheet-right-20").current, 4);
+    assert.equal(result.progress.get("worksheet-streak-3").current, 1);
+  }
+});
+
+test("double day survives offset changes until either member of its pair is deleted", () => {
+  for (const removed of [23, 24]) {
+    const store = new HistoryStore(":memory:");
+    try {
+      const read = utcOffsetMinutes => evaluateAchievements(store, "owner", { utcOffsetMinutes }).achievements
+        .find(row => row.achievement_id === "worksheet-double-day");
+      for (const hour of [23, 24, 80]) store.appendOne("owner", sheet(hour, 7));
+      const pair = read(60);
+      assert.ok(pair.new);
+      assert.deepEqual(read(0), { ...pair, new: false });
+      store.deleteSession("owner", `board-${removed}`);
+      assert.equal(read(0), undefined);
+    } finally { store.close(); }
+  }
+});
+
+test("the first qualifying score keeps its evidence, date and teacher even on a delayed first read", () => {
+  for (const earlyRead of [false, true]) {
+    const store = new HistoryStore(":memory:");
+    try {
+      const read = () => new Map(evaluateAchievements(store, "owner").achievements.map(row => [row.achievement_id, row]));
+      const first = sheet(2, 9, { style: "challenge", teacher_id: "alan" });
+      const perfect = sheet(26, 10, { style: "challenge", teacher_id: "sufei" }, "2");
+      for (const item of [sheet(0, 6), sheet(1, 5), first]) store.appendOne("owner", item);
+      if (earlyRead) read();
+      store.appendOne("owner", perfect);
+      const held = read();
+      for (const id of ["worksheet-challenge-first", "worksheet-right-20", "worksheet-challenge-perfect"]) {
+        const event = id === "worksheet-challenge-perfect" ? perfect : first;
+        const row = held.get(id);
+        assert.deepEqual([row.evidence_event_id, row.earned_at, row.teacher_id, row.new],
+          [event.id, event.occurred_at, event.data.teacher_id, !earlyRead || event === perfect], id);
+      }
+    } finally { store.close(); }
+  }
+});
+
+test("a recorded comeback keeps its pair through corrections but loses it on deletion", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const read = () => evaluateAchievements(store, "owner").achievements.find(row => row.achievement_id === "worksheet-comeback");
+    const low = sheet(0, 7), high = sheet(1, 9, { teacher_id: "alan" });
+    for (const event of [low, high, sheet(2, 10, { teacher_id: "sufei" }, "1")]) store.appendOne("owner", event);
+    const comeback = read();
+    assert.equal(comeback.evidence_event_id, high.id);
+    store.appendOne("owner", sheet(3, 10, {}, "0"));
+    assert.deepEqual(read(), { ...comeback, new: false });
+    store.deleteSession("owner", low.session_id);
+    assert.equal(read(), undefined);
+  } finally { store.close(); }
+});

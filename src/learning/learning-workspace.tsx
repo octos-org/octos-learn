@@ -534,7 +534,7 @@ export function LearningWorkspace({
     const read = () => {
       const token = getToken();
       if (!token) return;
-      void openHistoryApi(token).then((api) => api.achievements()).catch(() => undefined);
+      void openHistoryApi(token).then((api) => api.achievements({ refresh: true })).catch(() => undefined);
     };
     window.addEventListener("octos:history-uploaded", read);
     return () => window.removeEventListener("octos:history-uploaded", read);

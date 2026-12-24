@@ -211,7 +211,7 @@ export function TeachWatchPage() {
       setSaved({ status: "known", contentSha256: lessonSaved.saved?.content_sha256 ?? null });
       // A first lesson can earn an award; it plays when the lesson is not playing.
       const token = getToken();
-      if (token) void openHistoryApi(token).then((api) => api.achievements()).catch(() => undefined);
+      if (token) void openHistoryApi(token).then((api) => api.achievements({ refresh: true })).catch(() => undefined);
     } catch (error) {
       if (!controller.signal.aborted && makeWork.current === controller) setMakeFailed(error instanceof Error && error.message ? error.message : tr("这次没能做好，请再试一次。"));
     } finally {

@@ -58,6 +58,7 @@ export function createWorksheetSchema(db) {
   add("worksheets", "request_json", "TEXT");
   add("worksheet_results", "revision", "INTEGER NOT NULL DEFAULT 0");
   add("worksheet_results", "recognized_texts", "TEXT");
+  add("worksheet_results", "corrected_misread", "INTEGER NOT NULL DEFAULT 0");
   // A key first named its one answer in `completion`; a question can have several, and several parts, since.
   db.exec(`UPDATE worksheet_answer_keys SET key_json=json_remove(json_set(key_json,'$.accepted',json_array(json_array(json_extract(key_json,'$.completion.answer')))),'$.completion')
     WHERE CASE WHEN json_valid(key_json) THEN json_type(key_json,'$.completion.answer')='text' AND json_type(key_json,'$.accepted') IS NULL END`);
@@ -98,30 +99,35 @@ function optionalObject(json) {
   catch { return {}; }
 }
 
-function settlementFacts(db, owner, { worksheet_id, request_json }) {
-  const results = db.prepare(`SELECT r.item_id,r.status,r.source,r.updated_at,k.key_json FROM worksheet_results r
+function settlementFacts(db, owner, { worksheet_id, request_json, created_at }) {
+  const results = db.prepare(`SELECT r.item_id,r.status,r.corrected_misread,r.updated_at,k.key_json FROM worksheet_results r
     LEFT JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
     WHERE r.owner=? AND r.worksheet_id=?`).all(owner, worksheet_id);
   const request = optionalObject(request_json);
-  const { source_worksheet_id, source_item_id } = request;
-  const source = typeof source_worksheet_id === "string" && typeof source_item_id === "string"
-    ? db.prepare("SELECT lesson_turn_id FROM worksheet_results WHERE owner=? AND worksheet_id=? AND item_id=?")
-      .get(owner, source_worksheet_id, source_item_id) : undefined;
-  return { results, request, source };
+  // Freeze the linked turn at drill creation, but allow playback to sync until grading.
+  const { source_worksheet_id, source_lesson_turn_id } = request;
+  const explained = typeof source_worksheet_id === "string" && typeof source_lesson_turn_id === "string"
+    && Boolean(db.prepare(`SELECT 1 FROM worksheets w JOIN events turn USING(owner,session_id)
+      JOIN events e USING(owner,session_id,run_id)
+      WHERE w.owner=? AND w.worksheet_id=? AND turn.question_id=?
+      AND (e.question_id IS NULL OR e.question_id=turn.question_id)
+      AND (e.kind='beat_completed' OR (e.kind='narration_ended' AND json_extract(e.body,'$.data.reason')='ended'))
+      AND json_extract(e.body,'$.occurred_at') < ? LIMIT 1`).get(owner, source_worksheet_id, source_lesson_turn_id, created_at));
+  return { results, request, explained };
 }
 
-function settledEvent({ worksheet_id, session_id, public_json }, { results, request, source }, teacher) {
+function settledEvent({ worksheet_id, session_id, public_json }, { results, request, explained }, teacher) {
   const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
   const score = settledScore(items, results);
   if (!score) return null;
   const details = { learner_corrections: 0 };
   if (WORKSHEET_STYLES.includes(request.style)) details.style = request.style;
-  if (mode === "drill" && source) details.source_explained = source.lesson_turn_id !== null;
+  if (mode === "drill") details.source_explained = explained;
   const topics = {}, warmUps = [];
   let knownTopics = false, knownSections = true;
-  for (const { status, source, key_json } of results) {
+  for (const { status, corrected_misread, key_json } of results) {
     const { topic, section_id } = optionalObject(key_json);
-    if (status === "correct" && source === "learner") details.learner_corrections++;
+    if (corrected_misread === 1) details.learner_corrections++;
     if (WORKSHEET_TOPICS.includes(topic)) {
       knownTopics = true;
       if (status === "correct") topics[topic] = (topics[topic] ?? 0) + 1;
@@ -141,7 +147,7 @@ function settledEvent({ worksheet_id, session_id, public_json }, { results, requ
  * same score is recorded once, and a better one after a correction beside it.
  */
 function recordSettled(store, owner, worksheetId) {
-  const sheet = store.db.prepare("SELECT worksheet_id,session_id,public_json,request_json FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
+  const sheet = store.db.prepare("SELECT worksheet_id,session_id,public_json,request_json,created_at FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
   const event = settledEvent(sheet, settlementFacts(store.db, owner, sheet), store.teacherChoice(owner)?.teacher_id);
   if (!event || store.db.prepare("SELECT 1 FROM receipts WHERE owner=? AND event_id=?").get(owner, event.id)) return;
   store.appendOne(owner, event);
@@ -152,7 +158,7 @@ function recordSettled(store, owner, worksheetId) {
  * itself is no such thing and does. Who marked these was not kept, so no teacher is named.
  */
 export function recordEarlierWorksheets(store) {
-  const rows = store.db.prepare(`SELECT s.owner, w.worksheet_id, w.session_id, w.public_json, w.request_json FROM worksheet_submissions s JOIN worksheets w ON w.owner=s.owner AND w.worksheet_id=s.worksheet_id
+  const rows = store.db.prepare(`SELECT s.owner, w.worksheet_id, w.session_id, w.public_json, w.request_json, w.created_at FROM worksheet_submissions s JOIN worksheets w ON w.owner=s.owner AND w.worksheet_id=s.worksheet_id
     WHERE NOT EXISTS(SELECT 1 FROM receipts r WHERE r.owner=s.owner AND r.run_id='worksheet:' || s.worksheet_id) ORDER BY s.submitted_at`).all();
   if (!rows.length) return;
   store.db.exec("BEGIN IMMEDIATE");
@@ -193,12 +199,13 @@ function checkInk(ink, items) {
 /** An answer as it is judged: without the unit its question asks in ("14 米", "第 3 天"). */
 function bare(text, unit) {
   if (!unit) return text;
-  const ending = (unit === "分钟" ? ["分钟", "分"] : [unit]).find(candidate => text.endsWith(candidate));
+  const units = Array.isArray(unit) ? unit : unit === "分钟" ? ["分钟", "分"] : [unit];
+  const ending = units.find(candidate => text.endsWith(candidate));
   return (ending ? text.slice(0, -ending.length) : text).replace(/^第/u, "").trim();
 }
 /** The number, or the numbers of a row, checked the way lessons do. Null when one of them is not a readable number. */
 function judge(key, texts) {
-  const checks = key.accepted.map(answers => answers.map((answer, index) => checkNumericAnswer({ kind: "numeric_answer", answer }, bare(texts[index] ?? "", key.unit))));
+  const checks = key.accepted.map(answers => answers.map((answer, index) => checkNumericAnswer({ kind: "numeric_answer", answer }, bare(texts[index] ?? "", key.units?.[index] ?? key.unit))));
   if (checks.some(row => row.some(check => !check.readable))) return null;
   return checks.some(row => row.every(check => check.succeeded)) ? "correct" : "incorrect";
 }
@@ -236,10 +243,10 @@ export class WorksheetStore {
 
   /** What is stored of the question practice is asked for: one of this account's, and marked. `wrong`: practice may be started on it. */
   focus(owner, { source_worksheet_id, source_item_id }) {
-    const row = this.db.prepare(`SELECT k.key_json, r.status FROM worksheet_answer_keys k JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
+    const row = this.db.prepare(`SELECT k.key_json, r.status, r.lesson_turn_id FROM worksheet_answer_keys k JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
       WHERE k.owner=? AND k.worksheet_id=? AND k.item_id=?`).get(owner, id(source_worksheet_id, "Invalid worksheet"), id(source_item_id, "Unknown worksheet item"));
     if (!row || OPEN.includes(row.status)) invalid("There is no marked question to practise");
-    return { ...JSON.parse(row.key_json), wrong: row.status === "incorrect" || row.status === "unanswered" };
+    return { ...JSON.parse(row.key_json), lesson_turn_id: row.lesson_turn_id, wrong: row.status === "incorrect" || row.status === "unanswered" };
   }
 
   /** The board's worksheet, created once: asking again returns the same one. */
@@ -260,7 +267,7 @@ export class WorksheetStore {
       if (body.mode === "tower" && body.tower_floor > this.towerCleared(owner) + 1) invalid("This floor is not open yet");
       const worksheet = publicWorksheet(sheet, { worksheetId, sessionId, createdAt });
       this.db.prepare("INSERT INTO worksheets(owner,worksheet_id,session_id,pack_id,pack_version,public_json,created_at,request_json) VALUES(?,?,?,?,?,?,?,?)")
-        .run(owner, worksheetId, sessionId, sheet.pack_id, sheet.pack_version, JSON.stringify(worksheet), createdAt, JSON.stringify({ ...request, profile_revision: this.store.learnerProfileRevision(owner) }));
+        .run(owner, worksheetId, sessionId, sheet.pack_id, sheet.pack_version, JSON.stringify(worksheet), createdAt, JSON.stringify({ ...request, source_lesson_turn_id: focus?.lesson_turn_id, profile_revision: this.store.learnerProfileRevision(owner) }));
       for (const { item_id, key } of answerKeys(sheet)) {
         this.db.prepare("INSERT INTO worksheet_answer_keys(owner,worksheet_id,item_id,key_json) VALUES(?,?,?,?)").run(owner, worksheetId, item_id, JSON.stringify(key));
       }
@@ -427,13 +434,19 @@ export class WorksheetStore {
       const item = this.worksheet(owner, worksheetId).items.find(candidate => candidate.item_id === body.item_id && candidate.kind !== "choice") ?? invalid("Unknown worksheet item");
       const current = submission.results.find(result => result.item_id === item.item_id);
       const texts = this.written(item, body, "Invalid worksheet confirmation");
+      const recognized = current.recognized_texts ?? [current.recognized_text];
       // The same confirmation again: its answer was lost on the way.
-      if (current.source === "learner" && current.revision === body.revision + 1 && texts && JSON.stringify(texts) === JSON.stringify(current.recognized_texts ?? [current.recognized_text])) return this.read(owner, worksheetId);
+      if (current.source === "learner" && current.revision === body.revision + 1 && texts && JSON.stringify(texts) === JSON.stringify(recognized)) return this.read(owner, worksheetId);
       if (current.revision !== body.revision) throw new WorksheetConflict("This item has changed");
       if (!OPEN.includes(current.status) && !(current.status === "incorrect" && current.source === "recognition")) throw new WorksheetConflict("This item is already graded");
       const graded = texts && judge(this.key(owner, worksheetId, item.item_id), texts);
       if (!graded) return { ...this.read(owner, worksheetId), unreadable: true };
       this.result(owner, worksheetId, item, { status: graded, source: "learner", texts });
+      if (current.status === "incorrect" && current.source === "recognition" && graded === "correct"
+        && texts.some((text, index) => text !== recognized[index])) {
+        this.db.prepare("UPDATE worksheet_results SET corrected_misread=1 WHERE owner=? AND worksheet_id=? AND item_id=?")
+          .run(owner, worksheetId, item.item_id);
+      }
       recordSettled(this.store, owner, worksheetId);
       return this.read(owner, worksheetId);
     });

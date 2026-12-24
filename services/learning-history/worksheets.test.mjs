@@ -386,13 +386,14 @@ test("without a reader the learner types what they wrote, and it is graded", asy
 test("a database from before revisions is brought up to date", async () => {
   const id = (await start()).body.worksheet.worksheet_id;
   await submit(id, { choices: { q1: "b" }, ink: ink(stroke("s1", "q2")) });
-  store.db.exec("ALTER TABLE worksheet_results DROP COLUMN revision; ALTER TABLE worksheet_results DROP COLUMN recognized_texts; ALTER TABLE worksheets DROP COLUMN request_json");
+  store.db.exec("ALTER TABLE worksheet_results DROP COLUMN corrected_misread; ALTER TABLE worksheet_results DROP COLUMN revision; ALTER TABLE worksheet_results DROP COLUMN recognized_texts; ALTER TABLE worksheets DROP COLUMN request_json");
   store.close();
   store = new HistoryStore(join(root, "history.sqlite"));
   const again = createHistoryHandler({ store, worksheets: true, fetchImpl: async () => Response.json({ profile: { id: "alice" } }) });
   handler = again;
   const known = (await call("?session_id=learn-board")).body.submission.results[1];
   assert.deepEqual([known.status, known.revision], ["pending", 0]);
+  assert.equal(store.db.prepare("SELECT sum(corrected_misread) AS total FROM worksheet_results").get().total, 0);
   assert.equal(status(await confirm(id, "q2", 0, { text: "14" }), "q2"), "correct");
 });
 
@@ -831,18 +832,82 @@ test("settlement counts correct thinking questions separately from the actual wa
   assert.deepEqual([missed.warm_up_perfect, missed.topic_correct], [false, {}]);
 });
 
-test("only a lesson linked to the exact source item counts for a perfect drill", async () => {
+test("perfect drills require playback of the linked source turn before drill creation", async () => {
+  store.now = () => "2026-01-01T10:00:00.000Z";
   const { worksheet } = (await quiz("source-lesson")).body;
   const { id, submission } = await finish(worksheet, 0);
-  const linked = await call(`/${id}/submissions/${submission}/lessons`, "POST", { item_id: "q1", turn_id: "turn-source" });
-  assert.equal(linked.status, 200);
-  for (const item of ["q2", "q1"]) {
-    const practice = (await drill(`practice-${item}`, id, item)).body.worksheet;
-    await finish(practice, 4);
-    const event = settledEvents().at(-1);
-    assert.equal(event.data.source_explained, item === "q1");
-    assert.equal("worksheet-learn-and-win" in awards(), item === "q1");
+  const link = async turn_id => {
+    const linked = await call(`/${id}/submissions/${submission}/lessons`, "POST", { item_id: "q1", turn_id });
+    assert.equal(linked.status, 200);
+  };
+  const playback = (turn, session = worksheet.session_id, reason) => store.appendOne("alice", validateHistoryEvent({
+    version: 1, id: `play-${turn}-${session}-${reason ?? "beat"}`, occurred_at: store.now(), device_id: "device",
+    session_id: session, ...(reason === "ended" ? {} : { question_id: turn }), run_id: `run-${turn}`, log_id: "playback",
+    course: { kind: "generated", id: turn, version: turn },
+    kind: reason ? "narration_ended" : "beat_completed",
+    data: reason ? { beat_id: "b", reason } : { step_id: "s", beat_id: "b", presentation: "text" },
+  }));
+  const practice = async (board, item = "q1") => (await drill(board, id, item)).body.worksheet;
+  const check = async (sheet, expected) => {
+    await finish(sheet, 4);
+    assert.equal(settledEvents().at(-1).data.source_explained, expected, sheet.session_id);
+  };
+  await link("unplayed");
+  playback("other");
+  playback("unplayed", "another-board");
+  playback("unplayed", undefined, "cancelled");
+  store.now = () => "2026-01-01T11:00:00.000Z";
+  await check(await practice("no-playback"), false);
+  const lateLink = await practice("link-later");
+  await link("other");
+  await check(lateLink, false);
+  await check(await practice("wrong-item", "q2"), false);
+  await link("later");
+  const latePlayback = await practice("play-later");
+  store.now = () => "2026-01-01T12:00:00.000Z";
+  playback("later");
+  await check(latePlayback, false);
+  assert.ok(!("worksheet-learn-and-win" in awards()));
+  playback("spoken", undefined, "ended");
+  store.appendOne("alice", validateHistoryEvent({
+    version: 1, id: "start-spoken", occurred_at: store.now(), device_id: "device", session_id: worksheet.session_id,
+    question_id: "spoken", run_id: "run-spoken", kind: "question_submitted", data: { modality: "text", text: "Explain" },
+  }));
+  store.now = () => "2026-01-01T13:00:00.000Z";
+  await check(await practice("played"), true);
+  assert.ok(awards()["worksheet-learn-and-win"]);
+  await link("spoken");
+  await check(await practice("narrated"), true);
+});
+
+test("only changed, previously misread answers count toward Eagle Eye", async () => {
+  const { id, questions } = sheetOf("corrections", ...Array(7).fill("queue-total"));
+  const answer = questions[0].accepted[0][0];
+  const items = questions.map((_, index) => `q${index + 1}`);
+  await submit(id, { ink: ink(...items.map(item => stroke(item, item))) });
+  await read(id, [
+    { item_id: "q1", status: "unclear", text: answer },
+    { item_id: "q2", status: "service_error" },
+    ...items.slice(3).map(item_id => ({ item_id, status: "read", text: "199", confidence: "high" })),
+  ]);
+  for (const item of items) {
+    const result = await confirm(id, item, item === "q3" ? 1 : 2, { text: item === "q4" ? "199" : answer });
+    assert.equal(status(result, item), item === "q4" ? "incorrect" : "correct");
+    if (item !== "q7") assert.ok(!("worksheet-eagle-eye" in awards()));
   }
+  assert.deepEqual(settledEvents().map(event => event.data.learner_corrections), [0, 1, 2, 3]);
+  assert.ok(awards()["worksheet-eagle-eye"]);
+});
+
+test("row answers accept bare numbers and only the units of each blank", async () => {
+  const { id } = sheetOf("row-units", ...Array(4).fill("pattern-snake-grid"), ...Array(4).fill("substitution-excess-deficit"));
+  const answers = [["第4行", "第4列"], ["4行", "4列"], ["4", "4"], ["4列", "4行"],
+    ["4个", "9颗"], ["4人", "9颗"], ["4", "9"], ["4颗", "9人"]];
+  const items = answers.map((texts, index) => ({ item_id: `q${index + 1}`, texts, confidence: "high", status: "read" }));
+  await submit(id, { ink: ink(...items.map(({ item_id }) => stroke(item_id, item_id))) });
+  const graded = await read(id, items);
+  for (const { item_id } of items) assert.equal(status(graded, item_id), ["q4", "q8"].includes(item_id) ? "unclear" : "correct", item_id);
+  assert.equal(status(await confirm(id, "q4", 2, { texts: ["第4行", "4列"] }), "q4"), "correct");
 });
 
 test("backfill keeps scores without valid requests or keys and omits unverifiable facts", async () => {

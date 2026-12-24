@@ -44,7 +44,7 @@ export interface EarnedAchievement {
 }
 export interface AchievementProgress { achievement_id: string; current: number; target: number }
 export interface LearnerTitle { id: string; name: string }
-export interface AchievementList { rules_version: string; achievements: EarnedAchievement[]; progress?: AchievementProgress[]; title?: LearnerTitle }
+export interface AchievementList { through: number; rules_version: string; achievements: EarnedAchievement[]; progress?: AchievementProgress[]; title?: LearnerTitle }
 /** `quota_used` counts analyses started today (UTC day) against `max_daily_tasks`. */
 export interface AnalysisStatus { enabled: boolean; max_daily_tasks: number; quota_used: number; analysis_through: number; states: { state: string; count: number }[] }
 export interface NextStep {
@@ -84,6 +84,16 @@ export class HistoryRequestError extends Error {
 export class HistoryAccountChanged extends Error {
   constructor() { super(tr("账号已切换，请重新打开学习记录")); }
 }
+interface AchievementRead {
+  token: string;
+  profile: string | null;
+  signal: AbortSignal;
+  abort: () => void;
+  readers: number;
+  result: Promise<AchievementList>;
+}
+const achievementReads = new Map<string, AchievementRead>();
+
 export class HistoryApi {
   private readonly identity: HistoryIdentity;
   private readonly fetcher: typeof fetch;
@@ -134,15 +144,55 @@ export class HistoryApi {
     return this.request<HistoryTopicPage>(`/topics/${encodeURIComponent(topicId)}?through=${through}&after=${after}&limit=50${analysisThrough === undefined ? '' : `&analysis_through=${analysisThrough}`}`);
   }
   learningMap() { return this.request<LearningMap>(`/map?utc_offset_minutes=${localUtcOffsetMinutes()}`); }
-  /** Reading achievements also records any newly earned ones; those are
-   * announced so the ceremony plays wherever the read happened. */
-  async achievements() {
-    const profile = getSelectedProfileId();
-    const list = await this.request<AchievementList>(`/achievements?utc_offset_minutes=${localUtcOffsetMinutes()}`);
-    if (profile !== getSelectedProfileId()) throw new HistoryAccountChanged();
-    announceNewAwards(list.achievements);
-    announceProgressChanges(this.owner, list);
-    return list;
+  private startAchievementRead(profile: string | null): AchievementRead {
+    const { owner, token } = this.identity;
+    const changed = () => this.currentToken() !== token || getSelectedProfileId() !== profile;
+    const request = readSignal(10000, changed);
+    const check = () => {
+      if (changed()) throw new HistoryAccountChanged();
+      if (request.signal.aborted) throw request.signal.reason ?? new DOMException("Read cancelled", "AbortError");
+    };
+    const fetchList = async () => {
+      try {
+        const path = `/achievements?utc_offset_minutes=${localUtcOffsetMinutes()}`;
+        const list = await this.send<AchievementList>(path, 'GET', undefined, false, request.signal, check);
+        check();
+        if (announceProgressChanges(owner, list)) {
+          check();
+          announceNewAwards(list.achievements);
+        }
+        return list;
+      } catch (error) {
+        if (changed()) throw new HistoryAccountChanged();
+        throw error;
+      } finally {
+        request.done();
+        if (achievementReads.get(owner)?.signal === request.signal) achievementReads.delete(owner);
+      }
+    };
+    const read = { token, profile, signal: request.signal, abort: request.abort, readers: 0, result: fetchList() };
+    achievementReads.set(owner, read);
+    return read;
+  }
+  /** Page and host reads share one announcement. Refresh after a write so the snapshot includes it. */
+  async achievements({ signal, refresh = false }: { signal?: AbortSignal; refresh?: boolean } = {}) {
+    const profile = getSelectedProfileId(), { token, owner } = this.identity;
+    if ((profile && profile !== owner) || this.currentToken() !== token) throw new HistoryAccountChanged();
+    if (signal?.aborted) throw new DOMException("Read cancelled", "AbortError");
+
+    const pending = achievementReads.get(owner);
+    const read = !refresh && pending?.token === token && pending.profile === profile && !pending.signal.aborted
+      ? pending : this.startAchievementRead(profile);
+    read.readers++;
+    const cancel = () => { if (--read.readers === 0) read.abort(); };
+    signal?.addEventListener("abort", cancel, { once: true });
+    try {
+      const list = await read.result;
+      if (this.currentToken() !== token || getSelectedProfileId() !== profile) throw new HistoryAccountChanged();
+      return list;
+    } finally {
+      signal?.removeEventListener("abort", cancel);
+    }
   }
   setTitle(titleId: string) { return this.request<{ title: LearnerTitle }>('/title', 'PUT', { title_id: titleId }); }
   /** Teacher ids by question id, for every lesson recorded on one board. */
