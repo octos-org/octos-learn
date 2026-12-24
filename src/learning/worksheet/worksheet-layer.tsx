@@ -18,7 +18,7 @@ import { OnwardButtons, useClimb, type WorksheetOnward } from "./worksheet-onwar
 import type { SpecialSheet } from "./worksheet-entry";
 import type { WorksheetAgain } from "./worksheet-start";
 import { useWorksheetAwards } from "./use-worksheet-awards";
-import { useArrival } from "./use-arrival";
+import { useArrival, type WorksheetCamera } from "./use-arrival";
 import { useConfirmation } from "./use-confirmation";
 import { useHandIn, type WorksheetHandIn } from "./use-hand-in";
 import type { WorksheetController } from "./use-worksheet";
@@ -86,13 +86,14 @@ export interface WorksheetViewProps {
 }
 
 /** The worksheet: on the board at its own coordinates, and with pages also the bar that turns them, over the board. */
-export function WorksheetView({ host, page, isAtPage, shown, endAction, again, onSheet, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
+export function WorksheetView({ host, camera, page, isAtPage, shown, endAction, again, onSheet, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
   /** The board's layer it is drawn on. */
   host: HTMLElement;
+  camera?: WorksheetCamera;
   /** The page the learner is at. */
   page: number;
   /** Whether the board shows a page where turning to it leads, or the learner has moved the board themselves. */
-  isAtPage: (page: number) => boolean;
+  isAtPage: Parameters<typeof useArrival>[2];
   /** The learner is at the worksheet, not at a lesson beside it. */
   shown: boolean;
   /** What the bar offers at the end once the worksheet is handed in. */
@@ -111,9 +112,9 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, again, o
   useLocale();
   const { controller, ink, answered } = view, { worksheet } = controller;
   const handIn = useHandIn({ controller, ready: ink === "ready", answered, onSubmit });
-  const arrived = useArrival(host, page, isAtPage);
+  const { arrived, settled } = useArrival(camera, page, isAtPage);
   const { teacher } = useSelectedTeacher(), pen = redPenOf(teacher.id);
-  const show = useGradingShow(controller, page, shown);
+  const show = useGradingShow(controller, page, shown, settled);
   useWorksheetAwards(controller, show, shown);
   const marked = worksheet && controller.submission && worksheetPercent(worksheet, controller.submission.results) !== null;
   const climb = useClimb(controller, onSheet), onward = marked && again && onSheet ? { again, ...climb } : undefined;
@@ -122,7 +123,7 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, again, o
   if (!isPaged(worksheet)) return <>{createPortal(<WorksheetLayer {...view} handIn={handIn} pen={pen} show={show} onward={onward} onDrill={onDrill} onNext={onNext} />, host)}{cheer}</>;
   return <>
     {cheer}
-    {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} pen={pen} show={show} onward={onward} onDrill={onDrill} endAction={endAction} onShowItem={onShowItem} />, host)}
+    {createPortal(<WorksheetPages camera={camera} {...view} worksheet={worksheet} page={page} handIn={handIn} pen={pen} show={show} onward={onward} onDrill={onDrill} endAction={endAction} onShowItem={onShowItem} />, host)}
     {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready" && arrived} handIn={handIn} endAction={endAction} onward={onward} onTurn={onTurn} /> : null}
   </>;
 }

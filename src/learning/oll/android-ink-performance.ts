@@ -1,3 +1,5 @@
+import type { CameraSnapshot } from "octos-lesson-language/web-runtime";
+
 const ANDROID_INK_IDLE_PIXEL_BUDGET = 3840 * 2160;
 const ANDROID_INK_INTERACTION_PIXEL_BUDGET = 1920 * 1080;
 const RESTORE_IDLE_DENSITY_MS = 180;
@@ -45,11 +47,11 @@ interface CameraState {
 }
 
 interface CameraSource {
-  subscribeCamera: (listener: (camera: CameraState) => void) => () => void;
+  subscribeCamera: (listener: (camera: CameraState, snapshot?: CameraSnapshot) => void) => () => void;
 }
 
 interface AndroidVectorInkMirror {
-  updateCamera: (camera: CameraState) => void;
+  updateCamera: (camera: CameraState, snapshot?: CameraSnapshot) => void;
   destroy: () => void;
 }
 
@@ -131,54 +133,69 @@ function configureAndroidVectorInkMirror(
   let pendingStateKey: string | undefined;
   let renderFrame: number | undefined;
 
-  const applyCamera = (target: SVGElement) => {
-    const scale = Math.max(0.01, camera.scale);
-    target.setAttribute(
-      "viewBox",
-      [
-        -camera.panX / scale,
-        -camera.panY / scale,
-        viewport.clientWidth / scale,
-        viewport.clientHeight / scale,
-      ].join(" "),
-    );
-  };
-  const prepareRoot = (target: SVGElement) => {
-    target.classList.add("oll-android-vector-ink");
-    target.setAttribute("aria-hidden", "true");
-    target.setAttribute("width", "100%");
-    target.setAttribute("height", "100%");
-    target.setAttribute("preserveAspectRatio", "none");
-    applyCamera(target);
+  let width = viewport.clientWidth, height = viewport.clientHeight;
+  let base = camera, pad = 0;
+  const elements = new Map<string, SVGElement>();
+  const order: { id: string; z: number }[] = [];
+
+  // A moving root starts at (-pad, -pad) in screen space. Its viewBox
+  // includes the same margin in board units, so rebasing never shifts ink.
+  const rebase = (target: SVGElement, margin = 0) => {
+    base = camera;
+    pad = margin;
+    const scale = Math.max(0.01, base.scale);
+    target.style.transform = "";
+    target.style.willChange = pad ? "transform" : "";
+    target.style.left = target.style.top = pad ? `-${pad}px` : "";
+    target.style.overflow = pad ? "hidden" : "";
+    target.setAttribute("width", pad ? String(width + 2 * pad) : "100%");
+    target.setAttribute("height", pad ? String(height + 2 * pad) : "100%");
+    target.setAttribute("viewBox", [
+      (-base.panX - pad) / scale, (-base.panY - pad) / scale,
+      (width + 2 * pad) / scale, (height + 2 * pad) / scale,
+    ].join(" "));
   };
   const replaceRoot = (next: SVGElement) => {
-    prepareRoot(next);
+    next.classList.add("oll-android-vector-ink");
+    next.setAttribute("aria-hidden", "true");
+    next.setAttribute("preserveAspectRatio", "none");
+    next.style.transformOrigin = "0 0";
+    rebase(next);
     if (vector) vector.replaceWith(next);
     else host.prepend(next);
     vector = next;
     host.dataset.androidVectorInk = "";
   };
-  const findComponent = (id: string): SVGElement | undefined => (
-    vector
-      ? [...vector.querySelectorAll<SVGElement>("[data-octos-vector-component-id]")]
-        .find((element) => element.dataset.octosVectorComponentId === id)
-      : undefined
-  );
-  const upsertComponent = (component: InkVectorComponent) => {
-    if (!vector) return;
-    findComponent(component.id)?.remove();
-    const existing = [
-      ...vector.querySelectorAll<SVGElement>("[data-octos-vector-component-id]"),
-    ];
-    const next = existing.find((element) => (
-      Number(element.dataset.octosVectorZ) > component.z_index
-    ));
-    if (next) vector.insertBefore(component.element, next);
-    else vector.append(component.element);
+  const remove = (id: string) => {
+    const element = elements.get(id);
+    if (!element) return;
+    element.remove();
+    elements.delete(id);
+    order.splice(order.findIndex((entry) => entry.id === id), 1);
+  };
+  const insert = (parent: SVGElement | DocumentFragment, { id, z_index: z, element }: InkVectorComponent) => {
+    remove(id);
+    elements.set(id, element);
+    if (!order.length || order[order.length - 1]!.z <= z) {
+      order.push({ id, z });
+      parent.append(element);
+      return;
+    }
+    // Upper bound preserves arrival order among equal z values.
+    let low = 0, high = order.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (order[mid]!.z <= z) low = mid + 1;
+      else high = mid;
+    }
+    parent.insertBefore(element, elements.get(order[low]!.id)!);
+    order.splice(low, 0, { id, z });
   };
   const renderLegacy = () => {
     const next = exportFullSvg?.();
     if (!next) return;
+    elements.clear();
+    order.length = 0;
     replaceRoot(next);
   };
   const render = () => {
@@ -192,13 +209,23 @@ function configureAndroidVectorInkMirror(
         renderLegacy();
         return;
       }
+      elements.clear();
+      order.length = 0;
+      const fragment = viewport.ownerDocument.createDocumentFragment();
+      const sorted = update.upsert.every((entry, i, all) => !i || all[i - 1]!.z_index <= entry.z_index);
+      for (const entry of sorted ? update.upsert : [...update.upsert].sort((a, b) => a.z_index - b.z_index)) {
+        insert(fragment, entry);
+      }
+      update.root.append(fragment);
       replaceRoot(update.root);
+      return;
     } else if (!vector) {
       renderLegacy();
       return;
     }
-    for (const id of update.remove_ids) findComponent(id)?.remove();
-    for (const component of update.upsert) upsertComponent(component);
+    if (pad) rebase(vector);
+    for (const id of update.remove_ids) remove(id);
+    for (const component of update.upsert) insert(vector, component);
   };
 
   const onRuntimeState = (state: InkMirrorState) => {
@@ -232,9 +259,25 @@ function configureAndroidVectorInkMirror(
 
   const unsubscribe = runtime.subscribe!(onRuntimeState);
   return {
-    updateCamera(nextCamera) {
-      camera = { ...nextCamera };
-      if (vector) applyCamera(vector);
+    updateCamera(nextCamera, snapshot) {
+      camera = nextCamera;
+      const resized = snapshot && (width !== snapshot.viewport.width || height !== snapshot.viewport.height);
+      if (snapshot) ({ width, height } = snapshot.viewport);
+      if (!vector) return;
+      if (!snapshot || snapshot.settled) {
+        rebase(vector);
+        return;
+      }
+      const ratio = camera.scale / base.scale;
+      const dx = camera.panX - ratio * base.panX, dy = camera.panY - ratio * base.panY;
+      const edge = pad * ratio - 8;
+      if (!pad || resized || ratio < 0.85 || ratio > 1.15 ||
+        dx > edge || dy > edge || dx + width * ratio < width - edge || dy + height * ratio < height - edge) {
+        rebase(vector, Math.min(192, Math.ceil(Math.max(width, height) * 0.18)));
+        return;
+      }
+      const offset = pad * (1 - ratio);
+      vector.style.transform = `translate3d(${dx + offset}px, ${dy + offset}px, 0) scale(${ratio})`;
     },
     destroy() {
       if (renderFrame !== undefined) hostWindow.cancelAnimationFrame(renderFrame);
@@ -321,8 +364,8 @@ export function configureAndroidInkDynamicDensity(
   };
 
   let previousCamera: CameraState | undefined;
-  const unsubscribeCamera = cameraSource.subscribeCamera((camera) => {
-    vectorMirror?.updateCamera(camera);
+  const unsubscribeCamera = cameraSource.subscribeCamera((camera, snapshot) => {
+    vectorMirror?.updateCamera(camera, snapshot);
     if (previousCamera && !sameCamera(previousCamera, camera)) {
       enterInteraction();
     }

@@ -16,6 +16,7 @@ export function TeacherPortrait({
   teacherId,
   pose,
   still = false,
+  singlePose = false,
   frame = "glow",
   name,
   className = "",
@@ -23,12 +24,14 @@ export function TeacherPortrait({
   teacherId: TeacherDefinition["id"];
   pose: PortraitPose;
   still?: boolean;
+  /** Fixed presentation, retaining the requested expression. */
+  singlePose?: boolean;
   frame?: PortraitFrame;
   /** Shown on a card's name plate. */
   name?: string;
   className?: string;
 }) {
-  const poses = still ? (["idle"] as const) : PORTRAIT_POSES;
+  const poses = still ? (["idle"] as const) : singlePose ? [pose] : PORTRAIT_POSES;
   return (
     <span className={`teacher-portrait ${className}`} data-frame={frame} data-teacher={teacherId} data-pose={still ? "idle" : pose} data-still={still || undefined} aria-hidden="true">
       {frame === "glow" && <span className="teacher-portrait-glow"><i /><i /></span>}

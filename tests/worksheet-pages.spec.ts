@@ -363,3 +363,29 @@ test("a worksheet from before there were pages is written on, led through at one
   expect(apart(notice, again)).toBe(true);
   await shot(page, "strip-graded");
 });
+
+test("Android keeps the worksheet shells in place and warms the destination of an overview jump", async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+  }));
+  await begin(page, 5, 16);
+  const shells = page.locator(".learning-worksheet-page");
+  const bodies = page.locator(".learning-worksheet-page > header");
+  await expect(shells).toHaveCount(10);
+  await expect(bodies).toHaveCount(2);
+  await expect(page.getByTestId("worksheet-overview")).toHaveCount(0);
+  await page.getByTestId("worksheet-next-page").click();
+  await settled(page);
+  await filled(page, 2);
+  await expect(bodies).toHaveCount(3);
+  for (let i = 2; i < 10; i++) await page.getByTestId("worksheet-next-page").click();
+  await settled(page);
+  await filled(page, 10);
+  await expect(bodies).toHaveCount(2);
+  await expect(page.getByTestId("worksheet-item-w1")).toHaveCount(0);
+  await page.getByTestId("worksheet-go-w1").click();
+  await expect(page.getByTestId("worksheet-item-w1")).toHaveAttribute("data-active", "");
+  await settled(page);
+  await filled(page, 1);
+  await expect(shells).toHaveCount(10);
+});

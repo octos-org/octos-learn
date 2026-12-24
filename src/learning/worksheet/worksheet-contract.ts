@@ -121,10 +121,20 @@ export const readerLabel = (worksheet: Worksheet, item: WorksheetItem): string =
 export const isWrittenItem = (item: WorksheetItem): item is WorksheetWrittenItem => item.kind !== "choice";
 
 /** Every box the learner writes in. */
-export const writingBoxes = (worksheet: Worksheet): { item_id: string; region: WorksheetRegion; box: WhiteboardRect }[] => worksheet.items.flatMap((item) => [
+const collectBoxes = (worksheet: Worksheet): { item_id: string; region: WorksheetRegion; box: WhiteboardRect }[] => worksheet.items.flatMap((item) => [
   ...(isWrittenItem(item) ? [{ item_id: item.item_id, region: "answer" as const, box: item.answer_bbox }] : []),
   ...(item.scratch_bbox ? [{ item_id: item.item_id, region: "scratch" as const, box: item.scratch_bbox }] : []),
 ]);
+
+const boxes = new WeakMap<Worksheet, ReturnType<typeof collectBoxes>>();
+export function writingBoxes(worksheet: Worksheet) {
+  let result = boxes.get(worksheet);
+  if (!result) {
+    result = collectBoxes(worksheet);
+    boxes.set(worksheet, result);
+  }
+  return result;
+}
 
 const contains = (rect: WhiteboardRect, point: { x: number; y: number }) => point.x >= rect.x && point.y >= rect.y
   && point.x <= rect.x + rect.width && point.y <= rect.y + rect.height;
@@ -155,16 +165,18 @@ export function answerLine(item: WorksheetItem, result: WorksheetItemResult): st
 
 /** How many questions are right, for each part of the worksheet that has a name, or for the whole of it. */
 export function worksheetScores(worksheet: Worksheet, results: readonly WorksheetItemResult[]): { title?: string; right: number; total: number }[] {
+  const correct = new Set(results.filter((result) => result.status === "correct").map((result) => result.item_id));
   const parts: { section_id?: string; title?: string }[] = worksheet.sections ?? [{}];
   return parts.map(({ section_id, title }) => {
     const items = worksheet.items.filter((item) => item.section_id === section_id);
-    return { title, total: items.length, right: items.filter((item) => results.some((result) => result.item_id === item.item_id && result.status === "correct")).length };
+    return { title, total: items.length, right: items.filter((item) => correct.has(item.item_id)).length };
   });
 }
 
 /** The mark out of 100 for the whole paper, warm-ups included. Null until every question is settled. */
 export function worksheetPercent(worksheet: Worksheet, results: readonly WorksheetItemResult[]): number | null {
-  if (!worksheet.items.length || !worksheet.items.every((item) => results.some((result) => result.item_id === item.item_id && isSettled(result)))) return null;
+  const settled = new Set(results.filter(isSettled).map((result) => result.item_id));
+  if (!worksheet.items.length || !worksheet.items.every((item) => settled.has(item.item_id))) return null;
   return scoreOf(results.filter((result) => result.status === "correct").length, worksheet.items.length);
 }
 

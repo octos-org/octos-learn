@@ -1,4 +1,5 @@
-import { Fragment, useId, useState } from "react";
+import { Fragment, memo, useId, useMemo, useState } from "react";
+import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
 import { WORKSHEET_HIGH_SCORE } from "../../../services/learning-history/worksheet-request.mjs";
 import { answerParts, isSettled, isWrittenItem, recognizedTexts, worksheetScores, type Worksheet, type WorksheetInk, type WorksheetInkStroke, type WorksheetItemResult, type WorksheetSubmission, type WorksheetWrittenItem } from "./worksheet-contract";
@@ -30,15 +31,20 @@ function BlankAreas({ item, parts }: { item: WorksheetWrittenItem; parts: readon
  * They are pale where the learner has put the answer right, and in a row only within the blanks it is about: a stroke
  * that runs over the line between two blanks is pale on one side of it.
  */
-export function FrozenInk({ worksheet, submitted, ink, corrected, fresh }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk; corrected: Readonly<Record<string, readonly number[]>>;
+export const FrozenInk = memo(function FrozenInk({ worksheet, submitted, ink, corrected, fresh }: { worksheet: Worksheet; submitted: boolean; ink: WorksheetInk; corrected: Readonly<Record<string, readonly number[]>>;
   /** Whether it was put right just now, and is seen to pale. */
   fresh: (itemId: string) => boolean }) {
+  useLocale();
   const { frame } = shownSheet(worksheet, submitted), prefix = `blanks${useId().replace(/[^\w-]/gu, "")}`;
-  /** Rows of which only a part was put right, with the ends of the names of their areas. */
-  const divided = worksheet.items.filter(isWrittenItem).flatMap((item, index) => {
+  const owners = new Set(ink.strokes.map((stroke) => stroke.item_id));
+  const lifts = useMemo(() => new Map(worksheet.items.map(({ item_id }) =>
+    [item_id, itemLift(worksheet, item_id, submitted)])), [worksheet, submitted]);
+  /** Only the rows with visible strokes and partial corrections need clip paths. */
+  const divided = worksheet.items.filter(isWrittenItem).filter((item) => owners.has(item.item_id)).flatMap((item, index) => {
     const parts = corrected[item.item_id], all = Array.from({ length: answerParts(item) }, (_, part) => part);
     return parts && parts.length < all.length ? [{ item, index, pale: parts, kept: all.filter((part) => !parts.includes(part)) }] : [];
   });
+  const rows = new Map(divided.map((row) => [row.item.item_id, row]));
   return (
     <svg className="learning-worksheet-ink" data-testid="worksheet-frozen-ink" aria-label={tr("交卷时的笔迹")} role="img"
       width={frame.width} height={frame.height} viewBox={`${frame.x} ${frame.y} ${frame.width} ${frame.height}`}>
@@ -47,10 +53,10 @@ export function FrozenInk({ worksheet, submitted, ink, corrected, fresh }: { wor
         <clipPath id={`${prefix}-kept-${index}`}><BlankAreas item={item} parts={kept} /></clipPath>
       </Fragment>)}</defs> : null}
       {ink.strokes.map((stroke) => {
-        const row = divided.find(({ item }) => item.item_id === stroke.item_id);
+        const row = rows.get(stroke.item_id);
         const pale = <g data-corrected="" data-fresh={fresh(stroke.item_id) || undefined}><StrokePaths stroke={stroke} faded /></g>;
         return (
-          <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} transform={`translate(0 ${-itemLift(worksheet, stroke.item_id, submitted)})`}>
+          <g key={stroke.stroke_id} data-worksheet-item={stroke.item_id} data-worksheet-ink-region={stroke.region} transform={`translate(0 ${-(lifts.get(stroke.item_id) ?? 0)})`}>
             {stroke.region !== "answer" || !corrected[stroke.item_id] ? <StrokePaths stroke={stroke} /> : !row ? pale
               : <><g clipPath={`url(#${prefix}-kept-${row.index})`}><StrokePaths stroke={stroke} /></g><g clipPath={`url(#${prefix}-pale-${row.index})`}>{pale}</g></>}
           </g>
@@ -58,7 +64,8 @@ export function FrozenInk({ worksheet, submitted, ink, corrected, fresh }: { wor
       })}
     </svg>
   );
-}
+}, (a, b) => a.worksheet === b.worksheet && a.submitted === b.submitted && a.ink === b.ink && a.corrected === b.corrected &&
+  Object.keys(a.corrected).every((id) => a.fresh(id) === b.fresh(id)));
 
 /** The border of an answer box, which its place on the board includes. */
 export const ANSWER_BORDER = 3;
@@ -77,14 +84,15 @@ export function CorrectedParts({ item, result, corrected, fresh }: { item: Works
 }
 
 /** What came of it: each part of the worksheet for itself, once every question is settled. */
-export function Score({ worksheet, submission, reading }: { worksheet: Worksheet; submission: WorksheetSubmission; reading: boolean }) {
+export const Score = memo(function Score({ worksheet, submission, reading }: { worksheet: Worksheet; submission: WorksheetSubmission; reading: boolean }) {
+  useLocale();
   const open = submission.results.filter((result) => !isSettled(result)).length;
   if (open) return <span>{reading ? tr("正在批改…") : tr("还有 {{v0}} 题要你确认", { v0: open })}</span>;
   return (
     <strong>{worksheetScores(worksheet, submission.results).map(({ title, right, total }) =>
       title ? `${title} ${right}/${total}` : tr("答对 {{v0}}/{{v1}} 题", { v0: right, v1: total })).join(" · ")}</strong>
   );
-}
+});
 
 /** What a floor of the tower asks for, in questions: a child counts those, not hundredths. */
 export const TowerGoal = ({ worksheet }: { worksheet: Worksheet }) => <>{tr("答对 {{v0}} 题就闯过这一层。", { v0: Math.ceil(worksheet.items.length * WORKSHEET_HIGH_SCORE / 100) })}</>;

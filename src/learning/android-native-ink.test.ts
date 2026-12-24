@@ -59,13 +59,15 @@ describe("Android native ink pipeline", () => {
     );
     const finish = bridge.slice(bridge.indexOf("private void finishActiveStroke()"));
 
-    expect(moveBranch).toContain("collectPoints(event, index, true, pendingPoints, true)");
+    expect(moveBranch).toContain("collectPoints(event, index, true, true)");
     expect(moveBranch).not.toContain("evaluateJavascript");
     expect(moveBranch).not.toContain("finishActiveStroke");
     expect(finish).toContain(
-      'dispatchBatch("up", activeStrokeId, activePointerType, pendingPoints)',
+      'dispatchBatch("up")',
     );
-    expect(bridge).toContain("private JSONArray pendingPoints = new JSONArray()");
+    expect(bridge).toContain("private final NativeInkPoints pendingPoints = new NativeInkPoints()");
+    expect(bridge).not.toContain("new JSONObject");
+    expect(moveBranch).not.toContain("encode(");
   });
 
   it("commits one smoothed stroke and clears the native overlay after the next paint", () => {
@@ -81,7 +83,7 @@ describe("Android native ink pipeline", () => {
     expect(bridge).toContain("event.findPointerIndex(drawing.id())");
     expect(bridge).toContain("activeStrokeId = nextStrokeId++");
     expect(bridge).toContain("overlay.begin(activeStrokeId");
-    expect(bridge).toContain('batch.put("pointerId", strokeId)');
+    expect(bridge).toContain('pendingPoints.encode(action, activeStrokeId, activePointerType)');
   });
 
   it("ends the stroke when the drawing pointer lifts before another contact", () => {

@@ -20,8 +20,9 @@ export function partsPutRight(before: WorksheetItemResult, after: WorksheetItemR
  * been put right: that the learner settled a question, perhaps on another device, does not say that any of it was misread.
  */
 export function correctedAnswers(worksheet: Worksheet, submission: WorksheetSubmission | null, corrections: WorksheetCorrections): Readonly<Record<string, readonly number[]>> {
+  const items = new Map(worksheet.items.map((item) => [item.item_id, item]));
   return Object.fromEntries((submission?.results ?? []).flatMap((result) => {
-    const item = worksheet.items.find((candidate) => candidate.item_id === result.item_id);
+    const item = items.get(result.item_id);
     if (!item || !isWrittenItem(item) || result.source !== "learner" || !isSettled(result) || !Object.hasOwn(corrections, item.item_id)) return [];
     const parts = corrections[item.item_id]!.filter((part) => recognizedTexts(result)[part]);
     return parts.length ? [[item.item_id, parts]] : [];

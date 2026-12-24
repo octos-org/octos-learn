@@ -8,7 +8,7 @@ import {
   validateInkSelectionSnapshot,
   type InkSelectionBounds,
   type InkSelectionSnapshot,
-} from "octos-lesson-language/ink-runtime";
+} from "octos-lesson-language/ink-runtime/selection-record";
 import type {
   BoardTargetCandidate,
   MountedInfiniteBoard,

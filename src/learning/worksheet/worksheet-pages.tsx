@@ -1,5 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Castle, Check, ChevronDown, ChevronUp, Dumbbell, Lightbulb, Pencil, RotateCcw } from "lucide-react";
+import type { WorksheetCamera } from "./use-arrival";
+import { partitionInk, usePageWindow } from "./worksheet-window";
+import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
 import { answerLine, isSettled, isWrittenItem, recognizedTexts, worksheetPercent, type PagedWorksheet, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 import { rowDividers } from "./worksheet-composite";
@@ -25,17 +28,27 @@ const shortLabel = (item: WorksheetItem) => /\d+$/u.exec(item.label)?.[0] ?? ite
 const CHOICE_GAP = 8;
 
 /** The one line under a question that is wrong or was not read for sure; a right one needs none. */
-function ResultLine({ item, result, controller, lesson, explainDisabled, onExplain, onViewLesson, onDrill }: {
+function ResultLine({ item, result, setEdits, controller, lesson, explainDisabled, onExplain, onViewLesson, onDrill }: {
+  setEdits: ReturnType<typeof usePageWindow>["setEdits"];
   item: WorksheetItem; result: WorksheetItemResult; controller: WorksheetController;
   lesson?: WorksheetLessonState; explainDisabled: boolean; onExplain: () => void; onViewLesson: () => void; onDrill?: () => void;
 }) {
   /** The result being put right; that is over as soon as it changes. */
   const [correcting, setCorrecting] = useState<number | null>(null);
   const { sending, confirm } = useConfirmation(controller, item.item_id);
-  if (controller.readingItems.includes(item.item_id)) return <p className="learning-worksheet-line" role="status" style={placeIn(item.result_bbox!, item.item_bbox)}><span>{tr("正在看你写的答案…")}</span></p>;
   const open = !isSettled(result), read = answerLine(item, result), texts = recognizedTexts(result);
   const mayCorrect = isWrittenItem(item) && (open || result.status === "incorrect" && result.source === "recognition");
-  const editing = mayCorrect && correcting === result.revision;
+  const editing = mayCorrect && correcting === result.revision && !controller.readingItems.includes(item.item_id);
+  useLayoutEffect(() => {
+    if (!editing) return;
+    setEdits((ids) => new Set(ids).add(item.item_id));
+    return () => setEdits((ids) => {
+      const next = new Set(ids);
+      next.delete(item.item_id);
+      return next;
+    });
+  }, [editing, item.item_id, setEdits]);
+  if (controller.readingItems.includes(item.item_id)) return <p className="learning-worksheet-line" role="status" style={placeIn(item.result_bbox!, item.item_bbox)}><span>{tr("正在看你写的答案…")}</span></p>;
   // Until it is known what the learner wrote there is nothing to explain, and the service takes no lesson for it.
   const explain = open && !lesson ? null : lesson === "asking" ? <span role="status">{tr("正在准备讲解…")}</span> : (
     <button type="button" data-testid={`worksheet-explain-${item.item_id}`} disabled={!lesson && explainDisabled} onClick={lesson ? onViewLesson : onExplain}>
@@ -71,10 +84,10 @@ function ResultLine({ item, result, controller, lesson, explainDisabled, onExpla
   </>);
 }
 
-function Question({ item, controller, answering, pen, show, corrected, children }: {
-  item: WorksheetItem; controller: WorksheetController; answering: boolean; pen: RedPen; show: GradingShow; corrected: readonly number[] | undefined; children: ReactNode;
+function Question({ item, result, controller, answering, pen, show, corrected, children }: {
+  item: WorksheetItem; result?: WorksheetItemResult; controller: WorksheetController; answering: boolean; pen: RedPen; show: GradingShow; corrected: readonly number[] | undefined; children: ReactNode;
 }) {
-  const { choices } = controller, result = controller.submission?.results.find((candidate) => candidate.item_id === item.item_id);
+  const { choices } = controller;
   const mark = (box: { width: number; height: number }, at: { x: number; y: number }) => result && !controller.readingItems.includes(item.item_id)
     ? <RedPenMark kind={markKind(result)} label={markLabel(result)} status={result.status} box={box} at={at} below={corrected ? LABEL_HEIGHT : 0} pen={pen} {...show.mark(item.item_id)} /> : null;
   const { width } = item.item_bbox;
@@ -105,8 +118,8 @@ function Question({ item, controller, answering, pen, show, corrected, children 
 }
 
 /** Every question at a glance: before handing in what is still open, afterwards how each came out. A press goes there. */
-function Overview({ worksheet, controller, handIn, answering, pen, onward, endAction, onShowItem }: {
-  worksheet: PagedWorksheet; controller: WorksheetController; handIn: WorksheetHandIn; answering: boolean; pen: RedPen; onward?: WorksheetOnward; endAction?: ReactNode; onShowItem: (itemId: string) => void;
+function Overview({ worksheet, results, handIn, answering, pen, onward, endAction, onShowItem }: {
+  worksheet: PagedWorksheet; results: Map<string, WorksheetItemResult>; handIn: WorksheetHandIn; answering: boolean; pen: RedPen; onward?: WorksheetOnward; endAction?: ReactNode; onShowItem: (itemId: string) => void;
 }) {
   const parts: { section_id?: string; title?: string }[] = worksheet.sections ?? [{}];
   return (
@@ -118,7 +131,7 @@ function Overview({ worksheet, controller, handIn, answering, pen, onward, endAc
         <div key={section_id ?? ""}>
           {title ? <span>{title}</span> : null}
           <ol>{worksheet.items.filter((item) => item.section_id === section_id).map((item) => {
-            const result = controller.submission?.results.find((candidate) => candidate.item_id === item.item_id), done = !handIn.missing.includes(item.item_id);
+            const result = results.get(item.item_id), done = !handIn.missing.includes(item.item_id);
             const state = result ? markLabel(result) : done ? tr("写好了") : tr("还没有答案");
             return <li key={item.item_id}><button type="button" data-testid={`worksheet-go-${item.item_id}`} data-state={result?.status ?? (done ? "done" : "missing")} aria-label={`${questionName(item)} ${state}`} onClick={() => onShowItem(item.item_id)}>
               {shortLabel(item)}<i aria-hidden="true">{result ? <RedPenSign kind={markKind(result)} pen={pen} /> : done ? "✓" : "○"}</i></button></li>;
@@ -144,19 +157,69 @@ function trouble({ controller, answering, ink, onRetryInk }: { controller: Works
   return null;
 }
 
+/** Keep event targets current without invalidating every question on each
+ * parent render (ink state, progress, camera controls). */
+function usePageAction(action?: (id: string) => void) {
+  const latest = useRef(action);
+  useLayoutEffect(() => { latest.current = action; }, [action]);
+  return useCallback((id: string) => latest.current?.(id), []);
+}
+
+type PageProps = Pick<WorksheetViewProps, "controller" | "lessons" | "explainDisabled" | "onExplain" | "onViewLesson"> & {
+  items: WorksheetItem[]; bbox: PagedWorksheet["frame"]; pen: RedPen; show: GradingShow;
+  results: Map<string, WorksheetItemResult>; corrected: ReturnType<typeof correctedAnswers>;
+  setEdits: ReturnType<typeof usePageWindow>["setEdits"]; onDrill?: (id: string) => void;
+};
+
+const PageBody = memo(function PageBody({ items, bbox, controller, results, corrected, pen, show, lessons, explainDisabled, setEdits, onExplain, onViewLesson, onDrill }: PageProps) {
+  useLocale();
+  const answering = controller.phase === "answering";
+  return <>
+    {items.map((item) => {
+      const result = results.get(item.item_id);
+      return <div key={item.item_id} className="learning-worksheet-cell" style={placeIn(item.item_bbox, bbox)}>
+        <Question item={item} result={result} controller={controller} answering={answering} pen={pen} show={show} corrected={corrected[item.item_id]}>
+          {result ? <ResultLine setEdits={setEdits} item={item} result={result} controller={controller} lesson={lessons[item.item_id]} explainDisabled={explainDisabled}
+            onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} onDrill={onDrill && (() => onDrill(item.item_id))} /> : null}
+        </Question>
+      </div>;
+    })}
+  </>;
+}, (a, b) => {
+  const left = a.controller, right = b.controller;
+  if (a.items !== b.items || a.bbox !== b.bbox || a.pen !== b.pen ||
+    left.phase !== right.phase || left.problem !== right.problem || left.readerUnavailable !== right.readerUnavailable ||
+    left.confirm !== right.confirm || left.retry !== right.retry || left.choose !== right.choose ||
+    a.results !== b.results || a.corrected !== b.corrected || a.explainDisabled !== b.explainDisabled ||
+    a.onExplain !== b.onExplain || a.onViewLesson !== b.onViewLesson || a.onDrill !== b.onDrill || a.setEdits !== b.setEdits) return false;
+  return a.items.every(({ item_id: id }) => {
+    const before = a.show.mark(id), after = b.show.mark(id);
+    return (left.activeItemId === id) === (right.activeItemId === id) && left.choices[id] === right.choices[id] &&
+      (left.unreadableItemId === id) === (right.unreadableItemId === id) && left.readingItems.includes(id) === right.readingItems.includes(id) &&
+      a.lessons[id] === b.lessons[id] && a.show.justCorrected(id) === b.show.justCorrected(id) &&
+      before.state === after.state && before.start === after.start;
+  });
+});
+
 /**
  * The worksheet on the board, page under page. While it is answered the learner's ink lies over it; after submission it
  * shows the strokes as they were and takes no more.
  */
-export function WorksheetPages({ worksheet, controller, page: current, handIn, ink, onRetryInk, lessons, explainDisabled, pen, show, onward, onDrill, endAction, onShowItem, onExplain, onViewLesson }: WorksheetViewProps & {
-  worksheet: PagedWorksheet; page: number; handIn: WorksheetHandIn; pen: RedPen; show: GradingShow;
+export function WorksheetPages({ camera, worksheet, controller, page: current, handIn, ink, onRetryInk, lessons, explainDisabled, pen, show, onward, onDrill, endAction, onShowItem, onExplain, onViewLesson }: WorksheetViewProps & {
+  camera?: WorksheetCamera; worksheet: PagedWorksheet; page: number; handIn: WorksheetHandIn; pen: RedPen; show: GradingShow;
   /** Given once the worksheet is marked: what the learner may go on to. */
   onward?: WorksheetOnward; onDrill?: (itemId: string) => void; endAction?: ReactNode; onShowItem: (itemId: string) => void;
 }) {
   const { submission, frozenInk, phase } = controller, { frame, pages, overview } = worksheet;
   const answering = phase === "answering";
-  const percent = submission ? worksheetPercent(worksheet, submission.results) : null;
-  const corrected = correctedAnswers(worksheet, submission, controller.corrections);
+  const percent = useMemo(() => submission ? worksheetPercent(worksheet, submission.results) : null, [worksheet, submission]);
+  const corrected = useMemo(() => correctedAnswers(worksheet, submission, controller.corrections), [worksheet, submission, controller.corrections]);
+  const results = useMemo(() => new Map(submission?.results.map((result) => [result.item_id, result])), [submission]);
+  const { pages: mounted, focus, setEdits } = usePageWindow(worksheet, current, camera);
+  const windowed = mounted !== null;
+  const partition = useMemo(() => frozenInk && windowed ? partitionInk(worksheet, frozenInk) : null, [worksheet, frozenInk, windowed]);
+  const visibleInk = useMemo(() => partition && mounted ? partition(mounted) : frozenInk, [partition, mounted, frozenInk]);
+  const explain = usePageAction(onExplain), viewLesson = usePageAction(onViewLesson), drill = usePageAction(onDrill);
   // Said once, where the learner is.
   const notice = trouble({ controller, answering, ink, onRetryInk });
   return (
@@ -164,31 +227,28 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
       {pages.map((page, index) => {
         const last = index === pages.length - 1;
         return (
-          <section key={page.page_id} className="learning-worksheet-page" data-testid={`worksheet-page-${index + 1}`} aria-label={tr("第 {{v0}} / {{v1}} 页", { v0: index + 1, v1: pages.length })} style={placeIn(page.bbox, frame)}>
-            <header>
-              {worksheet.tower_floor !== undefined ? <h2 className="is-tower" data-testid={index === 0 ? "worksheet-tower" : undefined}><Castle size={16} aria-hidden="true" />{tr("爬塔 · 第 {{v0}} 层", { v0: worksheet.tower_floor })}</h2>
-                : <h2>{worksheet.sections?.find((part) => part.section_id === page.section_id)?.title ?? (page.section_id || !worksheet.sections ? worksheet.title : tr("最后看一看"))}</h2>}
-              {(index === current && notice) || <p data-testid={index === 0 ? "worksheet-score" : undefined}>{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
-                : phase === "restoring" ? tr("正在打开练习…") : phase === "submitting" ? tr("正在交卷…")
-                  : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : worksheet.mode === "tower" ? <TowerGoal worksheet={worksheet} /> : tr("实线框写答案，虚线框写草稿。")}</p>}
-            </header>
-            {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined} hidden={index > 0}
-              start={show.score.start} since={show.score.since} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}
-            {itemsOnPage(worksheet, index).map((item) => {
-              const result = submission?.results.find((candidate) => candidate.item_id === item.item_id);
-              return <div key={item.item_id} className="learning-worksheet-cell" style={placeIn(item.item_bbox, page.bbox)}>
-                <Question item={item} controller={controller} answering={answering} pen={pen} show={show} corrected={corrected[item.item_id]}>
-                  {result ? <ResultLine item={item} result={result} controller={controller} lesson={lessons[item.item_id]} explainDisabled={explainDisabled}
-                    onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} onDrill={onDrill && (() => onDrill(item.item_id))} /> : null}
-                </Question>
-              </div>;
-            })}
-            {last && overview ? <div className="learning-worksheet-cell" style={placeIn(overview, page.bbox)}>
-              <Overview worksheet={worksheet} controller={controller} handIn={handIn} answering={answering} pen={pen} onward={onward} endAction={endAction} onShowItem={onShowItem} /></div> : null}
+          <section key={page.page_id} className="learning-worksheet-page" data-testid={`worksheet-page-${index + 1}`} aria-label={tr("第 {{v0}} / {{v1}} 页", { v0: index + 1, v1: pages.length })} style={placeIn(page.bbox, frame)}
+            onFocusCapture={mounted ? () => focus(index) : undefined} onBlurCapture={mounted ? () => focus(null) : undefined}>
+            {(!mounted || mounted.has(index)) && <>
+              <header>
+                {worksheet.tower_floor !== undefined ? <h2 className="is-tower" data-testid={index === 0 ? "worksheet-tower" : undefined}><Castle size={16} aria-hidden="true" />{tr("爬塔 · 第 {{v0}} 层", { v0: worksheet.tower_floor })}</h2>
+                  : <h2>{worksheet.sections?.find((part) => part.section_id === page.section_id)?.title ?? (page.section_id || !worksheet.sections ? worksheet.title : tr("最后看一看"))}</h2>}
+                {(index === current && notice) || <p data-testid={index === 0 ? "worksheet-score" : undefined}>{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
+                  : phase === "restoring" ? tr("正在打开练习…") : phase === "submitting" ? tr("正在交卷…")
+                    : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : worksheet.mode === "tower" ? <TowerGoal worksheet={worksheet} /> : tr("实线框写答案，虚线框写草稿。")}</p>}
+              </header>
+              {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined} hidden={mounted ? index !== current : index > 0}
+                start={show.score.start} since={show.score.since} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}
+              <PageBody items={itemsOnPage(worksheet, index)} bbox={page.bbox} controller={controller} results={results} corrected={corrected}
+                pen={pen} show={show} lessons={lessons} explainDisabled={explainDisabled} setEdits={setEdits}
+                onExplain={explain} onViewLesson={viewLesson} onDrill={onDrill && drill} />
+              {last && overview ? <div className="learning-worksheet-cell" style={placeIn(overview, page.bbox)}>
+                <Overview worksheet={worksheet} results={results} handIn={handIn} answering={answering} pen={pen} onward={onward} endAction={endAction} onShowItem={onShowItem} /></div> : null}
+            </>}
           </section>
         );
       })}
-      {frozenInk ? <FrozenInk worksheet={worksheet} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} fresh={show.justCorrected} /> : null}
+      {visibleInk ? <FrozenInk worksheet={worksheet} submitted={phase === "submitted"} ink={visibleInk} corrected={corrected} fresh={show.justCorrected} /> : null}
     </section>
   );
 }

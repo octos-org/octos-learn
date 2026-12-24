@@ -1,6 +1,7 @@
-import { useId, useMemo, useState, type CSSProperties } from "react";
+import { memo, useId, useMemo, useState, type CSSProperties } from "react";
+import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
-import { checkStrokes, crossStrokes, loopStrokes, OPEN_COLOR, questionStrokes, SCORE_BOX, scoreStrokes, strokeLine, strokesBox, strokeShape, strokeTimes, writeText, type MarkKind, type PenStroke, type RedPen } from "./red-pen";
+import { checkStrokes, crossStrokes, loopStrokes, OPEN_COLOR, questionStrokes, SCORE_BOX, scoreStrokes, strokeLine, revealGeometry, strokeShape, strokeTimes, writeText, type MarkKind, type PenStroke, type RedPen } from "./red-pen";
 import "./red-pen.css";
 
 /** `waiting`: not drawn yet, for the learner is not where it would be seen. `still`: on the paper already. */
@@ -31,11 +32,11 @@ function PenDrawing({ strokes, pen, state, start, since }: { strokes: readonly P
   const shown = useMemo(() => strokes.map((stroke) => ({ ...stroke, width: stroke.width * pen.weight })), [strokes, pen]);
   const shapes = useMemo(() => shown.map((stroke, index) => <StrokeShape key={index} stroke={stroke} pen={pen} />), [shown, pen]);
   if (state !== "drawing") return <g data-pen-state={state}>{shapes}</g>;
-  const times = strokeTimes(shown, from);
+  const { times, bounds, lines } = revealGeometry(shown);
   return <>
-    <mask id={mask} maskUnits="userSpaceOnUse" {...strokesBox(shown)}>
-      {shown.map((stroke, index) => <path key={index} className="red-pen-line" pathLength={1} d={strokeLine(stroke.points)} strokeWidth={stroke.width * 2}
-        style={{ animationDelay: `${times[index]!.begin}ms`, animationDuration: `${times[index]!.duration}ms` }} />)}
+    <mask id={mask} maskUnits="userSpaceOnUse" {...bounds}>
+      {shown.map((stroke, index) => <path key={index} className="red-pen-line" pathLength={1} d={lines[index]} strokeWidth={stroke.width * 2}
+        style={{ animationDelay: `${Math.round(from + times[index]!.begin)}ms`, animationDuration: `${times[index]!.duration}ms` }} />)}
     </mask>
     <g data-pen-state="drawing" mask={`url(#${mask})`}>{shapes}</g>
   </>;
@@ -94,16 +95,27 @@ export function TeacherSeal({ pen, state = "still", start = 0, since, ...place }
 }
 
 /** The mark as a hand writes it, with the sign this language puts after it. */
-const scoreOf = (percent: number) => scoreStrokes(percent, tr("分"));
+const scores = new Map<string, ReturnType<typeof scoreStrokes> & { duration: number }>();
+function scoreOf(percent: number) {
+  const sign = tr("分"), key = `${percent}:${sign}`;
+  let score = scores.get(key);
+  if (!score) {
+    const drawing = scoreStrokes(percent, sign);
+    const last = strokeTimes(drawing.strokes).at(-1)!;
+    score = { ...drawing, duration: last.begin + last.duration + 320 };
+    scores.set(key, score);
+  }
+  return score;
+}
 /** How long the whole of a mark out of 100 takes, seal and all. */
 export function scoreDuration(percent: number): number {
-  const last = strokeTimes(scoreOf(percent).strokes).at(-1)!;
-  return last.begin + last.duration + 320;
+  return scoreOf(percent).duration;
 }
 /** The mark out of 100 as the teacher writes it, underlined twice, with their seal. */
-export function RedPenScore({ percent, pen, state = "still", start = 0, since, className = "", testId, hidden }: { percent: number; pen: RedPen; state?: PenState; start?: number; since?: number; className?: string; testId?: string; hidden?: boolean }) {
+export const RedPenScore = memo(function RedPenScore({ percent, pen, state = "still", start = 0, since, className = "", testId, hidden }: { percent: number; pen: RedPen; state?: PenState; start?: number; since?: number; className?: string; testId?: string; hidden?: boolean }) {
+  useLocale();
   const sign = tr("分");
-  const { strokes, seal } = useMemo(() => scoreStrokes(percent, sign), [percent, sign]);
+  const { strokes, seal } = scoreOf(percent);
   return (
     <div className={`learning-worksheet-percent ${className}`} data-testid={testId} data-score-state={state} data-pen={pen.tip} aria-hidden={hidden || undefined}>
       <span className="sr-only">{percent}{sign}</span>
@@ -113,7 +125,7 @@ export function RedPenScore({ percent, pen, state = "still", start = 0, since, c
       </svg>
     </div>
   );
-}
+});
 
 /** Below this height the strokes of a digit run into each other. */
 const SMALLEST_HAND = 24;

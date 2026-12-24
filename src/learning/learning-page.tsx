@@ -78,6 +78,7 @@ import { useAwardTransition } from "./academy/use-award-transition";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
+import { signedInAccount } from "./history/signed-in-account";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
 import {
@@ -232,12 +233,15 @@ function LearningServerSync({
     let cancelled = false;
     let timer: number | undefined;
     let attempts = 0;
+    const checkAccount = signedInAccount();
 
     const sync = async () => {
       attempts += 1;
       try {
+        checkAccount();
         // Board entry must not wait for historical lesson/title downloads.
         const discovered = await discoverServerLearningSessions({ recoverTitles: false });
+        checkAccount();
         if (!cancelled) onDone(discovered, true);
       } catch {
         if (cancelled) return;
@@ -436,7 +440,8 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     localStorage.setItem(AUTO_CAMERA_KEY, "false");
     localStorage.setItem(INPUT_MODE_KEY, "text");
   }, []);
-  const [serverSyncReady, setServerSyncReady] = useState(staticPlayback);
+  const freshBoard = newBoardRequested && initialEntry.record.status === "provisional";
+  const [serverSyncReady, setServerSyncReady] = useState(staticPlayback || freshBoard);
   const markerSentRef = useRef(false);
   const [wakeSessionId, setWakeSessionId] = useState<string | null>(
     wakeAudio ? record.id : null,
@@ -452,12 +457,17 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         return;
       }
 
-      const adopted = discovered.map((session) => adoptLearningSession(session));
+      // This workspace can already have promoted its provisional record,
+      // switched boards, or started a save. Reconcile history only. Neither
+      // the entry record nor the live one belongs to this remote snapshot.
+      const protectedId = (id: string) => freshBoard &&
+        (id === initialEntry.record.id || id === recordRef.current.id);
+      const adopted = discovered.filter((session) => !protectedId(session.id)).map((session) => adoptLearningSession(session));
       // Known from the list of boards, not asked for here: opening a board does not wait for worksheets.
       const holdsWorksheet = (session: LearningSessionRecord) => Boolean(session.worksheet) && worksheetPrototypeEnabled();
       const keepIds = new Set(adopted.map((session) => session.id));
       for (const local of listLearningSessions()) {
-        if (local.source?.kind === "course-pack") continue;
+        if (protectedId(local.id) || local.source?.kind === "course-pack") continue;
         if (
           !keepIds.has(local.id)
           && !holdsWorksheet(local)
@@ -467,6 +477,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         }
       }
 
+      if (freshBoard) return;
       const current = recordRef.current;
       if (current.source?.kind === "course-pack") {
         setServerSyncReady(true);
@@ -511,6 +522,8 @@ export function LearningPage({ visit }: { visit?: symbol }) {
       setServerSyncReady(true);
     },
     [
+      freshBoard,
+      initialEntry.record.id,
       initialEntry.hadResumableSession,
       wakeAudio,
     ],

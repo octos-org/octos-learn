@@ -1,29 +1,40 @@
 import { useEffect, useState } from "react";
+import type { CameraSnapshot, MountedInfiniteBoard } from "octos-lesson-language/web-runtime";
 
-/** As long as the board's own move takes. Where it does not glide, a quick second tap still finds nothing to press. */
-const SETTLE_MS = 700;
-const LOOK_MS = 60;
+export type WorksheetCamera = Pick<MountedInfiniteBoard["view"], "getCameraSnapshot" | "subscribeCamera" | "subscribeCameraSettled">;
+const SAFETY_MS = 700;
 
-/**
- * Whether the board has come to rest at the page since it last changed. A board at rest is not enough: a finger lying
- * on it stops it on the way. `isAt` tells whether the page is where it was going.
- */
-export function useArrival(board: HTMLElement, page: number, isAt: (page: number) => boolean): boolean {
-  const [at, setAt] = useState({ page, arrived: true });
-  if (at.page !== page) setAt({ page, arrived: false });
-  const waiting = at.page !== page || !at.arrived;
+/** Grading waits for the actual glide. Submission also waits out a second
+ * tap, even on a reduced-motion board where the move can be immediate. */
+export function useArrival(board: WorksheetCamera | undefined, page: number, isAt: (page: number, snapshot: CameraSnapshot) => boolean) {
+  const [at, setAt] = useState({ page, settled: !board, safe: true });
+  if (at.page !== page) setAt({ page, settled: false, safe: false });
   useEffect(() => {
-    if (!waiting) return;
-    const from = performance.now();
-    let seen = "", timer = 0;
-    const look = () => {
-      const { left, top, width } = board.getBoundingClientRect(), now = [left, top, width].join();
-      if (now === seen && performance.now() - from >= SETTLE_MS && isAt(page)) { setAt({ page, arrived: true }); return; }
-      seen = now;
-      timer = window.setTimeout(look, LOOK_MS);
+    if (!board) return;
+    let moving = false;
+    const check = (snapshot: CameraSnapshot) => {
+      if (moving && !snapshot.settled) return;
+      moving = !snapshot.settled;
+      const settled = snapshot.settled && isAt(page, snapshot);
+      setAt((old) => old.page !== page || old.settled === settled ? old : { ...old, settled });
     };
-    look();
+    const unsubscribe = board.subscribeCameraSettled(check);
+    // A transition can finish before React subscribes. A later gesture can
+    // interrupt an arrival even when the chosen page has not changed.
+    let replay = true;
+    const stop = board.subscribeCamera((_, frame) => {
+      if (replay || !frame.settled) check(frame);
+      replay = false;
+    });
+    return () => { stop(); unsubscribe(); };
+  }, [board, page, isAt]);
+  useEffect(() => {
+    if (at.safe) return;
+    const timer = window.setTimeout(() => {
+      const frame = board?.getCameraSnapshot();
+      setAt({ page, safe: true, settled: !frame || frame.settled && isAt(page, frame) });
+    }, SAFETY_MS);
     return () => window.clearTimeout(timer);
-  }, [board, page, isAt, waiting]);
-  return !waiting;
+  }, [board, page, isAt, at.safe]);
+  return { settled: at.page === page && at.settled, arrived: at.page === page && at.safe && at.settled };
 }

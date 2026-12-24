@@ -4605,3 +4605,44 @@
 .is-at-worksheet:not(.is-at-worksheet-page) .learning-history-sync-status { bottom: 56px; left: 8px; max-width: 200px; max-height: none; padding: 6px 8px; border-radius: 12px; background: rgba(255, 254, 249, .97); box-shadow: 0 4px 16px rgba(22, 36, 30, .12); }
 /* On a desktop page the typing bar and its button reach further to the left. */
 :root:not([data-runtime-platform="android"]) .is-at-worksheet:not(.is-at-worksheet-page) .learning-history-sync-status { bottom: 134px; }
+
+[data-runtime-platform="android"] :is(
+  .oll-course-outline-trigger, .oll-course-outline-panel, .learning-voice-startup,
+  .learning-whiteboard-question-camera-expand, .learning-question-image-preview-backdrop,
+  .learning-top-action-button, .board-handwriting-controls, .jev-debug-surface, .oll-variable-controls
+) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-runtime-platform="android"] .learning-question-image-preview-backdrop { background: #171f1ded; }
+[data-runtime-platform="android"] :is(
+  .learning-workspace-topbar, .learning-ink-toolbar, .learning-input-dock, .octos-teacher-caption,
+  .oll-course-outline-trigger, .oll-course-outline-panel, .learning-voice-startup,
+  .learning-question-image-preview, .board-handwriting-controls, .jev-debug-surface,
+  .learning-whiteboard-loading-block, .learning-selection-question, .learning-reflection-card,
+  .learning-variable-controls:not(.is-world), .learning-student-tasks:not(.is-world),
+  .learning-camera-dialog, .learning-camera-monitor, .octos-teacher-avatar:not([data-portrait="true"])
+) { box-shadow: 0 3px 8px #302b2226; }
+[data-runtime-platform="android"] .learning-whiteboard-loading-block::before { filter: none; }
+[data-runtime-platform="android"] .learning-whiteboard-loading-glow > span { box-shadow: none; }
+[data-runtime-platform="android"] .learning-whiteboard-loading-beam {
+  filter: none;
+  background-size: 100% 100%;
+  animation-name: learning-beam-pulse;
+}
+[data-runtime-platform="android"] .learning-mic-button.is-listening {
+  box-shadow: 0 2px 6px #16779444;
+  animation-name: learning-listening-pulse;
+}
+@keyframes learning-beam-pulse {
+  0%, 100% { opacity: .45; transform: scaleX(.45); }
+  50% { opacity: 1; transform: scaleX(1); }
+}
+@keyframes learning-listening-pulse {
+  50% { transform: scale(1.06); opacity: .88; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-runtime-platform="android"] .learning-mic-button.is-listening,
+  [data-runtime-platform="android"] .learning-whiteboard-loading-beam { animation: none; }
+}

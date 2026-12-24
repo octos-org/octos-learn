@@ -67,3 +67,9 @@ it("builds the teacher card from a background layer and a cut-out figure", () =>
   expect([...container.querySelectorAll<HTMLImageElement>(".teacher-card img")].map((image) => image.src.split("/teachers/")[1])).toEqual(["2026-10-30/sufei/card-bg.webp", "2026-10-30/sufei/card-figure.webp"]);
   expect(container.querySelector<HTMLElement>(".teacher-card")?.style.getPropertyValue("--figure")).toContain("sufei/card-figure.webp");
 });
+
+it("loads only the requested approving pose and scene for an award", () => {
+  const { container } = render(<TeacherPortrait teacherId="alan" pose="approving" frame="card" singlePose />);
+  expect([...container.querySelectorAll("img")].map((img) => img.src.split("/").pop())).toEqual(["arch-bg.webp", "bust-approving.webp"]);
+  expect(container.querySelector("[data-pose=approving] img[data-active]")).toBeTruthy();
+});

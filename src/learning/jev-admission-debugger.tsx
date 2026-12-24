@@ -110,7 +110,7 @@ function JevAdmissionDebuggerPanel() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-emerald-500/30 shadow-lg shadow-black/40 backdrop-blur-md transition-all duration-200 active:scale-95 group text-xs cursor-pointer"
+          className="jev-debug-surface flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-emerald-500/30 shadow-lg shadow-black/40 backdrop-blur-md transition-all duration-200 active:scale-95 group text-xs cursor-pointer"
           title={tr("点击展开 TypeSafe Jev 准入网关实时监视窗口")}
         >
           <span className="relative flex h-2.5 w-2.5">
@@ -154,7 +154,7 @@ function JevAdmissionDebuggerPanel() {
         </button>
       ) : (
         /* Expanded Floating Window */
-        <div className="flex flex-col w-[380px] max-w-[calc(100vw-32px)] max-h-[500px] rounded-2xl bg-slate-950/95 text-slate-100 border border-slate-700/80 shadow-2xl shadow-black/80 backdrop-blur-xl overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-150">
+        <div className="jev-debug-surface flex flex-col w-[380px] max-w-[calc(100vw-32px)] max-h-[500px] rounded-2xl bg-slate-950/95 text-slate-100 border border-slate-700/80 shadow-2xl shadow-black/80 backdrop-blur-xl overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-150">
           {/* Header */}
           <header className="flex items-center justify-between px-3.5 py-2.5 bg-slate-900/80 border-b border-slate-800">
             <div className="flex items-center gap-2">

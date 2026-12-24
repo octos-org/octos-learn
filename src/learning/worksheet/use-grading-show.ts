@@ -9,8 +9,6 @@ import type { WorksheetController } from "./use-worksheet";
 /** From one mark on a page to the next, and how long the last of them takes. */
 const NEXT_MARK_MS = 170;
 const MARK_MS = 1100;
-/** Turning the page takes this long. */
-const TURN_MS = 450;
 
 export const markKind = (result: WorksheetItemResult): MarkKind => !isSettled(result) ? "open" : result.status === "correct" ? "right" : "wrong";
 export const markLabel = (result: WorksheetItemResult): string => !isSettled(result) ? tr("还要你确认") : result.status === "correct" ? tr("答对了") : result.status === "incorrect" ? tr("还不对") : tr("还没有作答");
@@ -43,7 +41,7 @@ interface Shown {
  * is marked from then on is drawn once, when the learner is there to see it: a page's marks as they turn to it, and the
  * mark out of 100 once the last question is settled.
  */
-export function useGradingShow({ worksheet, submission, phase, readingItems, corrections }: Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">, page: number, shown: boolean): GradingShow {
+export function useGradingShow({ worksheet, submission, phase, readingItems, corrections }: Pick<WorksheetController, "worksheet" | "submission" | "phase" | "readingItems" | "corrections">, page: number, shown: boolean, arrived = true): GradingShow {
   /** Handed in here and now: then nothing of it has been marked before. */
   const [handedIn, setHandedIn] = useState(false);
   const handing = phase === "answering" || phase === "submitting" || handedIn && phase === "submitted";
@@ -62,9 +60,10 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
   if (settled !== null && (!shown || settled !== percent)) setSettled(null);
   const pageOf = (itemId: string) => isPaged(worksheet) ? pageOfItem(worksheet, itemId) : 0, here = isPaged(worksheet) ? page : 0;
   const fresh = Object.keys(marks).filter((itemId) => drawn && drawn.marks[itemId] !== marks[itemId]);
-  const inSight = shown ? fresh.filter((itemId) => pageOf(itemId) === here) : [];
+  const pending = shown ? fresh.filter((itemId) => pageOf(itemId) === here) : [];
+  const inSight = arrived ? pending : [];
   // A single one is what the learner has just settled: at once. Several are what a page brings.
-  const startOf = (itemId: string) => inSight.length === 1 ? 0 : TURN_MS + inSight.indexOf(itemId) * NEXT_MARK_MS;
+  const startOf = (itemId: string) => inSight.length === 1 ? 0 : inSight.indexOf(itemId) * NEXT_MARK_MS;
   const freshPercent = drawn && percent !== null && drawn.percent !== percent;
   const scoring = shown && freshPercent ? percent : null;
 
@@ -83,8 +82,10 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
 
   /** The mark out of 100 being written goes on where it is while pages are turned. */
   const [writing, setWriting] = useState<{ percent: number; start: number; since: number } | null>(null);
-  if (scoring === null ? writing !== null : writing?.percent !== scoring)
-    setWriting(scoring === null ? null : { percent: scoring, start: inSight.length ? TURN_MS + Math.min(inSight.length, 5) * NEXT_MARK_MS : 150, since: clock() });
+  if (writing && writing.percent !== scoring) setWriting(null);
+  else if (!writing && arrived && scoring !== null) {
+    setWriting({ percent: scoring, start: inSight.length ? Math.min(inSight.length, 5) * NEXT_MARK_MS : 150, since: clock() });
+  }
   const said = drawn?.said;
   useEffect(() => {
     if (!writing) return;
@@ -99,11 +100,11 @@ export function useGradingShow({ worksheet, submission, phase, readingItems, cor
 
   return {
     mark: (itemId) => inSight.includes(itemId) ? { state: "drawing", start: startOf(itemId) } : { state: fresh.includes(itemId) ? "waiting" : "still", start: 0 },
-    score: writing && scoring !== null ? { state: "drawing", start: writing.start, since: writing.since } : { state: freshPercent ? "waiting" : "still", start: 0 },
+    score: writing && writing.percent === scoring ? { state: "drawing", start: writing.start, since: writing.since } : { state: freshPercent ? "waiting" : "still", start: 0 },
     justCorrected: (itemId) => drawn !== null && !drawn.corrected.includes(itemId),
     settled,
     onSettledShown: () => setSettled(null),
     scored: Boolean(freshPercent),
-    busy: Boolean(freshPercent) || settled !== null || inSight.length > 0,
+    busy: Boolean(freshPercent) || settled !== null || pending.length > 0,
   };
 }

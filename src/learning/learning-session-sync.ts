@@ -1,5 +1,6 @@
 import { tr } from "@/i18n";
 import { getMessages, getSessionFiles, listSessions, type SessionFileInfo } from "@/api/sessions";
+import { isDeletedBoard } from "./deleted-boards";
 import { DeviceHistoryQueue } from "./history/device-queue";
 import { getSelectedProfileId } from "@/api/client";
 import { buildApiHeaders } from "@/api/client";
@@ -23,12 +24,13 @@ function usableTitle(value: unknown): string | null {
     && isSubstantiveLearningText(text) ? text : null;
 }
 
-async function recoverTitle(id: string, files: SessionFileInfo[]): Promise<string | null> {
+async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: () => void): Promise<string | null> {
   // Prefer a complete saved lesson to a streaming fragment. Never materialize
   // or regenerate a lesson just to restore its display title.
   const lessons = files.filter(isOllLessonArtifact).sort((a, b) =>
     Number(a.filename.includes(".part-")) - Number(b.filename.includes(".part-")));
   for (const file of lessons.slice(0, 3)) {
+    checkAccount();
     try {
       const response = await fetch(
         buildFileUrl(file.path, { sessionId: id, workspaceScoped: true }),
@@ -41,6 +43,7 @@ async function recoverTitle(id: string, files: SessionFileInfo[]): Promise<strin
       if (title) return title;
     } catch { /* Try another saved source; title recovery is non-destructive. */ }
   }
+  checkAccount();
   try {
     const messages = await getMessages(id, 50);
     for (const message of messages) {
@@ -69,20 +72,29 @@ export async function discoverServerLearningSessions(options: { recoverTitles?: 
   const sessions = remote.filter(session => session.id.startsWith("learn-") && !deleted.has(session.id));
   const result: LearningSessionRecord[] = [];
   // Keep network concurrency bounded for accounts with a long history.
-  const batchSize = recoverTitles ? 6 : Math.max(1, sessions.length);
+  const batchSize = 6;
   for (let start = 0; start < sessions.length; start += batchSize) {
+    checkAccount();
     const batch = await Promise.all(sessions.slice(start, start + batchSize).map(async session => {
       // File-list errors propagate: an incomplete discovery must never be
       // treated as authoritative evidence for deleting the local index.
       const files = await getSessionFiles(session.id);
+      checkAccount();
       if (!files.some(file => isOllLessonArtifact(file) || isSelectionEnhancementArtifact(file))) return null;
       const createdAt = sessionTimestamp(session.id);
       return { id: session.id, status: "paused" as const,
-        title: usableTitle(session.title) ?? usableTitle(getLearningSession(session.id)?.title) ?? (recoverTitles ? await recoverTitle(session.id, files) : null) ?? tr("已保存的学习"),
+        title: usableTitle(session.title) ?? usableTitle(getLearningSession(session.id)?.title) ?? (recoverTitles ? await recoverTitle(session.id, files, checkAccount) : null) ?? tr("已保存的学习"),
         createdAt, updatedAt: createdAt };
     }));
     for (const session of batch) if (session) result.push(session);
   }
   checkAccount();
-  return result;
+  // A board may have been deleted while another batch was in flight.
+  const owner = getSelectedProfileId();
+  if (owner) {
+    const latest = await new DeviceHistoryQueue().deletedSessionIds(owner);
+    checkAccount(owner);
+    for (const id of latest) deleted.add(id);
+  }
+  return result.filter(({ id }) => !deleted.has(id) && !isDeletedBoard(owner ?? "anonymous", id));
 }

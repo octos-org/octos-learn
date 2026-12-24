@@ -20,6 +20,18 @@ describe("which marks are drawn, and when", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+  it("holds a fresh batch and its score until the camera reaches its target", () => {
+    const hook = renderHook(({ part, arrived }) => useGradingShow(part, 0, true, arrived),
+      { initialProps: { part: at("answering"), arrived: true } });
+    const part = at("submitted", submitted(ALL));
+    hook.rerender({ part, arrived: false });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(hook.result.current.mark("w1").state).toBe("waiting");
+    expect(hook.result.current.score.state).toBe("waiting");
+    expect(hook.result.current.busy).toBe(true);
+    hook.rerender({ part, arrived: true });
+    expect(hook.result.current.mark("w1")).toEqual({ state: "drawing", start: 0 });
+  });
   it("has everything on the paper at once when a marked worksheet is opened again", () => {
     const { to, states, now } = watch(at("restoring"));
     to(at("submitted", submitted(ALL)));
@@ -89,7 +101,7 @@ describe("which marks are drawn, and when", () => {
     const all = at("submitted", submitted(ALL));
     to(all);
     // The first is done, the second is not.
-    act(() => { vi.advanceTimersByTime(1600); });
+    act(() => { vi.advanceTimersByTime(1150); });
     expect(states()).toMatchObject({ w1: "still", w2: "drawing" });
     to(all, 1);
     expect(states()).toMatchObject({ w1: "still", w2: "waiting", q1: "drawing", q2: "drawing" });

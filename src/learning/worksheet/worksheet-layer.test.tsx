@@ -4,6 +4,7 @@ import { awardsHeld } from "../academy/award-events";
 import type { WorksheetController } from "./use-worksheet";
 import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import type { WorksheetItemResult, WorksheetState } from "./worksheet-contract";
+import { partitionInk, visiblePages } from "./worksheet-window";
 import { WorksheetView } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
@@ -154,10 +155,20 @@ describe("a worksheet of pages", () => {
     vi.useFakeTimers();
     try {
       const host = document.body.appendChild(document.createElement("div")), onSubmit = vi.fn(async () => undefined), onTurn = vi.fn();
-      let left = 0, there = false;
+      let there = false;
+      const frame: import("octos-lesson-language/web-runtime").CameraSnapshot = { camera: { panX: 0, panY: 0, scale: 1 }, viewport: new DOMRect(0, 0, 960, 540), settled: true };
+      let settle = () => {};
+      const camera = {
+        getCameraSnapshot: () => frame,
+        subscribeCamera: () => () => {},
+        subscribeCameraSettled: (listener: (snapshot: typeof frame) => void) => {
+          settle = () => listener(frame);
+          return () => {};
+        },
+      };
       const isAtPage = () => there;
-      host.getBoundingClientRect = () => ({ left, top: 0, width: 960 }) as DOMRect;
-      const view = (page: number) => <WorksheetView host={host} page={page} isAtPage={isAtPage} shown controller={controller({ worksheet: pagedFixture(), choices: { q1: "x" } })} ink="ready" answered={["w1", "w2", "q2"]} lessons={{}} explainDisabled={false}
+      const reads = vi.spyOn(host, "getBoundingClientRect");
+      const view = (page: number) => <WorksheetView host={host} camera={camera} page={page} isAtPage={isAtPage} shown controller={controller({ worksheet: pagedFixture(), choices: { q1: "x" } })} ink="ready" answered={["w1", "w2", "q2"]} lessons={{}} explainDisabled={false}
         onSubmit={onSubmit} onRetryInk={vi.fn()} onTurn={onTurn} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
       const { rerender } = render(view(1)), submit = () => fireEvent.click(screen.getByTestId("worksheet-submit"), { detail: 1 });
       fireEvent.click(screen.getByTestId("worksheet-next-page"), { detail: 1 });
@@ -167,7 +178,7 @@ describe("a worksheet of pages", () => {
       act(() => { vi.advanceTimersByTime(400); });
       submit();
       // Still moving after the usual time.
-      for (let step = 0; step < 20; step += 1) { left -= 5; act(() => { vi.advanceTimersByTime(60); }); }
+      act(() => { vi.advanceTimersByTime(1200); });
       submit();
       expect(onSubmit).not.toHaveBeenCalled();
       // Stopped on the way, by a finger that lies on the board.
@@ -175,8 +186,9 @@ describe("a worksheet of pages", () => {
       submit();
       expect(onSubmit).not.toHaveBeenCalled();
       expect(screen.getByTestId("worksheet-submit")).toHaveProperty("disabled", true);
+      expect(reads).not.toHaveBeenCalled();
       there = true;
-      act(() => { vi.advanceTimersByTime(200); });
+      act(() => settle());
       submit();
       expect(onSubmit).toHaveBeenCalledTimes(1);
       // There and back again: once more it waits.
@@ -408,5 +420,51 @@ describe("a worksheet of pages", () => {
     fireEvent.click(screen.getByRole("button", { name: "看讲解" }));
     expect(onViewLesson).toHaveBeenCalledWith("w1");
     expect(screen.getByText("正在准备讲解…")).toBeTruthy();
+  });
+});
+
+describe("Android page window", () => {
+  afterEach(() => { cleanup(); delete document.documentElement.dataset.runtimePlatform; });
+  const longSheet = () => {
+    const sheet = pagedFixture();
+    sheet.pages = Array.from({ length: 10 }, (_, i) => ({ page_id: String(i), bbox: { x: 0, y: 600 * i, width: 960, height: 540 } }));
+    sheet.frame.height = 5940;
+    return sheet;
+  };
+  it("expands the adjacent pages with the viewport and retains original stroke order across overruns", () => {
+    const sheet = longSheet();
+    const windowAt = (scale: number) => visiblePages(sheet, {
+      camera: { panX: 0, panY: -1200 * scale, scale }, viewport: new DOMRect(0, 0, 960, 540), settled: true,
+    });
+    expect(windowAt(1)).toEqual([1, 2, 3]);
+    expect(windowAt(.25)).toEqual([1, 2, 3, 4, 5, 6]);
+    const ink = inkFixture(["a", "w1", "answer"], ["b", "w1", "scratch"], ["c", "q2", "answer"]);
+    ink.strokes[0]!.paths[0]!.d = "M50 120 q10 1400 40 1300";
+    ink.strokes[2]!.paths[0]!.d = "M50 950 L80 1199";
+    const visible = partitionInk(sheet, ink);
+    expect(visible(new Set([2])).strokes.map((s) => s.stroke_id)).toEqual(["a", "c"]);
+    expect(visible(new Set([0, 1, 2])).strokes).toEqual(ink.strokes);
+  });
+  it("keeps shells, prewarms the destination and pins an open correction until closed", () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const worksheet = longSheet();
+    const { submission } = submittedFixture([{ item_id: "w1", status: "incorrect", source: "recognition", recognized_text: "1" }]);
+    const host = document.body.appendChild(document.createElement("div"));
+    const props = controller({ worksheet, submission, phase: "submitted" });
+    const view = (page: number) => <WorksheetView host={host} page={page} isAtPage={() => true} shown controller={props}
+      ink="ready" answered={[]} lessons={{}} explainDisabled={false} onSubmit={vi.fn()} onRetryInk={vi.fn()}
+      onTurn={vi.fn()} onShowItem={vi.fn()} onNext={vi.fn()} onExplain={vi.fn()} onViewLesson={vi.fn()} />;
+    const { rerender } = render(view(0));
+    expect(host.querySelectorAll(".learning-worksheet-page")).toHaveLength(10);
+    expect(host.querySelectorAll("header")).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("worksheet-misread-w1"));
+    const editor = host.querySelector("[data-worksheet-editing]")!;
+    act(() => (document.activeElement as HTMLElement).blur());
+    rerender(view(9));
+    expect(screen.getByTestId("worksheet-overview")).toBeTruthy();
+    expect(editor.isConnected).toBe(true);
+    fireEvent.keyDown(editor, { key: "Escape" });
+    expect(host.querySelector("[data-worksheet-editing]")).toBeNull();
+    expect(screen.queryByTestId("worksheet-item-w1")).toBeNull();
   });
 });

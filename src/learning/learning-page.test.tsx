@@ -178,7 +178,8 @@ describe("LearningPage", () => {
     learningWorkspaceMock.props = null;
     render(<BrowserRouter><AppRoutes /></BrowserRouter>);
     await waitFor(() => expect(sessionApiMock.listSessions).toHaveBeenCalledTimes(2));
-    expect([learningWorkspaceMock.props, awardsHeld()]).toEqual([null, true]);
+    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    expect(awardsHeld()).toBe(false);
     await act(async () => found([]));
     await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
     // This workspace has no further hold of its own.
@@ -403,6 +404,21 @@ describe("LearningPage", () => {
     act(() => learningWorkspaceMock.props?.onWhiteboardActivity?.());
 
     expect(listCoursePackLearningInstances(source)[0]?.id).toBe(edited.id);
+  });
+
+  it.each([true, false])("opens immediately and protects the live board during discovery (remote match %s)", async (match) => {
+    let finish!: (sessions: unknown[]) => void;
+    sessionApiMock.listSessions.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    window.history.replaceState({}, "", "/board?new-board=1");
+    render(<LearningPage />);
+    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    const id = learningWorkspaceMock.props!.sessionId!;
+    if (!match) act(() => learningWorkspaceMock.props?.onWhiteboardActivity?.());
+    const before = getLearningSession(id);
+    await act(async () => finish([{ id: "learn-300-history", title: "History" }, ...(match ? [{ id, title: "Stale" }] : [])]));
+    expect(getLearningSession("learn-300-history")).toBeTruthy();
+    expect(learningWorkspaceMock.props!.sessionId).toBe(id);
+    expect(getLearningSession(id)).toEqual(before);
   });
 
   it("creates a genuinely new blank board once and resumes it on refresh", async () => {

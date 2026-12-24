@@ -318,7 +318,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     if (phase !== "answering") return;
     setView((current) => ({ ...current, choices: { ...current.choices, [itemId]: choiceId }, activeItemId: itemId }));
   }, [phase]);
-  const activate = useCallback((itemId: string) => setView((current) => ({ ...current, activeItemId: itemId })), []);
+  const activate = useCallback((itemId: string) => setView((current) => current.activeItemId === itemId ? current : { ...current, activeItemId: itemId }), []);
 
   return useMemo(() => {
     const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId, opening } = view;

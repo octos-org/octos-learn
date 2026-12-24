@@ -153,3 +153,19 @@ export function strokeTimes(strokes: readonly PenStroke[], start = 0): { begin: 
     return { begin, duration };
   });
 }
+
+/** Reveal geometry is immutable for a given set of pen widths and points.
+ * Keep the per-performance start offset out of the cache. */
+const reveals = new WeakMap<readonly PenStroke[], {
+  bounds: ReturnType<typeof strokesBox>;
+  times: ReturnType<typeof strokeTimes>;
+  lines: string[];
+}>();
+export function revealGeometry(strokes: readonly PenStroke[]) {
+  let reveal = reveals.get(strokes);
+  if (!reveal) {
+    reveal = { bounds: strokesBox(strokes), times: strokeTimes(strokes), lines: strokes.map(({ points }) => strokeLine(points)) };
+    reveals.set(strokes, reveal);
+  }
+  return reveal;
+}

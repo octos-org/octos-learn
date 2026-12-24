@@ -199,7 +199,7 @@ export default function AwardCeremony({ items, onShown, onDone }: { items: Earne
         <p className="award-bubble">{teacher && <b>{teacher.name}</b>}{line}</p>
         {teacher && (
           <span className="award-arch">
-            <TeacherPortrait teacherId={teacher.id} pose="approving" frame="card" name={teacher.name} />
+            <TeacherPortrait teacherId={teacher.id} pose="approving" singlePose frame="card" name={teacher.name} />
           </span>
         )}
       </div>

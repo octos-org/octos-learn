@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createInkCameraGate,
   DEFERRED_EDITOR_SYNC_MS,
+  type InkCameraBoard,
   type InkCameraState,
 } from "./ink-camera-gate";
 
@@ -37,6 +38,29 @@ function createBoard() {
 describe("ink camera gate", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("shares a single snapshot between capture and mirror without another camera read", () => {
+    const camera = { panX: 20, panY: 12, scale: 1 };
+    const snapshot = { camera, viewport: new DOMRect(0, 0, 960, 540), settled: false };
+    let publish!: Parameters<InkCameraBoard["subscribeCamera"]>[0];
+    const board: InkCameraBoard = {
+      getCameraSnapshot: vi.fn(() => snapshot),
+      getCameraState: vi.fn(() => camera),
+      subscribeCamera(listener) { publish = listener; return vi.fn(); },
+    };
+    const gate = createInkCameraGate(board);
+    const capture = vi.fn(), mirror = vi.fn();
+    gate.editorBoard.subscribeCamera(capture);
+    gate.liveCameraSource.subscribeCamera(mirror);
+    vi.clearAllMocks();
+    gate.setEditorSyncDeferred(true);
+    publish(camera, snapshot);
+    expect(capture.mock.calls[0]![1]).toBe(snapshot);
+    expect(mirror.mock.calls[0]![1]).toBe(snapshot);
+    expect(board.getCameraSnapshot).not.toHaveBeenCalled();
+    expect(board.getCameraState).not.toHaveBeenCalled();
+    gate.destroy();
   });
 
   it("forwards every frame to both channels by default", () => {

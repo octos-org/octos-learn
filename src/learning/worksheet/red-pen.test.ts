@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { TEACHERS } from "../teachers/teachers";
-import { checkStrokes, crossStrokes, loopStrokes, questionStrokes, redPenOf, sampleStroke, SCORE_BOX, scoreStrokes, strokeLine, strokeShape, strokeTimes, writeText } from "./red-pen";
+import { checkStrokes, crossStrokes, loopStrokes, questionStrokes, redPenOf, revealGeometry, sampleStroke, SCORE_BOX, scoreStrokes, strokeLine, strokeShape, strokeTimes, writeText } from "./red-pen";
 
 describe("the red pen", () => {
+  it("reuses centerlines, mask bounds and timings without sharing the start offset", () => {
+    const strokes = crossStrokes(5.4);
+    const cached = revealGeometry(strokes);
+    expect(revealGeometry(strokes)).toBe(cached);
+    expect(cached.lines).toEqual(strokes.map(({ points }) => strokeLine(points)));
+    expect(cached.times.map(({ begin }) => begin + 170)).toEqual(strokeTimes(strokes, 170).map(({ begin }) => begin));
+  });
+
   it("is each teacher's own, and the first teacher's for one nobody knows", () => {
     expect(["alan", "doudou", "sufei"].map((id) => [redPenOf(id).tip, redPenOf(id).seal])).toEqual([["brush", "star"], ["crayon", "bird"], ["fountain", "survey"]]);
     for (const { id } of TEACHERS) expect(redPenOf(id).teacherId).toBe(id);

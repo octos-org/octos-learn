@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { markBoardDeleted } from "./deleted-boards";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { adoptLearningSession, getLearningSession } from "./learning-session-store";
 const api = vi.hoisted(() => ({ list: vi.fn(), files: vi.fn(), messages: vi.fn() }));
@@ -64,6 +65,28 @@ describe("historical learning titles", () => {
     expect(await discoverServerLearningSessions({ recoverTitles: false })).toHaveLength(1);
     expect(fetcher).not.toHaveBeenCalled();
     expect(api.messages).not.toHaveBeenCalled();
+  });
+  it("limits file discovery to six requests even when skipping titles", async () => {
+    api.list.mockResolvedValue(Array.from({ length: 50 }, (_, i) => ({ id: `learn-${i}` })));
+    let active = 0, peak = 0;
+    api.files.mockImplementation(async () => {
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return [];
+    });
+    await discoverServerLearningSessions({ recoverTitles: false });
+    expect(api.files).toHaveBeenCalledTimes(50);
+    expect(peak).toBe(6);
+  });
+  it("does not restore a board deleted while its file list is in flight", async () => {
+    const id = "learn-400-deleted";
+    api.list.mockResolvedValue([{ id }]);
+    api.files.mockImplementationOnce(async () => {
+      markBoardDeleted("anonymous", id);
+      return [{ filename: "one.octos-lesson.json", path: "/lesson.json" }];
+    });
+    expect(await discoverServerLearningSessions({ recoverTitles: false })).toEqual([]);
   });
   it("does not convert an incomplete file listing into authoritative deletion evidence", async () => {
     api.files.mockRejectedValue(new Error("offline"));

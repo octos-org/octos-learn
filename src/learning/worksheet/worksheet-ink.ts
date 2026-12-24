@@ -1,3 +1,4 @@
+import type { CameraSnapshot } from "octos-lesson-language/web-runtime";
 import type { InkDocumentRecord, InkDocumentStore, InkRuntime, InkVectorUpdate, InkZone } from "octos-lesson-language/ink-runtime";
 import { boardInputTargetsInteractiveUi } from "octos-lesson-language/web-runtime";
 import type { WhiteboardRect } from "../whiteboard-placement";
@@ -99,7 +100,7 @@ export interface WorksheetInkTracker {
  */
 export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onActiveItem, onAnswered }: {
   ink: InkRuntime;
-  view: { viewportToBoard(point: { x: number; y: number }): { x: number; y: number }; isPanOverrideActive?(): boolean };
+  view: { getCameraSnapshot?(): CameraSnapshot; viewportToBoard(point: { x: number; y: number }): { x: number; y: number }; isPanOverrideActive?(): boolean };
   viewport: HTMLElement;
   worksheet: Worksheet;
   ledger: WorksheetInkLedger;
@@ -115,6 +116,14 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
    */
   let nativeStroke: { id: number; owner: WorksheetInkOwner | null } | null = null;
   const strokes = new Map<string, Mirrored>();
+  const answerCounts = new Map<string, number>();
+  const countAnswer = (id: string, delta: number) => {
+    const owner = ledger.get(id);
+    if (owner?.region !== "answer") return;
+    const count = (answerCounts.get(owner.item_id) ?? 0) + delta;
+    if (count > 0) answerCounts.set(owner.item_id, count);
+    else answerCounts.delete(owner.item_id);
+  };
   /** The stroke that just ended: the runtime adds it while its end is handled. */
   let ended: WorksheetInkOwner | null = null;
   let mode = ink.state.mode;
@@ -123,6 +132,14 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
   let forMirror: { full: boolean; upsert: Set<string>; removed: Set<string> } = { full: true, upsert: new Set(), removed: new Set() };
 
   const ownerAt = (clientX: number, clientY: number) => {
+    const snapshot = view.getCameraSnapshot?.();
+    if (snapshot) {
+      const { camera, viewport: bounds } = snapshot;
+      return worksheetRegionAt(worksheet, {
+        x: (clientX - bounds.left - camera.panX) / camera.scale,
+        y: (clientY - bounds.top - camera.panY) / camera.scale,
+      });
+    }
     const rect = viewport.getBoundingClientRect();
     return worksheetRegionAt(worksheet, view.viewportToBoard({ x: clientX - rect.left, y: clientY - rect.top }));
   };
@@ -147,24 +164,29 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
     });
     if (update.kind === "full") {
       strokes.clear();
+      answerCounts.clear();
       lastRoot = update.root;
       forMirror = { full: true, upsert: new Set(), removed: new Set() };
     }
-    for (const id of update.remove_ids) { strokes.delete(id); forMirror.upsert.delete(id); forMirror.removed.add(id); }
+    for (const id of update.remove_ids) {
+      if (strokes.delete(id)) countAnswer(id, -1);
+      forMirror.upsert.delete(id);
+      forMirror.removed.add(id);
+    }
     for (const { id, z_index, element } of update.upsert) {
+      const added = !strokes.has(id);
       strokes.set(id, { z: z_index, element });
       forMirror.upsert.add(id);
-      if (ledger.has(id) || element.querySelector('[data-octos-ink-origin="ai"]')) continue;
-      const native = erased.length ? null : nativeStart(element);
-      const owner = erased.length ? strokeOfPiece(element, erased) : native ?? ended;
-      if (!erased.length) ended = null;
-      if (owner) ledger.set(id, { item_id: owner.item_id, region: owner.region });
-      if (native && starts.size === 0) onActiveItem?.(native.item_id);
+      if (!ledger.has(id) && !element.querySelector('[data-octos-ink-origin="ai"]')) {
+        const native = erased.length ? null : nativeStart(element);
+        const owner = erased.length ? strokeOfPiece(element, erased) : native ?? ended;
+        if (!erased.length) ended = null;
+        if (owner) ledger.set(id, { item_id: owner.item_id, region: owner.region });
+        if (native && starts.size === 0) onActiveItem?.(native.item_id);
+      }
+      if (added) countAnswer(id, 1);
     }
-    onAnswered?.([...new Set([...strokes.keys()].flatMap((id) => {
-      const owner = ledger.get(id);
-      return owner?.region === "answer" ? [owner.item_id] : [];
-    }))]);
+    onAnswered?.([...answerCounts.keys()]);
   };
   ink.getVectorInkUpdate = (): InkVectorUpdate => {
     drainIfChanged();

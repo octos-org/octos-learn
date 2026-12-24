@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { runAwardParticles, runConfetti } from "./award-particles";
+
+let next: FrameRequestCallback | undefined;
+const tick = (ms: number) => {
+  const callback = next;
+  next = undefined;
+  callback!(ms);
+};
+const line = vi.fn();
+beforeEach(() => {
+  document.documentElement.dataset.runtimePlatform = "android";
+  vi.stubGlobal("devicePixelRatio", 2);
+  vi.stubGlobal("innerWidth", 960);
+  vi.stubGlobal("innerHeight", 540);
+  vi.stubGlobal("Path2D", class { lineTo = line; closePath() {} });
+  vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) => { next = fn; return 1; });
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  vi.spyOn(Math, "random").mockReturnValue(.5);
+});
+afterEach(() => {
+  delete document.documentElement.dataset.runtimePlatform;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+function fixture() {
+  const canvas = document.createElement("canvas");
+  const g = { globalAlpha: 1, arc: vi.fn(), clearRect: vi.fn(), fill: vi.fn(), stroke: vi.fn(), fillRect: vi.fn(),
+    moveTo: vi.fn(), lineTo: vi.fn(), save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn() };
+  vi.spyOn(canvas, "getContext").mockReturnValue(g as unknown as CanvasRenderingContext2D);
+  return { canvas, g };
+}
+it("culls offscreen confetti and caches a single star at Android effect density", () => {
+  const { canvas, g } = fixture();
+  const stop = runConfetti(canvas);
+  expect([canvas.width, canvas.height]).toEqual([960, 540]);
+  tick(16);
+  expect(g.save).not.toHaveBeenCalled();
+  for (let i = 2; i <= 60; i++) tick(i * 1000 / 60);
+  expect(g.fill).toHaveBeenCalled();
+  expect(line).toHaveBeenCalledTimes(10);
+  stop();
+  delete document.documentElement.dataset.runtimePlatform;
+  runConfetti(canvas)();
+  expect([canvas.width, canvas.height]).toEqual([1920, 1080]);
+});
+it("submits no expired dust or shards and keeps only the constellation alive through eight seconds", () => {
+  const { canvas, g } = fixture();
+  const stop = runAwardParticles(canvas, "x", null);
+  expect([canvas.width, canvas.height]).toEqual([960, 540]);
+  tick(4500);
+  expect(g.arc).not.toHaveBeenCalled();
+  expect(g.stroke).toHaveBeenCalledTimes(1);
+  expect(next).toBeDefined();
+  tick(8000);
+  expect(next).toBeUndefined();
+  stop();
+});
+it.each(["b", "s"] as const)("ends %s on the first clear after the dust fades", (tier) => {
+  const { canvas, g } = fixture();
+  runAwardParticles(canvas, tier, null);
+  tick(4099);
+  expect(g.arc).toHaveBeenCalled();
+  g.arc.mockClear();
+  tick(4100);
+  expect(g.arc).not.toHaveBeenCalled();
+  expect(next).toBeUndefined();
+});
+it("integrates the same burst trajectory across skipped frames", () => {
+  const position = (steps: number[]) => {
+    const { canvas, g } = fixture();
+    const stop = runAwardParticles(canvas, "b", null);
+    steps.forEach(tick);
+    stop();
+    return g.arc.mock.calls.at(-1);
+  };
+  expect(position([1500])).toEqual(position([500, 900, 1100, 1500]));
+});
