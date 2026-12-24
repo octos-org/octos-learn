@@ -29,8 +29,8 @@ android {
         testInstrumentationRunner "android.test.InstrumentationTestRunner"
         minSdk 26
         targetSdk 35
-        versionCode 42
-        versionName "0.1.11"
+        versionCode 43
+        versionName "0.1.12"
         // The meeting display is ARM. Keep both 32-bit and 64-bit ARM because
         // vendor Android 8 firmware can run a 32-bit userspace on 64-bit CPUs,
         // but do not ship the two emulator-only x86 Agora runtimes.
