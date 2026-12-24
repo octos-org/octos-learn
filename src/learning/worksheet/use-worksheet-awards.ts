@@ -1,6 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { getToken } from "@/api/client";
-import { holdAwards } from "../academy/award-events";
+import { acquireAwardHold } from "../academy/award-events";
 import { openHistoryApi } from "../history/history-api";
 import type { GradingShow } from "./use-grading-show";
 import type { WorksheetController } from "./use-worksheet";
@@ -19,11 +19,7 @@ export function useWorksheetAwards({ worksheet, submission, phase }: Pick<Worksh
     // Not reached: the award is still new the next time anything reads the achievements.
     if (token) void openHistoryApi(token).then((api) => api.achievements()).catch(() => undefined);
   }, [marked]);
-  const holder = worksheet ? `worksheet:${worksheet.worksheet_id}` : null;
-  const busy = shown && (phase === "answering" || phase === "submitting" || phase === "submitted" && (percent === null || show.busy));
-  useEffect(() => {
-    if (!holder) return;
-    holdAwards(holder, busy);
-    return () => holdAwards(holder, false);
-  }, [holder, busy]);
+  const busy = Boolean(worksheet) && shown && (phase === "answering" || phase === "submitting" || phase === "submitted" && (percent === null || show.busy));
+  // Take over before the workspace releases its opening hold in the passive effects.
+  useLayoutEffect(() => { if (busy) return acquireAwardHold(); }, [busy]);
 }

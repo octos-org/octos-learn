@@ -1,5 +1,6 @@
 import {
   BrowserRouter,
+  matchPath,
   Navigate,
   Route,
   Routes,
@@ -21,9 +22,9 @@ import { RecordsPage } from "./learning/academy/records-page";
 import { TeachPlanPage } from "./learning/teach/teach-plan-page";
 import { TeachLessonsPage } from "./learning/teach/teach-lessons-page";
 import { AwardHost } from "./learning/academy/award-host";
-import { nextBoardSettled } from "./learning/academy/award-events";
+import { acquireAwardHold, holdAwards } from "./learning/academy/award-events";
 import { LearnerProfileSender } from "./learning/learner-profile/use-learner-profile";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo } from "react";
 import { tr } from "./i18n";
 import { useLocale } from "./i18n/use-locale";
 
@@ -87,9 +88,28 @@ export function AppRoutes() {
     const description = document.querySelector('meta[name="description"]');
     description?.setAttribute("content", tr("在互动白板上和 AI 老师一起探索数学。无需账号或 API Key，即可体验三个互动示例。"));
   }, [locale, location.pathname]);
-  // Gone somewhere else than to the board that was on its way.
-  const atBoard = location.pathname.startsWith("/board");
-  useEffect(() => { if (!atBoard) nextBoardSettled(); }, [atBoard]);
+  // Back and Forward can revisit the same history key. Each visit owns a fresh hold through
+  // authentication, lazy loading and session discovery, released by that page or on departure.
+  const visit = useMemo(() => {
+    const board = matchPath("/board", location.pathname) || matchPath("/learn", location.pathname);
+    return board ? Symbol("board visit") : undefined;
+  }, [location]);
+  useLayoutEffect(() => {
+    if (!visit) return;
+    holdAwards(visit, true);
+    return () => holdAwards(visit, false);
+  }, [visit]);
+  // The router may defer the new render. Cover the interval from popstate until the next
+  // route's layout effects have taken over, including a redirect from a legacy link.
+  useEffect(() => {
+    let release: (() => void) | undefined;
+    const onPop = () => { release ??= acquireAwardHold(); };
+    window.addEventListener("popstate", onPop, true);
+    return () => {
+      window.removeEventListener("popstate", onPop, true);
+      release?.();
+    };
+  }, [location]);
   const loading = <div className="workbench-shell grid h-full place-items-center" role="status">{tr("Loading…")}</div>;
   return (
     <Routes>
@@ -101,7 +121,7 @@ export function AppRoutes() {
       <Route element={<AuthGuard />}>
         <Route path="/gesture-lab" element={<Suspense fallback={null}><GestureLabPage /></Suspense>} />
         <Route path="/handwriting-lab" element={<Suspense fallback={null}><HandwritingLabPage /></Suspense>} />
-        <Route path="/board" element={<LearningSetupGate><Suspense fallback={loading}><LearningPage key={location.key} /></Suspense></LearningSetupGate>} />
+        <Route path="/board" element={<LearningSetupGate><Suspense fallback={loading}><LearningPage key={location.key} visit={visit} /></Suspense></LearningSetupGate>} />
         <Route path="/setup" element={<SetupWhiteboard />} />
         <Route path="/settings" element={<AdminSettingsPage />} />
         <Route path="/atlas" element={<AtlasPage />} />

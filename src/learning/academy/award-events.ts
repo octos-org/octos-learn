@@ -22,20 +22,22 @@ export function announceNewAwards(items: readonly EarnedAchievement[]) {
 // Pages hold ceremonies while a lesson is in progress; they play once every
 // hold is released. Kept outside React so a hold set before the host mounts
 // still counts.
-const holders = new Set<string>();
+const holders = new Set<string | symbol>();
 const holdListeners = new Set<() => void>();
 
-export function holdAwards(holder: string, held: boolean) {
+export function holdAwards(holder: string | symbol, held: boolean) {
   if (held === holders.has(holder)) return;
   if (held) holders.add(holder); else holders.delete(holder);
   for (const listener of holdListeners) listener();
 }
-// From leaving one board until the next one has taken over: in between neither page is there to hold anything, and what
-// was still to come on the first would appear over the second.
-const NEXT_BOARD = "next-board";
-export const holdAwardsForNextBoard = () => holdAwards(NEXT_BOARD, true);
-/** The next board holds them itself now, or there will be none. */
-export const nextBoardSettled = () => holdAwards(NEXT_BOARD, false);
+
+/** Only the owner of this particular operation can release its hold. */
+export function acquireAwardHold() {
+  const key = Symbol();
+  holdAwards(key, true);
+  return () => holdAwards(key, false);
+}
+
 export function awardsHeld(): boolean { return holders.size > 0; }
 export function subscribeAwardHold(listener: () => void): () => void {
   holdListeners.add(listener);

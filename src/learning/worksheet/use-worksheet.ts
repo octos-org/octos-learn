@@ -46,7 +46,7 @@ export interface WorksheetController {
   /** What the learner says they wrote: one text, or one for each blank of a row. */
   confirm(itemId: string, texts: readonly string[]): Promise<void>;
   linkLesson(itemId: string, turnId: string): void;
-  /** Asks the service how the submission stands now. Null when it cannot be asked. */
+  /** Returns the latest merged submission, or null if progress could not be verified. */
   refresh(): Promise<WorksheetSubmission | null>;
 }
 
@@ -81,10 +81,19 @@ interface Session {
   transcriber: WorksheetTranscriber;
   live(): boolean;
   update(change: Partial<View> | ((view: View) => Partial<View>)): void;
+  latest: WorksheetSubmission | null;
   reading: Set<string>;
   submitting: boolean;
   /** The submission being sent, should this device be unable to store it. */
   waiting: WorksheetSubmissionRequest | null;
+}
+
+// Network replies can arrive in the same render batch. Navigation needs the same revisions as the
+// next render, including any replies that React has not committed yet.
+function mergeReply(session: Session, incoming: WorksheetSubmission) {
+  session.latest = mergeSubmission(session.latest, incoming);
+  session.update({ submission: session.latest });
+  return session.latest;
 }
 
 /**
@@ -111,7 +120,7 @@ async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmissio
     // Recorded even if the board was closed meanwhile, so the same ink need not be read twice. It is still the same
     // account's: the service interface refuses anything else.
     const state = await session.api.transcription(reading);
-    session.update((view) => state.submission ? { submission: mergeSubmission(view.submission, state.submission) } : {});
+    if (state.submission) mergeReply(session, state.submission);
   } catch {
     // Not recorded: the questions stay unread and the learner can try again.
     session.update({ problem: "read" });
@@ -123,7 +132,8 @@ async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmissio
 
 function applySubmission(session: Session, sheet: Worksheet, sent: WorksheetSubmission) {
   session.waiting = null;
-  session.update((view) => ({ submission: mergeSubmission(view.submission, sent), choices: sent.choices, phase: "submitted", problem: null }));
+  mergeReply(session, sent);
+  session.update({ choices: sent.choices, phase: "submitted", problem: null });
   void worksheetOutbox.clear(session.api.owner, sheet).catch(() => undefined);
   void read(session, sheet, sent, unreadItems(sent.results));
 }
@@ -203,7 +213,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
     void (async () => {
       const api = await connect(token);
       if (!live()) return;
-      const session: Session = { api, transcriber, live, update, reading: new Set(), submitting: false, waiting: null };
+      const session: Session = { api, transcriber, live, update, latest: null, reading: new Set(), submitting: false, waiting: null };
       sessionRef.current = session;
       const draft = loadWorksheetDraft(api.owner, sessionId);
       if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
@@ -274,19 +284,20 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       const settled = state.submission?.results.find((result) => result.item_id === itemId);
       // What was read before it is known only when nothing came between.
       const putRight = settled?.source === "learner" && settled.revision === known.revision + 1 ? partsPutRight(known, settled) : null;
+      if (state.submission) mergeReply(open, state.submission);
       open.update((current) => ({
         ...(putRight ? { corrections: { ...current.corrections, [itemId]: putRight } } : {}),
         ...(state.unreadable ? { unreadableItemId: itemId } : {}),
-        ...(state.submission ? { submission: mergeSubmission(current.submission, state.submission) } : {}),
       }));
     } catch { open.update({ problem: "confirm" }); }
   }, [session, submission, worksheet]);
 
   const linkLesson = useCallback((itemId: string, turnId: string) => {
     const open = session();
-    if (!open || !worksheet || !submission) return;
-    open.update((current) => current.submission ? { submission: { ...current.submission,
-      results: current.submission.results.map((result) => result.item_id === itemId ? { ...result, lesson_turn_id: turnId } : result) } } : {});
+    if (!open?.latest || !worksheet || !submission) return;
+    open.latest = { ...open.latest,
+      results: open.latest.results.map((result) => result.item_id === itemId ? { ...result, lesson_turn_id: turnId } : result) };
+    open.update({ submission: open.latest });
     // The board's own question record names the item too, so a link lost here is sent again when the board is opened.
     void open.api.linkLesson(worksheet.worksheet_id, submission.submission_id, itemId, turnId).catch(() => undefined);
   }, [session, submission, worksheet]);
@@ -294,9 +305,12 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   const refresh = useCallback(async () => {
     const open = session();
     if (!open || !worksheet) return null;
-    const { submission: now } = await open.api.forSession(worksheet.session_id).catch(() => ({ submission: null }));
-    if (now) open.update((current) => ({ submission: mergeSubmission(current.submission, now) }));
-    return now;
+    const state = await open.api.forSession(worksheet.session_id).catch(() => null);
+    const now = state?.submission;
+    if (!open.live() || !now || state.worksheet?.worksheet_id !== worksheet.worksheet_id
+      || now.submission_id !== open.latest?.submission_id
+      || !Number.isSafeInteger(now.tower_cleared) || !Number.isSafeInteger(now.tower_revision)) return null;
+    return mergeReply(open, now);
   }, [session, worksheet]);
 
   const choose = useCallback((itemId: string, choiceId: string) => {

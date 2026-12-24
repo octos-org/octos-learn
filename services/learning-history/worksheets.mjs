@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError, validateHistoryEvent } from "./event-contract.mjs";
 import { checkNumericAnswer } from "./numeric-answer.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
-import { WORKSHEET_HIGH_SCORE, isMode, scoreOf } from "./worksheet-request.mjs";
+import { WORKSHEET_HIGH_SCORE, isFloor, isMode, scoreOf } from "./worksheet-request.mjs";
 
 /** The request does not fit what is already stored: a second submission, or one identifier used for two contents. */
 export class WorksheetConflict extends Error {}
@@ -75,18 +75,34 @@ export function deleteSessionWorksheets(db, owner, sessionId) {
 /** The learning record's run of a worksheet: one for each. */
 const runOf = worksheetId => `worksheet:${worksheetId}`;
 const SETTLED = ["correct", "incorrect", "unanswered"];
+
+/** History and the tower must score the same complete paper. Each result can cover only one public question. */
+function settledScore(items, results) {
+  if (!Array.isArray(items) || !items.length || items.length !== results.length) return null;
+  const remaining = new Map(results.map(result => [result.item_id, result]));
+  let correct = 0;
+  for (const item of items) {
+    const id = item?.item_id;
+    if (typeof id !== "string" || !id.trim()) return null;
+    const answer = remaining.get(id);
+    if (!SETTLED.includes(answer?.status)) return null;
+    remaining.delete(id);
+    if (answer.status === "correct") correct++;
+  }
+  return { correct, questions: items.length, percent: scoreOf(correct, items.length) };
+}
+
 /**
  * What the learning history says of a stored worksheet once every question of it is settled, and with what score; null
  * before that. Reads nothing itself, and throws when what is stored does not make a valid record.
  */
 function settledEvent({ worksheet_id, session_id, public_json }, results, teacher) {
-  const { mode = "regular", tower_floor, items } = JSON.parse(public_json), of = new Map(results.map(result => [result.item_id, result]));
-  const answers = items.map(({ item_id }) => of.get(item_id)), questions = answers.length;
-  if (!questions || answers.some(answer => !SETTLED.includes(answer?.status))) return null;
-  const correct = answers.filter(answer => answer.status === "correct").length, percent = scoreOf(correct, questions);
+  const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
+  const score = settledScore(items, results);
+  if (!score) return null;
   return validateHistoryEvent({
-    version: 1, id: `${runOf(worksheet_id)}:${percent}`, kind: "worksheet_settled", occurred_at: answers.map(answer => answer.updated_at).sort().at(-1), device_id: "worksheets", session_id, run_id: runOf(worksheet_id),
-    data: { worksheet_id, mode, percent, correct, questions, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
+    version: 1, id: `${runOf(worksheet_id)}:${score.percent}`, kind: "worksheet_settled", occurred_at: results.map(answer => answer.updated_at).sort().at(-1), device_id: "worksheets", session_id, run_id: runOf(worksheet_id),
+    data: { worksheet_id, mode, ...score, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
   });
 }
 const settledResults = (db, owner, worksheetId) => db.prepare("SELECT item_id,status,updated_at FROM worksheet_results WHERE owner=? AND worksheet_id=?").all(owner, worksheetId);
@@ -176,10 +192,16 @@ export class WorksheetStore {
 
   /** The highest floor of the tower this learner has cleared, 0 before the first. */
   towerCleared(owner) {
-    return this.db.prepare(`SELECT json_extract(w.request_json,'$.tower_floor') AS floor, SUM(r.status='correct') AS correct, COUNT(*) AS questions
+    const papers = this.db.prepare(`SELECT json_extract(w.request_json,'$.tower_floor') AS floor, w.public_json,
+        json_group_array(json_object('item_id',r.item_id,'status',r.status)) AS results
       FROM worksheets w JOIN worksheet_results r ON r.owner=w.owner AND r.worksheet_id=w.worksheet_id
-      WHERE w.owner=? AND CASE WHEN json_valid(w.request_json) THEN json_extract(w.request_json,'$.mode')='tower' END GROUP BY w.worksheet_id`).all(owner)
-      .reduce((highest, { floor, correct, questions }) => scoreOf(correct, questions) >= WORKSHEET_HIGH_SCORE ? Math.max(highest, floor) : highest, 0);
+      WHERE w.owner=? AND CASE WHEN json_valid(w.request_json) THEN json_extract(w.request_json,'$.mode')='tower' END
+        AND json_valid(w.public_json) GROUP BY w.worksheet_id ORDER BY floor DESC`).iterate(owner);
+    for (const { floor, public_json, results } of papers) {
+      const score = settledScore(JSON.parse(public_json)?.items, JSON.parse(results));
+      if (isFloor(floor) && score && score.percent >= WORKSHEET_HIGH_SCORE) return floor;
+    }
+    return 0;
   }
 
   /** What is stored of the question practice is asked for: one of this account's, and marked. `wrong`: practice may be started on it. */
@@ -187,7 +209,7 @@ export class WorksheetStore {
     const row = this.db.prepare(`SELECT k.key_json, r.status FROM worksheet_answer_keys k JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
       WHERE k.owner=? AND k.worksheet_id=? AND k.item_id=?`).get(owner, id(source_worksheet_id, "Invalid worksheet"), id(source_item_id, "Unknown worksheet item"));
     if (!row || OPEN.includes(row.status)) invalid("There is no marked question to practise");
-    return { ...JSON.parse(row.key_json), wrong: row.status !== "correct" };
+    return { ...JSON.parse(row.key_json), wrong: row.status === "incorrect" || row.status === "unanswered" };
   }
 
   /** The board's worksheet, created once: asking again returns the same one. */

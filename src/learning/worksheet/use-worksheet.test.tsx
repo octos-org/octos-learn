@@ -2,6 +2,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWorksheet } from "./use-worksheet";
+import { useClimb } from "./worksheet-onward";
+import { awardsHeld } from "../academy/award-events";
 import { WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { adoptLearningSession, deleteLearningSession } from "../learning-session-store";
@@ -45,6 +47,44 @@ const held = <T,>() => { let release!: (value: T) => void; const answer = new Pr
 describe("useWorksheet", () => {
   afterEach(cleanup);
   beforeEach(() => { localStorage.clear(); renderComposite.mockClear(); vi.stubGlobal("indexedDB", new IDBFactory()); reading.read.mockClear(); });
+
+  const towerProgress = (tower_cleared: number, tower_revision: number) => {
+    const state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "correct" }]);
+    return { ...state, submission: { ...state.submission!, tower_cleared, tower_revision } };
+  };
+  const offerClimb = async () => {
+    const { api } = service(towerProgress(2, 10));
+    const connect = async () => api;
+    const onSheet = vi.fn();
+    const { result } = renderHook(() => {
+      const controller = useWorksheet({ sessionId: "learn-sheet", request: QUIZ, connect, transcriber: reading });
+      return useClimb(controller, onSheet);
+    });
+    await waitFor(() => expect(result.current.climb?.floor).toBe(3));
+    return { api, result, onSheet };
+  };
+
+  it("lets the learner retry a failed progress check without entering the floor", async () => {
+    const { api, result, onSheet } = await offerClimb();
+    api.forSession.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => result.current.onClimb());
+    expect(onSheet).not.toHaveBeenCalled();
+    expect([result.current.checking, awardsHeld()]).toEqual([false, false]);
+    await act(async () => result.current.onClimb());
+    expect(onSheet).toHaveBeenCalledExactlyOnceWith({ mode: "tower", tower_floor: 3 });
+  });
+
+  it("does not climb on an older response after a visibility refresh lowered the next floor", async () => {
+    const { api, result, onSheet } = await offerClimb();
+    const slow = held<WorksheetState>();
+    api.forSession.mockReturnValueOnce(slow.answer).mockResolvedValueOnce(towerProgress(1, 12));
+    act(() => result.current.onClimb());
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(result.current.climb?.floor).toBe(2);
+    await act(async () => slow.release(towerProgress(2, 11)));
+    expect(onSheet).not.toHaveBeenCalled();
+    expect([result.current.climb?.floor, result.current.checking, awardsHeld()]).toEqual([2, false, false]);
+  });
 
   it("does nothing on a board that has no worksheet and was not asked for one", async () => {
     const { api } = service();

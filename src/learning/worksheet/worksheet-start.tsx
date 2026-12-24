@@ -5,7 +5,7 @@ import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { QUESTION_COUNT, WARM_UP_COUNT, WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS } from "../../../services/learning-history/worksheet-request.mjs";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
-import { holdAwards } from "../academy/award-events";
+import { useAwardTransition } from "../academy/use-award-transition";
 import { openHistoryApi } from "../history/history-api";
 import { useSignedInToken } from "../history/use-signed-in-token";
 import { countsProblem, styleLabel } from "../learner-profile/learner-profile-labels";
@@ -99,16 +99,14 @@ export function useWorksheetStart(onStart: ((sheet: QuizChoice | SpecialSheet) =
   const [asking, setAsking] = useState(false);
   const [open, setOpen] = useState<{ token: string; owner: string | null; profile: LearnerProfileFields | null; first: QuizChoice } | null>(null);
   const [failed, setFailed] = useState(false);
-  const here = useRef(false);
-  useEffect(() => { here.current = true; return () => { here.current = false; holdAwards("worksheet-start", false); }; }, []);
+  const begin = useAwardTransition();
   const start = useCallback(async (again: boolean) => {
     const asked = getToken();
     if (!asked || asking) return;
-    const still = () => here.current && getToken() === asked;
+    const transition = begin();
+    const still = () => transition.active() && getToken() === asked;
     setAsking(true);
     setFailed(false);
-    // No medal comes up between the press and the next board.
-    holdAwards("worksheet-start", true);
     try {
       const api = await openHistoryApi(asked).catch(() => null);
       if (!still()) return;
@@ -120,8 +118,8 @@ export function useWorksheetStart(onStart: ((sheet: QuizChoice | SpecialSheet) =
       if (again && answer === undefined) return;
       const owner = api?.owner ?? null, profile = answer ?? null, first = rememberedChoice(owner, profile);
       if (again) onStart?.(first); else setOpen({ token: asked, owner, profile, first });
-    } finally { holdAwards("worksheet-start", false); setAsking(false); }
-  }, [ask, asking, onStart]);
+    } finally { transition.finish(); setAsking(false); }
+  }, [ask, asking, begin, onStart]);
   if (!onStart) return { button: null, panel: null, again: undefined };
   return {
     button: <button type="button" className="worksheet-start-button" data-testid="worksheet-start-button" data-air-command="start-worksheet" disabled={asking} onClick={() => void start(false)}>

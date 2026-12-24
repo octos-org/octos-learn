@@ -8,6 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { BrowserRouter, Outlet } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LearningWorkspaceProps } from "./learning-workspace";
 import {
@@ -21,7 +22,9 @@ import {
 } from "./learning-session-store";
 import { storeWakeAudio } from "./wake-audio-handoff";
 import { LearningPage } from "./learning-page";
-import { awardsHeld, nextBoardSettled } from "./academy/award-events";
+import { AppRoutes } from "../App";
+import { AWARDS_EARNED_EVENT, awardsHeld } from "./academy/award-events";
+import { AwardHost } from "./academy/award-host";
 
 vi.mock("@/byok/services", () => ({ prepareClientServices: vi.fn(async () => {}) }));
 vi.mock("@/byok/providers", () => ({ availableService: () => true }));
@@ -55,9 +58,13 @@ vi.mock("octos-course-library/browser", () => ({
   loadCoursePackArchive: coursePackLibraryMock.load,
   coursePackFileBlob: vi.fn(),
 }));
-vi.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", async (original) => ({
+  ...await original<typeof import("react-router-dom")>(),
   useNavigate: () => navigateMock,
 }));
+vi.mock("../auth/auth-guard", () => ({ AuthGuard: () => <Outlet /> }));
+vi.mock("./setup-whiteboard", () => ({ LearningSetupGate: ({ children }: { children: ReactNode }) => children, SetupWhiteboard: () => null }));
+vi.mock("./academy/award-ceremony", () => ({ default: () => <div data-testid="ceremony" /> }));
 
 vi.mock("@/api/sessions", () => ({
   deleteSession: deleteSessionMock,
@@ -169,20 +176,79 @@ describe("LearningPage", () => {
     window.history.replaceState({}, "", navigateMock.mock.calls[0]![0]);
     first.unmount();
     learningWorkspaceMock.props = null;
-    render(<LearningPage />);
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    render(<BrowserRouter><AppRoutes /></BrowserRouter>);
+    await waitFor(() => expect(sessionApiMock.listSessions).toHaveBeenCalledTimes(2));
     expect([learningWorkspaceMock.props, awardsHeld()]).toEqual([null, true]);
     await act(async () => found([]));
     await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
-    // The board itself lets go of it once it holds them (stood in for here).
-    expect(awardsHeld()).toBe(true);
-    nextBoardSettled();
+    // This workspace has no further hold of its own.
+    expect(awardsHeld()).toBe(false);
 
     // Going home is no way to another board.
     learningWorkspaceMock.props!.onBack!();
     await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(2));
     expect(awardsHeld()).toBe(false);
     alert.mockRestore();
+  });
+
+  it("a late save from a closed board cannot release the next board's pending save", async () => {
+    const save = async () => {
+      window.history.replaceState({}, "", "/board?new-board=1");
+      const page = render(<LearningPage />);
+      await screen.findByTestId("learning-workspace");
+      let finish!: () => void;
+      learningWorkspaceMock.props!.onInkSaveHandlerChange!(() => new Promise<void>(resolve => { finish = resolve; }));
+      learningWorkspaceMock.props!.onStartWorksheet!({ mode: "tower", tower_floor: 1 });
+      expect(awardsHeld()).toBe(true);
+      return { page, finish };
+    };
+    const first = await save();
+    first.page.unmount();
+    const second = await save();
+    await act(async () => first.finish());
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(awardsHeld()).toBe(true);
+    second.page.unmount();
+    expect(awardsHeld()).toBe(false);
+    await act(async () => second.finish());
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps awards queued through Back and Forward discovery even when an abandoned save fails", async () => {
+    window.history.replaceState({ key: "first", idx: 0 }, "", "/board?session=learn-100-first");
+    window.history.pushState({ key: "second", idx: 1 }, "", "/board?session=learn-200-second");
+    render(<BrowserRouter><AppRoutes /><AwardHost /></BrowserRouter>);
+    await screen.findByTestId("learning-workspace");
+    expect(awardsHeld()).toBe(false);
+    let fail!: () => void;
+    learningWorkspaceMock.props!.onInkSaveHandlerChange!(() => new Promise((_, reject) => { fail = () => reject(new Error("cancelled")); }));
+    learningWorkspaceMock.props!.onStartWorksheet!({ mode: "tower", tower_floor: 1 });
+    expect(awardsHeld()).toBe(true);
+
+    let back!: (sessions: unknown[]) => void, forward!: (sessions: unknown[]) => void;
+    sessionApiMock.listSessions
+      .mockReturnValueOnce(new Promise(resolve => { back = resolve; }))
+      .mockReturnValueOnce(new Promise(resolve => { forward = resolve; }));
+    window.history.back();
+    await waitFor(() => expect(sessionApiMock.listSessions).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId("learning-workspace")).toBeNull();
+    await act(async () => {
+      fail();
+      window.dispatchEvent(new CustomEvent(AWARDS_EARNED_EVENT, { detail: [{ achievement_id: "worksheet-first" }] }));
+    });
+    expect(awardsHeld()).toBe(true);
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("ceremony")).toBeNull();
+
+    window.history.forward();
+    await waitFor(() => expect(sessionApiMock.listSessions).toHaveBeenCalledTimes(3));
+    await act(async () => back([]));
+    expect(awardsHeld()).toBe(true);
+    expect(screen.queryByTestId("ceremony")).toBeNull();
+    await act(async () => forward([]));
+    await screen.findByTestId("learning-workspace");
+    expect(awardsHeld()).toBe(false);
+    expect(await screen.findByTestId("ceremony")).toBeTruthy();
   });
 
   it("opens the opt-in OLL fixture without Skill or device gates", async () => {

@@ -556,6 +556,39 @@ test("practice on a wrong warm-up is four sums of its kind; a question from befo
   assert.deepEqual([sums.mode, sums.focus_topic, "focus_family_id" in sums, sums.items.length], ["drill", "arithmetic", false, 4]);
 });
 
+test("an unknown result cannot start a drill, but an existing drill still opens", async () => {
+  const { id } = sheetOf("learn-source", "interval-two-sides");
+  await submit(id);
+  const made = await drill("learn-practice", id, "q1");
+  assert.equal(made.status, 200);
+  store.db.prepare("UPDATE worksheet_results SET status='obsolete' WHERE worksheet_id=? AND item_id='q1'").run(id);
+  assert.equal((await drill("learn-new", id, "q1")).status, 400);
+  assert.deepEqual((await drill("learn-practice", id, "q1")).body.worksheet, made.body.worksheet);
+});
+
+test("tower progress and history both require distinct questions with a settled result for each", async () => {
+  const damage = {
+    duplicate: "UPDATE worksheets SET public_json=json_set(public_json,'$.items[1].item_id',json_extract(public_json,'$.items[0].item_id')) WHERE worksheet_id=?",
+    incomplete: "DELETE FROM worksheet_results WHERE worksheet_id=? AND item_id<>'q1'",
+    unsettled: "UPDATE worksheet_results SET status='pending' WHERE worksheet_id=? AND item_id='q2'",
+  };
+  for (const [name, sql] of Object.entries(damage)) {
+    const { id } = await finish((await tower(`learn-${name}`, 1)).body.worksheet, 4);
+    assert.ok(store.db.prepare(sql).run(id).changes > 0);
+    assert.equal((await tower(`learn-next-${name}`, 2)).status, 400, name);
+  }
+  // A matching result still cannot identify a question with a blank ID.
+  const { id } = await finish((await tower("learn-blank", 1)).body.worksheet, 4);
+  store.db.prepare("UPDATE worksheet_results SET item_id='' WHERE worksheet_id=? AND item_id='q1'").run(id);
+  store.db.prepare("UPDATE worksheets SET public_json=json_set(public_json,'$.items[0].item_id','') WHERE worksheet_id=?").run(id);
+  assert.equal((await tower("learn-next-blank", 2)).status, 400);
+  // Rebuild the history from the same stored papers.
+  for (const table of ["events", "receipts", "changes"]) store.db.prepare(`DELETE FROM ${table}`).run();
+  store.close();
+  store = new HistoryStore(join(root, "history.sqlite"));
+  assert.deepEqual(settledEvents(), []);
+});
+
 test("the tower opens floor by floor, and a floor not cleared is asked again with new questions", async () => {
   assert.equal((await tower("learn-too-high", 2)).status, 400);
   const first = (await tower("learn-floor-1", 1)).body.worksheet;

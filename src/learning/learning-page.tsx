@@ -73,7 +73,8 @@ import {
   updateLearningSession,
   type LearningSessionRecord,
 } from "./learning-session-store";
-import { holdAwardsForNextBoard, nextBoardSettled } from "./academy/award-events";
+import { holdAwards } from "./academy/award-events";
+import { useAwardTransition } from "./academy/use-award-transition";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
@@ -257,7 +258,7 @@ function LearningServerSync({
   return null;
 }
 
-export function LearningPage() {
+export function LearningPage({ visit }: { visit?: symbol }) {
   useLocale();
   const navigate = useNavigate();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -641,6 +642,7 @@ export function LearningPage() {
 
   const inkSaveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const leavingRef = useRef(false);
+  const beginTransition = useAwardTransition();
   /** Until this page is gone: whatever is still being saved then must not take the learner anywhere. */
   const hereRef = useRef(false);
   useEffect(() => { hereRef.current = true; return () => { hereRef.current = false; }; }, []);
@@ -693,24 +695,25 @@ export function LearningPage() {
   const leaveTo = useCallback(async (destination: string) => {
     if (leavingRef.current) return;
     leavingRef.current = true;
-    const toBoard = destination.startsWith("/board");
-    if (toBoard) holdAwardsForNextBoard();
+    // On success, unmount releases this save's hold after the destination acquires its own.
+    const transition = destination.startsWith("/board") ? beginTransition() : null;
     try {
       await inkSaveHandlerRef.current?.();
       await flushLearningDocumentWrites();
     } catch {
+      transition?.finish();
+      if (!hereRef.current) return;
       leavingRef.current = false;
-      if (toBoard) nextBoardSettled();
       window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
       return;
     }
-    if (!hereRef.current) { if (toBoard) nextBoardSettled(); return; }
+    if (!hereRef.current) return;
     const current = recordRef.current;
     if (current.status === "active") {
       updateLearningSession(current.id, { status: "paused" });
     }
     navigate(destination);
-  }, [navigate]);
+  }, [beginTransition, navigate]);
 
   const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
@@ -733,9 +736,12 @@ export function LearningPage() {
     navigate("/");
   }, [navigate, record.id]);
 
-  // Without a board there is nothing that would take the awards over.
+  // Child effects run first, so an opening worksheet already has its own hold at handoff.
   const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
-  useEffect(() => { if (noBoard) nextBoardSettled(); }, [noBoard]);
+  const workspaceReady = serverSyncReady && !coursePackLoad.loading;
+  useEffect(() => {
+    if (visit && (noBoard || workspaceReady)) holdAwards(visit, false);
+  }, [visit, noBoard, workspaceReady]);
 
   if (!hasTabLease) {
     return (
@@ -802,7 +808,7 @@ export function LearningPage() {
             <div className="flex h-full items-center justify-center text-sm text-red-200">
               {coursePackLoad.error}
             </div>
-          ) : serverSyncReady && !coursePackLoad.loading ? (
+          ) : workspaceReady ? (
             <LearningWorkspace
               key={`${record.id}:${coursePackLoad.source?.pack.archiveSha256 ?? "live"}`}
               sessionId={record.id}

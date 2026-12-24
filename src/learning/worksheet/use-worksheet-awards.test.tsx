@@ -50,6 +50,14 @@ describe("awards for a worksheet", () => {
     act(() => show().onSettledShown());
     expect(awardsHeld()).toBe(false);
   });
+  it("keeps the new visit's hold when the previous view of the same worksheet closes", () => {
+    const previous = watch(at("answering"));
+    const current = watch(at("answering"));
+    previous.hook.unmount();
+    expect(awardsHeld()).toBe(true);
+    current.hook.unmount();
+    expect(awardsHeld()).toBe(false);
+  });
   it("are not held up by a worksheet the learner has left", async () => {
     const { hook, to } = watch(at("answering"));
     await to(at("answering"), false);

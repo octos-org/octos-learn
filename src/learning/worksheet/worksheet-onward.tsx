@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Castle } from "lucide-react";
 import { tr } from "@/i18n";
-import { holdAwards } from "../academy/award-events";
+import { useAwardTransition } from "../academy/use-award-transition";
 import type { WorksheetController } from "./use-worksheet";
 import { climbOf, type Climb } from "./worksheet-contract";
 import type { SpecialSheet } from "./worksheet-entry";
@@ -24,17 +24,16 @@ export function useClimb({ worksheet, submission, refresh }: Pick<WorksheetContr
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, [offered, refresh]);
-  const here = useRef(false);
-  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const begin = useAwardTransition();
   const onClimb = async () => {
     if (!worksheet || !climb || !onSheet || checking) return;
     setChecking(true);
     // No medal comes up between the press and the next board.
-    holdAwards("worksheet-climb", true);
+    const transition = begin();
     try {
       const now = await refresh();
-      if (here.current && (!now || climbOf(worksheet, now)?.floor === climb.floor)) onSheet({ mode: "tower", tower_floor: climb.floor });
-    } finally { holdAwards("worksheet-climb", false); setChecking(false); }
+      if (transition.active() && now && climbOf(worksheet, now)?.floor === climb.floor) onSheet({ mode: "tower", tower_floor: climb.floor });
+    } finally { transition.finish(); setChecking(false); }
   };
   return { climb, checking, onClimb: () => void onClimb() };
 }
