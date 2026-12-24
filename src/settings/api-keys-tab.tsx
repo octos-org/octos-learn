@@ -28,7 +28,14 @@ import type { ServiceMetadataMap } from "@/byok/use-service-metadata";
 type CredentialEdit = { provider: string } & ({ kind: "replace"; value: string } | { kind: "clear" });
 const providerChanged = () => tr("The speech provider changed. Enter a key for the current provider.");
 
-const needsLocalKey = (service?: ServiceMetadata) => !!service?.has_credential && (service.local_credential === false || !!service.local_storage_error);
+const accountRevisionOf = (service?: ServiceMetadata) =>
+  service?.account_synced === false ? service.account_revision ?? null : service?.revision ?? null;
+
+function needsLocalKey(capability: Capability, service?: ServiceMetadata) {
+  const tvSpeech = capability !== "admission" && !!window.OctosNativeByok;
+  return !!service?.has_credential && (!!service.local_storage_error || service.local_credential === false
+    || (tvSpeech && service.local_credential !== true));
+}
 
 function currentMetadata(capability: Capability): ServiceMetadata | undefined {
   const service = getService(capability);
@@ -40,9 +47,9 @@ function currentMetadata(capability: Capability): ServiceMetadata | undefined {
 function serviceHint(capability: Capability, current?: ServiceMetadata) {
   if (!supportsService(capability, current)) return tr("Replace the previous credential with a new Volcano API Key.");
   if (current?.local_storage_error) return tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed.");
-  if (current?.has_credential && current.local_credential === false) return tr("Account key saved. Enter it once on this TV to enable direct calls; keys are not downloaded from the server.");
+  if (needsLocalKey(capability, current)) return tr("Account key saved. Enter it once on this TV to enable direct calls; keys are not downloaded from the server.");
   if (current?.account_synced === false) return tr("Saved on this TV. Account sync failed; enter and save again to retry.");
-  if (capability !== "admission" && window.OctosNativeByok && current?.local_credential && current.has_credential) return tr("Key encrypted and saved on this TV.");
+  if (capability !== "admission" && window.OctosNativeByok && current?.local_credential === true && current.has_credential) return tr("Key encrypted and saved on this TV.");
   return tr("Save a key to connect automatically. Leave the field blank to keep your current key.");
 }
 
@@ -156,6 +163,7 @@ function KeyFieldRow({
   showIdentifier = true,
   disabled = false,
   service,
+  tvNeeded = false,
   removing,
   onRemove,
 }: {
@@ -165,11 +173,11 @@ function KeyFieldRow({
   showIdentifier?: boolean;
   disabled?: boolean;
   service?: ServiceMetadata;
+  tvNeeded?: boolean;
   removing?: boolean;
   onRemove?: () => void;
 }) {
   useLocale();
-  const tvNeeded = needsLocalKey(service);
   const configured = showIdentifier ? Boolean(value.trim()) : service?.has_credential && !tvNeeded;
 
   return (
@@ -309,6 +317,14 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
     setSaving(true);
     setError(null);
 
+    const remaining = { ...edits };
+    const refreshMetadata = (capability: Capability, next?: ServiceMetadata) => {
+      const refreshed: ServiceMetadataMap = next ? { [capability]: next } : {};
+      for (const other of SERVICE_CAPABILITIES) {
+        if (other !== capability && !remaining[other]) refreshed[other] = currentMetadata(other);
+      }
+      setMetadata(previous => ({ ...previous, ...refreshed }));
+    };
     let writing: Capability | undefined;
     try {
       checkOwner();
@@ -358,16 +374,12 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
         const next = await saveClientService(capability, draft, expectedRevision);
         checkOwner();
         if (!next) throw new Error(tr("Reload {{v0}} before saving again.", { v0: SERVICE_DEFINITIONS[capability].title }));
-        // Reflect refreshed TV status without replacing another draft's metadata.
-        const refreshed: ServiceMetadataMap = { [capability]: next };
-        for (const other of SERVICE_CAPABILITIES) {
-          if (other !== capability && !edits[other]) refreshed[other] = currentMetadata(other);
-        }
-        setMetadata(previous => ({ ...previous, ...refreshed }));
+        delete remaining[capability];
+        refreshMetadata(capability, next);
         edit(capability);
         writing = undefined;
         if (next.provider !== draft.provider) throw new Error(providerChanged());
-        if (next.account_synced === false || next.has_credential !== draft.enabled || needsLocalKey(next)) {
+        if (next.account_synced === false || next.has_credential !== draft.enabled || needsLocalKey(capability, next)) {
           throw new Error(tr("The account key changed. Check the current key before saving again."));
         }
       }
@@ -377,17 +389,16 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
       if (!sameIdentity()) return reset();
       // A failed account write can still have changed the TV's local copy.
       if (writing) {
-        const capability = writing;
-        const current = currentMetadata(capability);
-        if (current) {
-          setMetadata(previous => ({ ...previous, [capability]: current }));
-          const change = edits[capability];
-          const staleRemoval = change?.kind === "clear" && (current.revision !== metadata?.[capability]?.revision
-            || current.account_revision !== metadata?.[capability]?.account_revision);
-          if (current.provider !== change?.provider || staleRemoval) {
-            edit(capability);
-          }
-        }
+        const current = currentMetadata(writing);
+        const baseline = metadata?.[writing];
+        const change = remaining[writing];
+        const staleRemoval = change?.kind === "clear" && (current?.revision !== baseline?.revision
+          || current?.account_revision !== baseline?.account_revision);
+        const discard = current && (current.provider !== change?.provider || staleRemoval);
+        if (discard) edit(writing);
+        // A local-only write may change the TV revision. Keep the account revision pinned for retries.
+        const canRefresh = discard || accountRevisionOf(current) === accountRevisionOf(baseline);
+        refreshMetadata(writing, canRefresh ? current : undefined);
       }
       setError(formatSettingsError(err, tr("Failed to save API keys.")));
     } finally {
@@ -450,7 +461,7 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
                 const speech = capability !== "admission" && isSpeechProvider(provider) ? SPEECH_PROVIDERS[provider] : undefined;
                 return <div key={capability}>
                   <KeyFieldRow field={{ key: provider === "azure" ? tr("Azure Speech key") : definition.keyLabel, name: capability === "admission" ? definition.providerName : `${speech?.name ?? definition.providerName} · ${capability === "tts" ? "TTS" : "ASR"}`, description: definition.description }}
-                    value={change?.kind === "replace" ? change.value : ""} disabled={saving} showIdentifier={false} service={current}
+                    value={change?.kind === "replace" ? change.value : ""} disabled={saving} showIdentifier={false} service={current} tvNeeded={needsLocalKey(capability, current)}
                     removing={change?.kind === "clear"}
                     onRemove={() => edit(capability, change?.kind === "clear" ? undefined : { provider, kind: "clear" })}
                     onChange={value => edit(capability, value ? { provider, kind: "replace", value } : undefined)} />

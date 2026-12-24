@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/client";
 import { tr } from "@/i18n";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -107,6 +108,73 @@ it("reflects an ASR rotation while saving TTS, including the missing local key",
   await screen.findByText(tr("TV key needed"));
   expect(input).toHaveProperty("placeholder", tr("Enter key on this TV"));
   expect(calls("asr")).toHaveLength(0);
+});
+
+it("retries a conflicting ASR replacement against its original revision after TTS refreshes the account", async () => {
+  delete window.OctosNativeByok;
+  const initial = { ...account().services, asr: service("volcano", {}) };
+  const rotated = { ...initial, asr: { ...initial.asr, revision: "rotated", credential_revision: "changed" } };
+  api.request.mockResolvedValueOnce({ profile_id: profile.id, services: initial })
+    .mockImplementation(async (url, init) => {
+      if (url.endsWith("/asr") && JSON.parse(init.body).expected_revision !== rotated.asr.revision) {
+        throw new ApiError(409, "Revision conflict");
+      }
+      return { profile_id: profile.id, services: rotated };
+    });
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.change(await screen.findByLabelText(tr("Volcano TTS API Key")), { target: { value: "replacement" } });
+  const asr = screen.getByLabelText(tr("Volcano ASR API Key"));
+  fireEvent.change(asr, { target: { value: "asr-draft" } });
+  const save = screen.getByRole("button", { name: tr("Save speech keys") });
+  fireEvent.click(save);
+  await screen.findByRole("alert");
+  expect(asr).toHaveProperty("value", "asr-draft");
+  await act(async () => { fireEvent.click(save); });
+  expect(calls("tts")).toHaveLength(1);
+  expect(calls("asr").map(call => call.body.expected_revision)).toEqual(["volcano-r1", "volcano-r1"]);
+  expect(screen.getByRole("alert").textContent).toContain("Revision conflict");
+  expect(asr).toHaveProperty("value", "asr-draft");
+});
+
+it.each([false, undefined])("drops the saved TTS confirmation when ASR reveals a TTS rotation (local_credential: %s)", async local => {
+  const initial = { ...account().services, asr: service("volcano", {}) };
+  let services = initial;
+  let finishAsr!: () => void;
+  api.request.mockImplementation(async url => {
+    if (url.endsWith("/tts")) services = { ...initial, tts: { ...initial.tts, revision: "saved" } };
+    if (url.endsWith("/asr")) {
+      await new Promise<void>(resolve => { finishAsr = resolve; });
+      services = {
+        ...initial,
+        tts: { ...initial.tts, revision: "rotated", credential_revision: "changed" },
+        asr: { ...initial.asr, revision: "saved" },
+      };
+    }
+    return { profile_id: profile.id, services };
+  });
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const tts = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  const asr = screen.getByLabelText(tr("Volcano ASR API Key"));
+  const reconcile = (raw: string) => {
+    const result = JSON.parse(raw);
+    result.services.tts.local_credential = result.services.tts.revision === "saved" ? true : local;
+    result.services.asr.local_credential = result.services.asr.revision === "saved";
+    return JSON.stringify(result);
+  };
+  native.reconcile.mockImplementationOnce(reconcile).mockImplementationOnce(reconcile);
+  fireEvent.change(tts, { target: { value: "tts-draft" } });
+  fireEvent.change(asr, { target: { value: "asr-draft" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  const confirmation = tr("Key encrypted and saved on this TV.");
+  await screen.findByText(confirmation);
+  expect(tts).toHaveProperty("placeholder", "••••••••");
+  await act(async () => finishAsr());
+  expect(getService("tts")?.revision).toBe("rotated");
+  expect(getService("tts")?.local_credential).toBe(local);
+  expect(tts).toHaveProperty("placeholder", tr("Enter key on this TV"));
+  expect(screen.getByText(tr("TV key needed"))).toBeTruthy();
+  expect(screen.getAllByText(confirmation)).toHaveLength(1);
+  expect(asr).toHaveProperty("placeholder", "••••••••");
 });
 
 it("keeps the original ASR revision when TTS refreshes the account before removal", async () => {
