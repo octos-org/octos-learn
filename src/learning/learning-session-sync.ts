@@ -12,6 +12,25 @@ import { isOllLessonArtifact } from "./oll/oll-artifacts";
 import { isSelectionEnhancementArtifact } from "./selection-enhancements";
 import { signedInAccount } from "./history/signed-in-account";
 
+// Entry, retries and history drawers share the same file-list budget.
+const FILE_LIST_LIMIT = 6;
+let freeSlots = FILE_LIST_LIMIT;
+const waiting: Array<() => void> = [];
+
+async function listFiles(id: string, checkAccount: () => string | null) {
+  if (freeSlots > 0) freeSlots--;
+  else await new Promise<void>(resolve => waiting.push(resolve));
+  try {
+    checkAccount();
+    return await getSessionFiles(id, checkAccount);
+  } finally {
+    // Transfer this slot directly so a new arrival cannot take it first.
+    const next = waiting.shift();
+    if (next) next();
+    else freeSlots++;
+  }
+}
+
 export function sessionTimestamp(sessionId: string): number {
   const value = Number(/^learn-(\d+)/.exec(sessionId)?.[1]);
   return Number.isFinite(value) && value > 0 ? value : Date.now();
@@ -24,7 +43,7 @@ function usableTitle(value: unknown): string | null {
     && isSubstantiveLearningText(text) ? text : null;
 }
 
-async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: () => void): Promise<string | null> {
+async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: () => string | null): Promise<string | null> {
   // Prefer a complete saved lesson to a streaming fragment. Never materialize
   // or regenerate a lesson just to restore its display title.
   const lessons = files.filter(isOllLessonArtifact).sort((a, b) =>
@@ -47,7 +66,7 @@ async function recoverTitle(id: string, files: SessionFileInfo[], checkAccount: 
   }
   checkAccount();
   try {
-    const messages = await getMessages(id, 50);
+    const messages = await getMessages(id, 50, 0, undefined, undefined, checkAccount);
     checkAccount();
     for (const message of messages) {
       if (message.role !== "user") continue;
@@ -63,7 +82,7 @@ export async function discoverServerLearningSessions({ recoverTitles = true, acc
   recoverTitles?: boolean;
   account?: ReturnType<typeof signedInAccount>;
 } = {}): Promise<LearningSessionRecord[]> {
-  // Observe even a profile resolved and replaced during a single request.
+  // A switch away and back during one request still invalidates the result.
   const stop = onIdentityChange(account.changed);
   try {
     return await discover(recoverTitles, account.check);
@@ -74,7 +93,7 @@ export async function discoverServerLearningSessions({ recoverTitles = true, acc
 
 async function discover(recoverTitles: boolean, checkAccount: () => string | null) {
   checkAccount();
-  const remote = await listSessions();
+  const remote = await listSessions(checkAccount);
   const localScope = checkAccount();
   let deleted = new Set<string>();
   // This only filters the local resume index; server authorization and fact
@@ -85,17 +104,14 @@ async function discover(recoverTitles: boolean, checkAccount: () => string | nul
   }
   const sessions = remote.filter(session => session.id.startsWith("learn-") && !deleted.has(session.id));
   const result: LearningSessionRecord[] = [];
-  // Keep network concurrency bounded for accounts with a long history.
-  const batchSize = 6;
-  for (let start = 0; start < sessions.length; start += batchSize) {
+  for (let start = 0; start < sessions.length; start += FILE_LIST_LIMIT) {
     checkAccount();
     // Drain siblings before propagating a failure so a retry cannot
     // overlap the outstanding file requests from this batch.
-    const batch = await Promise.allSettled(sessions.slice(start, start + batchSize).map(async session => {
+    const batch = await Promise.allSettled(sessions.slice(start, start + FILE_LIST_LIMIT).map(async session => {
       // File-list errors propagate: an incomplete discovery must never be
       // treated as authoritative evidence for deleting the local index.
-      checkAccount();
-      const files = await getSessionFiles(session.id);
+      const files = await listFiles(session.id, checkAccount);
       const scope = checkAccount() ?? "anonymous";
       if (!files.some(file => isOllLessonArtifact(file) || isSelectionEnhancementArtifact(file))) return null;
       const createdAt = sessionTimestamp(session.id);

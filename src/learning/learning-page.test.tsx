@@ -422,16 +422,58 @@ describe("LearningPage", () => {
     expect(getLearningSession(id)).toEqual(before);
   });
 
-  it("does not adopt, prune or retry after the first resolved profile changes under the same login", async () => {
+  it("opens the entry board when restoring the current session exceeds storage quota", async () => {
+    const stale = createProvisionalLearningSession(100);
+    promoteLearningSession(stale.id, "Previous lesson");
+    let finish!: () => void;
+    sessionApiMock.listSessions.mockReturnValueOnce(new Promise(resolve => { finish = () => resolve([]); }));
+    render(<LearningPage />);
+    expect(screen.queryByTestId("learning-workspace")).toBeNull();
+    const write = Storage.prototype.setItem;
+    const quota = vi.fn(() => { throw new DOMException("Storage full", "QuotaExceededError"); });
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith("octos_learning_current_session_v2:")) quota();
+      write.call(this, key, value);
+    });
+    try {
+      await act(async () => finish());
+      expect(quota).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+      expect(learningWorkspaceMock.props?.sessionId).toBe(stale.id);
+      expect(sessionApiMock.listSessions).toHaveBeenCalledOnce();
+    } finally { spy.mockRestore(); }
+  });
+
+  it("never reconciles an unresolved login into the last of two queued profile changes", async () => {
     localStorage.setItem("octos_session_token", "session");
+    const remote = "learn-100-remote";
+    sessionApiMock.listSessions.mockResolvedValue([{ id: remote, title: "Earlier lesson" }]);
+    render(<LearningPage />);
+    localStorage.setItem("selected_profile", "profile-a");
+    localStorage.setItem("selected_profile", "profile-b");
+    const local = createProvisionalLearningSession(200);
+    const before = promoteLearningSession(local.id, "Saved here");
+    await act(async () => {
+      // Both events read the final value from storage.
+      for (const newValue of ["profile-a", "profile-b"]) {
+        window.dispatchEvent(new StorageEvent("storage", { key: "selected_profile", newValue }));
+      }
+    });
+    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    expect(sessionApiMock.listSessions).not.toHaveBeenCalled();
+    expect(getLearningSession(remote)).toBeNull();
+    expect(getLearningSession(local.id)).toEqual(before);
+    expect(sessionApiMock.getSessionFiles).not.toHaveBeenCalled();
+  });
+
+  it("does not adopt, prune or retry after the profile changes during file discovery under the same login", async () => {
+    localStorage.setItem("octos_session_token", "session");
+    localStorage.setItem("selected_profile", "profile-a");
     window.history.replaceState({}, "", "/board?new-board=1");
     const deleted = vi.spyOn(DeviceHistoryQueue.prototype, "deletedSessionIds").mockResolvedValue([]);
     vi.useFakeTimers();
     try {
-      sessionApiMock.listSessions.mockImplementation(async () => {
-        localStorage.setItem("selected_profile", "profile-a");
-        return [{ id: "learn-100-remote", title: "History" }];
-      });
+      sessionApiMock.listSessions.mockResolvedValue([{ id: "learn-100-remote", title: "History" }]);
       const files = await sessionApiMock.getSessionFiles("learn-100-remote");
       sessionApiMock.getSessionFiles.mockClear();
       let release!: () => void;
@@ -457,10 +499,8 @@ describe("LearningPage", () => {
     try {
       window.history.replaceState({}, "", "/board?new-board=1");
       localStorage.setItem("octos_session_token", "session");
-      sessionApiMock.listSessions.mockImplementationOnce(async () => {
-        localStorage.setItem("selected_profile", "profile-a");
-        throw new Error("offline");
-      });
+      localStorage.setItem("selected_profile", "profile-a");
+      sessionApiMock.listSessions.mockRejectedValueOnce(new Error("offline"));
       await act(async () => { render(<LearningPage />); });
       localStorage.setItem("selected_profile", "profile-b");
       await act(async () => { await vi.advanceTimersByTimeAsync(500); });

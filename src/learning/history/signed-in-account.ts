@@ -1,20 +1,19 @@
 import { getSelectedProfileId, getToken } from "@/api/client";
 
-/** Pin the first known profile for this login. Once invalid, even switching
- * back cannot revive work that crossed an account boundary. */
+/** Pin the identity before any requests. Queued storage events can all see
+ * the last profile, so a later selection cannot identify an earlier request. */
 export function signedInAccount() {
   const token = getToken();
-  let profile = getSelectedProfileId();
+  const profile = getSelectedProfileId();
+  const unresolved = Boolean(token && !profile);
   let invalid = false;
   const changed = () => {
-    const now = getSelectedProfileId();
-    profile ??= now;
-    invalid ||= getToken() !== token || now !== profile;
+    invalid ||= getToken() !== token || getSelectedProfileId() !== profile;
     return invalid;
   };
   const check = (owner?: string) => {
-    if (changed() || (owner !== undefined && owner !== profile)) throw new Error("The account changed");
+    if (unresolved || changed() || (owner !== undefined && owner !== profile)) throw new Error("The account changed");
     return profile;
   };
-  return { check, changed };
+  return { check, changed, unresolved };
 }

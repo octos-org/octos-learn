@@ -586,6 +586,8 @@ export interface UiProtocolBridge {
    * the connection is closed or the bridge has given up reconnecting.
    */
   callMethod<T = unknown>(method: string, params?: unknown): Promise<T>;
+  /** Whether this socket opened with the current credential for the target profile. */
+  matchesAccount(profile: string | null): boolean;
 
   onMessageDelta(handler: (e: MessageDeltaEvent) => void): () => void;
   /** Host-routed read tools; consumers must verify the active peer/session/turn. */
@@ -1882,6 +1884,8 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
   private ws: WebSocket | null = null;
   private sessionId: string | null = null;
   private profileId: string | null | undefined = undefined;
+  private socketProfileId: string | null = null;
+  private socketTokenIsCurrent = () => false;
   /** Codex BLOCK E: client-side topic scope for envelope filtering.
    *  The server still replays root-scope events to every topic-bridge
    *  today (parallel server PR will add scope-by-topic replay + live).
@@ -2746,6 +2750,10 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
     return this.request<T>(method, params ?? null);
   }
 
+  matchesAccount(profile: string | null): boolean {
+    return this.socketTokenIsCurrent() && this.socketProfileId === profile;
+  }
+
   onMessageDelta(handler: Listener<MessageDeltaEvent>): () => void {
     return this.subMessageDelta.add(handler);
   }
@@ -2967,6 +2975,10 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
       !this.hasEverOpened && !this.startupSessionError && this.reconnectAttempts > 0 &&
       token && /^[A-Za-z0-9._-]+$/.test(token)
       ? ["octos-ui", "octos.bearer." + token] : undefined;
+    this.socketTokenIsCurrent = () => token === this.cfg.getToken();
+    // Sessionless sockets have no session/open acknowledgement. Capture
+    // their profile at each upgrade, including reconnects.
+    this.socketProfileId = this.sessionId ? this.profileId ?? null : this.cfg.getProfileId();
     if (token && !protocols) params.append("token", token);
     for (const feature of this.cfg.features) {
       params.append("ui_feature", feature);
@@ -3110,6 +3122,7 @@ class UiProtocolBridgeImpl implements UiProtocolBridge {
       // `startBridgeForSession`.
       const isReopen = this.hasEverOpened;
       this.hasEverOpened = true;
+      this.socketProfileId = openResult?.opened?.active_profile_id ?? this.socketProfileId;
       const supportedFeatures =
         openResult?.opened?.capabilities?.supported_features;
       const negotiatedProjectionV2 =

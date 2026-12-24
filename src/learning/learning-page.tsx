@@ -262,7 +262,8 @@ function LearningServerSync({
       }
     };
 
-    void sync();
+    if (account.unresolved) finish([], null);
+    else void sync();
     return () => {
       cancelled = true;
       stop();
@@ -462,10 +463,10 @@ export function LearningPage({ visit }: { visit?: symbol }) {
       discovered: LearningSessionRecord[],
       owner: string | null,
     ) => {
-      if (owner === null) {
-        setServerSyncReady(true);
-        return;
-      }
+      // Queue readiness before any fallible storage writes. React batches
+      // this with the resumed record when reconciliation succeeds.
+      setServerSyncReady(true);
+      if (owner === null) return;
 
       // This workspace can already have promoted its provisional record,
       // switched boards, or started a save. Reconcile history only. Neither
@@ -489,10 +490,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
 
       if (freshBoard) return;
       const current = recordRef.current;
-      if (current.source?.kind === "course-pack") {
-        setServerSyncReady(true);
-        return;
-      }
+      if (current.source?.kind === "course-pack") return;
       const currentHasLocalWhiteboard =
         hasDurableLocalWhiteboardContent(current.id);
       const currentWasRemoved =
@@ -529,7 +527,6 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         setWakeSessionId(null);
         setRecord(next);
       }
-      setServerSyncReady(true);
     },
     [
       freshBoard,

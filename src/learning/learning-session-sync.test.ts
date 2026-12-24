@@ -13,7 +13,7 @@ describe("historical learning titles", () => {
     api.list.mockResolvedValue([{ id: saved.id, title: "[[LEARNING_SESSION]]" }]);
     api.files.mockResolvedValue([{ filename: "one.octos-lesson.json", path: "/lesson.json" }]);
     api.messages.mockResolvedValue([]);
-    Object.assign(who, { token: "alice", profile: null });
+    Object.assign(who, { token: null, profile: null });
   });
   it("gives nothing found for one account to another that signs in meanwhile", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
@@ -23,15 +23,19 @@ describe("historical learning titles", () => {
       during.mockImplementationOnce(async () => { Object.assign(who, change); return answer; });
       await expect(discoverServerLearningSessions()).rejects.toThrow("account changed");
     }
-    // Only now known which account this login is: the same one.
-    Object.assign(who, { token: "alice", profile: null });
-    const answer = await api.list();
-    api.list.mockImplementationOnce(async () => { who.profile = "alice"; return answer; });
+  });
+  it("waits for a known profile before starting signed-in discovery", async () => {
+    who.token = "session";
+    await expect(discoverServerLearningSessions()).rejects.toThrow("account changed");
+    expect(api.list).not.toHaveBeenCalled();
+    who.profile = "profile-a";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
     expect(await discoverServerLearningSessions()).toHaveLength(1);
   });
-  it("remembers a profile resolved and replaced before the first list returns", async () => {
+  it("remembers a profile switch even if reversed before the first list returns", async () => {
+    Object.assign(who, { token: "session", profile: "profile-a" });
     api.list.mockImplementationOnce(async () => {
-      for (const profile of ["profile-a", "profile-b"]) {
+      for (const profile of ["profile-b", "profile-a"]) {
         who.profile = profile;
         window.dispatchEvent(new Event("octos:identity-changed"));
       }
@@ -88,6 +92,26 @@ describe("historical learning titles", () => {
     });
     await discoverServerLearningSessions({ recoverTitles: false });
     expect(api.files).toHaveBeenCalledTimes(50);
+    expect(peak).toBe(6);
+  });
+  it("shares six file requests across entry and drawer discovery", async () => {
+    api.list.mockResolvedValue(Array.from({ length: 6 }, (_, i) => ({ id: `learn-${i}` })));
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    let active = 0, peak = 0;
+    api.files.mockImplementation(async () => {
+      peak = Math.max(peak, ++active);
+      try {
+        await pending;
+        return [];
+      } finally { active--; }
+    });
+    const entry = discoverServerLearningSessions({ recoverTitles: false });
+    const drawer = discoverServerLearningSessions();
+    await Promise.resolve();
+    release();
+    await Promise.all([entry, drawer]);
+    expect(api.files).toHaveBeenCalledTimes(12);
     expect(peak).toBe(6);
   });
   it("does not restore a board deleted while its file list is in flight", async () => {

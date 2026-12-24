@@ -98,6 +98,7 @@ function makeDeferredBridge(): DeferredBridge {
   let sessionOpenedHandler: ((opened: SessionOpenedResult) => void) | null =
     null;
   const bridge: UiProtocolBridge = {
+    matchesAccount: () => true,
     start: vi.fn(async () => {
       startCalls++;
       await startPromise;
