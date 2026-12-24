@@ -21,6 +21,7 @@ import {
 } from "./learning-session-store";
 import { storeWakeAudio } from "./wake-audio-handoff";
 import { LearningPage } from "./learning-page";
+import { awardsHeld, nextBoardSettled } from "./academy/award-events";
 
 vi.mock("@/byok/services", () => ({ prepareClientServices: vi.fn(async () => {}) }));
 vi.mock("@/byok/providers", () => ({ availableService: () => true }));
@@ -145,6 +146,43 @@ describe("LearningPage", () => {
     nativeTtsConfigMock.fetch.mockResolvedValue({ version: 1, enabled: false });
     nativeTtsConfigMock.configure.mockReset();
     coursePackLibraryMock.load.mockReset();
+  });
+
+  it("holds medals from one worksheet until the board of the next has taken over, however long finding the boards takes", async () => {
+    window.history.replaceState({}, "", "/board?new-board=1");
+    const first = render(<LearningPage />);
+    await waitFor(() => expect(learningWorkspaceMock.props?.onStartWorksheet).toBeTypeOf("function"));
+    expect(awardsHeld()).toBe(false);
+    // Nothing comes up while the first board is still being saved, and it stays there when that fails.
+    learningWorkspaceMock.props!.onInkSaveHandlerChange!(async () => { throw new Error("not saved"); });
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    learningWorkspaceMock.props!.onStartWorksheet!({ mode: "tower", tower_floor: 1 });
+    expect(awardsHeld()).toBe(true);
+    await waitFor(() => expect(alert).toHaveBeenCalledOnce());
+    expect([awardsHeld(), navigateMock.mock.calls.length]).toEqual([false, 0]);
+    learningWorkspaceMock.props!.onInkSaveHandlerChange!(null);
+
+    let found!: (sessions: unknown[]) => void;
+    sessionApiMock.listSessions.mockReturnValue(new Promise((resolve) => { found = resolve; }));
+    learningWorkspaceMock.props!.onStartWorksheet!({ mode: "tower", tower_floor: 1 });
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledOnce());
+    window.history.replaceState({}, "", navigateMock.mock.calls[0]![0]);
+    first.unmount();
+    learningWorkspaceMock.props = null;
+    render(<LearningPage />);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect([learningWorkspaceMock.props, awardsHeld()]).toEqual([null, true]);
+    await act(async () => found([]));
+    await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
+    // The board itself lets go of it once it holds them (stood in for here).
+    expect(awardsHeld()).toBe(true);
+    nextBoardSettled();
+
+    // Going home is no way to another board.
+    learningWorkspaceMock.props!.onBack!();
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledTimes(2));
+    expect(awardsHeld()).toBe(false);
+    alert.mockRestore();
   });
 
   it("opens the opt-in OLL fixture without Skill or device gates", async () => {

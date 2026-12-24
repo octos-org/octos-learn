@@ -110,6 +110,8 @@ export interface WorksheetSubmission {
   grading: "open" | "complete";
   /** The highest floor of the tower this account has cleared, 0 before the first. */
   tower_cleared?: number;
+  /** Counted up by the service with every change of the account's record: which of two `tower_cleared` is the later one. */
+  tower_revision?: number;
 }
 export interface WorksheetState { worksheet: Worksheet | null; submission: WorksheetSubmission | null }
 export interface WorksheetSubmissionRequest { submission_id: string; choices: Record<string, string>; ink: WorksheetInk }
@@ -168,22 +170,28 @@ export function worksheetPercent(worksheet: Worksheet, results: readonly Workshe
 
 /**
  * The floor of the tower that is next. `first`: no floor cleared yet. `next`: after an ordinary sheet, where the learner
- * left off. `on`: this floor is cleared. `retry`: it is not, and is asked again with new questions.
+ * left off. `on`: this floor is cleared. `retry`: it is not, and is asked again with new questions. Never a floor that is
+ * not open: when a board further down was deleted, the way on starts from what is still cleared.
  */
 export interface Climb { floor: number; from: "first" | "next" | "on" | "retry" }
 export function climbOf(worksheet: Worksheet, submission: WorksheetSubmission): Climb | null {
   const percent = worksheetPercent(worksheet, submission.results), { mode, tower_floor } = worksheet;
   if (percent === null) return null;
   const high = percent >= WORKSHEET_HIGH_SCORE;
-  if (mode === "tower" && tower_floor !== undefined) return high ? { floor: tower_floor + 1, from: "on" } : { floor: tower_floor, from: "retry" };
-  if (mode !== undefined || !high || submission.tower_cleared === undefined) return null;
-  return { floor: submission.tower_cleared + 1, from: submission.tower_cleared ? "next" : "first" };
+  const cleared = submission.tower_cleared;
+  if (mode === "tower" && tower_floor !== undefined) {
+    const climb: Climb = high ? { floor: tower_floor + 1, from: "on" } : { floor: tower_floor, from: "retry" };
+    return cleared !== undefined && climb.floor > cleared + 1 ? { floor: cleared + 1, from: "next" } : climb;
+  }
+  if (mode !== undefined || !high || cleared === undefined) return null;
+  return { floor: cleared + 1, from: cleared ? "next" : "first" };
 }
 
 /**
  * What the page knows of a submission together with one more answer from the service. Each request about one item is
  * answered with all of them as they were then, and answers can arrive out of order, so every item keeps its latest
- * revision. A lesson the page has linked is newer than one in an answer.
+ * revision. A lesson the page has linked is newer than one in an answer. How far the tower is cleared is taken from the
+ * later answer as well, also when that is less than before.
  */
 export function mergeSubmission(current: WorksheetSubmission | null, incoming: WorksheetSubmission): WorksheetSubmission {
   if (current?.submission_id !== incoming.submission_id) return incoming;
@@ -194,6 +202,7 @@ export function mergeSubmission(current: WorksheetSubmission | null, incoming: W
     const lesson = known.lesson_turn_id ?? result.lesson_turn_id;
     return lesson === undefined ? latest : { ...latest, lesson_turn_id: lesson };
   });
-  const cleared = Math.max(current.tower_cleared ?? 0, incoming.tower_cleared ?? 0);
-  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open", ...(incoming.tower_cleared === undefined && current.tower_cleared === undefined ? {} : { tower_cleared: cleared }) };
+  const { tower_cleared, tower_revision } = incoming.tower_cleared === undefined || (current.tower_revision ?? 0) > (incoming.tower_revision ?? 0) ? current : incoming;
+  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open",
+    ...(tower_cleared === undefined ? {} : { tower_cleared }), ...(tower_revision === undefined ? {} : { tower_revision }) };
 }

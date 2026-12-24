@@ -100,12 +100,12 @@ export function pickWarmUps({ count, history = [], now = Date.now(), random = Ma
   return picked.sort((a, b) => a.which - b.which).map(({ family, instance }) => build(family, instance));
 }
 
-/** Practice on one warm-up that went wrong: the same kind of sum, not asked this week while there is one, else one of its group. Null when it is no warm-up. */
-export function pickWarmUpsAlike({ family_id, size, history = [], now = Date.now(), random = Math.random }) {
+/** Practice on one warm-up that went wrong (`instance_id`: never that very sum): the same kind of sum, not asked this week while there is one, else one of its group. Null when it is no warm-up. */
+export function pickWarmUpsAlike({ family_id, instance_id: wrong, size, history = [], now = Date.now(), random = Math.random }) {
   const focus = WARM_UPS.find(family => family.family_id === family_id);
   if (!focus) return null;
   const { fresh, oldest } = lately(history, now), group = GROUPS.find(families => families.includes(focus)), order = [focus, ...group.filter(family => family !== focus)], picked = [];
-  const taken = ({ instance_id }) => picked.some(entry => entry.instance.instance_id === instance_id);
+  const taken = ({ instance_id }) => instance_id === wrong || picked.some(entry => entry.instance.instance_id === instance_id);
   while (picked.length < size) {
     const [family, left] = order.map(one => [one, fresh(one).filter(instance => !taken(instance))]).find(([, some]) => some.length) ?? [];
     if (family) picked.push({ family, instance: left[Math.floor(random() * left.length)] });

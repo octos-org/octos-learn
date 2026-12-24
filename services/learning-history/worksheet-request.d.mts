@@ -10,6 +10,7 @@ export const WORKSHEET_MIXED: "mixed";
 export const WORKSHEET_TOPICS: readonly WorksheetTopic[];
 export type WorksheetMode = "drill" | "tower";
 export const WORKSHEET_MODES: readonly WorksheetMode[];
+export function isMode(value: unknown): value is WorksheetMode;
 export const WORKSHEET_HIGH_SCORE: number;
 export function scoreOf(right: number, total: number): number;
 export const DRILL_COUNT: number;

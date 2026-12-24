@@ -349,6 +349,16 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
   const fresh = new Set();
   store.db.exec("BEGIN IMMEDIATE");
   try {
+    // A worksheet award follows the sheets there still are. One that is no longer met goes, also when the sheet named as
+    // its evidence is not the one deleted (ten sheets were counted); one that others still meet stays, without a new ceremony.
+    const met = new Map(awards.map(award => [`${award.achievement_id}\u0000${award.scope}`, award.event]));
+    for (const held of store.db.prepare("SELECT achievement_id,scope,evidence_event_id FROM achievements WHERE owner=?").all(owner)) {
+      if (ACHIEVEMENT_BY_ID.get(held.achievement_id)?.category !== "sheet") continue;
+      const event = met.get(`${held.achievement_id}\u0000${held.scope}`);
+      if (!event) store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?").run(owner, held.achievement_id, held.scope);
+      else if (event.id !== held.evidence_event_id) store.db.prepare("UPDATE achievements SET evidence_event_id=?,earned_at=?,teacher_id=? WHERE owner=? AND achievement_id=? AND scope=?")
+        .run(event.id, event.occurred_at, presenter(event), owner, held.achievement_id, held.scope);
+    }
     // Withdraw awards whose evidence no longer exists (deleted run or session).
     store.db.prepare(`DELETE FROM achievements WHERE owner=? AND NOT EXISTS(
       SELECT 1 FROM events e WHERE e.owner=achievements.owner AND e.event_id=achievements.evidence_event_id)`).run(owner);

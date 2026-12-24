@@ -291,6 +291,8 @@ test("each style keeps to its levels, and only foundation has plain sums", () =>
   assert.deepEqual([...new Set(mix("challenge"))], ["33344"]);
 });
 
+const everyInstance = families => families.flatMap(family => instances(family).map(instance => build(family, instance)));
+
 test("every floor of the tower has four puzzles of the agreed levels, new ones however long one climbs", () => {
   let history = [];
   const agreed = floor => [[2, 3, 3, 3], [3, 3, 3, 4], [3, 3, 4, 4]][floor - 1] ?? [4, 4, 4, 4];
@@ -303,6 +305,32 @@ test("every floor of the tower has four puzzles of the agreed levels, new ones h
     for (const { instance_id } of sheet) assert.ok(!week.has(instance_id), instance_id);
     // Every other question went wrong: what comes back still fits the floor.
     history = [...remember(sheet, now, "incorrect").map((entry, index) => index % 2 ? entry : { ...entry, status: "correct" }), ...history];
+  }
+});
+
+test("a floor keeps its levels when all of one were asked this week: what was asked longest ago comes round again", () => {
+  for (const [floor, levels] of [[1, [2, 3, 3, 3]], [2, [3, 3, 3, 4]], [3, [3, 3, 4, 4]], [4, [4, 4, 4, 4]], [9, [4, 4, 4, 4]]]) for (const used of new Set(levels)) for (const seed of range(1, 5)) {
+    // One a second, the first of them longest ago; everything of the other levels is still to be asked.
+    const all = everyInstance(QUESTIONS.filter(family => family.level === used && family.kind !== "calculation"));
+    const history = all.flatMap((question, index) => remember([question], NOW - all.length * 1000 + index * 1000)).reverse();
+    const sheet = pickFloor({ floor, history, now: NOW, random: chance(seed) });
+    assert.deepEqual(sheet.map(question => question.level), levels, `floor ${floor}, level ${used}`);
+    assert.equal(new Set(sheet.map(question => question.instance_id)).size, 4);
+    const oldest = new Set(all.filter(question => question.kind !== "choice").slice(0, 1).map(question => question.instance_id));
+    if (levels.every(level => level === used)) assert.ok(sheet.some(question => oldest.has(question.instance_id) || question.instance_id === all[0].instance_id));
+  }
+});
+
+test("practice never asks the question it is for, however long ago that was and whatever else was asked", () => {
+  for (const focus of [...QUESTIONS, ...WARM_UPS]) {
+    const wrong = build(focus, instances(focus)[0]), more = WARM_UPS.includes(focus) ? pickWarmUpsAlike : pickAlike, long = remember([wrong], NOW - 60 * DAY, "incorrect");
+    // The family has few others left, or everything was asked this week and the question itself longest ago.
+    const few = remember(everyInstance([focus]).slice(3), NOW), everything = remember(everyInstance(WARM_UPS.includes(focus) ? WARM_UPS : QUESTIONS.filter(family => family.topic === focus.topic)).filter(question => question.instance_id !== wrong.instance_id), NOW);
+    for (const history of [long, [...few, ...long], [...everything, ...long]]) {
+      const drill = more({ family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW, random: chance(3) });
+      assert.equal(new Set(drill.map(question => question.instance_id)).size, 4, focus.family_id);
+      assert.ok(drill.every(question => question.instance_id !== wrong.instance_id), focus.family_id);
+    }
   }
 });
 
@@ -392,7 +420,6 @@ test("a mistake put right since, and a reading that was never settled, bring not
   assert.equal(often([...remember([question], NOW + DAY, "unclear"), ...wrong]), 60);
 });
 
-const everyInstance = families => families.flatMap(family => instances(family).map(instance => build(family, instance)));
 
 test("a question of this week never comes back while there is another one left, in its topic or outside it", () => {
   const patterns = QUESTIONS.filter(family => family.topic === "patterns"), one = family => instances(family).length === 1;

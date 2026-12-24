@@ -10,7 +10,7 @@ import { classroomTeacher } from "./teachers/classroom-teacher";
 import { useLessonTeachers } from "./teachers/lesson-teachers";
 import { narrationTeacher } from "./teachers/narration-teacher";
 import { NEUTRAL_REACTIONS, teacherProfile, teacherReactions, teacherStoredName, useSelectedTeacher, type TeacherDefinition } from "./teachers/teachers";
-import { holdAwards, muteAwardVoice } from "./academy/award-events";
+import { holdAwards, muteAwardVoice, nextBoardSettled } from "./academy/award-events";
 import { getMyMemory } from "../settings/settings-api";
 import { recordDeliveredLesson, recordFailedRequest, recordTeacherText } from "./history/delivered-material";
 import type { PlaybackHistoryBinding, PlaybackHistoryContext } from "./history/playback-recorder";
@@ -2763,7 +2763,7 @@ export function LearningWorkspace({
   // spoken question being answered, or a reply that is still being read. They stay quiet while the learner
   // has muted the teacher on this board. They also wait while a worksheet is being opened, so that one that was still to
   // come on the board before does not appear over the new questions.
-  const worksheetOpening = worksheet.phase === "restoring" && !worksheet.problem;
+  const worksheetOpening = worksheet.opening && !worksheet.problem;
   const replyAudible = Boolean(plainReplyNarrationId) && narrationAudioEnabled && runtime.ttsReady;
   const teacherBusy = historyClassroomBusy || conv.state === "thinking" || conv.state === "speaking" || replyAudible
     || Boolean(ollLesson && !ollLesson.completed && !ollLesson.failure && ollLesson.cursor > 0);
@@ -2771,6 +2771,8 @@ export function LearningWorkspace({
     holdAwards(`classroom:${sessionId}`, teacherBusy || worksheetOpening);
     return () => holdAwards(`classroom:${sessionId}`, false);
   }, [sessionId, teacherBusy, worksheetOpening]);
+  // From here on this board holds them itself. Once, as it opens: later the hold is that of the board to come.
+  useEffect(() => nextBoardSettled(), []);
   useEffect(() => {
     muteAwardVoice(`classroom:${sessionId}`, !narrationAudioEnabled);
     return () => muteAwardVoice(`classroom:${sessionId}`, false);

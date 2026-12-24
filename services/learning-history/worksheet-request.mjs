@@ -12,6 +12,8 @@ export const WORKSHEET_MIXED = "mixed";
 export const WORKSHEET_TOPICS = Object.freeze(["intervals", "queues", "equalizing", "patterns", "substitution", "reasoning"]);
 /** What a sheet is for, when it is not an ordinary one: practice on one question that went wrong, or a floor of the tower. */
 export const WORKSHEET_MODES = Object.freeze(["drill", "tower"]);
+/** Only the name itself: a list with one name in it would pass for that name as a key of an object. */
+export const isMode = value => typeof value === "string" && WORKSHEET_MODES.includes(value);
 /** From this score on a sheet went well: a floor of the tower is cleared with it, and the next one is offered. */
 export const WORKSHEET_HIGH_SCORE = 80;
 /** The part of a sheet that was right, 0 to 100. Every question counts the same, warm-ups too. */

@@ -47,6 +47,7 @@ export class HistoryStore {
         run_id TEXT NOT NULL, seq INTEGER NOT NULL, deleted INTEGER NOT NULL DEFAULT 0,
         operation_key TEXT, PRIMARY KEY(owner,event_id), UNIQUE(owner,operation_key)
       );
+      CREATE INDEX IF NOT EXISTS receipts_owner_run ON receipts(owner,run_id);
       CREATE TABLE IF NOT EXISTS deleted_runs(
         owner TEXT NOT NULL, run_id TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY(owner,run_id)
       );

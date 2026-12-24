@@ -106,6 +106,8 @@
 .learning-worksheet-choices > button { position: relative; }
 .learning-worksheet-line { display: flex; align-items: center; gap: 6px; margin: 0; color: #5b6b68; font-size: 13px; line-height: 16px; }
 .learning-worksheet-line > span { flex: 1; min-width: 0; overflow: hidden; }
+/* What was read is always there to be seen, whatever the buttons beside it are called. */
+.is-narrow > .learning-worksheet-line > span { min-width: 64px; }
 .learning-worksheet-line > span > small { display: block; font-size: 11px; line-height: 14px; white-space: nowrap; }
 .learning-worksheet-line > span > b { display: block; overflow: hidden; color: #23312f; font-size: 16px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .learning-worksheet .learning-worksheet-line > button { position: relative; flex: none; gap: 3px; white-space: nowrap; min-height: 36px; padding: 0 7px; border-width: 1.5px; border-radius: 10px; font-size: 13px; }

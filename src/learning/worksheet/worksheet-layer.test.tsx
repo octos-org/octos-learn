@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { awardsHeld } from "../academy/award-events";
 import type { WorksheetController } from "./use-worksheet";
 import { inkFixture, pagedFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import type { WorksheetItemResult, WorksheetState } from "./worksheet-contract";
 import { WorksheetView } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
-  owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {},
+  owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {}, opening: false, refresh: async () => null,
   choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
@@ -299,24 +300,47 @@ describe("a worksheet of pages", () => {
     fireEvent.click(screen.getByTestId("worksheet-drill-w2"));
     expect(onSheet).toHaveBeenCalledExactlyOnceWith({ mode: "drill", source_worksheet_id: pagedFixture().worksheet_id, source_item_id: "w2" });
   });
-  it("leads up the tower after a high mark, one floor at a time, and asks a floor again that was not cleared", () => {
+  it("leads up the tower after a high mark, one floor at a time, and asks a floor again that was not cleared", async () => {
     const again = { start: vi.fn(), busy: false }, all = ["w1", "w2", "q1", "q2"], wrong = [...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect" as const }];
-    const climb = (results: Parameters<typeof marked>[0], sheet: object, tower_cleared: number | undefined) => {
+    const climb = async (results: Parameters<typeof marked>[0], sheet: object, tower_cleared: number | undefined) => {
       cleanup();
       const { onSheet } = marked(results, {}, { page: 2, again }, sheet, tower_cleared), button = screen.queryByTestId("worksheet-climb");
       expect(screen.queryByTestId("worksheet-climb-overview")?.textContent).toBe(button?.textContent);
       expect(screen.getByTestId("worksheet-again")).toBeTruthy();
-      if (button) fireEvent.click(button);
+      if (button) await act(async () => { fireEvent.click(button); });
       return [button?.textContent, onSheet.mock.calls[0]?.[0]];
     };
-    expect(climb(right(...all), {}, 0)).toEqual(["挑战更难一层", { mode: "tower", tower_floor: 1 }]);
-    expect(climb(right(...all), {}, 4)).toEqual(["挑战第 5 层", { mode: "tower", tower_floor: 5 }]);
-    expect(climb(wrong, {}, 4)).toEqual([undefined, undefined]);
-    expect(climb(right(...all), { mode: "tower", tower_floor: 2 }, 2)).toEqual(["继续挑战第 3 层", { mode: "tower", tower_floor: 3 }]);
-    expect(climb(wrong, { mode: "tower", tower_floor: 2 }, 1)).toEqual(["再闯第 2 层", { mode: "tower", tower_floor: 2 }]);
+    expect(await climb(right(...all), {}, 0)).toEqual(["挑战更难一层", { mode: "tower", tower_floor: 1 }]);
+    expect(await climb(right(...all), {}, 4)).toEqual(["挑战第 5 层", { mode: "tower", tower_floor: 5 }]);
+    expect(await climb(wrong, {}, 4)).toEqual([undefined, undefined]);
+    expect(await climb(right(...all), { mode: "tower", tower_floor: 2 }, 2)).toEqual(["继续挑战第 3 层", { mode: "tower", tower_floor: 3 }]);
+    expect(await climb(wrong, { mode: "tower", tower_floor: 2 }, 1)).toEqual(["再闯第 2 层", { mode: "tower", tower_floor: 2 }]);
     // Practice on a mistake leads back to ordinary sheets; a service from before the tower offers none.
-    expect(climb(right(...all), { mode: "drill" }, 0)).toEqual([undefined, undefined]);
-    expect(climb(right(...all), {}, undefined)).toEqual([undefined, undefined]);
+    expect(await climb(right(...all), { mode: "drill" }, 0)).toEqual([undefined, undefined]);
+    expect(await climb(right(...all), {}, undefined)).toEqual([undefined, undefined]);
+    // A board further down was deleted: the way on starts from what is still cleared.
+    expect(await climb(wrong, { mode: "tower", tower_floor: 3 }, 1)).toEqual(["挑战第 2 层", { mode: "tower", tower_floor: 2 }]);
+    expect(await climb(wrong, { mode: "tower", tower_floor: 3 }, 0)).toEqual(["挑战第 1 层", { mode: "tower", tower_floor: 1 }]);
+    expect(await climb(right(...all), { mode: "tower", tower_floor: 3 }, 3)).toEqual(["继续挑战第 4 层", { mode: "tower", tower_floor: 4 }]);
+  });
+  it("asks how far the account is before it goes up, and when the page is seen again", async () => {
+    const again = { start: vi.fn(), busy: false, failed: false }, all = ["w1", "w2", "q1", "q2"], sheet = { mode: "tower", tower_floor: 3 };
+    let answer!: (now: WorksheetState["submission"]) => void;
+    const refresh = vi.fn(() => new Promise<WorksheetState["submission"]>((resolve) => { answer = resolve; }));
+    const results = [...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect" as const }];
+    const { onSheet } = marked(results, { refresh }, { page: 2, again }, sheet, 2), button = screen.getByTestId<HTMLButtonElement>("worksheet-climb");
+    const now = (tower_cleared: number) => ({ ...submittedFixture([]).submission!, results: all.map((item_id) => ({ item_id, status: item_id === "q2" ? "incorrect" : "correct", revision: 1 })), tower_cleared }) as NonNullable<WorksheetState["submission"]>;
+    fireEvent.click(button);
+    expect([button.disabled, awardsHeld()]).toEqual([true, true]);
+    // The second floor is no longer cleared: the third one is not gone to.
+    await act(async () => answer(now(1)));
+    expect(onSheet).not.toHaveBeenCalled();
+    expect([button.disabled, awardsHeld()]).toEqual([false, false]);
+    fireEvent.click(button);
+    await act(async () => answer(now(2)));
+    expect(onSheet).toHaveBeenCalledExactlyOnceWith({ mode: "tower", tower_floor: 3 });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(refresh).toHaveBeenCalledTimes(3);
   });
   it("says on every page which floor of the tower it is", () => {
     show("ready", { worksheet: { ...pagedFixture(), mode: "tower", tower_floor: 2 } });

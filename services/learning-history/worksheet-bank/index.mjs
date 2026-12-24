@@ -46,7 +46,10 @@ const isChoice = family => Boolean(family.make(instances(family)[0].params).opti
  * numbers, if the style asks them. A reading that was never settled says nothing about the learner and is not counted.
  */
 export const pickQuestions = ({ style, ...rest }) => pick({ plan: PLANS[style], ...rest });
-/** One floor of the tower: puzzles from every topic, of exactly the levels the floor has while there are any left. */
+/**
+ * One floor of the tower: puzzles from every topic, of exactly the levels the floor has. When all of a level were asked
+ * this week, the one asked longest ago comes round again before one of another level is taken.
+ */
 export function pickFloor({ floor, ...rest }) {
   const levels = FLOORS[Math.min(floor, FLOORS.length) - 1];
   return pick({ plan: { exact: true, levels, lowest: Math.min(...levels), highest: Math.max(...levels) }, size: levels.length, topic: MIXED, ...rest });
@@ -85,11 +88,13 @@ function pick({ plan, size, topic, history = [], now = Date.now(), random = Math
   while (picked.length < size) {
     const full = choices() >= Math.floor(size * CHOICES);
     // The topic's own questions first, new families before those on the sheet, written ones once there are enough choices.
-    const pools = [...(plan.exact ? [chosen.filter(family => family.level === levels[0])] : []), chosen, asked].flatMap(all => [open(all), all.filter(uses)]).flatMap(all => full ? [all.filter(family => !isChoice(family)), all] : [all]);
+    const poolsOf = sources => sources.flatMap(all => [open(all), all.filter(uses)]).flatMap(all => full ? [all.filter(family => !isChoice(family)), all] : [all]);
+    const unasked = family => instances(family).some(instance => !taken(instance)), level = plan.exact ? poolsOf([chosen.filter(family => family.level === levels[0])]) : [];
+    const pools = level.some(all => all.some(unasked)) ? level : poolsOf([chosen, asked]);
     let pool = pools.map(all => all.filter(family => left(family).length)).find(all => all.length);
     if (!pool) {
       // Everything there is was asked this week: what was asked longest ago comes round again.
-      take(...oldest(pools.find(all => all.some(family => instances(family).some(instance => !taken(instance)))), taken));
+      take(...oldest(pools.find(all => all.some(unasked)), taken));
       continue;
     }
     const least = Math.min(...pool.map(uses));
@@ -114,13 +119,13 @@ const familyOf = familyId => QUESTIONS.find(family => family.family_id === famil
 /**
  * Practice on one question that went wrong: the same family with other numbers, first those not asked this week. A
  * question that has only its own numbers is followed by the family that asks the same (`ALIKE`), then by the rest of its
- * topic, the nearest in level first. Null when it is not a question of this bank.
+ * topic, the nearest in level first. `instance_id`: the question itself, which is never asked. Null when it is not a question of this bank.
  */
-export function pickAlike({ family_id, size, history = [], now = Date.now(), random = Math.random }) {
+export function pickAlike({ family_id, instance_id: wrong, size, history = [], now = Date.now(), random = Math.random }) {
   const focus = familyOf(family_id);
   if (!focus) return null;
   const { fresh, oldest } = lately(history, now), picked = [], any = list => list[Math.floor(random() * list.length)];
-  const taken = ({ instance_id }) => picked.some(entry => entry.instance.instance_id === instance_id);
+  const taken = ({ instance_id }) => instance_id === wrong || picked.some(entry => entry.instance.instance_id === instance_id);
   const rest = family => fresh(family).filter(instance => !taken(instance));
   const apart = new Map(QUESTIONS.map(family => [family, Math.abs(family.level - focus.level) + random() / 2]));
   const siblings = QUESTIONS.filter(family => family.topic === focus.topic && family !== focus && (!isSum(family) || isSum(focus))).sort((a, b) => apart.get(a) - apart.get(b));

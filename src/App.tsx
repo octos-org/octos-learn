@@ -21,6 +21,7 @@ import { RecordsPage } from "./learning/academy/records-page";
 import { TeachPlanPage } from "./learning/teach/teach-plan-page";
 import { TeachLessonsPage } from "./learning/teach/teach-lessons-page";
 import { AwardHost } from "./learning/academy/award-host";
+import { nextBoardSettled } from "./learning/academy/award-events";
 import { LearnerProfileSender } from "./learning/learner-profile/use-learner-profile";
 import { lazy, Suspense, useEffect } from "react";
 import { tr } from "./i18n";
@@ -86,6 +87,9 @@ export function AppRoutes() {
     const description = document.querySelector('meta[name="description"]');
     description?.setAttribute("content", tr("在互动白板上和 AI 老师一起探索数学。无需账号或 API Key，即可体验三个互动示例。"));
   }, [locale, location.pathname]);
+  // Gone somewhere else than to the board that was on its way.
+  const atBoard = location.pathname.startsWith("/board");
+  useEffect(() => { if (!atBoard) nextBoardSettled(); }, [atBoard]);
   const loading = <div className="workbench-shell grid h-full place-items-center" role="status">{tr("Loading…")}</div>;
   return (
     <Routes>

@@ -1,6 +1,6 @@
 // Worksheet content, private to this service. A worksheet sent to the page is built field by field from here
 // (`publicWorksheet`), so an answer cannot reach it by being added to a question later.
-import { DRILL_COUNT, QUESTION_COUNT, WARM_UP_COUNT, isCount, isFloor } from "./worksheet-request.mjs";
+import { DRILL_COUNT, QUESTION_COUNT, WARM_UP_COUNT, isCount, isFloor, WORKSHEET_TOPICS, isMode } from "./worksheet-request.mjs";
 import { BANK_ID, BANK_VERSION, MIXED, STYLES, TOPICS, pickAlike, pickFloor, pickQuestions, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/index.mjs";
 
 /**
@@ -121,8 +121,8 @@ const PROTOTYPE = {
  */
 function drill({ source_worksheet_id, source_item_id, ...rest }, { focus, ...context }) {
   if (Object.keys(rest).length || !source_worksheet_id || !source_item_id || !focus) return null;
-  const { family_id } = focus, size = DRILL_COUNT, puzzles = pickAlike({ family_id, size, ...context });
-  const questions = puzzles ?? pickWarmUpsAlike({ family_id, size, ...context }) ?? pickWarmUps({ count: size, ...context }), topic = puzzles ? focus.topic : "arithmetic";
+  const { family_id, instance_id } = focus, size = DRILL_COUNT, puzzles = pickAlike({ family_id, instance_id, size, ...context });
+  const questions = puzzles ?? pickWarmUpsAlike({ family_id, instance_id, size, ...context }) ?? pickWarmUps({ count: size, ...context }), topic = puzzles ? focus.topic : "arithmetic";
   return { title: `同类练习 · ${TOPICS[topic] ?? "口算"}`, questions, cards: !puzzles, about: { mode: "drill", source_worksheet_id, ...(family_id ? { focus_family_id: family_id } : {}), focus_topic: topic } };
 }
 /** One floor of the tower. */
@@ -135,9 +135,9 @@ const CN_G2_SPRING = {
   pack_id: BANK_ID, pack_version: BANK_VERSION, language: "zh-CN",
   stages: [{ region_curriculum: "cn_mainland", grade_term: "primary_2_spring" }],
   compose({ language: _page, mode, ...request }, context) {
-    if (mode !== undefined) { const made = Object.hasOwn(MODES, mode) ? MODES[mode](request, context) : null; return made && { language: "zh-CN", ...made }; }
+    if (mode !== undefined) { const made = isMode(mode) ? MODES[mode](request, context) : null; return made && { language: "zh-CN", ...made }; }
     const { question_count, style, topic, ...rest } = request;
-    return Object.keys(rest).length || !isCount(QUESTION_COUNT, question_count) || !STYLES.includes(style) || !(topic === MIXED || Object.hasOwn(TOPICS, topic)) ? null
+    return Object.keys(rest).length || !isCount(QUESTION_COUNT, question_count) || !STYLES.includes(style) || !(topic === MIXED || WORKSHEET_TOPICS.includes(topic)) ? null
       : { language: "zh-CN", title: `${topic === MIXED ? "综合" : TOPICS[topic]}小测`, questions: pickQuestions({ size: question_count, style, topic, ...context }) };
   },
   warmUps: pickWarmUps,

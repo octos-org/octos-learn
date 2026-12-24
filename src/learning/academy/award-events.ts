@@ -30,6 +30,12 @@ export function holdAwards(holder: string, held: boolean) {
   if (held) holders.add(holder); else holders.delete(holder);
   for (const listener of holdListeners) listener();
 }
+// From leaving one board until the next one has taken over: in between neither page is there to hold anything, and what
+// was still to come on the first would appear over the second.
+const NEXT_BOARD = "next-board";
+export const holdAwardsForNextBoard = () => holdAwards(NEXT_BOARD, true);
+/** The next board holds them itself now, or there will be none. */
+export const nextBoardSettled = () => holdAwards(NEXT_BOARD, false);
 export function awardsHeld(): boolean { return holders.size > 0; }
 export function subscribeAwardHold(listener: () => void): () => void {
   holdListeners.add(listener);

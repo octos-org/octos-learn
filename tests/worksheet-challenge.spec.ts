@@ -50,7 +50,7 @@ async function begin(page: Page, warmUps: number, questions: number, style?: str
   await ready(page);
 }
 /** Answers everything and hands it in; right, but for the questions named. */
-async function finish(page: Page, wrong: string[] = []) {
+async function finish(page: Page, wrong: string[] = [], saved = "已保存") {
   h.readings = {};
   for (const [id, key] of Object.entries(h.answers())) {
     await turnTo(page, id);
@@ -63,7 +63,7 @@ async function finish(page: Page, wrong: string[] = []) {
     for (let part = 0; part < parts; part += 1) await write(page, page.getByTestId(`worksheet-answer-${id}`), [[(part + .4) / parts, .35], [(part + .5) / parts, .8]]);
     h.readings[id] = { status: "read", ...(key.blanks ? { texts } : { text: texts[0]! }), confidence: "high" };
   }
-  await expect(page.locator(".learning-ink-status")).toContainText("已保存");
+  await expect(page.locator(".learning-ink-status")).toContainText(saved);
   const next = page.getByTestId("worksheet-next-page");
   while (await next.count()) { await next.click(); await page.waitForTimeout(60); await atRest(page, sheet(page)); }
   await page.getByTestId("worksheet-submit").click();
@@ -103,7 +103,12 @@ test("a wrong question leads to a sheet of four more like it, from a card of thr
   await leadsOn(page, page.getByTestId("worksheet-drill-q1"), await titleOf("q1"));
   expect(families()).toHaveLength(4);
   expect(families()[0]).toBe(q1);
+  // What is said beside the longest names of a topic stays on one line.
+  const said = await page.getByTestId("worksheet-score").evaluate((element) => { const range = document.createRange(); range.selectNodeContents(element); return { lines: new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size, text: element.textContent }; });
+  expect(said).toEqual({ lines: 1, text: "实线框写答案，虚线框写草稿。" });
   await shot(page, "drill-sheet");
+  await page.getByTestId("worksheet-page-1").locator("h2").evaluate((element) => { element.textContent = "同类练习 · 间隔与植树"; });
+  expect(await page.getByTestId("worksheet-score").evaluate((element) => { const range = document.createRange(); range.selectNodeContents(element); return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size; })).toBe(1);
   // The board keeps its sheet, and practice on a mistake has a way back to ordinary ones only.
   const made = h.boards().length;
   await page.reload();
@@ -159,6 +164,57 @@ test("up the tower: a high mark opens it, a floor cleared leads on, and one that
   expect(JSON.stringify(h.answers())).not.toBe(asked);
 });
 
+test("a floor is not gone to that is no longer open, as a board further down was deleted meanwhile", async ({ page }) => {
+  await begin(page, 0, 1);
+  await finish(page);
+  const climb = page.getByTestId("worksheet-climb");
+  await leadsOn(page, climb, "爬塔 · 第 1 层");
+  await finish(page);
+  // One for each of the two sheets.
+  await expect(ceremony(page)).toContainText("全是红勾", { timeout: 15_000 });
+  await page.keyboard.press("Escape");
+  await expect(ceremony(page)).toContainText("初登高塔");
+  await closeCeremony(page);
+  await leadsOn(page, climb, "爬塔 · 第 2 层");
+  await finish(page, [Object.keys(h.answers())[0]!]);
+  await expect(climb).toHaveText("再闯第 2 层");
+  h.deleteBoard(h.boards()[1]!.session_id);
+  const made = h.boards().length;
+  await climb.click();
+  await expect(climb).toHaveText("挑战第 1 层");
+  expect(h.boards()).toHaveLength(made);
+  await leadsOn(page, climb, "爬塔 · 第 1 层");
+});
+
+test("in English everything beside a wrong question fits as well, the answer that was read first of all", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("octos-locale", "en-US"));
+  h.saveProfile(PROFILE);
+  await page.goto("/board?new-board=1");
+  await page.getByTestId("worksheet-start-button").click();
+  await page.getByTestId("worksheet-start-warm-ups").fill("6");
+  await page.getByTestId("worksheet-start-questions").fill("2");
+  await page.getByTestId("worksheet-start").click();
+  await expect(sheet(page)).toBeVisible();
+  await atRest(page, sheet(page));
+  await finish(page, ["w1", "w2", "w3", "w4", "w5", "w6", "q1", "q2"], "Saved");
+  await closeCeremony(page);
+  for (const id of ["w1", "w2", "w3", "w4", "w5", "w6", "q1", "q2"]) {
+    await turnTo(page, id);
+    const line = page.getByTestId(`worksheet-result-${id}`);
+    await expect(line.getByRole("button", { name: "Explain" })).toBeVisible();
+    await expect(line.getByRole("button", { name: "More like this" })).toBeVisible();
+    await expectRow(line.getByRole("button"), (await line.boundingBox())!);
+    if (id.startsWith("w")) {
+      const read = line.locator("b"), whole = await read.evaluate((element) => ({ cut: element.scrollWidth > element.clientWidth, width: element.clientWidth }));
+      await expect(read).toHaveText("199");
+      expect(whole).toEqual({ cut: false, width: expect.any(Number) });
+      expect(whole.width).toBeGreaterThanOrEqual(60);
+      expect(await line.locator("small").evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false);
+    }
+    if (id === "w1") await shot(page, "drill-buttons-warm-up-en");
+  }
+});
+
 test("a full mark: the marks, then the confetti, and only then the medals, once", async ({ page }) => {
   // The order things come up in, as the page itself sees it.
   await page.addInitScript(() => {
@@ -207,6 +263,8 @@ test("a medal still to come when the learner goes on waits until the next sheet 
   await begin(page, 0, 1);
   await finish(page);
   await expect(page.getByTestId("worksheet-climb")).toBeVisible();
+  // Between the two boards there is a while without either.
+  h.boardListTakes = 2500;
   await leadsOn(page, page.getByTestId("worksheet-climb"), "爬塔 · 第 1 层");
   await page.waitForTimeout(1500);
   expect(await shown()).toBe(false);

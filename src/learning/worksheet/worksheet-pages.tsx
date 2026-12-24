@@ -170,7 +170,7 @@ export function WorksheetPages({ worksheet, controller, page: current, handIn, i
                 : <h2>{worksheet.sections?.find((part) => part.section_id === page.section_id)?.title ?? (page.section_id || !worksheet.sections ? worksheet.title : tr("最后看一看"))}</h2>}
               {(index === current && notice) || <p data-testid={index === 0 ? "worksheet-score" : undefined}>{submission ? <Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
                 : phase === "restoring" ? tr("正在打开练习…") : phase === "submitting" ? tr("正在交卷…")
-                  : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : worksheet.mode === "tower" ? <TowerGoal worksheet={worksheet} /> : tr("答案写在实线框里，草稿写在虚线框里。")}</p>}
+                  : index > 0 ? null : controller.startedElsewhere ? tr("这张试卷是在别的设备上开始的，那边写的内容不会出现在这里。") : worksheet.mode === "tower" ? <TowerGoal worksheet={worksheet} /> : tr("实线框写答案，虚线框写草稿。")}</p>}
             </header>
             {percent === null ? null : <RedPenScore percent={percent} pen={pen} testId={index === 0 ? "worksheet-percent" : undefined} hidden={index > 0}
               start={show.score.start} since={show.score.since} state={index !== current && show.score.state === "drawing" ? "waiting" : show.score.state} />}

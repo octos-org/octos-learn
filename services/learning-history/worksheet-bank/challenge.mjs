@@ -150,7 +150,7 @@ export const PATTERNS = [
     make({ up, by, down, less }) {
       const first = range(0, 3).map(at => up + at * by), second = range(0, 3).map(at => down - at * less);
       return {
-        prompt: `找规律，填一填：${range(0, 2).map(at => `${first[at]}，${second[at]}`).join("，")}，${first[3]}，□。□ 里是多少？`,
+        prompt: `两队数交替排在一起，每队每次都加（或都减）同一个数。找规律，填一填：${range(0, 2).map(at => `${first[at]}，${second[at]}`).join("，")}，${first[3]}，□。□ 里是多少？`,
         answer: second[3],
         explanation: `隔一个看一个，就能看出两队数。一队是 ${list(first)}，每次多 ${by}；另一队是 ${list(second.slice(0, 3))}，每次少 ${less}。□ 在第二队里，${second[2]} - ${less} = ${second[3]}，所以填 ${second[3]}。`,
       };

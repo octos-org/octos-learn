@@ -73,6 +73,7 @@ import {
   updateLearningSession,
   type LearningSessionRecord,
 } from "./learning-session-store";
+import { holdAwardsForNextBoard, nextBoardSettled } from "./academy/award-events";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
@@ -692,15 +693,18 @@ export function LearningPage() {
   const leaveTo = useCallback(async (destination: string) => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    const toBoard = destination.startsWith("/board");
+    if (toBoard) holdAwardsForNextBoard();
     try {
       await inkSaveHandlerRef.current?.();
       await flushLearningDocumentWrites();
     } catch {
       leavingRef.current = false;
+      if (toBoard) nextBoardSettled();
       window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
       return;
     }
-    if (!hereRef.current) return;
+    if (!hereRef.current) { if (toBoard) nextBoardSettled(); return; }
     const current = recordRef.current;
     if (current.status === "active") {
       updateLearningSession(current.id, { status: "paused" });
@@ -728,6 +732,10 @@ export function LearningPage() {
     }
     navigate("/");
   }, [navigate, record.id]);
+
+  // Without a board there is nothing that would take the awards over.
+  const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
+  useEffect(() => { if (noBoard) nextBoardSettled(); }, [noBoard]);
 
   if (!hasTabLease) {
     return (

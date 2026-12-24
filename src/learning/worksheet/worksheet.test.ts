@@ -136,9 +136,17 @@ describe("worksheet results", () => {
       expect(merged.grading).toBe("complete");
     }
   });
-  it("keep the highest floor of the tower, whichever answer comes last", () => {
-    const floor = (tower_cleared?: number) => ({ ...of("correct", 1, "correct", 1), ...(tower_cleared === undefined ? {} : { tower_cleared }) });
-    for (const [known, next, cleared] of [[1, 2, 2], [2, 1, 2], [3, undefined, 3], [undefined, 1, 1], [undefined, undefined, undefined]] as const) expect(mergeSubmission(floor(known), floor(next)).tower_cleared).toBe(cleared);
+  it("keep the floor of the tower from the later answer, also when it is a lower one", () => {
+    const floor = (tower_cleared?: number, tower_revision?: number) => ({ ...of("correct", 1, "correct", 1), ...(tower_cleared === undefined ? {} : { tower_cleared }), ...(tower_revision === undefined ? {} : { tower_revision }) });
+    // A board was deleted at 8. Whichever answer comes last, and once more after that.
+    for (const order of [[[2, 7], [1, 8]], [[1, 8], [2, 7]], [[2, 7], [1, 8], [2, 7]]] as const) {
+      const merged = order.map(([cleared, revision]) => floor(cleared, revision)).reduce((known, next) => mergeSubmission(known, next));
+      expect([merged.tower_cleared, merged.tower_revision]).toEqual([1, 8]);
+    }
+    expect(mergeSubmission(floor(1, 8), floor(2, 9)).tower_cleared).toBe(2);
+    // From a service that says nothing of it.
+    expect(mergeSubmission(floor(3, 4), floor()).tower_cleared).toBe(3);
+    expect(mergeSubmission(floor(), floor())).not.toHaveProperty("tower_cleared");
   });
   it("keep the lesson the page linked, and move a failed reading on", () => {
     expect(mergeSubmission(of("correct", 1, "service_error", 2, "turn-2"), of("correct", 1, "unclear", 3, "turn-1")).results).toMatchObject([{ lesson_turn_id: "turn-2" }, { status: "unclear" }]);
