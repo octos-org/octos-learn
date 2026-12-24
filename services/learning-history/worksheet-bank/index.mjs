@@ -7,7 +7,7 @@ export { build, instanceId, instances };
 
 /** The question bank for Grade 2, spring term, mainland China. Private to this service: the page gets built questions only. */
 export const BANK_ID = WORKSHEET_BANK_ID;
-export const BANK_VERSION = "1.3.0";
+export const BANK_VERSION = "1.4.0";
 export const TOPICS = Object.freeze({
   intervals: "间隔与植树", queues: "排队与重叠", equalizing: "移多补少", patterns: "找规律", substitution: "代换与倒推", reasoning: "巧算与推理",
 });
@@ -15,17 +15,17 @@ export const MIXED = WORKSHEET_MIXED;
 export const QUESTIONS = Object.freeze([...FAMILIES, ...CURATED]);
 
 /**
- * What a style asks: the level wanted for each question, from 1 (plain) over 3 (a real puzzle) to 4 (one with a turn to
- * be found), repeated for a longer sheet, and the levels it never leaves. Plain sums are practice, not puzzles: only
+ * What a style asks: the level wanted for each question, from 1 (plain) to 5 (competition),
+ * repeated for a longer sheet, and the levels it never leaves. Plain sums are practice, not puzzles: only
  * `foundation` has any.
  */
 const PLANS = {
   foundation: { levels: [1, 1, 1, 2, 2], lowest: 1, highest: 3, sums: true },
   thinking: { levels: [2, 2, 3, 3, 3], lowest: 2, highest: 3 },
-  challenge: { levels: [3, 3, 3, 4, 4], lowest: 3, highest: 4 },
+  challenge: { levels: [3, 4, 4, 5, 5], lowest: 3, highest: 5 },
 };
 /** The floors of the tower, from the first. Every floor above the last one here is like it. */
-const FLOORS = [[2, 3, 3, 3], [3, 3, 3, 4], [3, 3, 4, 4], [4, 4, 4, 4]];
+const FLOORS = [[2, 3, 3, 4], [3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5], [4, 5, 5, 5]];
 const isSum = family => family.kind === "calculation";
 const asks = ({ lowest, highest, sums }) => QUESTIONS.filter(family => family.level >= lowest && family.level <= highest && (sums || !isSum(family)));
 export const STYLES = WORKSHEET_STYLES;
@@ -38,7 +38,7 @@ const isChoice = family => Boolean(family.make(instances(family)[0].params).opti
 
 /**
  * Picks the questions of one sheet, plainest first. No question appears twice, and a family comes back with other
- * numbers only once every family of the topic is there that the style asks.
+ * numbers only after using the available families of the topic (at the requested level for challenges and floors).
  *
  * `history`: this learner's earlier questions, newest first, as { family_id, instance_id, created_at, status }.
  * A question of the last seven days is not asked again while there is any other left: first in its topic, also of a
@@ -80,17 +80,22 @@ function pick({ plan, size, topic, history = [], now = Date.now(), random = Math
   const choices = () => picked.filter(entry => entry.question.kind === "choice").length;
   const asked = asks(plan), chosen = topic === MIXED ? asked : asked.filter(family => family.topic === topic);
 
+  const matchLevel = plan.exact || plan === PLANS.challenge;
   for (const familyId of missed) {
     if (picked.length >= Math.floor(size * RETURNING)) break;
     const family = open(chosen).find(candidate => candidate.family_id === familyId);
-    if (family && left(family).length && (!plan.exact || levels.includes(family.level))) take(family, any(left(family)));
+    if (family && left(family).length && (!matchLevel || levels.includes(family.level))) take(family, any(left(family)));
   }
   while (picked.length < size) {
     const full = choices() >= Math.floor(size * CHOICES);
     // The topic's own questions first, new families before those on the sheet, written ones once there are enough choices.
     const poolsOf = sources => sources.flatMap(all => [open(all), all.filter(uses)]).flatMap(all => full ? [all.filter(family => !isChoice(family)), all] : [all]);
-    const unasked = family => instances(family).some(instance => !taken(instance)), level = plan.exact ? poolsOf([chosen.filter(family => family.level === levels[0])]) : [];
-    const pools = level.some(all => all.some(unasked)) ? level : poolsOf([chosen, asked]);
+    const unasked = family => instances(family).some(instance => !taken(instance));
+    // On challenges prefer a fresh question of the desired level, even for topics with only one level-5 family.
+    // Only tower floors keep the level when that means revisiting a question from this week.
+    const level = matchLevel ? chosen.filter(family => family.level === levels[0]) : [];
+    const keepLevel = plan.exact ? level.some(unasked) : level.some(family => left(family).length);
+    const pools = poolsOf(keepLevel ? [level] : [chosen, asked]);
     let pool = pools.map(all => all.filter(family => left(family).length)).find(all => all.length);
     if (!pool) {
       // Everything there is was asked this week: what was asked longest ago comes round again.
@@ -116,26 +121,35 @@ function pick({ plan, size, topic, history = [], now = Date.now(), random = Math
 /** The family a stored question is of, among the questions proper. */
 const familyOf = familyId => QUESTIONS.find(family => family.family_id === familyId);
 
-/**
- * Practice on one question that went wrong: the same family with other numbers, first those not asked this week. A
- * question that has only its own numbers is followed by the family that asks the same (`ALIKE`), then by the rest of its
- * topic, the nearest in level first. `instance_id`: the question itself, which is never asked. Null when it is not a question of this bank.
- */
+/** One direct retry, then a different family per question while possible. Never show the original instance. */
 export function pickAlike({ family_id, instance_id: wrong, size, history = [], now = Date.now(), random = Math.random }) {
   const focus = familyOf(family_id);
   if (!focus) return null;
-  const { fresh, oldest } = lately(history, now), picked = [], any = list => list[Math.floor(random() * list.length)];
-  const taken = ({ instance_id }) => instance_id === wrong || picked.some(entry => entry.instance.instance_id === instance_id);
-  const rest = family => fresh(family).filter(instance => !taken(instance));
-  const apart = new Map(QUESTIONS.map(family => [family, Math.abs(family.level - focus.level) + random() / 2]));
-  const siblings = QUESTIONS.filter(family => family.topic === focus.topic && family !== focus && (!isSum(family) || isSum(focus))).sort((a, b) => apart.get(a) - apart.get(b));
-  const nearest = [focus, familyOf(ALIKE[family_id])].filter(Boolean);
+  const { fresh, oldest } = lately(history, now);
+  const alike = familyOf(ALIKE[family_id]);
+  const siblings = QUESTIONS.filter(family => family !== focus && family.topic === focus.topic && (!isSum(family) || isSum(focus)));
+  const cost = family => family === alike ? -1 : Math.abs(family.level - focus.level) + (family.level < focus.level ? .25 : 0) + random();
+  const scores = new Map(siblings.map(family => [family, cost(family)]));
+  const order = [focus, ...siblings.sort((a, b) => scores.get(a) - scores.get(b))];
+  const picked = [], used = new Set([wrong]);
+  const taken = ({ instance_id }) => used.has(instance_id);
+  const take = (family, instance) => {
+    used.add(instance.instance_id);
+    picked.push(build(family, instance));
+  };
+  // Each pass takes at most one fresh instance per family, including the focus.
   while (picked.length < size) {
-    // One of each sibling before a second one of any.
-    const uses = family => picked.filter(entry => entry.family === family).length;
-    const family = nearest.find(one => rest(one).length) ?? siblings.filter(one => rest(one).length).sort((a, b) => uses(a) - uses(b))[0];
-    if (family) picked.push({ family, instance: any(rest(family)) });
-    else { const [old, instance] = oldest([...nearest, ...siblings], taken); picked.push({ family: old, instance }); }
+    const before = picked.length;
+    for (const family of order) {
+      const left = fresh(family).filter(instance => !taken(instance));
+      if (left.length) take(family, left[Math.floor(random() * left.length)]);
+      if (picked.length === size) break;
+    }
+    if (picked.length === before) break;
   }
-  return picked.map(({ family, instance }) => build(family, instance));
+  while (picked.length < size) {
+    const unused = order.filter(family => !picked.some(question => question.family_id === family.family_id) && instances(family).some(instance => !taken(instance)));
+    take(...oldest(unused.length ? unused : order, taken));
+  }
+  return picked;
 }

@@ -520,7 +520,7 @@ const drill = (session_id, source_worksheet_id, source_item_id, change = {}, who
 const tower = (session_id, tower_floor, change = {}, who) => special(session_id, { mode: "tower", tower_floor, ...change }, who);
 const settledEvents = (who = "alice") => store.db.prepare("SELECT body FROM events WHERE owner=? AND kind='worksheet_settled' ORDER BY seq").all(who).map(row => JSON.parse(row.body));
 
-test("practice on a wrong question: four more of its family with other numbers, and what it is for is kept", async () => {
+test("practice on a wrong question: one retry and three other families of its topic, and what it is for is kept", async () => {
   const { id, questions } = sheetOf("learn-source", "interval-two-sides", "interval-circle", "same-colour-balls");
   await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
   await read(id, [{ item_id: "q1", status: "read", text: "1", confidence: "high" }, { item_id: "q2", status: "read", text: "1", confidence: "low" }]);
@@ -531,7 +531,9 @@ test("practice on a wrong question: four more of its family with other numbers, 
   assert.deepEqual([worksheet.mode, worksheet.source_worksheet_id, worksheet.focus_family_id, worksheet.focus_topic, worksheet.title, worksheet.sections], ["drill", id, "interval-two-sides", "intervals", "同类练习 · 间隔与植树", undefined]);
   const keys = Object.values(keysOf(worksheet.worksheet_id));
   assert.equal(keys.length, 4);
-  assert.ok(keys.every(key => key.family_id === "interval-two-sides" && key.instance_id !== questions[0].instance_id));
+  assert.equal(keys[0].family_id, "interval-two-sides");
+  assert.equal(new Set(keys.map(key => key.family_id)).size, 4);
+  assert.ok(keys.every(key => key.topic === "intervals" && key.instance_id !== questions[0].instance_id));
   assert.equal(new Set(keys.map(key => key.instance_id)).size, 4);
   // Asked again after a lost reply, the board has the same sheet; it is there on the next opening too.
   assert.equal((await drill("learn-drill", id, "q1")).body.worksheet.worksheet_id, worksheet.worksheet_id);
@@ -595,14 +597,14 @@ test("the tower opens floor by floor, and a floor not cleared is asked again wit
   assertPublic(first);
   assertPages(first);
   assert.deepEqual([first.mode, first.tower_floor, first.title, first.items.length, first.sections], ["tower", 1, "爬塔 · 第 1 层", 4, undefined]);
-  assert.deepEqual(Object.values(keysOf(first.worksheet_id)).map(key => key.level), [2, 3, 3, 3]);
+  assert.deepEqual(Object.values(keysOf(first.worksheet_id)).map(key => key.level), [2, 3, 3, 4]);
   // Three of four are 75: not enough.
   assert.equal((await finish(first, 3)).cleared, 0);
   assert.equal((await tower("learn-too-high", 2)).status, 400);
   const again = (await tower("learn-floor-1-again", 1)).body.worksheet, asked = new Set(Object.values(keysOf(first.worksheet_id)).map(key => key.instance_id));
   assert.ok(Object.values(keysOf(again.worksheet_id)).every(key => !asked.has(key.instance_id)));
   assert.equal((await finish(again, 4)).cleared, 1);
-  const levels = [[3, 3, 3, 4], [3, 3, 4, 4], [4, 4, 4, 4], [4, 4, 4, 4], [4, 4, 4, 4]];
+  const levels = [[3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5], [4, 5, 5, 5], [4, 5, 5, 5]];
   for (let floor = 2; floor <= 6; floor += 1) {
     assert.equal((await tower(`learn-skip-${floor}`, floor + 1)).status, 400);
     const { worksheet } = (await tower(`learn-floor-${floor}`, floor)).body;
@@ -667,9 +669,10 @@ test("a question of long ago is not the first one of its own practice", async ()
   }
 });
 
-test("a challenge sheet has puzzles of the two highest levels", async () => {
+test("a ten-question challenge sheet doubles the level mix", async () => {
   const keys = Object.values(keysOf((await quiz("learn-hard", { style: "challenge", question_count: 10 })).body.worksheet.worksheet_id));
-  assert.ok(keys.every(key => [3, 4].includes(key.level) && key.kind !== "calculation"));
+  assert.deepEqual(keys.map(key => key.level), [3, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
+  assert.ok(keys.every(key => key.kind !== "calculation"));
 });
 
 const awards = (who = "alice") => Object.fromEntries(evaluateAchievements(store, who).achievements.map(item => [item.achievement_id, item]));

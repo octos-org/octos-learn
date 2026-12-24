@@ -4,11 +4,11 @@
 /** The family that asks for the same idea with other numbers, where there is one: a fixed question has only its own. */
 export const ALIKE = Object.freeze({
   "clock-strikes": "interval-stairs", "trees-between-houses": "interval-flag-count", "circle-of-friends": "interval-circle", "rope-folded-twice": "interval-fold-and-cut", "lamp-to-lamp": "interval-stairs",
-  "ahead-and-behind": "queue-total", "square-formation": "queue-around-shape", "joined-boards": "overlap-three-boards", "rectangle-formation": "queue-total",
-  "still-two-more": "hidden-difference", "new-books": "equal-give", "ages-by-times": "sum-and-times", "passing-around": "equal-before",
+  "ahead-and-behind": "queue-total", "square-formation": "queue-around-shape", "joined-boards": "overlap-three-boards", "rectangle-formation": "queue-rect-grid",
+  "still-two-more": "hidden-difference", "new-books": "equal-give", "ages-by-times": "sum-and-times", "passing-around": "equalizing-three-baskets-reverse",
   "two-patterns-at-once": "pattern-two-rows", "sum-of-two-before": "pattern-growing-steps", "stick-triangles": "pattern-steps",
   "three-stars": "symbol-pair", "bus-stop": "backwards-number", "half-the-pond": "backwards-half",
-  "one-true-label": "truth-and-lies", "who-likes-what": "truth-and-lies", "folded-rope": "interval-fold-and-cut", "equal-groups": "divide-share", "chickens-and-rabbits": "heads-and-legs",
+  "one-true-label": "truth-and-lies", "who-likes-what": "truth-and-lies", "same-colour-balls": "reasoning-pigeonhole-socks", "equal-groups": "divide-share", "chickens-and-rabbits": "heads-and-legs",
 });
 
 const question = (topic, level, family_id, taxonomy_topic_id, made) => ({ topic, level, family_id, taxonomy_topic_id, kind: "fill_blank", domain: () => [{}], make: () => made });

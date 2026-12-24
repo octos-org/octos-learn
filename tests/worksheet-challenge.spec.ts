@@ -103,6 +103,7 @@ test("a wrong question leads to a sheet of four more like it, from a card of thr
   await leadsOn(page, page.getByTestId("worksheet-drill-q1"), await titleOf("q1"));
   expect(families()).toHaveLength(4);
   expect(families()[0]).toBe(q1);
+  expect(new Set(families()).size).toBe(4);
   // What is said beside the longest names of a topic stays on one line.
   const said = await page.getByTestId("worksheet-score").evaluate((element) => { const range = document.createRange(); range.selectNodeContents(element); return { lines: new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size, text: element.textContent }; });
   expect(said).toEqual({ lines: 1, text: "实线框写答案，虚线框写草稿。" });
