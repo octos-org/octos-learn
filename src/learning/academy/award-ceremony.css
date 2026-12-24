@@ -217,6 +217,27 @@
   .award-rays.is-inner { width: 420px; height: 420px; margin: -100px 0 0 -210px; }
 }
 
+/* A wide screen that is not high, as a TV is: everything of the stage in sight, and the teacher in a column of their
+   own beside it, so that the bubble never lies over the title or the other medals. */
+@media (min-width: 641px) and (max-height: 620px) {
+  .award-stage { gap: 5px; }
+  .award-medal { width: 140px; }
+  .award-shock { top: 74px; }
+  .award-halo { margin-top: -134px; }
+  .award-rays { margin-top: -306px; }
+  .award-rays.is-inner { margin-top: -236px; }
+  .award-name { font-size: 40px; }
+  .award-banner { margin-top: 6px; padding: 5px 26px; font-size: 19px; }
+  .award-more { gap: 6px; margin-top: 8px; }
+  .award-more ul { max-width: 430px; gap: 8px; }
+  .award-more button { grid-template-columns: auto auto; align-items: center; width: auto; max-width: 138px; min-height: 48px; padding: 3px 10px 3px 6px; }
+  .award-more button svg { width: 38px; height: 40px; }
+  .award-more button span { text-align: left; }
+  .award-presenter { flex-direction: column; align-items: flex-end; gap: 10px; }
+  .award-bubble { max-width: 228px; margin: 0; padding: 12px 14px; font-size: 15px; }
+  .award-arch { width: 130px; }
+}
+
 @keyframes award-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes award-spin { to { transform: rotate(360deg); } }
 @keyframes award-pillar { 0% { opacity: 0; transform: scaleY(0); } 40% { opacity: 1; } 100% { opacity: 0.55; transform: scaleY(1); } }

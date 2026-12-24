@@ -2761,14 +2761,16 @@ export function LearningWorkspace({
   // Award ceremonies wait while the teacher is busy: a lesson from generation
   // until it has played to the end (also while paused, not once it failed), a
   // spoken question being answered, or a reply that is still being read. They stay quiet while the learner
-  // has muted the teacher on this board.
+  // has muted the teacher on this board. They also wait while a worksheet is being opened, so that one that was still to
+  // come on the board before does not appear over the new questions.
+  const worksheetOpening = worksheet.phase === "restoring" && !worksheet.problem;
   const replyAudible = Boolean(plainReplyNarrationId) && narrationAudioEnabled && runtime.ttsReady;
   const teacherBusy = historyClassroomBusy || conv.state === "thinking" || conv.state === "speaking" || replyAudible
     || Boolean(ollLesson && !ollLesson.completed && !ollLesson.failure && ollLesson.cursor > 0);
   useEffect(() => {
-    holdAwards(`classroom:${sessionId}`, teacherBusy);
+    holdAwards(`classroom:${sessionId}`, teacherBusy || worksheetOpening);
     return () => holdAwards(`classroom:${sessionId}`, false);
-  }, [sessionId, teacherBusy]);
+  }, [sessionId, teacherBusy, worksheetOpening]);
   useEffect(() => {
     muteAwardVoice(`classroom:${sessionId}`, !narrationAudioEnabled);
     return () => muteAwardVoice(`classroom:${sessionId}`, false);

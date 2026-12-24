@@ -141,8 +141,10 @@ export class Harness {
     await page.route((url) => url.pathname.startsWith("/api/"), (route) => route.fulfill({ status: 503, body: "offline test" }));
     if (this.academy) await page.route((url) => url.pathname.startsWith("/api/learn/history/"), async (route) => {
       const request = route.request(), url = new URL(request.url()), sent = request.headers();
-      const answer = await fetch(`${base}${url.pathname}${url.search}`, { method: request.method(), headers: { authorization: sent.authorization ?? "", "x-learning-owner": sent["x-learning-owner"] ?? "", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) });
-      return route.fulfill({ status: answer.status, contentType: "application/json", body: await answer.text() });
+      const answer = await fetch(`${base}${url.pathname}${url.search}`, { method: request.method(), headers: { authorization: sent.authorization ?? "", "x-learning-owner": sent["x-learning-owner"] ?? "", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) })
+        // Asked for as the test came to its end, when the service is gone already.
+        .catch(() => null);
+      return answer ? route.fulfill({ status: answer.status, contentType: "application/json", body: await answer.text() }) : route.abort("connectionfailed");
     });
     await page.route((url) => url.pathname.startsWith("/api/learn/history/worksheets"), async (route) => {
       const request = route.request(), url = new URL(request.url());

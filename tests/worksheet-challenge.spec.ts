@@ -89,6 +89,7 @@ test("a wrong question leads to a sheet of four more like it, from a card of thr
   await begin(page, 6, 2);
   const [q1] = families().slice(-2);
   await finish(page, ["w1", "w2", "w3", "w4", "w5", "w6", "q1", "q2"]);
+  await closeCeremony(page);
   for (const id of ["w1", "w2", "w3", "w4", "w5", "w6", "q1", "q2"]) {
     await turnTo(page, id);
     const line = page.getByTestId(`worksheet-result-${id}`);
@@ -197,6 +198,31 @@ test("a full mark: the marks, then the confetti, and only then the medals, once"
   for (const title of ["满分小达人", "百炼题手", "破局小能手", "登塔勇士", "星塔之巅"]) await expect(page.locator(".academy-title-card").filter({ hasText: title })).toHaveCount(1);
   await page.locator(".academy-title-card").filter({ hasText: "满分小达人" }).getByRole("button").click();
   await expect(page.locator(".academy-fame-title strong")).toHaveText("满分小达人");
+});
+
+test("a medal still to come when the learner goes on waits until the next sheet is marked, and everything of it is in sight", async ({ page }) => {
+  // Whether it was ever up, also for a moment while the next board was opened.
+  await page.addInitScript(() => new MutationObserver(() => { if (document.querySelector(".award-ceremony")) (window as unknown as { medals: boolean }).medals = true; }).observe(document, { childList: true, subtree: true }));
+  const shown = () => page.evaluate(() => Boolean((window as unknown as { medals?: boolean }).medals));
+  await begin(page, 0, 1);
+  await finish(page);
+  await expect(page.getByTestId("worksheet-climb")).toBeVisible();
+  await leadsOn(page, page.getByTestId("worksheet-climb"), "爬塔 · 第 1 层");
+  await page.waitForTimeout(1500);
+  expect(await shown()).toBe(false);
+  await finish(page);
+  await expect(ceremony(page)).toBeVisible({ timeout: 20_000 });
+  await expect(ceremony(page)).toContainText("全是红勾");
+  await expect(ceremony(page).locator(".award-more button")).toHaveText(["初次交卷"]);
+  if (SHOTS) await page.waitForTimeout(3500);
+  await shot(page, "medal-ceremony-several");
+  // Laid out, whatever is still moving: nothing over anything else, and nothing outside the screen.
+  await page.addStyleTag({ content: ".award-ceremony, .award-ceremony * { animation: none !important; }" });
+  const parts = await boxes(ceremony(page).locator(".award-medal, .award-name, .award-condition, .award-banner, .award-more button, .award-bubble, .award-arch"));
+  parts.forEach((box, at) => { expect(inside(box, { x: 0, y: 0, width: 960, height: 540 }), JSON.stringify(box)).toBe(true); parts.slice(at + 1).forEach((other) => expect(apart(box, other), JSON.stringify([box, other])).toBe(true)); });
+  // Then what the second sheet brought.
+  await page.keyboard.press("Escape");
+  await expect(ceremony(page)).toContainText("初登高塔");
 });
 
 test("a reading put right makes it a full mark: the medal for that comes then, and none a second time", async ({ page }) => {
