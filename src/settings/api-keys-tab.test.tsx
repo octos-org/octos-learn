@@ -9,7 +9,22 @@ import {
 } from "./settings-api";
 
 const serviceMocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn() }));
-vi.mock("@/byok/services", () => ({ listClientServices: serviceMocks.list, saveClientService: serviceMocks.save, clientServicesLoaded: () => true, getService: vi.fn() }));
+vi.mock("@/byok/services", () => {
+  let metadata: Record<string, unknown>;
+  return {
+    listClientServices: async () => {
+      const result = await serviceMocks.list();
+      metadata = result.services;
+      return result;
+    },
+    saveClientService: async (capability: string, ...args: unknown[]) => {
+      const next = await serviceMocks.save(capability, ...args);
+      metadata = { ...metadata, [capability]: next };
+      return next;
+    },
+    cachedServiceMetadata: () => metadata,
+  };
+});
 const apiMocks = vi.hoisted(() => ({
   updateMyProfileConfig: vi.fn(),
   formatSettingsError: vi.fn((e: unknown, fb = "failed") =>

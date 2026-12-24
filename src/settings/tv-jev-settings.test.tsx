@@ -8,7 +8,7 @@ vi.mock("@/api/client", async importOriginal => ({ ...await importOriginal<typeo
 vi.mock("@/home/voice/use-voice-capture", () => ({ useVoiceCapture: () => capture }));
 vi.mock("@/home/voice/audio-playback", () => ({ unlockAudio: vi.fn(), playAudioBlob: vi.fn(async () => true) }));
 import { ServiceSettings } from "@/byok/service-settings";
-import { resetClientServices } from "@/byok/services";
+import { getService, resetClientServices, serviceRequest } from "@/byok/services";
 import { ApiKeysTab } from "./api-keys-tab";
 import { VoiceTab } from "./voice-tab";
 import { normalizeProfileConfig, type Profile } from "./settings-api";
@@ -16,7 +16,7 @@ import { normalizeProfileConfig, type Profile } from "./settings-api";
 // The settings pages as the TV app shows them: an account with saved speech and
 // Jev keys, and a native store that has neither key.
 const profile = { id: "alice", name: "alice", enabled: true, data_dir: null, config: normalizeProfileConfig({}), created_at: "", updated_at: "", status: { running: false, pid: null, started_at: null, uptime_secs: null } } as Profile;
-const service = (provider: string, params: Record<string, string>) => ({ provider, params, enabled: true, has_credential: true, credential_revision: "digest", revision: `${provider}-r1`, execution_target: "client" });
+const service = (provider: string, params: Record<string, string>) => ({ provider, params, enabled: true, has_credential: true, credential_revision: "a".repeat(64), revision: `${provider}-r1`, execution_target: "client" });
 const account = () => ({ profile_id: "alice", services: {
   tts: service("volcano", { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "own-voice" }),
   admission: service("typesafe", { model: "jev-latest" }),
@@ -60,6 +60,76 @@ it("API Keys: a Jev key saved on the TV goes to the account only", async () => {
   await screen.findByRole("button", { name: tr("Saved") });
   expect(calls("admission")).toEqual([{ method: "PUT", body: { provider: "typesafe", enabled: true, params: { model: "jev-latest" }, key: "synthetic-own-jev-key", expected_revision: "typesafe-r1" } }]);
   expect(native.saveCredential).not.toHaveBeenCalled();
+});
+
+it("finishes an in-flight TV save after leaving API Keys without starting another edit", async () => {
+  const updated = account();
+  updated.services.tts.revision = "updated";
+  let finish!: () => void;
+  api.request.mockResolvedValueOnce(account()).mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve(updated);
+  }));
+  const { unmount } = render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  fireEvent.change(await screen.findByLabelText(tr("Volcano TTS API Key")), { target: { value: "replacement" } });
+  fireEvent.change(screen.getByLabelText(tr("Volcano ASR API Key")), { target: { value: "second" } });
+  const work = serviceRequest(undefined, "tts");
+  localStorage.removeItem("octos:client-services-revision");
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await waitFor(() => expect(calls("tts")).toHaveLength(1));
+  unmount();
+  native.reconcile.mockImplementationOnce(raw => {
+    const result = JSON.parse(raw);
+    Object.assign(result.services.tts, { local_credential: true, account_synced: true });
+    return JSON.stringify(result);
+  });
+  await act(async () => finish());
+  expect(work.signal.aborted).toBe(true);
+  work.dispose();
+  expect(getService("tts")).toMatchObject({ revision: "updated", local_credential: true, account_synced: true });
+  expect(JSON.parse(localStorage.getItem("octos:client-services-revision")!)).toMatchObject({ capability: "tts", profile_id: "alice" });
+  expect(calls("asr")).toHaveLength(0);
+  expect(native.saveCredential).toHaveBeenCalledOnce();
+});
+
+it("reflects an ASR rotation while saving TTS, including the missing local key", async () => {
+  const { services } = account();
+  const asr = service("volcano", {});
+  const rotated = { ...asr, revision: "rotated", credential_revision: "b".repeat(64) };
+  api.request.mockResolvedValueOnce({ profile_id: "alice", services: { ...services, asr } })
+    .mockResolvedValueOnce({ profile_id: "alice", services: { ...services, asr: rotated } });
+  const reconcile = (raw: string) => {
+    const result = JSON.parse(raw);
+    result.services.asr.local_credential = result.services.asr.revision !== "rotated";
+    result.services.tts.local_credential = true;
+    return JSON.stringify(result);
+  };
+  native.reconcile.mockImplementationOnce(reconcile).mockImplementationOnce(reconcile);
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano ASR API Key"));
+  expect(input).toHaveProperty("placeholder", "••••••••");
+  fireEvent.change(screen.getByLabelText(tr("Volcano TTS API Key")), { target: { value: "replacement" } });
+  fireEvent.click(screen.getByRole("button", { name: tr("Save speech keys") }));
+  await screen.findByText(tr("TV key needed"));
+  expect(input).toHaveProperty("placeholder", tr("Enter key on this TV"));
+  expect(calls("asr")).toHaveLength(0);
+});
+
+it("recovers the committed web revision after the PUT response is lost and retries the draft", async () => {
+  delete window.OctosNativeByok;
+  const updated = account();
+  updated.services.tts.revision = "committed";
+  api.request.mockResolvedValueOnce(account()).mockRejectedValueOnce(new TypeError("offline")).mockResolvedValue(updated);
+  render(<ApiKeysTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
+  fireEvent.change(input, { target: { value: "replacement" } });
+  const save = screen.getByRole("button", { name: tr("Save speech keys") });
+  fireEvent.click(save);
+  await screen.findByRole("alert");
+  expect(calls("prepare")).toHaveLength(2);
+  expect(input).toHaveProperty("value", "replacement");
+  fireEvent.click(save);
+  await screen.findByText(tr("Saved"));
+  expect(calls("tts").map(call => call.body.expected_revision)).toEqual(["volcano-r1", "committed"]);
 });
 
 it("uses committed metadata even when a follow-up fetch would fail, including the next save revision", async () => {

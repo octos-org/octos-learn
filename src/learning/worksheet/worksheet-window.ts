@@ -1,19 +1,21 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import svgpath from "svgpath";
 import type { CameraSnapshot } from "octos-lesson-language/web-runtime";
-import type { PagedWorksheet, WorksheetInk, WorksheetInkStroke } from "./worksheet-contract";
+import { isPaged, type PagedWorksheet, type Worksheet, type WorksheetInk, type WorksheetInkStroke } from "./worksheet-contract";
 import type { WorksheetCamera } from "./use-arrival";
 import { pageOfItem, seenThrough } from "./worksheet-geometry";
 
-export function visiblePages(sheet: PagedWorksheet, { camera, viewport }: CameraSnapshot, overscan = true) {
+export function visiblePages(sheet: Worksheet, { camera, viewport }: CameraSnapshot, overscan = true) {
   const seen = seenThrough(camera, { x: 0, y: 0, width: viewport.width, height: viewport.height });
+  // Grading treats the single strip on older worksheets as page zero.
+  const frames = isPaged(sheet) ? sheet.pages : [{ bbox: sheet.frame }];
   const pages = new Set<number>();
-  sheet.pages.forEach(({ bbox }, i) => {
+  frames.forEach(({ bbox }, i) => {
     if (bbox.y >= seen.y + seen.height || bbox.y + bbox.height <= seen.y ||
       bbox.x >= seen.x + seen.width || bbox.x + bbox.width <= seen.x) return;
     if (overscan && i > 0) pages.add(i - 1);
     pages.add(i);
-    if (overscan && i + 1 < sheet.pages.length) pages.add(i + 1);
+    if (overscan && i + 1 < frames.length) pages.add(i + 1);
   });
   return [...pages];
 }

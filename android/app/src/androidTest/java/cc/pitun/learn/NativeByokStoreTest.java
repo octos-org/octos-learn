@@ -45,10 +45,12 @@ public final class NativeByokStoreTest extends AndroidTestCase {
         assertFalse(store.bind("HTTPS://LEARN.PITUN.CC:443", "test-alice"));
         assertEquals(KEY, store.key("tts", metadata));
     }
-    public void testPendingKeySurvivesUnconfirmedCredentialWithMatchingRevision() throws Exception {
+    public void testPendingKeySurvivesInvalidAndEmptyAccountCredentials() throws Exception {
         store.save("tts", draft());
         JSONObject remote = server("test-alice", KEY);
-        remote.getJSONObject("services").getJSONObject("tts").put("has_credential", false);
+        JSONObject disabled = remote.getJSONObject("services").getJSONObject("tts").put("has_credential", false).put("enabled", false);
+        try { store.reconcile(remote); fail("Unexpected credential revision"); } catch (org.json.JSONException expected) { }
+        disabled.put("credential_revision", "");
         JSONObject metadata = store.reconcile(remote).getJSONObject("services").getJSONObject("tts");
         assertFalse(metadata.getBoolean("account_synced"));
         assertEquals(KEY, store.key("tts", metadata));

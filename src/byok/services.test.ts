@@ -1,8 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ token: "alice", profile: "alice", request: vi.fn() }));
-vi.mock("@/api/client", () => ({ getToken: () => api.token, getSelectedProfileId: () => api.profile, request: api.request }));
+vi.mock("@/api/client", () => ({ ApiError: class extends Error {}, getToken: () => api.token, getSelectedProfileId: () => api.profile, request: api.request }));
 import { getService, getServiceStatus, hasServiceCredential, listClientServices, prepareClientServices, resetClientServices, serviceRequest, saveClientService, deleteClientService, getServiceForTest } from "./services";
-const configured = (hasCredential = true) => ({ profile_id: "alice", services: { tts: { provider: "volcano", enabled: true, has_credential: hasCredential, params: { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "voice-one" }, credential_revision: "key-hash", revision: "r1", execution_target: "client" } } });
+const configured = (hasCredential = true) => ({ profile_id: "alice", services: { tts: { provider: "volcano", enabled: true, has_credential: hasCredential, params: { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "voice-one" }, credential_revision: hasCredential ? "a".repeat(64) : "", revision: "r1", execution_target: "client" } } });
 beforeEach(() => { delete window.OctosNativeByok; api.token = "alice"; api.profile = "alice"; api.request.mockReset(); resetClientServices(); });
 afterEach(() => { delete window.OctosNativeByok; });
 function native(local = true) {
@@ -82,6 +82,43 @@ describe("owner-scoped metadata and local native keys", () => {
     expect(bridge.bindScope).not.toHaveBeenCalled();
     expect(bridge.removeCredential).not.toHaveBeenCalled();
     expect(bridge.reconcile).not.toHaveBeenCalled();
+  });
+  it.each([
+    { params: [] }, { params: { voice: 1 } }, { provider: "typesafe" }, { key: "unexpected" },
+    { revision: " " }, { has_credential: "false" }, { enabled: 1 }, { execution_target: "server" },
+    { credential_revision: "bad" }, { has_credential: false, enabled: false, credential_revision: "bad" },
+  ])("rejects an invalid speech sibling before any native calls (%j)", async change => {
+    const bridge = native();
+    const { tts } = configured().services;
+    api.request.mockResolvedValue({ profile_id: "alice", services: { tts, asr: { ...tts, ...change } } });
+    await expect(prepareClientServices()).rejects.toThrow();
+    expect(bridge.bindScope).not.toHaveBeenCalled();
+    expect(bridge.removeCredential).not.toHaveBeenCalled();
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+  });
+  it.each(["refresh", "storage"])("never reconciles a delayed PUT over a newer %s result", async source => {
+    const bridge = native();
+    const latest = configured();
+    latest.services.tts.revision = "newer";
+    let finish!: (value: typeof latest) => void;
+    api.request.mockResolvedValueOnce(configured())
+      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValue(latest);
+    await prepareClientServices();
+    const save = saveClientService("tts", { provider: "volcano", params: {}, enabled: true }, "r1");
+    await vi.waitFor(() => expect(api.request).toHaveBeenCalledTimes(2));
+    if (source === "storage") window.dispatchEvent(new StorageEvent("storage", {
+      key: "octos:client-services-revision", newValue: JSON.stringify({ profile_id: "alice", capability: "tts" }),
+    }));
+    await prepareClientServices(true);
+    expect(getService("tts")?.revision).toBe("newer");
+    const delayed = configured();
+    delayed.services.tts.revision = "older";
+    finish(delayed);
+    expect((await save)?.revision).toBe("newer");
+    expect(getService("tts")?.revision).toBe("newer");
+    expect(bridge.reconcile.mock.calls.map(([raw]) => JSON.parse(raw).services.tts.revision))
+      .toEqual(["r1", "newer", "newer"]);
   });
   it("checks the pinned editor again after preparation and before any TV write", async () => {
     const bridge = native();

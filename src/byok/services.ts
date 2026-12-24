@@ -1,5 +1,5 @@
 import { localizedCatalog, tr } from "@/i18n";
-import { getSelectedProfileId, getToken, request } from "@/api/client";
+import { ApiError, getSelectedProfileId, getToken, request } from "@/api/client";
 
 export type Capability = "asr" | "tts" | "admission";
 export type ServiceState = "unconfigured" | "configured_unverified" | "checking" | "ready"
@@ -51,15 +51,29 @@ function nativeResult(raw: string | undefined): void {
 function removeStaleJevCopy(bridge: NonNullable<Window["OctosNativeByok"]>): void {
   try { bridge.removeCredential?.("admission"); } catch { /* see above */ }
 }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+}
+// Binding can clear the previous scope. Check the entire speech payload first.
+function validSpeechMetadata(capability: string, value: unknown): boolean {
+  return (capability === "tts" || capability === "asr") && isRecord(value) && !("key" in value)
+    && (value.provider === "volcano" || value.provider === "azure")
+    && typeof value.enabled === "boolean" && typeof value.has_credential === "boolean"
+    && value.execution_target === "client" && typeof value.revision === "string" && !!value.revision.trim()
+    && typeof value.credential_revision === "string"
+    && (value.has_credential ? /^[0-9a-f]{64}$/.test(value.credential_revision) : value.credential_revision === "")
+    && isRecord(value.params) && Object.values(value.params).every(param => typeof param === "string");
+}
 function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata> {
   const records = result?.services;
   const selected = getSelectedProfileId();
-  if (!records || typeof records !== "object" || Array.isArray(records)
-    || ![Object.prototype, null].includes(Object.getPrototypeOf(records))
-    || !result.profile_id || (selected && selected !== result.profile_id)) {
+  const bridge = window.OctosNativeByok;
+  if (!isRecord(records) || typeof result.profile_id !== "string" || !result.profile_id.trim()
+    || (selected && selected !== result.profile_id)
+    || (bridge && Object.entries(records).some(([name, value]) => name !== "admission" && !validSpeechMetadata(name, value)))) {
     throw new Error(tr("Could not load service configuration. Reload to try again."));
   }
-  const bridge = window.OctosNativeByok;
   if (!bridge) return result;
   nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
   removeStaleJevCopy(bridge);
@@ -121,11 +135,16 @@ export function getServiceStatus(capability: Capability): CapabilityStatus {
 export function setLessonConfigured(value: boolean): void { ensureIdentity(); lessonConfigured = value; emit(); }
 export function getLessonConfigured(): boolean | undefined { ensureIdentity(); return lessonConfigured; }
 export function clientServicesLoaded(): boolean { ensureIdentity(); return loaded; }
+export function cachedServiceMetadata(profileId: string) {
+  ensureIdentity();
+  return loaded && envelope.profile_id === profileId ? envelope.services : undefined;
+}
 /** The preparation in flight, if any. A per-request caller may wait on it; it never starts one. */
 export function pendingClientServices(): Promise<void> | undefined { ensureIdentity(); return pending; }
 function applyMetadata(result: Envelope<ServiceMetadata>) {
   const previous = snapshots;
   envelope = reconcile(result);
+  generation++;
   snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
   loaded = true;
   for (const capability of ["asr", "tts", "admission"] as const) {
@@ -174,11 +193,11 @@ export async function listClientServices(): Promise<Envelope<ServiceMetadata>> {
   return envelope;
 }
 export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string,
-  checkEditor?: (profileId?: string) => void): Promise<ServiceMetadata | undefined> {
+  checkIdentity?: (profileId?: string) => void): Promise<ServiceMetadata | undefined> {
   const owner = identity();
   const check = (profileId?: string) => {
     if (!getToken() || owner !== identity()) throw new DOMException("Canceled", "AbortError");
-    checkEditor?.(profileId);
+    checkIdentity?.(profileId);
   };
   check();
   const bridge = nativeByok(capability);
@@ -190,6 +209,7 @@ export async function saveClientService(capability: Capability, draft: ServiceDr
   const saved = getService(capability);
   const expected = saved?.account_synced === false ? saved.account_revision ?? null : revision ?? null;
   check();
+  const version = generation;
   let result: Envelope<ServiceMetadata>;
   try {
     result = await request<Envelope<ServiceMetadata>>(`${PREFIX}/${capability}`, {
@@ -197,22 +217,28 @@ export async function saveClientService(capability: Capability, draft: ServiceDr
     });
   } catch (error) {
     check();
-    if (bridge && draft.key !== undefined) {
+    const localKey = bridge ? draft.key : undefined;
+    // A lost response can hide a committed write. Recover its revision for retry.
+    if (localKey !== undefined || !(error instanceof ApiError)) {
       invalidateCapability(capability);
       check();
       await prepareClientServices().catch(() => undefined);
       check();
-      throw new Error(draft.key.trim() ? tr("Key 已保存在本机，但账号保存失败。请重试保存以同步到账号。") : tr("本机 Key 已移除，但账号保存失败。请重试清除账号 Key。"), { cause: error });
+    }
+    if (localKey !== undefined) {
+      throw new Error(localKey.trim() ? tr("Key 已保存在本机，但账号保存失败。请重试保存以同步到账号。") : tr("本机 Key 已移除，但账号保存失败。请重试清除账号 Key。"), { cause: error });
     }
     throw error;
   }
-  check(result.profile_id);
+  check(result?.profile_id);
+  const needsRefresh = !result || generation !== version;
   invalidateCapability(capability);
   check();
-  // PUT returns the complete committed envelope. A second fetch can fail
-  // after the write and would leave the editor holding the old revision.
-  applyMetadata(result);
-  check();
+  // Use the committed envelope unless a refresh or another tab overtook it.
+  // Revisions are opaque, so only a new read can order those responses.
+  if (needsRefresh) await prepareClientServices();
+  else applyMetadata(result);
+  check(envelope.profile_id);
   announceChange(capability);
   return envelope.services[capability];
 }

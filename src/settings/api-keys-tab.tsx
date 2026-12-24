@@ -21,7 +21,7 @@ import {
 } from "./settings-api";
 import { LLM_PROVIDERS } from "./llm-providers";
 import { SERVICE_CAPABILITIES, SERVICE_DEFINITIONS, SPEECH_PROVIDERS, isSpeechProvider, savedProvider, serviceParams, supportsService } from "@/byok/service-config";
-import { clientServicesLoaded, getService, saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
+import { cachedServiceMetadata, saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
 import { useServiceMetadata } from "@/byok/use-service-metadata";
 // An absent edit keeps the credential. Only the Remove button can stage deletion.
 type CredentialEdit = { kind: "replace"; value: string } | { kind: "remove" };
@@ -236,10 +236,15 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
       window.removeEventListener("storage", storage);
     };
   }, [reset]);
-  const ownsEditor = () => active.current && !!owner.token && owner.token === getToken()
+  const sameIdentity = () => !!owner.token && owner.token === getToken()
     && owner.selected === getSelectedProfileId() && (owner.selected ?? profile.id) === profile.id;
-  const checkOwner = (profileId = profile.id) => {
-    if (!ownsEditor() || profileId !== profile.id) throw new DOMException("Canceled", "AbortError");
+  // Finishing an in-flight service write belongs to the account even after navigation.
+  const checkIdentity = (profileId = profile.id) => {
+    if (!sameIdentity() || profileId !== profile.id) throw new DOMException("Canceled", "AbortError");
+  };
+  const checkOwner = (profileId?: string) => {
+    checkIdentity(profileId);
+    if (!active.current) throw new DOMException("Canceled", "AbortError");
   };
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -247,6 +252,12 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
   const [error, setError] = useState<string | null>(null);
 
   const services = useServiceMetadata(profile.id);
+  // Even a partial save can reconcile every TV key. Keep failed drafts separate.
+  const syncMetadata = () => {
+    const metadata = cachedServiceMetadata(profile.id);
+    if (metadata) services.setMetadata(metadata);
+    else services.reload();
+  };
   useEffect(() => {
     if (window.location.hash === "#speech-services") document.getElementById("speech-services")?.scrollIntoView({ block: "start" });
   }, []);
@@ -281,7 +292,7 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
     setError(null);
 
     const capabilities = onlySpeech ? dirtySpeech : dirtyServices;
-    let writing: Capability | undefined;
+    let attemptedServiceSave = false;
     try {
       checkOwner();
       for (const capability of capabilities) {
@@ -312,7 +323,7 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
       }
       for (const capability of capabilities) {
         checkOwner();
-        writing = capability;
+        attemptedServiceSave = true;
         const current = services.metadata[capability];
         const change = edits[capability]!;
         const key = change.kind === "remove" ? "" : change.value.trim();
@@ -321,33 +332,22 @@ function KeyEditor({ profile, onProfileUpdated, reset }: ApiKeysTabProps & { res
           provider: savedProvider(capability, current),
           enabled: !!key,
           params: serviceParams(capability, current), key,
-        }, current?.revision, checkOwner);
+        }, current?.revision, checkIdentity);
         checkOwner();
         if (!next) throw new Error(tr("Reload {{v0}} before saving again.", { v0: SERVICE_DEFINITIONS[capability].title }));
-        services.setMetadata(previous => ({ ...previous, [capability]: next }));
         if (key && needsLocalKey(next)) throw new Error(tr("The encrypted local key could not be read. Enter it again on this TV; your account key has not been removed."));
+        syncMetadata();
         edit(capability);
       }
       setSaved(true);
     } catch (err) {
-      if (!ownsEditor()) {
-        if (active.current) reset();
-        return;
-      }
-      if (writing) {
-        // A TV write can succeed independently. Keep the failed edit for
-        // retry, but Reset must reflect what is actually active on the TV.
-        const capability = writing;
-        if (!clientServicesLoaded()) services.reload();
-        else {
-          const current = getService(capability);
-          services.setMetadata(previous => ({ ...previous, [capability]: current }));
-        }
-      }
+      if (!active.current) return;
+      if (!sameIdentity()) return reset();
+      if (attemptedServiceSave) syncMetadata();
       setError(formatSettingsError(err, tr("Failed to save API keys.")));
     } finally {
       savingRef.current = false;
-      setSaving(false);
+      if (active.current && sameIdentity()) setSaving(false);
     }
   };
 
