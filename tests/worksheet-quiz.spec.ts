@@ -318,11 +318,47 @@ test("an upload that hangs ends in typing the answer; with another profile selec
   expect([h.uploadedFor, h.readingJobs]).toEqual([["learner"], []]);
 });
 
+test("a listed worksheet without a draft keeps its opening status throughout retry", async ({ page }) => {
+  h.saveProfile(PROFILE);
+  await openPanel(page);
+  await begin(page);
+  const id = h.boards()[0]!.session_id;
+  await page.evaluate((id) => {
+    localStorage.removeItem("octos-learning-worksheet:v2:learner:" + id);
+    const key = "octos_learning_sessions_v2:learner";
+    const records = JSON.parse(localStorage.getItem(key)!);
+    records.find((record: { id: string }) => record.id === id).worksheet = true;
+    localStorage.setItem(key, JSON.stringify(records));
+  }, id);
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let requests = 0;
+  await page.route((url) => url.pathname.endsWith("/worksheets") && url.searchParams.get("session_id") === id, async route => {
+    if (++requests === 1) return route.fulfill({ status: 403, json: {} });
+    await held;
+    await route.fallback();
+  });
+  await page.reload();
+  const opening = page.getByTestId("worksheet-opening");
+  await opening.getByRole("button", { name: "重试" }).click();
+  try {
+    await expect.poll(() => requests).toBe(2);
+    await expect(opening).toHaveAttribute("role", "status");
+    await expect(opening).toHaveText("正在打开练习…");
+  } finally { release(); }
+  await expect(sheet(page)).toBeVisible();
+  await expect(opening).toHaveCount(0);
+});
+
 test("a quiz that cannot be made says so and can be asked for again", async ({ page }) => {
   h.saveProfile(PROFILE);
   await openPanel(page);
   await expect(panel(page)).toBeVisible();
-  h.failing = ["/worksheets"];
+  // The preceding lookup automatically retries transient failures. Fail the creation itself.
+  await page.route("**/api/learn/history/worksheets", route => {
+    expect(route.request().method()).toBe("POST");
+    return route.abort("connectionfailed");
+  }, { times: 1 });
   await page.getByTestId("worksheet-start").click();
   await expect(page.getByTestId("worksheet-opening")).toContainText("暂时出不了试卷");
   await page.getByTestId("worksheet-opening").getByRole("button").click();
@@ -547,7 +583,7 @@ for (const online of [true, false]) test(`opened again with ${online ? "a slow" 
     return route.fallback();
   });
   await page.reload();
-  await expect(online ? page.getByTestId("worksheet-result-w1") : page.getByText("暂时打不开这份练习，写过的都还在。")).toBeAttached();
+  await expect(online ? page.getByTestId("worksheet-result-w1") : page.getByTestId("worksheet-page-1").getByText("暂时打不开这份练习，写过的都还在。")).toBeAttached();
   await page.waitForTimeout(400);
   await atRest(page, sheet(page));
   await shot(page, `12-reopened-${online}`);

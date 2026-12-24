@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.Log;
 import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
@@ -17,6 +18,15 @@ import javax.crypto.spec.GCMParameterSpec;
 /** API 26-compatible, owner-scoped storage for keys entered on THIS device.
  * No migration from the legacy shared TTS preferences and no plaintext fallback. */
 final class NativeByokStore {
+    private static final String TAG = "OctosByok";
+    // Only fixed labels, validated capabilities and flags. JVM tests may stub Log.
+    static void logInfo(String message) {
+        try { Log.i(TAG, message); } catch (RuntimeException ignored) {}
+    }
+    static void logFailure(String operation, Exception error) {
+        try { Log.w(TAG, operation + " errorClass=" + error.getClass().getSimpleName()); } catch (RuntimeException ignored) {}
+    }
+
     private static final String ALIAS = "octos.learn.byok.local.v1";
     private final SharedPreferences preferences;
     private String owner = "";
@@ -45,10 +55,12 @@ final class NativeByokStore {
             if (!edit.commit()) throw new IllegalStateException("Cannot remove local keys");
         }
         owner = ""; prefix = "";
+        logInfo("clear hadScope=" + !previous.isEmpty());
     }
     synchronized void remove(String capability) {
         requireCapability(capability); requireOwner();
         if (!preferences.edit().remove(prefix + capability).commit()) throw new IllegalStateException("Cannot remove local key");
+        logInfo("remove capability=" + capability);
     }
     synchronized void save(String capability, JSONObject config) throws Exception {
         requireCapability(capability); requireOwner();
@@ -60,6 +72,7 @@ final class NativeByokStore {
         JSONObject record = new JSONObject().put("key", key).put("provider", provider)
                 .put("params", config.getJSONObject("params")).put("credential_revision", digest(key)).put("pending", true);
         write(capability, record);
+        logInfo("save capability=" + capability);
     }
     synchronized JSONObject reconcile(JSONObject envelope) throws Exception {
         requireOwner();
@@ -73,12 +86,15 @@ final class NativeByokStore {
             JSONObject local;
             try { local = read(capability); }
             catch (Exception unavailable) {
+                logFailure("reconcile read capability=" + capability, unavailable);
                 // Keep damaged ciphertext for recovery; allow explicit re-entry.
                 // Never pretend the server key exists locally or fall back to plaintext.
                 if (remote != null) output.put(capability, new JSONObject(remote.toString())
                         .put("local_credential", false).put("local_storage_error", true).put("account_synced", true));
                 continue;
             }
+            logInfo("reconcile capability=" + capability + " hasRemote=" + (remote != null && remote.optBoolean("has_credential"))
+                    + " hasLocal=" + (local != null) + " pending=" + (local != null && local.optBoolean("pending")));
             if (local != null && local.optBoolean("pending")) {
                 if (remote != null && local.getString("credential_revision").equals(remote.optString("credential_revision"))
                         && local.getString("provider").equals(remote.optString("provider"))
@@ -98,6 +114,7 @@ final class NativeByokStore {
                 continue;
             }
             boolean ready = local != null && local.getString("credential_revision").equals(remote.optString("credential_revision"));
+            logInfo("reconcile capability=" + capability + " ready=" + ready);
             if (ready && !local.getJSONObject("params").toString().equals(remote.getJSONObject("params").toString())) { local.put("params", remote.getJSONObject("params")); write(capability, local); }
             output.put(capability, new JSONObject(remote.toString()).put("local_credential", ready).put("account_synced", true));
         }

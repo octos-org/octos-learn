@@ -663,3 +663,27 @@ describe("a worksheet of pages", () => {
     expect(inkZonesBeside(paged, { panX: 959.6, panY: 10.4, scale: 1 }, board)).toEqual([{ left: 0, top: 0, right: 960, bottom: 10 }, { left: 0, top: 10, right: 959, bottom: 540 }]);
   });
 });
+
+it("attaches one complete tree for unread answer bounds and preserves padding and crop order", () => {
+  const sheet = pagedFixture();
+  const ink = inkFixture(["1", "w2", "answer"], ["2", "w1", "scratch"], ["3", "w1", "answer"], ["4", "q2", "answer"]);
+  ink.strokes[0]!.paths[0]!.stroke = "none";
+  const roots = new Set<Node>();
+  const read = vi.fn(function (this: SVGElement) {
+    expect(this.isConnected).toBe(true);
+    expect(this.parentElement!.childElementCount).toBe(2);
+    roots.add(this.parentElement!);
+    return { x: 0, y: 1, width: 10, height: 20 };
+  });
+  Object.defineProperty(SVGElement.prototype, "getBBox", { configurable: true, value: read });
+  try {
+    const crops = answerCrops(sheet, ink, ["w2", "w1"]);
+    expect(crops.map((crop) => crop.strokes[0]!.stroke_id)).toEqual(["3", "1"]);
+    expect(crops.map((crop) => crop.source)).toEqual([
+      { x: -2, y: -1, width: 192, height: 236 }, { x: 0, y: 1, width: 663, height: 234 },
+    ]);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(roots.size).toBe(1);
+    expect([...roots][0]!.isConnected).toBe(false);
+  } finally { Reflect.deleteProperty(SVGElement.prototype, "getBBox"); }
+});

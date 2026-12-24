@@ -20,6 +20,18 @@ describe("which marks are drawn, and when", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+  it("holds a fresh batch and its score until the camera reaches its target", () => {
+    const hook = renderHook(({ part, arrived }) => useGradingShow(part, 0, true, arrived),
+      { initialProps: { part: at("answering"), arrived: true } });
+    const part = at("submitted", submitted(ALL));
+    hook.rerender({ part, arrived: false });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(hook.result.current.mark("w1").state).toBe("waiting");
+    expect(hook.result.current.score.state).toBe("waiting");
+    expect(hook.result.current.busy).toBe(true);
+    hook.rerender({ part, arrived: true });
+    expect(hook.result.current.mark("w1")).toEqual({ state: "drawing", start: 0 });
+  });
   it("has everything on the paper at once when a marked worksheet is opened again", () => {
     const { to, states, now } = watch(at("restoring"));
     to(at("submitted", submitted(ALL)));
@@ -28,6 +40,27 @@ describe("which marks are drawn, and when", () => {
     act(() => { vi.advanceTimersByTime(20_000); });
     expect(now().settled).toBeNull();
   });
+  it("keeps a learner correction and the score visible even with lesson focus", () => {
+    const { to, now } = watch(at("submitted", submitted(ALL)));
+    const corrected = submitted({ ...ALL, w2: "correct" });
+    corrected.results[1]!.source = "learner";
+    to(at("submitted", corrected), 1, false);
+    expect(now().mark("w2").state).toBe("drawing");
+    expect(now().score.state).toBe("drawing");
+    act(() => vi.advanceTimersByTime(1200));
+    expect(now().score.state).not.toBe("waiting");
+    act(() => vi.advanceTimersByTime(8000));
+    to(at("submitted", corrected));
+    expect([now().mark("w2").state, now().score.state, now().settled]).toEqual(["still", "still", null]);
+  });
+
+  it("reveals every visible page at reduced zoom without waiting for page navigation", () => {
+    const hook = renderHook((part: Part) => useGradingShow(part, 0, false, true, [0, 1]), { initialProps: at("answering") });
+    hook.rerender(at("submitted", submitted(ALL)));
+    for (const id of Object.keys(ALL)) expect(hook.result.current.mark(id).state).toBe("drawing");
+    expect(hook.result.current.score.state).toBe("drawing");
+  });
+
   it("draws a page's marks once, in turn, when the learner is there, and then the mark out of 100", () => {
     const { to, states, now } = watch(at("answering"));
     to(at("submitting"));
@@ -89,7 +122,7 @@ describe("which marks are drawn, and when", () => {
     const all = at("submitted", submitted(ALL));
     to(all);
     // The first is done, the second is not.
-    act(() => { vi.advanceTimersByTime(1600); });
+    act(() => { vi.advanceTimersByTime(1150); });
     expect(states()).toMatchObject({ w1: "still", w2: "drawing" });
     to(all, 1);
     expect(states()).toMatchObject({ w1: "still", w2: "waiting", q1: "drawing", q2: "drawing" });
@@ -145,5 +178,7 @@ describe("which marks are drawn, and when", () => {
     to(at("submitted", submitted(ALL), [], { w1: [0] }));
     to(at("submitted", submitted(ALL), [], { w1: [0], w2: [0] }));
     expect([now().justCorrected("w1"), now().justCorrected("w2")]).toEqual([false, true]);
+    act(() => now().onCorrectionShown("w2"));
+    expect(now().justCorrected("w2")).toBe(false);
   });
 });

@@ -1,14 +1,19 @@
 import { getSelectedProfileId, getToken } from "@/api/client";
 
-/**
- * The account in use now, as a check for later: it throws once another one is, before anything of the first is stored or
- * shown there. A profile that only becomes known in the meantime is the same login's. With an `owner`, the account the
- * service named, it also throws until this device knows that account as the one signed in.
- */
-export function signedInAccount(): (owner?: string) => void {
-  const token = getToken(), profile = getSelectedProfileId();
-  return (owner) => {
-    const now = getSelectedProfileId();
-    if (getToken() !== token || (profile !== null && now !== profile) || (owner !== undefined && now !== owner)) throw new Error("The account changed");
+/** Pin the identity before any requests. Queued storage events can all see
+ * the last profile, so a later selection cannot identify an earlier request. */
+export function signedInAccount() {
+  const token = getToken();
+  const profile = getSelectedProfileId();
+  const unresolved = Boolean(token && !profile);
+  let invalid = false;
+  const changed = () => {
+    invalid ||= getToken() !== token || getSelectedProfileId() !== profile;
+    return invalid;
   };
+  const check = (owner?: string) => {
+    if (unresolved || changed() || (owner !== undefined && owner !== profile)) throw new Error("The account changed");
+    return profile;
+  };
+  return { check, changed, unresolved };
 }

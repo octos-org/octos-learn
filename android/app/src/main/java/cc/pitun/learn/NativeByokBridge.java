@@ -32,33 +32,37 @@ final class NativeByokBridge {
     public synchronized String bindScope(String origin, String profile) {
         try {
             java.net.URI uri = java.net.URI.create(origin);
-            if (!"https".equals(uri.getScheme()) || !"learn.pitun.cc".equalsIgnoreCase(uri.getHost()) || uri.getUserInfo() != null) return "{\"ok\":false}";
+            if (!"https".equals(uri.getScheme()) || !"learn.pitun.cc".equalsIgnoreCase(uri.getHost()) || uri.getUserInfo() != null) {
+                NativeByokStore.logInfo("bindScope ok=false");
+                return "{\"ok\":false}";
+            }
             String scope = origin + "\0" + profile;
             if (!boundScope.equals(scope)) for (String id : active.keySet()) cancel(id);
             store.bind(uri.getScheme() + "://" + uri.getAuthority(), profile);
+            NativeByokStore.logInfo("bindScope ok=true scopeChanged=" + !boundScope.equals(scope));
             boundScope = scope; return "{\"ok\":true}";
-        } catch (Exception ignored) { return "{\"ok\":false}"; }
+        } catch (Exception error) { NativeByokStore.logFailure("bindScope", error); return "{\"ok\":false}"; }
     }
     @JavascriptInterface
     public String reconcile(String metadata) {
         try { return store.reconcile(new JSONObject(metadata)).toString(); }
-        catch (Exception ignored) { return "{\"error\":true}"; }
+        catch (Exception error) { NativeByokStore.logFailure("reconcile", error); return "{\"error\":true}"; }
     }
     @JavascriptInterface
     public String saveCredential(String capability, String config) {
         try { store.save(capability, new JSONObject(config)); return "{\"ok\":true}"; }
-        catch (Exception ignored) { return "{\"ok\":false}"; }
+        catch (Exception error) { NativeByokStore.logFailure("save", error); return "{\"ok\":false}"; }
     }
     @JavascriptInterface
     public String removeCredential(String capability) {
         try { store.remove(capability); return "{\"ok\":true}"; }
-        catch (Exception ignored) { return "{\"ok\":false}"; }
+        catch (Exception error) { NativeByokStore.logFailure("remove", error); return "{\"ok\":false}"; }
     }
     @JavascriptInterface
     public synchronized String clearCredentials() {
         for (String id : active.keySet()) cancel(id);
         try { store.clear(); boundScope = ""; return "{\"ok\":true}"; }
-        catch (Exception ignored) { return "{\"ok\":false}"; }
+        catch (Exception error) { NativeByokStore.logFailure("clear", error); return "{\"ok\":false}"; }
     }
     private static String endpoint(String capability) {
         if ("tts".equals(capability)) return "https://openspeech.bytedance.com/api/v3/tts/unidirectional";

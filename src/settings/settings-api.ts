@@ -451,12 +451,16 @@ export async function updateMyProfileConfig(
   profile: Profile,
   config: Partial<ProfileConfig>,
   patch: { name?: string; enabled?: boolean } = {},
+  checkOwner?: (profileId?: string) => void,
 ): Promise<Profile> {
   const latest = await getMyProfile();
+  checkOwner?.(latest?.id);
   if (!latest || latest.id !== profile.id) throw new Error("Account changed or unavailable. Reload settings before saving.");
   const merged = mergeProfileConfig(profile.config, config);
   merged.env_vars = mergeLatestEnvironment(profile.config.env_vars ?? {}, config.env_vars, latest.config.env_vars ?? {});
-  return await updateMyProfile({ ...patch, config: merged });
+  const updated = await updateMyProfile({ ...patch, config: merged });
+  checkOwner?.(updated.id);
+  return updated;
 }
 
 export async function fetchProviderModels(

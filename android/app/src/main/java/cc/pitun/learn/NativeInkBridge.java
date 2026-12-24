@@ -5,10 +5,6 @@ import android.view.MotionEvent;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 /** Bridges Android's uncoalesced MotionEvent history into the OLL ink runtime. */
 final class NativeInkBridge {
     private final WebView webView;
@@ -28,7 +24,7 @@ final class NativeInkBridge {
     private float lastAcceptedX;
     private float lastAcceptedY;
     private boolean hasAcceptedPoint;
-    private JSONArray pendingPoints = new JSONArray();
+    private final NativeInkPoints pendingPoints = new NativeInkPoints();
 
     NativeInkBridge(WebView webView, NativeInkOverlayView overlay) {
         this.webView = webView;
@@ -59,7 +55,7 @@ final class NativeInkBridge {
             if (!enabled) {
                 drawing.release();
                 activeStrokeId = -1;
-                pendingPoints = new JSONArray();
+                pendingPoints.clear();
                 overlay.clearAll();
             }
         });
@@ -108,6 +104,7 @@ final class NativeInkBridge {
     public void cancel(int pointerId) {
         webView.post(() -> {
             if (pointerId == activeStrokeId) {
+                pendingPoints.clear();
                 drawing.release();
                 activeStrokeId = -1;
             }
@@ -135,11 +132,10 @@ final class NativeInkBridge {
             if (nextStrokeId == Integer.MAX_VALUE) nextStrokeId = 1;
             activePointerType = pointerType(event.getToolType(index));
             resetSampleFilter();
-            pendingPoints = new JSONArray();
+            pendingPoints.clear();
             overlay.begin(activeStrokeId, x, y);
-            final JSONArray downPoints = new JSONArray();
-            collectPoints(event, index, false, downPoints, false);
-            dispatchBatch("down", activeStrokeId, activePointerType, downPoints);
+            collectPoints(event, index, false, false);
+            dispatchBatch("down");
             return;
         }
 
@@ -147,8 +143,8 @@ final class NativeInkBridge {
         final int index = event.findPointerIndex(drawing.id());
 
         if (action == MotionEvent.ACTION_CANCEL) {
-            dispatchBatch("cancel", activeStrokeId, activePointerType, new JSONArray());
-            pendingPoints = new JSONArray();
+            pendingPoints.clear();
+            dispatchBatch("cancel");
             overlay.clear(activeStrokeId);
             drawing.release();
             activeStrokeId = -1;
@@ -163,20 +159,19 @@ final class NativeInkBridge {
         }
 
         if (action == MotionEvent.ACTION_MOVE) {
-            collectPoints(event, index, true, pendingPoints, true);
+            collectPoints(event, index, true, true);
         } else if (action == MotionEvent.ACTION_UP
                 || (action == MotionEvent.ACTION_POINTER_UP
                 && event.getActionIndex() == index)) {
             // A palm or second finger can stay down after the drawing pointer
             // lifts; its ACTION_POINTER_UP ends the stroke like ACTION_UP.
-            collectPoints(event, index, true, pendingPoints, true);
+            collectPoints(event, index, true, true);
             finishActiveStroke();
         }
     }
 
     private void finishActiveStroke() {
-        dispatchBatch("up", activeStrokeId, activePointerType, pendingPoints);
-        pendingPoints = new JSONArray();
+        dispatchBatch("up");
         // Keep native ink visible until JavaScript commits and acknowledges it.
         drawing.release();
         activeStrokeId = -1;
@@ -186,81 +181,52 @@ final class NativeInkBridge {
             MotionEvent event,
             int pointerIndex,
             boolean includeHistory,
-            JSONArray points,
             boolean appendOverlay
     ) {
-        try {
-            final int strokeId = activeStrokeId;
-            previousEventTime = lastAcceptedEventTime;
-            if (includeHistory) {
-                for (int history = 0; history < event.getHistorySize(); history++) {
-                    final float x = event.getHistoricalX(pointerIndex, history);
-                    final float y = event.getHistoricalY(pointerIndex, history);
-                    addPointIfValid(
-                            points,
-                            strokeId,
-                            x,
-                            y,
-                            event.getHistoricalPressure(pointerIndex, history),
-                            event.getHistoricalEventTime(history),
-                            appendOverlay
-                    );
-                }
+        final int strokeId = activeStrokeId;
+        previousEventTime = lastAcceptedEventTime;
+        if (includeHistory) {
+            for (int history = 0; history < event.getHistorySize(); history++) {
+                final float x = event.getHistoricalX(pointerIndex, history);
+                final float y = event.getHistoricalY(pointerIndex, history);
+                addPointIfValid(
+                        strokeId,
+                        x,
+                        y,
+                        event.getHistoricalPressure(pointerIndex, history),
+                        event.getHistoricalEventTime(history),
+                        appendOverlay
+                );
             }
-
-            final float x = event.getX(pointerIndex);
-            final float y = event.getY(pointerIndex);
-            addPointIfValid(
-                    points,
-                    strokeId,
-                    x,
-                    y,
-                    event.getPressure(pointerIndex),
-                    event.getEventTime(),
-                    appendOverlay
-            );
-        } catch (JSONException ignored) {
-            failActiveStroke();
         }
+
+        final float x = event.getX(pointerIndex);
+        final float y = event.getY(pointerIndex);
+        addPointIfValid(
+                strokeId,
+                x,
+                y,
+                event.getPressure(pointerIndex),
+                event.getEventTime(),
+                appendOverlay
+        );
     }
 
-    private void dispatchBatch(
-            String action,
-            int strokeId,
-            String pointerType,
-            JSONArray points
-    ) {
-        try {
-            final JSONObject batch = new JSONObject();
-            batch.put("action", action);
-            batch.put("pointerId", strokeId);
-            batch.put("pointerType", pointerType);
-            batch.put("points", points);
-            final String script = "window.__octosNativeInkBatch&&window.__octosNativeInkBatch("
-                    + batch + ");";
-            webView.evaluateJavascript(script, null);
-        } catch (JSONException ignored) {
-            failActiveStroke();
-        }
-    }
-
-    private void failActiveStroke() {
-        pendingPoints = new JSONArray();
-        overlay.clearAll();
-        drawing.release();
-        activeStrokeId = -1;
+    private void dispatchBatch(String action) {
+        pendingPoints.dispatch(action, activeStrokeId, activePointerType, batch ->
+                webView.evaluateJavascript("window.__octosNativeInkBatch&&window.__octosNativeInkBatch("
+                        + batch + ");", null));
     }
 
     private void addPointIfValid(
-            JSONArray points,
             int strokeId,
             float xPx,
             float yPx,
             float pressure,
             long time,
             boolean appendOverlay
-    ) throws JSONException {
-        if (!Float.isFinite(xPx) || !Float.isFinite(yPx)) return;
+    ) {
+        if (!Float.isFinite(xPx) || !Float.isFinite(yPx) || !Float.isFinite(cssPixelRatio)) return;
 
         // Some Android 8 meeting-panel drivers repeat samples from the previous
         // MotionEvent history. Appending those older positions again makes a live
@@ -289,12 +255,7 @@ final class NativeInkBridge {
             return;
         }
 
-        final JSONObject point = new JSONObject();
-        point.put("x", xPx / cssPixelRatio);
-        point.put("y", yPx / cssPixelRatio);
-        point.put("pressure", Float.isFinite(pressure) ? pressure : 0.5f);
-        point.put("time", time);
-        points.put(point);
+        pendingPoints.add(xPx / cssPixelRatio, yPx / cssPixelRatio, pressure, time);
         if (appendOverlay) overlay.append(strokeId, xPx, yPx);
         lastAcceptedEventTime = time;
         lastAcceptedX = xPx;

@@ -11,6 +11,66 @@ describe("Android dynamic ink pixel budget", () => {
     delete (window as Window & { OctosNativeInk?: unknown }).OctosNativeInk;
   });
 
+  it("builds a thousand ordered components without scans and rebases at commits, edges, zoom and rest", async () => {
+    Object.assign(window, { OctosNativeInk: {} });
+    const host = document.createElement("div");
+    const root = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const scan = vi.spyOn(root, "querySelectorAll"), append = vi.spyOn(root, "append");
+    const component = (id: string, z_index: number) => ({
+      id, z_index, element: document.createElementNS(root.namespaceURI!, "g"),
+    });
+    const entries = Array.from({ length: 1000 }, (_, i) => component(String(i), i));
+    const changed = component("2", 500);
+    const getVectorInkUpdate = vi.fn()
+      .mockReturnValueOnce({ kind: "full", root, upsert: entries, remove_ids: [] })
+      .mockReturnValueOnce({ kind: "delta", upsert: [changed], remove_ids: ["3"] });
+    let notify!: (state: { content_revision: number }) => void;
+    let publish!: Parameters<Parameters<typeof configureAndroidInkDynamicDensity>[2]["subscribeCamera"]>[0];
+    const density = configureAndroidInkDynamicDensity({
+      host, editor: { display: { setDevicePixelRatio: vi.fn() } }, getVectorInkUpdate,
+      subscribe(listener: typeof notify) {
+        notify = listener;
+        notify({ content_revision: 1 });
+        return vi.fn();
+      },
+    }, host, { subscribeCamera(listener) { publish = listener; return vi.fn(); } }, 2);
+    const frame = (panX: number, scale = 1, settled = false) => {
+      const camera = { panX, panY: 10, scale };
+      publish(camera, { camera, viewport: new DOMRect(0, 0, 960, 540), settled });
+    };
+    expect(append).toHaveBeenCalledTimes(1);
+    expect(append.mock.calls[0]![0]).toBeInstanceOf(DocumentFragment);
+    expect(root.childElementCount).toBe(1000);
+    frame(20);
+    const base = root.getAttribute("viewBox");
+    const writes = vi.spyOn(root, "setAttribute");
+    for (let i = 1; i <= 40; i++) frame(20 + i);
+    expect(writes).not.toHaveBeenCalled();
+    expect(root.style.transform).toBe("translate3d(40px, 0px, 0) scale(1)");
+    frame(70, 1.1);
+    const pad = -parseFloat(root.style.left);
+    const dx = parseFloat(root.style.transform.split("(")[1]!);
+    // Screen coordinate of board x=100 after the transformed overscan.
+    expect(-pad + dx + (pad + 20 + 100) * 1.1).toBeCloseTo(180);
+    expect(root.getAttribute("viewBox")).toBe(base);
+    frame(500);
+    expect(root.style.transform).toBe("");
+    frame(510, 2);
+    expect(root.style.transform).toBe("");
+    frame(520, 2);
+    notify({ content_revision: 2 });
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    expect(root.getAttribute("viewBox")).toBe("-260 -5 480 270");
+    expect(changed.element.previousSibling).toBe(entries[500]!.element);
+    expect(root.childElementCount).toBe(999);
+    expect(scan).not.toHaveBeenCalled();
+    frame(530, 2);
+    frame(540, 2, true);
+    expect(root.style.transform).toBe("");
+    expect(root.getAttribute("viewBox")).toBe("-270 -5 480 270");
+    density.destroy();
+  });
+
   it("renders a 4K CSS viewport at native density while stationary", () => {
     expect(androidInkPixelRatio({
       cssWidth: 3840,

@@ -6,7 +6,7 @@ import { useClimb } from "./worksheet-onward";
 import { awardsHeld } from "../academy/award-events";
 import { WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
-import { adoptLearningSession, deleteLearningSession } from "../learning-session-store";
+import { adoptLearningSession, createProvisionalLearningSession, deleteLearningSession, listWorksheetSessions, promoteLearningSession, sessionStoreKey } from "../learning-session-store";
 import { flushLearningDocumentWrites, learningDocument } from "../learning-document-store";
 import { loadWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import type { WorksheetItemStatus, WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
@@ -45,7 +45,7 @@ const mountShared = (services: Record<string, WorksheetApi>, pack?: string) => {
 const held = <T,>() => { let release!: (value: T) => void; const answer = new Promise<T>((resolve) => { release = resolve; }); return { answer, release }; };
 
 describe("useWorksheet", () => {
-  afterEach(cleanup);
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
   beforeEach(() => { localStorage.clear(); renderComposite.mockClear(); vi.stubGlobal("indexedDB", new IDBFactory()); reading.read.mockClear(); });
 
   const towerProgress = (tower_cleared: number, tower_revision: number) => {
@@ -106,6 +106,132 @@ describe("useWorksheet", () => {
     await act(async () => undefined);
     expect(result.current.phase).toBe("none");
     expect(api.forSession).not.toHaveBeenCalled();
+  });
+
+  it("does not start a worksheet request when a learner first writes on a new board", async () => {
+    const { api } = service();
+    const connect = vi.fn(async () => api);
+    const { id } = createProvisionalLearningSession();
+    renderHook(() => useWorksheet({ sessionId: id, connect, transcriber: reading }));
+    await act(async () => { promoteLearningSession(id, "1 + 1"); });
+    for (const key of ["theme", "octos:client-services-revision", sessionStoreKey("other")]) {
+      await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key })); });
+    }
+    expect(connect).not.toHaveBeenCalled();
+    await act(async () => { window.dispatchEvent(new StorageEvent("storage", { key: sessionStoreKey() })); });
+    expect(connect).toHaveBeenCalledOnce();
+  });
+
+  it("cancels retries and clears displayed grades on profile-only changes", async () => {
+    vi.useFakeTimers();
+    signIn("alice");
+    const select = (id: string) => {
+      localStorage.setItem("selected_profile", id);
+      window.dispatchEvent(new Event("octos:identity-changed"));
+    };
+    select("alice");
+    const { api } = service(towerProgress(2, 10));
+    api.forSession.mockRejectedValueOnce(new TypeError("offline"));
+    const { result } = mount(api, "pack");
+    await act(async () => vi.advanceTimersByTimeAsync(100));
+    act(() => select("bob"));
+    await act(async () => vi.advanceTimersByTimeAsync(5000));
+    expect(api.forSession).toHaveBeenCalledOnce();
+    expect(result.current).toMatchObject({ phase: "none", submission: null, worksheet: null });
+    await act(async () => select("alice"));
+    expect(result.current.phase).toBe("submitted");
+    act(() => select("bob"));
+    expect(result.current).toMatchObject({ owner: null, submission: null, worksheet: null });
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it("never exposes a draft or grade returned by an API for another selected profile", async () => {
+    signIn("alice");
+    localStorage.setItem("selected_profile", "bob");
+    const { api } = service(towerProgress(2, 10));
+    saveWorksheetDraft("alice", { version: 1, worksheet: worksheetFixture(), choices: {} });
+    const response = held<WorksheetState>();
+    api.forSession.mockReturnValueOnce(response.answer);
+    const { result } = mount(api, "pack");
+    await act(async () => undefined);
+    expect(result.current.worksheet).toBeNull();
+    await act(async () => response.release(towerProgress(2, 10)));
+    expect(result.current).toMatchObject({ owner: null, worksheet: null, submission: null });
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it.each(["empty", "failed"])("reopens an %s background lookup when history confirms a worksheet", async (outcome) => {
+    const record = { id: "learn-sheet", status: "paused", title: "白板", createdAt: 1, updatedAt: 1 } as const;
+    adoptLearningSession(record);
+    const { api } = service(towerProgress(2, 10));
+    if (outcome === "empty") api.forSession.mockResolvedValueOnce({ worksheet: null, submission: null });
+    else api.forSession.mockRejectedValueOnce(new WorksheetRequestError(403));
+    api.forSession.mockRejectedValueOnce(new WorksheetRequestError(403));
+    const { result } = mount(api);
+    await act(async () => undefined);
+    expect(result.current).toMatchObject({ phase: "none", opening: false, problem: null });
+    await act(async () => listWorksheetSessions([record], true));
+    expect(result.current).toMatchObject({ phase: "restoring", problem: "open", worksheet: null });
+    const retry = held<WorksheetState>();
+    api.forSession.mockReturnValueOnce(retry.answer);
+    await act(() => result.current.retry());
+    expect(result.current).toMatchObject({ phase: "restoring", opening: true, problem: null });
+    await act(async () => retry.release(towerProgress(2, 10)));
+    expect(result.current.phase).toBe("submitted");
+    expect(api.forSession).toHaveBeenCalledTimes(3);
+  });
+
+  it("restores a draft and its grade after a network failure and a temporary server error", async () => {
+    vi.useFakeTimers();
+    saveWorksheetDraft("alice", { version: 1, worksheet: worksheetFixture(), choices: {} });
+    const { api } = service(towerProgress(2, 10));
+    api.forSession.mockRejectedValueOnce(new TypeError("offline")).mockRejectedValueOnce(new WorksheetRequestError(503));
+    const { result } = mount(api);
+    await act(async () => vi.advanceTimersByTimeAsync(249));
+    expect(result.current).toMatchObject({ phase: "restoring", worksheet: worksheetFixture(), submission: null, problem: null });
+    expect(api.forSession).toHaveBeenCalledOnce();
+    await act(async () => vi.advanceTimersByTimeAsync(750));
+    expect(api.forSession).toHaveBeenCalledTimes(2);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(result.current).toMatchObject({ phase: "submitted", opening: false, submission: { grading: "complete" } });
+    expect(api.forSession).toHaveBeenCalledTimes(3);
+    expect(api.submit).not.toHaveBeenCalled();
+  });
+
+  it("bounds automatic retries, allows manual recovery and stops retrying a closed board", async () => {
+    vi.useFakeTimers();
+    saveWorksheetDraft("alice", { version: 1, worksheet: worksheetFixture(), choices: {} });
+    const { api } = service();
+    api.forSession.mockRejectedValue(new WorksheetRequestError(502));
+    const { result, unmount } = mount(api);
+    await act(async () => vi.advanceTimersByTimeAsync(10000));
+    expect(api.forSession).toHaveBeenCalledTimes(3);
+    expect(result.current).toMatchObject({ phase: "restoring", problem: "open", opening: false });
+    api.forSession.mockResolvedValueOnce(towerProgress(2, 10));
+    await act(() => result.current.retry());
+    expect(result.current.phase).toBe("submitted");
+    unmount();
+    const again = mount(api);
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    again.unmount();
+    await act(async () => vi.advanceTimersByTimeAsync(10000));
+    expect(api.forSession).toHaveBeenCalledTimes(5);
+  });
+
+  it("discovers a late history record once and surfaces a listed worksheet's permanent error without a draft", async () => {
+    const { api } = service(towerProgress(2, 10));
+    api.forSession.mockRejectedValueOnce(new WorksheetRequestError(403));
+    const { result } = mount(api);
+    const record = { id: "learn-sheet", status: "paused", title: "白板", createdAt: 1, updatedAt: 1, worksheet: true } as const;
+    await act(async () => { adoptLearningSession(record, "other"); });
+    expect(api.forSession).not.toHaveBeenCalled();
+    await act(async () => { adoptLearningSession(record); });
+    expect(result.current).toMatchObject({ phase: "restoring", problem: "open", opening: false });
+    expect(api.forSession).toHaveBeenCalledOnce();
+    await act(() => result.current.retry());
+    expect(result.current.phase).toBe("submitted");
+    await act(async () => { adoptLearningSession(record); });
+    expect(api.forSession).toHaveBeenCalledTimes(2);
   });
 
   it("starts a worksheet, keeps its answers on the device, and hands it in to be read and marked", async () => {

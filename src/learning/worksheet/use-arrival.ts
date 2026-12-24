@@ -1,29 +1,47 @@
 import { useEffect, useState } from "react";
+import type { CameraSnapshot, MountedInfiniteBoard } from "octos-lesson-language/web-runtime";
+import { isPaged, type Worksheet } from "./worksheet-contract";
+import { shownSheet } from "./worksheet-geometry";
+import { visiblePages } from "./worksheet-window";
 
-/** As long as the board's own move takes. Where it does not glide, a quick second tap still finds nothing to press. */
-const SETTLE_MS = 700;
-const LOOK_MS = 60;
+export type WorksheetCamera = Pick<MountedInfiniteBoard["view"], "getCameraSnapshot" | "subscribeCamera" | "subscribeCameraSettled">;
+const SAFETY_MS = 700;
 
-/**
- * Whether the board has come to rest at the page since it last changed. A board at rest is not enough: a finger lying
- * on it stops it on the way. `isAt` tells whether the page is where it was going.
- */
-export function useArrival(board: HTMLElement, page: number, isAt: (page: number) => boolean): boolean {
-  const [at, setAt] = useState({ page, arrived: true });
-  if (at.page !== page) setAt({ page, arrived: false });
-  const waiting = at.page !== page || !at.arrived;
+/** Grading waits for the actual glide. Submission also waits out a second
+ * tap, even on a reduced-motion board where the move can be immediate. */
+export function useArrival(board: WorksheetCamera | undefined, page: number, isAt: (page: number, snapshot: CameraSnapshot) => boolean, worksheet: Worksheet | null) {
+  const [visible, setVisible] = useState<number[]>([]);
+  const [at, setAt] = useState({ page, settled: !board, onPage: !board, safe: true });
+  if (at.page !== page) setAt({ page, settled: !board, onPage: !board, safe: false });
   useEffect(() => {
-    if (!waiting) return;
-    const from = performance.now();
-    let seen = "", timer = 0;
-    const look = () => {
-      const { left, top, width } = board.getBoundingClientRect(), now = [left, top, width].join();
-      if (now === seen && performance.now() - from >= SETTLE_MS && isAt(page)) { setAt({ page, arrived: true }); return; }
-      seen = now;
-      timer = window.setTimeout(look, LOOK_MS);
+    if (!board) return;
+    const paper = worksheet && !isPaged(worksheet) ? shownSheet(worksheet, true) : worksheet;
+    let moving = false;
+    const check = (snapshot: CameraSnapshot) => {
+      if (moving && !snapshot.settled) return;
+      moving = !snapshot.settled;
+      const { settled } = snapshot;
+      const onPage = settled && isAt(page, snapshot);
+      if (settled && paper) {
+        const pages = visiblePages(paper, snapshot, false);
+        setVisible((old) => old.length === pages.length && old.every((p, i) => pages[i] === p) ? old : pages);
+      }
+      setAt((old) => old.page !== page || (old.settled === settled && old.onPage === onPage) ? old : { ...old, settled, onPage });
     };
-    look();
+    check(board.getCameraSnapshot());
+    const unsubscribe = board.subscribeCameraSettled(check);
+    // A stationary press outside an ink box changes settled twice but
+    // never starts a camera move, so only the ordinary frames report it.
+    const stop = board.subscribeCamera((_, frame) => check(frame));
+    return () => { stop(); unsubscribe(); };
+  }, [board, page, isAt, worksheet]);
+  useEffect(() => {
+    if (at.safe) return;
+    const timer = window.setTimeout(() => {
+      const frame = board?.getCameraSnapshot();
+      setAt({ page, safe: true, settled: !frame || frame.settled, onPage: !frame || frame.settled && isAt(page, frame) });
+    }, SAFETY_MS);
     return () => window.clearTimeout(timer);
-  }, [board, page, isAt, waiting]);
-  return !waiting;
+  }, [board, page, isAt, at.safe]);
+  return { visible: board && worksheet && at.settled ? visible : [], settled: at.page === page && at.settled, arrived: at.page === page && at.safe && at.onPage };
 }

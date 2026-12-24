@@ -82,19 +82,30 @@ function translateBridgeError(err: unknown): Error {
   return new Error(String(err));
 }
 
-async function callAuxWs<T>(method: string, params: unknown): Promise<T> {
+type CheckAccount = () => string | null;
+
+async function callAuxWs<T>(method: string, params: unknown, checkAccount?: CheckAccount): Promise<T> {
   const bridge = await ensureAuxBridge();
+  // Discovery persists these results. Check the actual socket selected by
+  // the runtime, including calls parked through a reconnect.
+  const checkSocket = () => {
+    if (checkAccount && !bridge.matchesAccount(checkAccount())) throw new Error("The account changed");
+  };
   try {
-    return await bridge.callMethod<T>(method, params);
+    checkSocket();
+    const result = await bridge.callMethod<T>(method, params);
+    checkSocket();
+    return result;
   } catch (err) {
     throw translateBridgeError(err);
   }
 }
 
-export async function listSessions(): Promise<SessionInfo[]> {
+export async function listSessions(checkAccount?: CheckAccount): Promise<SessionInfo[]> {
   const result = await callAuxWs<{ sessions: SessionInfo[] }>(
     METHODS.SESSION_LIST,
     {},
+    checkAccount,
   );
   return result.sessions ?? [];
 }
@@ -120,6 +131,7 @@ export async function getMessages(
   offset = 0,
   sinceSeq?: number,
   topic?: string,
+  checkAccount?: CheckAccount,
 ): Promise<MessageInfo[]> {
   const { limit: clampedLimit, offset: clampedOffset } = clampPagination(
     limit,
@@ -142,6 +154,7 @@ export async function getMessages(
   const result = await callAuxWs<SessionMessagesPage>(
     METHODS.SESSION_MESSAGES_PAGE,
     params,
+    checkAccount,
   );
   return result.messages ?? [];
 }
@@ -249,10 +262,12 @@ export async function getSessionStatus(
 
 export async function getSessionFiles(
   sessionId: string,
+  checkAccount?: CheckAccount,
 ): Promise<SessionFileInfo[]> {
   const result = await callAuxWs<{ files: SessionFileInfo[] }>(
     METHODS.SESSION_FILES_LIST,
     { session_id: sessionId },
+    checkAccount,
   );
   return result.files ?? [];
 }

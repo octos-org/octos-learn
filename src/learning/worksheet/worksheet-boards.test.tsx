@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { adoptLearningSession, listLearningSessions } from "../learning-session-store";
+import { adoptLearningSession, createProvisionalLearningSession, getLearningSession, listLearningSessions } from "../learning-session-store";
 import { MemoryRouter } from "react-router-dom";
 import { CourseLauncher } from "../course-launcher";
 import { SessionList } from "../history/session-list";
@@ -94,6 +94,15 @@ it("shows the next account a list of its own, whatever was still being found for
   await act(async () => { lessons(); boards(); });
   expect(screen.queryByText(/爱丽丝/u)).toBeNull();
   expect(listed()).toEqual([["learn-300-bob", false]]);
+});
+
+it("protects both the entry and current board from worksheet discovery in the drawer", async () => {
+  const entry = createProvisionalLearningSession(100), current = createProvisionalLearningSession(200);
+  api.boards.mockResolvedValue({ boards: [board(entry.id), board(current.id), board("learn-300-other", "Other worksheet")] });
+  render(<SessionList entryId={entry.id} currentId={current.id} onSelect={() => undefined} onNew={() => undefined} />);
+  expect(await screen.findByText("Other worksheet")).toBeTruthy();
+  expect(getLearningSession(entry.id)).toEqual(entry);
+  expect(getLearningSession(current.id)).toEqual(current);
 });
 
 it("shows the lessons though the worksheets cannot be listed, or never are", async () => {

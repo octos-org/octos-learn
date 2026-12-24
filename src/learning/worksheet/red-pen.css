@@ -41,3 +41,5 @@
   [data-pen-state="waiting"] { opacity: 1; }
   .worksheet-cheer.is-leaving { transition: none; }
 }
+
+[data-runtime-platform="android"] .worksheet-cheer > div { box-shadow: 0 3px 8px #302b2226; }

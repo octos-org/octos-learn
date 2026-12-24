@@ -1,12 +1,15 @@
+import type { CameraSnapshot } from "octos-lesson-language/web-runtime";
+
 export interface InkCameraState {
   panX: number;
   panY: number;
   scale: number;
 }
 
-type CameraListener = (camera: InkCameraState) => void;
+type CameraListener = (camera: InkCameraState, snapshot?: CameraSnapshot) => void;
 
 export interface InkCameraBoard {
+  getCameraSnapshot?: () => CameraSnapshot;
   getCameraState: () => InkCameraState;
   subscribeCamera: (listener: CameraListener) => () => void;
 }
@@ -74,9 +77,11 @@ export function createInkCameraGate<Board extends InkCameraBoard>(
       editorSettleFrame = undefined;
     }
   };
-  const emit = (channel: GateListener["channel"], camera: InkCameraState) => {
+  const emit = (channel: GateListener["channel"], camera: InkCameraState, snapshot?: CameraSnapshot) => {
     for (const entry of [...listeners]) {
-      if (entry.channel === channel) entry.listener({ ...camera });
+      if (entry.channel !== channel) continue;
+      if (snapshot) entry.listener(camera, snapshot);
+      else entry.listener({ ...camera });
     }
   };
   const flushEditor = () => {
@@ -85,11 +90,13 @@ export function createInkCameraGate<Board extends InkCameraBoard>(
     pendingEditorCamera = null;
     if (camera && !suspended) emit("editor", camera);
   };
-  const onBoardCamera = (camera: InkCameraState) => {
+  const onBoardCamera: CameraListener = (camera, snapshot) => {
     if (suspended) return;
-    emit("live", camera);
-    if (!editorDeferred) {
-      emit("editor", camera);
+    emit("live", camera, snapshot);
+    // Snapshot-aware runtimes defer only paint. Capture and input routing must
+    // see every frame. Keep the quiet-period fallback for camera-only hosts.
+    if (snapshot || !editorDeferred) {
+      emit("editor", camera, snapshot);
       return;
     }
     pendingEditorCamera = { ...camera };
@@ -118,7 +125,9 @@ export function createInkCameraGate<Board extends InkCameraBoard>(
     } else if (!destroyed) {
       // Keep that subscribe-time contract for every later listener: a freshly
       // mounted board does not start at the identity camera.
-      listener(board.getCameraState());
+      const snapshot = board.getCameraSnapshot?.();
+      if (snapshot) listener(snapshot.camera, snapshot);
+      else listener(board.getCameraState());
     }
     return () => {
       listeners.delete(entry);
@@ -152,9 +161,10 @@ export function createInkCameraGate<Board extends InkCameraBoard>(
         pendingEditorCamera = null;
         return;
       }
-      const camera = board.getCameraState();
-      emit("live", camera);
-      emit("editor", camera);
+      const snapshot = board.getCameraSnapshot?.();
+      const camera = snapshot?.camera ?? board.getCameraState();
+      emit("live", camera, snapshot);
+      emit("editor", camera, snapshot);
     },
     setEditorSyncDeferred(next) {
       if (next === editorDeferred) return;

@@ -4,10 +4,25 @@ import { AWARD_TIERS } from "./award-tiers";
 const TAU = Math.PI * 2;
 const STARLIGHT = ["#fff3c4", "#d6c8ff", "#9be8e0", "#ffd772"];
 
+const effectDpr = () => Math.min(document.documentElement.dataset.runtimePlatform === "android" ? 1 : 2, window.devicePixelRatio || 1);
+const visible = (canvas: HTMLCanvasElement, x: number, y: number, r: number) =>
+  x + r >= 0 && y + r >= 0 && x - r <= canvas.width && y - r <= canvas.height;
+
+let star: Path2D | undefined;
+function unitStar() {
+  if (star) return star;
+  star = new Path2D();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 0.42 : 1, a = -Math.PI / 2 + i * Math.PI / 5;
+    star.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  star.closePath();
+  return star;
+}
+
 function drawStar(g: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number) {
-  g.save(); g.translate(x, y); g.rotate(rotation); g.beginPath();
-  for (let i = 0; i < 10; i++) { const r = i % 2 ? size * 0.42 : size, a = -Math.PI / 2 + (i * Math.PI) / 5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-  g.fill(); g.restore();
+  g.save(); g.translate(x, y); g.rotate(rotation); g.scale(size, size);
+  g.fill(unitStar()); g.restore();
 }
 
 interface Confetto { x: number; y: number; vy: number; rot: number; vr: number; s: number; c: string }
@@ -27,7 +42,7 @@ function fall(c: Confetto, t: number, dpr: number, frames = 1) {
 export function runConfetti(canvas: HTMLCanvasElement, colors: readonly string[] = STARLIGHT): () => void {
   const g = canvas.getContext("2d");
   if (!g) return () => undefined;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = effectDpr();
   canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
   const pieces = confettiFor(canvas, 110, dpr, colors).map((piece, index) => ({ ...piece, vy: piece.vy * 1.5, slip: index % 3 !== 0 }));
   const start = performance.now();
@@ -41,6 +56,7 @@ export function runConfetti(canvas: HTMLCanvasElement, colors: readonly string[]
       fall(piece, t, dpr, frames);
       if (piece.y > canvas.height + piece.s * 2) continue;
       falling = true;
+      if (!visible(canvas, piece.x, piece.y, piece.s * 1.1)) continue;
       g.fillStyle = piece.c;
       if (!piece.slip) { drawStar(g, piece.x, piece.y, piece.s, piece.rot); continue; }
       // A slip turns over as it falls: seen from the side it is thin.
@@ -60,7 +76,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const g = canvas.getContext("2d");
   if (!g) return () => undefined;
   const { glow, dust: dustCount, level } = AWARD_TIERS[rarity];
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = effectDpr();
   // Everything gathers to and bursts from the medal's centre, wherever the
   // layout put it (centred on a wide screen, near the top on a phone).
   let centre = { x: 0, y: 0 };
@@ -77,10 +93,14 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
 
   const dust = Array.from({ length: dustCount }, () => {
     const angle = random() * TAU, distance = (0.4 + random() * 0.7) * span;
-    return { x: cx() + Math.cos(angle) * distance, y: cy() + Math.sin(angle) * distance, angle, speed: (2 + random() * 9) * dpr,
-      r: (0.8 + random() * 2.6) * dpr, hue: random(), vx: 0, vy: 0, burst: false };
+    const dx = Math.cos(angle), dy = Math.sin(angle), speed = (2 + random() * 9) * dpr;
+    return { x: dx * distance, y: dy * distance, vx: dx * speed, vy: dy * speed - 2 * dpr,
+      r: (0.8 + random() * 2.6) * dpr, hue: random() };
   });
-  const shards = level >= 1 ? Array.from({ length: 14 + level * 10 }, () => ({ angle: random() * TAU, d: 0, speed: (10 + random() * 18) * dpr, len: (20 + random() * 60) * dpr })) : [];
+  const shards = level >= 1 ? Array.from({ length: 14 + level * 10 }, () => {
+    const angle = random() * TAU;
+    return { dx: Math.cos(angle), dy: Math.sin(angle), speed: (10 + random() * 18) * dpr, len: (20 + random() * 60) * dpr };
+  }) : [];
   const points = level >= 3 ? 10 : 7;
   // The constellation arches over the medal so its lines never cross the
   // name and condition below it; it narrows with the screen.
@@ -92,24 +112,38 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const confetti = level >= 3 ? confettiFor(canvas, 90, dpr, STARLIGHT) : [];
 
   const start = performance.now();
-  let raf = 0;
+  let raf = 0, last = 1.2;
   const frame = (now: number) => {
     const t = (now - start) / 1000;
     g.clearRect(0, 0, canvas.width, canvas.height);
-    g.globalCompositeOperation = "lighter";
-    for (const p of dust) {
-      if (t < 0.9) { p.x += (cx() - p.x) * 0.07; p.y += (cy() - p.y) * 0.07; }
-      else if (!p.burst) { p.burst = true; p.vx = Math.cos(p.angle) * p.speed; p.vy = Math.sin(p.angle) * p.speed - 2 * dpr; }
-      else { p.x += p.vx; p.y += p.vy; p.vx *= 0.965; p.vy = p.vy * 0.965 + 0.05 * dpr; }
-      g.globalAlpha = t < 0.9 ? Math.min(1, t * 2) : Math.max(0, 1 - (t - 0.9) / 3.2);
-      g.fillStyle = rarity === "x" ? (p.hue > 0.66 ? "#e6dcff" : p.hue > 0.33 ? "#9be8e0" : "#fff3c4") : glow;
-      g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill();
+    if (!constellation.length && t >= 4.1) {
+      window.removeEventListener("resize", fit);
+      return;
     }
-    if (t > 0.92) for (const s of shards) {
-      s.d += s.speed; s.speed *= 0.93;
-      const x = cx() + Math.cos(s.angle) * s.d, y = cy() + Math.sin(s.angle) * s.d;
-      g.globalAlpha = Math.max(0, 1 - (t - 0.92) / 0.9); g.strokeStyle = "#fffbe8"; g.lineWidth = 2 * dpr;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(s.angle) * s.len, y - Math.sin(s.angle) * s.len); g.stroke();
+    g.globalCompositeOperation = "lighter";
+    // Integrate the 60 Hz damping recurrence over elapsed time, including
+    // fractional frames. Skipping across the burst cannot skip the gather.
+    if (t > 0 && t < 4.1) {
+      const gather = 0.93 ** (Math.min(t, 0.9) * 60);
+      const dt = Math.max(0, t - 0.9) * 60;
+      const travel = (1 - 0.965 ** dt) / (1 - 0.965);
+      const gravity = 0.05 * dpr * (dt - travel) / (1 - 0.965);
+      g.globalAlpha = t < 0.9 ? Math.min(1, t * 2) : (4.1 - t) / 3.2;
+      for (const p of dust) {
+        const x = cx() + p.x * gather + p.vx * travel, y = cy() + p.y * gather + p.vy * travel + gravity;
+        if (!visible(canvas, x, y, p.r)) continue;
+        g.fillStyle = rarity === "x" ? (p.hue > 0.66 ? "#e6dcff" : p.hue > 0.33 ? "#9be8e0" : "#fff3c4") : glow;
+        g.beginPath(); g.arc(x, y, p.r, 0, TAU); g.fill();
+      }
+    }
+    if (t > 0.92 && t < 1.82 && shards.length) {
+      const travel = (1 - 0.93 ** ((t - 0.92) * 60)) / (1 - 0.93);
+      g.globalAlpha = (1.82 - t) / 0.9; g.strokeStyle = "#fffbe8"; g.lineWidth = 2 * dpr;
+      for (const s of shards) {
+        const d = s.speed * travel, x = cx() + s.dx * d, y = cy() + s.dy * d;
+        if (!visible(canvas, x, y, s.len + dpr)) continue;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - s.dx * s.len, y - s.dy * s.len); g.stroke();
+      }
     }
     if (constellation.length && t > 1.3) {
       const upto = Math.min(1, (t - 1.3) / 1.1) * constellation.length;
@@ -117,13 +151,15 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
       constellation.forEach((s, i) => { if (i < upto) { if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); } });
       g.stroke();
       g.fillStyle = "#fff";
-      constellation.forEach((s, i) => { if (i < upto) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); drawStar(g, s.x, s.y, 6 * dpr, t); } });
+      constellation.forEach((s, i) => { if (i < upto && visible(canvas, s.x, s.y, 6 * dpr)) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); drawStar(g, s.x, s.y, 6 * dpr, t); } });
     }
     g.globalCompositeOperation = "source-over";
     if (t > 1.2) for (const c of confetti) {
-      fall(c, t, dpr);
+      fall(c, t, dpr, (t - last) * 60);
+      if (!visible(canvas, c.x, c.y, c.s)) continue;
       g.globalAlpha = 0.9; g.fillStyle = c.c; drawStar(g, c.x, c.y, c.s, c.rot);
     }
+    last = Math.max(t, last);
     g.globalAlpha = 1;
     if (t < 8) raf = requestAnimationFrame(frame);
   };

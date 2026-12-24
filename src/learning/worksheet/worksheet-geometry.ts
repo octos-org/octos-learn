@@ -143,13 +143,25 @@ export function nextStripView(sheet: Worksheet, item: WorksheetItem, camera: Boa
     ? { item: next, rect: centred(alone, camera.scale, screen, free), scale: camera.scale } : { item: next, ...stripView(sheet, next, screen, free, largest) };
 }
 
-/** The questions on a page. */
-export const itemsOnPage = (sheet: PagedWorksheet, page: number): WorksheetItem[] => sheet.items.filter((item) => within(item.item_bbox, sheet.pages[page]!.bbox));
-/** The page a question is on. */
-export const pageOfItem = (sheet: PagedWorksheet, itemId: string | undefined): number => {
-  const item = sheet.items.find((candidate) => candidate.item_id === itemId);
-  return Math.max(0, item ? sheet.pages.findIndex((page) => within(item.item_bbox, page.bbox)) : 0);
-};
+// Worksheet coordinates are immutable. Reuse the same item arrays across
+// camera frames, ink notifications and individual grading completions.
+const layouts = new WeakMap<PagedWorksheet, { items: WorksheetItem[][]; pages: Map<string, number> }>();
+function pageLayout(sheet: PagedWorksheet) {
+  const cached = layouts.get(sheet);
+  if (cached) return cached;
+  const items = sheet.pages.map((): WorksheetItem[] => []), pages = new Map<string, number>();
+  for (const item of sheet.items) {
+    const index = sheet.pages.findIndex((page) => within(item.item_bbox, page.bbox));
+    if (index < 0) continue;
+    items[index]!.push(item);
+    pages.set(item.item_id, index);
+  }
+  const layout = { items, pages };
+  layouts.set(sheet, layout);
+  return layout;
+}
+export const itemsOnPage = (sheet: PagedWorksheet, page: number) => pageLayout(sheet).items[page] ?? [];
+export const pageOfItem = (sheet: PagedWorksheet, itemId: string | undefined) => itemId ? pageLayout(sheet).pages.get(itemId) ?? 0 : 0;
 /** Whether a page is in the middle of the screen, where every move to it ends. */
 export function isCentred({ bbox }: PagedWorksheet["pages"][number], camera: BoardCamera, screen: { width: number; height: number }): boolean {
   const x = camera.panX + (bbox.x + bbox.width / 2) * camera.scale, y = camera.panY + (bbox.y + bbox.height / 2) * camera.scale;

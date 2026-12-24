@@ -33,14 +33,22 @@ export const rowDividers = (item: WorksheetWrittenItem): number[] =>
 
 /** The answer boxes with ink in them. Scratch work is never part of what is read as an answer. */
 export function answerCrops(worksheet: Worksheet, ink: WorksheetInk, itemIds: readonly string[],
-  measure: (paths: WorksheetInkPath[]) => WhiteboardRect | null = measurePaths): WorksheetCrop[] {
-  return worksheet.items.flatMap((item) => {
-    if (!isWrittenItem(item) || !itemIds.includes(item.item_id)) return [];
-    const strokes = ink.strokes.filter((stroke) => stroke.item_id === item.item_id && stroke.region === "answer");
-    if (!strokes.length) return [];
-    const drawn = measure(strokes.flatMap((stroke) => stroke.paths));
-    return [{ item_id: item.item_id, label: readerLabel(worksheet, item), source: drawn ? union(item.answer_bbox, drawn) : item.answer_bbox, strokes, dividers: rowDividers(item) }];
+  measure?: (paths: WorksheetInkPath[]) => WhiteboardRect | null): WorksheetCrop[] {
+  const unread = new Set(itemIds), answers = new Map<string, WorksheetInkStroke[]>();
+  for (const stroke of ink.strokes) {
+    if (stroke.region !== "answer" || !unread.has(stroke.item_id)) continue;
+    const group = answers.get(stroke.item_id);
+    if (group) group.push(stroke);
+    else answers.set(stroke.item_id, [stroke]);
+  }
+  const crops = worksheet.items.flatMap((item) => {
+    const strokes = answers.get(item.item_id);
+    if (!isWrittenItem(item) || !strokes) return [];
+    return [{ item_id: item.item_id, label: readerLabel(worksheet, item), source: item.answer_bbox, strokes, dividers: rowDividers(item) }];
   });
+  const paths = crops.map(({ strokes }) => strokes.flatMap((stroke) => stroke.paths));
+  const bounds = measure ? paths.map(measure) : measurePaths(paths);
+  return crops.map((crop, i) => ({ ...crop, source: bounds[i] ? union(crop.source, bounds[i]) : crop.source }));
 }
 
 /** Where each crop goes: in rows from left to right, as on the worksheet, each labelled and bordered, all at one scale. */
@@ -66,20 +74,24 @@ export function planComposite(crops: readonly WorksheetCrop[]): WorksheetComposi
 }
 
 /** The box drawn paths cover, line width included. */
-function measurePaths(paths: WorksheetInkPath[]): WhiteboardRect | null {
+function measurePaths(groups: WorksheetInkPath[][]): (WhiteboardRect | null)[] {
+  if (!groups.length) return [];
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden";
+  const rows = groups.map((paths) => paths.map((path) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    element.setAttribute("d", path.d);
+    svg.append(element);
+    return { element, path };
+  }));
   document.body.append(svg);
   try {
-    return paths.reduce<WhiteboardRect | null>((bounds, path) => {
-      const element = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      element.setAttribute("d", path.d);
-      svg.append(element);
+    return rows.map((row) => row.reduce<WhiteboardRect | null>((bounds, { element, path }) => {
       const { x, y, width, height } = element.getBBox();
       const edge = path.stroke === "none" ? 0 : path.stroke_width / 2;
       const box = { x: x - edge, y: y - edge, width: width + edge * 2, height: height + edge * 2 };
       return bounds ? union(bounds, box) : box;
-    }, null);
+    }, null));
   } finally { svg.remove(); }
 }
 

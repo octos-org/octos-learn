@@ -15,14 +15,16 @@ const LISTED = 200;
  * board being opened never waits for this. Nothing is asked while the prototype is off, or before this device knows whose
  * list it is, and a failure changes nothing.
  */
-export async function findWorksheetBoards(connect = openWorksheetApi): Promise<void> {
+export async function findWorksheetBoards(connect = openWorksheetApi, protectedId?: (id: string) => boolean): Promise<void> {
   const token = getToken();
   if (!worksheetPrototypeEnabled() || !token || !getSelectedProfileId()) return;
-  const checkAccount = signedInAccount();
+  const { check } = signedInAccount();
   const api = await connect(token);
+  check(api.owner);
   const { boards } = await api.boards();
+  check(api.owner);
   const deleted = new Set(await new DeviceHistoryQueue().deletedSessionIds(api.owner).catch(() => []));
-  checkAccount(api.owner);
+  check(api.owner);
   listWorksheetSessions(boards.filter(({ session_id: id }) => !deleted.has(id) && !isDeletedBoard(api.owner, id)).map(({ session_id: id, title }) =>
-    ({ id, status: "paused", title, createdAt: sessionTimestamp(id), updatedAt: sessionTimestamp(id) })), boards.length < LISTED);
+    ({ id, status: "paused", title, createdAt: sessionTimestamp(id), updatedAt: sessionTimestamp(id) })), boards.length < LISTED, protectedId, api.owner);
 }

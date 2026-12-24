@@ -1,3 +1,4 @@
+import { DeviceHistoryQueue } from "./history/device-queue";
 import { tr } from "@/i18n";
 import {
   act,
@@ -178,7 +179,8 @@ describe("LearningPage", () => {
     learningWorkspaceMock.props = null;
     render(<BrowserRouter><AppRoutes /></BrowserRouter>);
     await waitFor(() => expect(sessionApiMock.listSessions).toHaveBeenCalledTimes(2));
-    expect([learningWorkspaceMock.props, awardsHeld()]).toEqual([null, true]);
+    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    expect(awardsHeld()).toBe(false);
     await act(async () => found([]));
     await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
     // This workspace has no further hold of its own.
@@ -403,6 +405,144 @@ describe("LearningPage", () => {
     act(() => learningWorkspaceMock.props?.onWhiteboardActivity?.());
 
     expect(listCoursePackLearningInstances(source)[0]?.id).toBe(edited.id);
+  });
+
+  it.each([true, false])("opens immediately and protects the live board during discovery (remote match %s)", async (match) => {
+    let finish!: (sessions: unknown[]) => void;
+    sessionApiMock.listSessions.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    window.history.replaceState({}, "", "/board?new-board=1");
+    render(<LearningPage />);
+    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    const id = learningWorkspaceMock.props!.sessionId!;
+    if (!match) act(() => learningWorkspaceMock.props?.onWhiteboardActivity?.());
+    const before = getLearningSession(id);
+    await act(async () => finish([{ id: "learn-300-history", title: "History" }, ...(match ? [{ id, title: "Stale" }] : [])]));
+    expect(getLearningSession("learn-300-history")).toBeTruthy();
+    expect(learningWorkspaceMock.props!.sessionId).toBe(id);
+    expect(getLearningSession(id)).toEqual(before);
+  });
+
+  it("opens the entry board when restoring the current session exceeds storage quota", async () => {
+    const stale = createProvisionalLearningSession(100);
+    promoteLearningSession(stale.id, "Previous lesson");
+    let finish!: () => void;
+    sessionApiMock.listSessions.mockReturnValueOnce(new Promise(resolve => { finish = () => resolve([]); }));
+    render(<LearningPage />);
+    expect(screen.queryByTestId("learning-workspace")).toBeNull();
+    const write = Storage.prototype.setItem;
+    const quota = vi.fn(() => { throw new DOMException("Storage full", "QuotaExceededError"); });
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key.startsWith("octos_learning_current_session_v2:")) quota();
+      write.call(this, key, value);
+    });
+    try {
+      await act(async () => finish());
+      expect(quota).toHaveBeenCalledOnce();
+      expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+      expect(learningWorkspaceMock.props?.sessionId).toBe(stale.id);
+      expect(sessionApiMock.listSessions).toHaveBeenCalledOnce();
+    } finally { spy.mockRestore(); }
+  });
+
+  it("never reconciles an unresolved login into the last of two queued profile changes", async () => {
+    localStorage.setItem("octos_session_token", "session");
+    const remote = "learn-100-remote";
+    sessionApiMock.listSessions.mockResolvedValue([{ id: remote, title: "Earlier lesson" }]);
+    render(<LearningPage />);
+    localStorage.setItem("selected_profile", "profile-a");
+    localStorage.setItem("selected_profile", "profile-b");
+    const local = createProvisionalLearningSession(200);
+    const before = promoteLearningSession(local.id, "Saved here");
+    await act(async () => {
+      // Both events read the final value from storage.
+      for (const newValue of ["profile-a", "profile-b"]) {
+        window.dispatchEvent(new StorageEvent("storage", { key: "selected_profile", newValue }));
+      }
+    });
+    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    expect(sessionApiMock.listSessions).not.toHaveBeenCalled();
+    expect(getLearningSession(remote)).toBeNull();
+    expect(getLearningSession(local.id)).toEqual(before);
+    expect(sessionApiMock.getSessionFiles).not.toHaveBeenCalled();
+  });
+
+  it("does not adopt, prune or retry after the profile changes during file discovery under the same login", async () => {
+    localStorage.setItem("octos_session_token", "session");
+    localStorage.setItem("selected_profile", "profile-a");
+    window.history.replaceState({}, "", "/board?new-board=1");
+    const deleted = vi.spyOn(DeviceHistoryQueue.prototype, "deletedSessionIds").mockResolvedValue([]);
+    vi.useFakeTimers();
+    try {
+      sessionApiMock.listSessions.mockResolvedValue([{ id: "learn-100-remote", title: "History" }]);
+      const files = await sessionApiMock.getSessionFiles("learn-100-remote");
+      sessionApiMock.getSessionFiles.mockClear();
+      let release!: () => void;
+      sessionApiMock.getSessionFiles.mockReturnValueOnce(new Promise((resolve) => { release = () => resolve(files); }));
+      await act(async () => { render(<LearningPage />); });
+      expect(sessionApiMock.getSessionFiles).toHaveBeenCalledOnce();
+      localStorage.setItem("selected_profile", "profile-b");
+      const local = createProvisionalLearningSession(200);
+      const before = promoteLearningSession(local.id, "Saved here");
+      await act(async () => { release(); await vi.advanceTimersByTimeAsync(2000); });
+      expect(getLearningSession("learn-100-remote")).toBeNull();
+      expect(getLearningSession(local.id)).toEqual(before);
+      expect(deleted.mock.calls).toEqual([["profile-a"]]);
+      expect(sessionApiMock.listSessions).toHaveBeenCalledOnce();
+    } finally {
+      deleted.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the resolved owner across the retry delay", async () => {
+    vi.useFakeTimers();
+    try {
+      window.history.replaceState({}, "", "/board?new-board=1");
+      localStorage.setItem("octos_session_token", "session");
+      localStorage.setItem("selected_profile", "profile-a");
+      sessionApiMock.listSessions.mockRejectedValueOnce(new Error("offline"));
+      await act(async () => { render(<LearningPage />); });
+      localStorage.setItem("selected_profile", "profile-b");
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(sessionApiMock.listSessions).toHaveBeenCalledOnce();
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("drains a failed batch before retrying the six file requests", async () => {
+    vi.useFakeTimers();
+    try {
+      window.history.replaceState({}, "", "/board?new-board=1");
+      sessionApiMock.listSessions.mockResolvedValue(Array.from({ length: 6 }, (_, i) => ({ id: `learn-${i}` })));
+      let release!: () => void;
+      const slow = new Promise<void>((resolve) => { release = resolve; });
+      let active = 0, peak = 0, requests = 0;
+      sessionApiMock.getSessionFiles.mockImplementation(async () => {
+        peak = Math.max(peak, ++active);
+        try {
+          if (++requests === 1) throw new Error("offline");
+          if (requests <= 6) await slow;
+          return [];
+        } finally { active--; }
+      });
+      await act(async () => { render(<LearningPage />); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+      expect(requests).toBe(6);
+      await act(async () => { release(); await vi.advanceTimersByTimeAsync(500); });
+      expect(requests).toBe(12);
+      expect(peak).toBeLessThanOrEqual(6);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("keeps the provisional board intact while the drawer discovers other lessons", async () => {
+    window.history.replaceState({}, "", "/board?new-board=1");
+    await act(async () => { render(<LearningPage />); });
+    const id = learningWorkspaceMock.props!.sessionId!;
+    const before = getLearningSession(id);
+    expect(before?.status).toBe("provisional");
+    sessionApiMock.listSessions.mockResolvedValue([{ id, title: "Stale" }, { id: "learn-300-other", title: "Other lesson" }]);
+    fireEvent.click(screen.getByRole("button", { name: tr("打开学习记录") }));
+    expect(await screen.findByText("Other lesson")).toBeTruthy();
+    expect(getLearningSession(id)).toEqual(before);
   });
 
   it("creates a genuinely new blank board once and resumes it on refresh", async () => {

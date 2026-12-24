@@ -16,8 +16,8 @@ export function learningSessionHref(session: LearningSessionRecord): string {
 
 /** The board's switcher: pick up another board or lesson without leaving.
  * What happened in each lesson, and deleting it, live on the records page. */
-export function LearningHistory({ currentId, onClose, onSelect, onNew, onOpenRecords }: {
-  currentId?: string; onClose: () => void;
+export function LearningHistory({ currentId, entryId, onClose, onSelect, onNew, onOpenRecords }: {
+  currentId?: string; entryId?: string; onClose: () => void;
   onSelect: (session: LearningSessionRecord) => void; onNew: (draft?: string) => void;
   /** Leaves for the records page the way the board leaves anywhere, saving ink first. */
   onOpenRecords: () => void;
@@ -40,7 +40,7 @@ export function LearningHistory({ currentId, onClose, onSelect, onNew, onOpenRec
       }
     }}>
       <header><div><h2>{tr("学习记录")}</h2><p>{tr("继续之前的白板与课程")}</p></div><button onClick={onClose} aria-label={tr("关闭学习记录")}><X size={20} /></button></header>
-      <SessionList currentId={currentId} onSelect={onSelect} onNew={() => onNew()} />
+      <SessionList currentId={currentId} entryId={entryId} onSelect={onSelect} onNew={() => onNew()} />
       <button type="button" className="learning-history-more" onClick={onOpenRecords}>{tr("每次学习的经过与删除") + " "}<ArrowRight size={15} aria-hidden="true" /></button>
     </aside>
   </div>;
