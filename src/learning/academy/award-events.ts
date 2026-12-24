@@ -1,9 +1,52 @@
-import type { EarnedAchievement } from "../history/history-api";
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID } from "./achievement-catalog";
+import type { AchievementList, AchievementProgress, EarnedAchievement } from "../history/history-api";
 
 /** Fired with the achievements a history read has just awarded. Whoever read
  * them (the classroom after an upload, the hall, the achievement hall) only
  * announces; the ceremony host decides when to play. */
 export const AWARDS_EARNED_EVENT = "octos:achievements-earned";
+
+export const AWARDS_PROGRESS_EVENT = "octos:achievements-progress";
+export interface AchievementProgressDelta extends AchievementProgress { previous: number }
+export interface AchievementProgressBatch { items: AchievementProgressDelta[]; moreCount: number }
+
+const baselines = new Map<string, Map<string, number>>();
+const catalogOrder = new Map(ACHIEVEMENTS.map((item, index) => [item.id, index]));
+
+export function resetProgressBaselines() {
+  baselines.clear();
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("crew:token_cleared", resetProgressBaselines);
+  window.addEventListener("octos:identity-changed", resetProgressBaselines);
+}
+
+/** The first read establishes a quiet baseline. Replacing it also tracks
+ * resets, withdrawals and disappearing rows without announcing a decrease. */
+export function announceProgressChanges(owner: string, list: AchievementList) {
+  const baseline = baselines.get(owner);
+  const earned = new Set(list.achievements.map(item => item.achievement_id));
+  const snapshot = new Map<string, number>();
+  const deltas: AchievementProgressDelta[] = [];
+  for (const { achievement_id, current, target } of list.progress ?? []) {
+    snapshot.set(achievement_id, current);
+    const definition = ACHIEVEMENT_BY_ID.get(achievement_id);
+    if (!baseline || !definition || definition.hidden || earned.has(achievement_id)) continue;
+    const previous = baseline.get(achievement_id) ?? 0;
+    if (current > previous && current < target) deltas.push({ achievement_id, previous, current, target });
+  }
+  for (const id of earned) snapshot.set(id, ACHIEVEMENT_BY_ID.get(id)?.target ?? 1);
+  baselines.set(owner, snapshot);
+  if (!deltas.length) return;
+  deltas.sort((a, b) => b.current / b.target - a.current / a.target
+    || (b.current - b.previous) - (a.current - a.previous)
+    || catalogOrder.get(a.achievement_id)! - catalogOrder.get(b.achievement_id)!);
+  const items = deltas.slice(0, 3);
+  window.dispatchEvent(new CustomEvent<AchievementProgressBatch>(AWARDS_PROGRESS_EVENT, {
+    detail: { items, moreCount: deltas.length - items.length },
+  }));
+}
 
 // An award is `new` only in the one read that recorded it, but two pages may
 // read at the same moment; each award is celebrated once per page load.

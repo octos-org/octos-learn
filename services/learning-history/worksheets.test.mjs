@@ -683,7 +683,7 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   const half = [{ item_id: "q1", status: "read", text: first, confidence: "high" }, { item_id: "q2", status: "read", text: "199", confidence: "high" }];
   await read(id, half);
   assert.deepEqual(settledEvents().map(({ id: event, run_id, session_id, data }) => [event, run_id, session_id, data]),
-    [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei" }]]);
+    [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei", topic_correct: { queues: 1 }, warm_up_perfect: false, learner_corrections: 0 }]]);
   const before = awards();
   assert.deepEqual([before["worksheet-first"].new, before["worksheet-first"].teacher_id, "worksheet-perfect" in before], [true, "sufei", false]);
   // The same again, and a correction that is still wrong: nothing more to record.
@@ -693,6 +693,8 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   assert.equal((await confirm(id, "q2", 2, { text: second })).status, 200);
   await confirm(id, "q2", 2, { text: second });
   assert.deepEqual(settledEvents().map(event => event.data.percent), [50, 100]);
+  assert.deepEqual(settledEvents()[1].data.topic_correct, { queues: 1, intervals: 1 });
+  assert.equal(settledEvents()[1].data.learner_corrections, 1);
   const after = awards();
   assert.deepEqual([after["worksheet-perfect"].new, after["worksheet-first"].new, after["worksheet-first"].evidence_event_id], [true, false, `worksheet:${id}:50`]);
   assert.ok(Object.values(awards()).every(item => !item.new));
@@ -799,7 +801,60 @@ test("a device cannot report a worksheet as settled, and the record refuses one 
   const sent = await fetch(`${base}/api/learn/history/events`, { method: "POST", headers: { authorization: "Bearer alice", "content-type": "application/json" }, body: JSON.stringify({ events: [event()] }) });
   assert.equal(sent.status, 403);
   assert.deepEqual(settledEvents(), []);
-  assert.ok(validateHistoryEvent(event()));
+  assert.deepEqual(validateHistoryEvent(event()), event());
+  assert.ok(validateHistoryEvent(event({ style: "foundation", topic_correct: { reasoning: 1, substitution: 3 }, learner_corrections: 4, warm_up_perfect: true })));
+  assert.ok(validateHistoryEvent(event({ mode: "drill", source_explained: true })));
+  for (const data of [
+    { style: "unknown" }, { style: ["challenge"] }, { topic_correct: null }, { topic_correct: [] }, { topic_correct: new Date() },
+    { topic_correct: { arithmetic: 1 } }, { topic_correct: { intervals: 0 } }, { topic_correct: { patterns: 0.5 } },
+    { topic_correct: { intervals: 2, equalizing: 3 } }, { learner_corrections: -1 }, { learner_corrections: 5 },
+    { learner_corrections: 0.5 }, { warm_up_perfect: 1 }, { warm_up_perfect: true, correct: 0, percent: 0 },
+    { source_explained: true }, { source_explained: "true", mode: "drill" },
+  ]) assert.throws(() => validateHistoryEvent(event(data)), JSON.stringify(data));
   assert.ok(validateHistoryEvent(event({ mode: "tower", tower_floor: 2 })));
   for (const data of [{ worksheet_id: "x" }, { percent: 99 }, { correct: 5 }, { questions: 0, correct: 0 }, { mode: "other" }, { mode: "tower" }, { tower_floor: 1 }, { mode: "tower", tower_floor: 0 }, { teacher_id: "" }, { answers: "14" }]) assert.throws(() => validateHistoryEvent(event(data)), JSON.stringify(data));
+});
+
+test("settlement counts correct thinking questions separately from the actual warm-up section", async () => {
+  const make = async (session, right) => {
+    const { worksheet } = (await quiz(session, { style: "challenge", topic: "intervals", warmup_count: 2 })).body;
+    await finish(worksheet, right);
+    return settledEvents().at(-1).data;
+  };
+  const some = await make("warm-main", 5);
+  assert.deepEqual([some.style, some.topic_correct, some.warm_up_perfect, some.learner_corrections],
+    ["challenge", { intervals: 3 }, true, 0]);
+  const missed = await make("warm-missed", 1);
+  assert.deepEqual([missed.warm_up_perfect, missed.topic_correct], [false, {}]);
+});
+
+test("only a lesson linked to the exact source item counts for a perfect drill", async () => {
+  const { worksheet } = (await quiz("source-lesson")).body;
+  const { id, submission } = await finish(worksheet, 0);
+  const linked = await call(`/${id}/submissions/${submission}/lessons`, "POST", { item_id: "q1", turn_id: "turn-source" });
+  assert.equal(linked.status, 200);
+  for (const item of ["q2", "q1"]) {
+    const practice = (await drill(`practice-${item}`, id, item)).body.worksheet;
+    await finish(practice, 4);
+    const event = settledEvents().at(-1);
+    assert.equal(event.data.source_explained, item === "q1");
+    assert.equal("worksheet-learn-and-win" in awards(), item === "q1");
+  }
+});
+
+test("backfill keeps scores without valid requests or keys and omits unverifiable facts", async () => {
+  for (const [session, request] of [["old", null], ["damaged", "{"]]) {
+    const { worksheet } = (await quiz(session, { warmup_count: 2 })).body;
+    const { id } = await finish(worksheet, 7);
+    store.db.prepare("UPDATE worksheets SET request_json=? WHERE worksheet_id=?").run(request, id);
+    store.db.prepare("DELETE FROM worksheet_answer_keys WHERE worksheet_id=?").run(id);
+  }
+  for (const table of ["events", "receipts", "changes"]) store.db.prepare(`DELETE FROM ${table}`).run();
+  store.close();
+  store = new HistoryStore(join(root, "history.sqlite"));
+  assert.equal(settledEvents().length, 2);
+  for (const { data } of settledEvents()) {
+    assert.equal(data.percent, 100);
+    for (const field of ["style", "topic_correct", "warm_up_perfect", "source_explained"]) assert.ok(!(field in data));
+  }
 });

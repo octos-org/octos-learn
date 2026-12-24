@@ -1,4 +1,4 @@
-import { WORKSHEET_MODES, isFloor, scoreOf } from "./worksheet-request.mjs";
+import { WORKSHEET_MODES, WORKSHEET_STYLES, WORKSHEET_TOPICS, isFloor, scoreOf } from "./worksheet-request.mjs";
 
 // Shared by the device queue and product service. These are observations, not
 // instructions to Octos and not evidence that a learner has mastered a topic.
@@ -135,12 +135,30 @@ export function validateHistoryEvent(candidate) {
     case "worksheet_settled":
       // Recorded by the worksheet service when every question of a sheet is settled, and again when a reading put
       // right makes the score better; one run per sheet.
-      fields(d, ["worksheet_id", "mode", "percent", "correct", "questions", "tower_floor", "teacher_id"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
+      fields(d, ["worksheet_id", "mode", "percent", "correct", "questions", "tower_floor", "teacher_id",
+        "style", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
       id(d.worksheet_id, "worksheet id");
       if (e.run_id !== `worksheet:${d.worksheet_id}`) fail("A worksheet is its own run");
       choice(d.mode, "worksheet mode", ["regular", ...WORKSHEET_MODES]);
       integer(d.correct, "correct"); integer(d.questions, "questions");
       if (!d.questions || d.correct > d.questions || d.percent !== scoreOf(d.correct, d.questions)) fail("Invalid worksheet score");
+      if (d.style !== undefined) choice(d.style, "worksheet style", WORKSHEET_STYLES);
+      if (d.topic_correct !== undefined) {
+        fields(d.topic_correct, WORKSHEET_TOPICS);
+        if (![Object.prototype, null].includes(Object.getPrototypeOf(d.topic_correct))) fail("Invalid topic counts");
+        let total = 0;
+        for (const count of Object.values(d.topic_correct)) {
+          integer(count, "topic count");
+          total += count;
+          if (!count || total > d.correct) fail("Invalid topic counts");
+        }
+      }
+      if (d.learner_corrections !== undefined) {
+        integer(d.learner_corrections, "learner corrections");
+        if (d.learner_corrections > d.correct) fail("Too many learner corrections");
+      }
+      if (d.warm_up_perfect !== undefined) choice(d.warm_up_perfect, "warm-up result", d.correct ? [true, false] : [false]);
+      if (d.source_explained !== undefined) choice(d.source_explained, "source explanation", d.mode === "drill" ? [true, false] : [false]);
       if (d.mode === "tower" ? !isFloor(d.tower_floor) : d.tower_floor !== undefined) fail("Invalid tower floor");
       if (d.teacher_id !== undefined) id(d.teacher_id, "teacher id");
       break;

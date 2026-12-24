@@ -1,10 +1,10 @@
 import { getLocale, tr } from "@/i18n";
 import { historyRequestTimeout, readSignal } from './request-timeout';
-import { getToken } from '../../api/client';
+import { getSelectedProfileId, getToken } from '../../api/client';
 import { API_BASE } from '../../lib/constants';
 import { DeviceHistoryQueue } from './device-queue';
 import { resolveHistoryIdentity, type HistoryIdentity } from './synchronize';
-import { announceNewAwards } from '../academy/award-events';
+import { announceNewAwards, announceProgressChanges } from '../academy/award-events';
 import type { HistoryCourse, HistoryEvent } from '../../../services/learning-history/event-contract.mjs';
 import type { LearnerProfile, LearnerProfileFields } from '../../../services/learning-history/learner-profile-contract.mjs';
 
@@ -137,8 +137,11 @@ export class HistoryApi {
   /** Reading achievements also records any newly earned ones; those are
    * announced so the ceremony plays wherever the read happened. */
   async achievements() {
+    const profile = getSelectedProfileId();
     const list = await this.request<AchievementList>(`/achievements?utc_offset_minutes=${localUtcOffsetMinutes()}`);
+    if (profile !== getSelectedProfileId()) throw new HistoryAccountChanged();
     announceNewAwards(list.achievements);
+    announceProgressChanges(this.owner, list);
     return list;
   }
   setTitle(titleId: string) { return this.request<{ title: LearnerTitle }>('/title', 'PUT', { title_id: titleId }); }

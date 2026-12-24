@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError, validateHistoryEvent } from "./event-contract.mjs";
 import { checkNumericAnswer } from "./numeric-answer.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
-import { WORKSHEET_HIGH_SCORE, isFloor, isMode, scoreOf } from "./worksheet-request.mjs";
+import { WORKSHEET_HIGH_SCORE, WORKSHEET_STYLES, WORKSHEET_TOPICS, isFloor, isMode, scoreOf } from "./worksheet-request.mjs";
 
 /** The request does not fit what is already stored: a second submission, or one identifier used for two contents. */
 export class WorksheetConflict extends Error {}
@@ -92,27 +92,57 @@ function settledScore(items, results) {
   return { correct, questions: items.length, percent: scoreOf(correct, items.length) };
 }
 
-/**
- * What the learning history says of a stored worksheet once every question of it is settled, and with what score; null
- * before that. Reads nothing itself, and throws when what is stored does not make a valid record.
- */
-function settledEvent({ worksheet_id, session_id, public_json }, results, teacher) {
+// A legacy request or key may be missing. A known score still counts.
+function optionalObject(json) {
+  try { const value = JSON.parse(json); return plain(value) ? value : {}; }
+  catch { return {}; }
+}
+
+function settlementFacts(db, owner, { worksheet_id, request_json }) {
+  const results = db.prepare(`SELECT r.item_id,r.status,r.source,r.updated_at,k.key_json FROM worksheet_results r
+    LEFT JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
+    WHERE r.owner=? AND r.worksheet_id=?`).all(owner, worksheet_id);
+  const request = optionalObject(request_json);
+  const { source_worksheet_id, source_item_id } = request;
+  const source = typeof source_worksheet_id === "string" && typeof source_item_id === "string"
+    ? db.prepare("SELECT lesson_turn_id FROM worksheet_results WHERE owner=? AND worksheet_id=? AND item_id=?")
+      .get(owner, source_worksheet_id, source_item_id) : undefined;
+  return { results, request, source };
+}
+
+function settledEvent({ worksheet_id, session_id, public_json }, { results, request, source }, teacher) {
   const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
   const score = settledScore(items, results);
   if (!score) return null;
+  const details = { learner_corrections: 0 };
+  if (WORKSHEET_STYLES.includes(request.style)) details.style = request.style;
+  if (mode === "drill" && source) details.source_explained = source.lesson_turn_id !== null;
+  const topics = {}, warmUps = [];
+  let knownTopics = false, knownSections = true;
+  for (const { status, source, key_json } of results) {
+    const { topic, section_id } = optionalObject(key_json);
+    if (status === "correct" && source === "learner") details.learner_corrections++;
+    if (WORKSHEET_TOPICS.includes(topic)) {
+      knownTopics = true;
+      if (status === "correct") topics[topic] = (topics[topic] ?? 0) + 1;
+    }
+    if (section_id === "warm_up") warmUps.push(status);
+    else if (section_id !== "main") knownSections = false;
+  }
+  if (knownTopics) details.topic_correct = topics;
+  if (knownSections) details.warm_up_perfect = warmUps.length > 0 && warmUps.every(status => status === "correct");
   return validateHistoryEvent({
     version: 1, id: `${runOf(worksheet_id)}:${score.percent}`, kind: "worksheet_settled", occurred_at: results.map(answer => answer.updated_at).sort().at(-1), device_id: "worksheets", session_id, run_id: runOf(worksheet_id),
-    data: { worksheet_id, mode, ...score, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
+    data: { worksheet_id, mode, ...score, ...details, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
   });
 }
-const settledResults = (db, owner, worksheetId) => db.prepare("SELECT item_id,status,updated_at FROM worksheet_results WHERE owner=? AND worksheet_id=?").all(owner, worksheetId);
 /**
  * Records that every question of a worksheet is settled. Called inside the caller's transaction after any change; the
  * same score is recorded once, and a better one after a correction beside it.
  */
 function recordSettled(store, owner, worksheetId) {
-  const sheet = store.db.prepare("SELECT worksheet_id,session_id,public_json FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
-  const event = settledEvent(sheet, settledResults(store.db, owner, worksheetId), store.teacherChoice(owner)?.teacher_id);
+  const sheet = store.db.prepare("SELECT worksheet_id,session_id,public_json,request_json FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
+  const event = settledEvent(sheet, settlementFacts(store.db, owner, sheet), store.teacherChoice(owner)?.teacher_id);
   if (!event || store.db.prepare("SELECT 1 FROM receipts WHERE owner=? AND event_id=?").get(owner, event.id)) return;
   store.appendOne(owner, event);
 }
@@ -122,15 +152,15 @@ function recordSettled(store, owner, worksheetId) {
  * itself is no such thing and does. Who marked these was not kept, so no teacher is named.
  */
 export function recordEarlierWorksheets(store) {
-  const rows = store.db.prepare(`SELECT s.owner, w.worksheet_id, w.session_id, w.public_json FROM worksheet_submissions s JOIN worksheets w ON w.owner=s.owner AND w.worksheet_id=s.worksheet_id
+  const rows = store.db.prepare(`SELECT s.owner, w.worksheet_id, w.session_id, w.public_json, w.request_json FROM worksheet_submissions s JOIN worksheets w ON w.owner=s.owner AND w.worksheet_id=s.worksheet_id
     WHERE NOT EXISTS(SELECT 1 FROM receipts r WHERE r.owner=s.owner AND r.run_id='worksheet:' || s.worksheet_id) ORDER BY s.submitted_at`).all();
   if (!rows.length) return;
   store.db.exec("BEGIN IMMEDIATE");
   try {
     for (const { owner, ...sheet } of rows) {
-      const results = settledResults(store.db, owner, sheet.worksheet_id);
+      const facts = settlementFacts(store.db, owner, sheet);
       let event = null;
-      try { event = settledEvent(sheet, results); } catch { /* Damaged: left out. */ }
+      try { event = settledEvent(sheet, facts); } catch { /* Damaged: left out. */ }
       if (event) store.appendOne(owner, event);
     }
     store.db.exec("COMMIT");
