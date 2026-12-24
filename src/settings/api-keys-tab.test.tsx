@@ -8,29 +8,12 @@ import {
   type ProfileConfig,
 } from "./settings-api";
 
-const serviceMocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn() }));
-vi.mock("@/byok/services", () => {
-  let metadata: Record<string, unknown>;
-  const listeners = new Set<() => void>();
-  return {
-    listClientServices: async () => {
-      const result = await serviceMocks.list();
-      metadata = result.services;
-      return result;
-    },
-    saveClientService: async (capability: string, ...args: unknown[]) => {
-      const next = await serviceMocks.save(capability, ...args);
-      metadata = { ...metadata, [capability]: next };
-      listeners.forEach(listener => listener());
-      return next;
-    },
-    cachedServiceMetadata: () => metadata,
-    subscribeServices: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-});
+const serviceMocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), get: vi.fn() }));
+vi.mock("@/byok/services", () => ({
+  listClientServices: serviceMocks.list,
+  saveClientService: serviceMocks.save,
+  getService: serviceMocks.get,
+}));
 const apiMocks = vi.hoisted(() => ({
   updateMyProfileConfig: vi.fn(),
   formatSettingsError: vi.fn((e: unknown, fb = "failed") =>
@@ -70,6 +53,7 @@ describe("ApiKeysTab", () => {
   beforeEach(() => {
     localStorage.setItem("octos_session_token", "session");
     localStorage.setItem("selected_profile", "p1");
+    serviceMocks.get.mockReset();
     serviceMocks.list.mockReset(); serviceMocks.list.mockResolvedValue({ profile_id: "p1", services: {} });
     serviceMocks.save.mockReset(); serviceMocks.save.mockImplementation(async (_capability, draft) => ({ ...draft, has_credential: !!draft.key, revision: "r2", execution_target: "client" }));
     apiMocks.updateMyProfileConfig.mockReset();
@@ -162,7 +146,7 @@ describe("ApiKeysTab", () => {
     const input = await screen.findByLabelText(tr("Volcano TTS API Key"));
     fireEvent.change(input, { target: { value: "synthetic-own-speech-key" } });
     fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
-    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", expect.objectContaining({ provider: "volcano", key: "synthetic-own-speech-key", enabled: true }), undefined, expect.any(Function)));
+    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", expect.objectContaining({ provider: "volcano", key: "synthetic-own-speech-key", enabled: true }), undefined));
     await screen.findByRole("button", { name: tr("Saved") });
     expect(input).toHaveProperty("value", "");
     expect(input).toHaveProperty("placeholder", "••••••••");
@@ -189,7 +173,7 @@ describe("ApiKeysTab", () => {
       await section.findByText(tr("Key encrypted and saved on this TV."));
       expect(serviceMocks.save).toHaveBeenCalledExactlyOnceWith("tts", expect.objectContaining({
         key: "synthetic-speech", enabled: true, params: expect.objectContaining({ voice: "voice" }),
-      }), "r1", expect.any(Function));
+      }), "r1");
       expect(section.getByText(tr("Configured"))).toBeTruthy();
       expect(input).toHaveProperty("value", "");
       expect(input).toHaveProperty("placeholder", "••••••••");
@@ -242,7 +226,7 @@ describe("ApiKeysTab", () => {
     expect(input).toHaveProperty("placeholder", "••••••••");
     fireEvent.click(screen.getByRole("button", { name: tr("Remove key") }));
     fireEvent.click(screen.getByRole("button", { name: tr("Save Changes") }));
-    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", { provider: "volcano", key: "", enabled: false, params: { auth_mode: "api-key", resource_id: "my-resource", voice: "my-voice" } }, "r1", expect.any(Function)));
+    await waitFor(() => expect(serviceMocks.save).toHaveBeenCalledWith("tts", { provider: "volcano", key: "", enabled: false, params: { auth_mode: "api-key", resource_id: "my-resource", voice: "my-voice" } }, "r1"));
     expect(apiMocks.updateMyProfileConfig).not.toHaveBeenCalled();
   });
   it("keeps a rejected key draft until reset, without changing other saved keys", async () => {
@@ -274,7 +258,7 @@ describe("ApiKeysTab", () => {
     await typeSpeech();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: tr(name) })); });
     expect(serviceMocks.save).toHaveBeenCalledOnce();
-    expect(screen.getByLabelText(tr("Volcano ASR API Key"))).toHaveProperty("value", "");
+    expect(await screen.findByLabelText(tr("Volcano ASR API Key"))).toHaveProperty("value", "");
     expect(screen.queryByText(tr("Saved"))).toBeNull();
   });
 
@@ -340,6 +324,8 @@ describe("ApiKeysTab", () => {
     fireEvent.change(input, { target: { value: "replacement" } });
     fireEvent.change(input, { target: { value: "" } });
     expect(save).toHaveProperty("disabled", true);
+    fireEvent.change(input, { target: { value: "   " } });
+    expect(save).toHaveProperty("disabled", true);
     fireEvent.change(input, { target: { value: "•partial•" } });
     fireEvent.click(save);
     await screen.findByRole("alert");
@@ -350,7 +336,7 @@ describe("ApiKeysTab", () => {
     fireEvent.click(screen.getByRole("button", { name: tr("Remove key") }));
     fireEvent.click(save);
     await screen.findByText(tr("Saved"));
-    expect(serviceMocks.save).toHaveBeenCalledExactlyOnceWith("tts", expect.objectContaining({ key: "", enabled: false }), "r1", expect.any(Function));
+    expect(serviceMocks.save).toHaveBeenCalledExactlyOnceWith("tts", expect.objectContaining({ key: "", enabled: false }), "r1");
   });
 
 });

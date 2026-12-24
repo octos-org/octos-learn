@@ -55,7 +55,7 @@ async function mockVoiceAccount(page: Page, initial: Record<string, Service> = {
           services[capability] = { ...draft, key: draft.key ?? services[capability]?.key ?? "", revision: `r${++revision}`, execution_target: "client" };
         }
         const values = Object.fromEntries(Object.entries(services).map(([id, value]) => {
-          const { key, ...metadata } = value; return [id, { ...metadata, has_credential: !!key, credential_revision: key ? "a".repeat(64) : "" }];
+          const { key, ...metadata } = value; return [id, { ...metadata, has_credential: !!key }];
         }));
         body = { profile_id: "learner", services: values };
       }
@@ -85,8 +85,7 @@ test("saving a key connects Voice without another switch or an implicit supplier
   await expect(page.getByRole("button", { name: t("Saved") })).toBeVisible();
   expect(writes).toHaveLength(2); expect(relay).toHaveLength(0);
   expect(services.tts.enabled).toBe(true); expect(services.admission.enabled).toBe(true);
-  await expect(page.getByLabel(t("Volcano TTS API Key"))).toHaveValue("");
-  await expect(page.getByLabel(t("Volcano TTS API Key"))).toHaveAttribute("placeholder", "••••••••");
+  expect(await page.getByLabel(t("Volcano TTS API Key")).inputValue()).toBe("••••••••");
   await keys.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "docs/byok-migration-2026-10-19/voice-api-keys-desktop.png" });
 

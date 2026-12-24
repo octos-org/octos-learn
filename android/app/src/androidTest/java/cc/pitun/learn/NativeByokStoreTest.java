@@ -37,32 +37,6 @@ public final class NativeByokStoreTest extends AndroidTestCase {
         assertTrue(metadata.getBoolean("local_credential")); assertTrue(metadata.getBoolean("account_synced"));
         assertEquals(KEY, restarted.key("tts", metadata));
     }
-    public void testEquivalentOriginsKeepPendingAndSyncedKeys() throws Exception {
-        store.save("tts", draft());
-        assertFalse(store.bind(ORIGIN + "/", "test-alice"));
-        JSONObject metadata = store.reconcile(server("test-alice", KEY)).getJSONObject("services").getJSONObject("tts");
-        assertTrue(metadata.getBoolean("local_credential"));
-        assertFalse(store.bind("HTTPS://LEARN.PITUN.CC:443", "test-alice"));
-        assertEquals(KEY, store.key("tts", metadata));
-    }
-    public void testPendingKeySurvivesInvalidAndEmptyAccountCredentials() throws Exception {
-        store.save("tts", draft());
-        JSONObject remote = server("test-alice", KEY);
-        JSONObject disabled = remote.getJSONObject("services").getJSONObject("tts").put("has_credential", false).put("enabled", false);
-        try { store.reconcile(remote); fail("Unexpected credential revision"); } catch (org.json.JSONException expected) { }
-        disabled.put("credential_revision", "");
-        JSONObject metadata = store.reconcile(remote).getJSONObject("services").getJSONObject("tts");
-        assertFalse(metadata.getBoolean("account_synced"));
-        assertEquals(KEY, store.key("tts", metadata));
-    }
-    public void testMalformedMetadataCannotDeleteSyncedKey() throws Exception {
-        store.save("tts", draft());
-        JSONObject metadata = store.reconcile(server("test-alice", KEY)).getJSONObject("services").getJSONObject("tts");
-        JSONObject malformed = server("test-alice", KEY);
-        malformed.getJSONObject("services").getJSONObject("tts").remove("has_credential");
-        try { store.reconcile(malformed); fail("Missing credential status"); } catch (org.json.JSONException expected) { }
-        assertEquals(KEY, store.key("tts", metadata));
-    }
     public void testAccountOnlyKeyRequiresEntryOnThisDevice() throws Exception {
         JSONObject metadata = store.reconcile(server("test-alice", KEY)).getJSONObject("services").getJSONObject("tts");
         assertFalse(metadata.getBoolean("local_credential"));

@@ -1,6 +1,5 @@
 package cc.pitun.learn;
 
-import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import org.json.JSONObject;
@@ -22,7 +21,7 @@ final class NativeByokBridge {
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
     private final ConcurrentHashMap<String, Request> active = new ConcurrentHashMap<>();
     private volatile boolean released;
-    private static final String TAG = "OctosByok";
+    private String boundScope = "";
     private static final int MAX_BYTES = 12 * 1024 * 1024;
     private static final class Request {
         volatile boolean cancelled;
@@ -32,51 +31,38 @@ final class NativeByokBridge {
     @JavascriptInterface
     public synchronized String bindScope(String origin, String profile) {
         try {
-            boolean changed = store.bind(origin, profile);
-            if (changed) for (String id : active.keySet()) cancel(id);
-            Log.i(TAG, "bindScope scopeChanged=" + changed + " ok=true");
-            return "{\"ok\":true}";
-        } catch (Exception error) {
-            Log.w(TAG, "bindScope ok=false errorClass=" + error.getClass().getSimpleName());
-            return "{\"ok\":false}";
-        }
+            java.net.URI uri = java.net.URI.create(origin);
+            if (!"https".equals(uri.getScheme()) || !"learn.pitun.cc".equalsIgnoreCase(uri.getHost()) || uri.getUserInfo() != null) {
+                NativeByokStore.logInfo("bindScope ok=false");
+                return "{\"ok\":false}";
+            }
+            String scope = origin + "\0" + profile;
+            if (!boundScope.equals(scope)) for (String id : active.keySet()) cancel(id);
+            store.bind(uri.getScheme() + "://" + uri.getAuthority(), profile);
+            NativeByokStore.logInfo("bindScope ok=true scopeChanged=" + !boundScope.equals(scope));
+            boundScope = scope; return "{\"ok\":true}";
+        } catch (Exception error) { NativeByokStore.logFailure("bindScope", error); return "{\"ok\":false}"; }
     }
     @JavascriptInterface
     public String reconcile(String metadata) {
         try { return store.reconcile(new JSONObject(metadata)).toString(); }
-        catch (Exception error) {
-            Log.w(TAG, "reconcile errorClass=" + error.getClass().getSimpleName());
-            return "{\"error\":true}";
-        }
+        catch (Exception error) { NativeByokStore.logFailure("reconcile", error); return "{\"error\":true}"; }
     }
     @JavascriptInterface
     public String saveCredential(String capability, String config) {
-        String label = NativeByokStore.capabilityLabel(capability);
-        try {
-            store.save(capability, new JSONObject(config));
-            Log.i(TAG, "save capability=" + label + " ok=true");
-            return "{\"ok\":true}";
-        } catch (Exception error) {
-            Log.w(TAG, "save capability=" + label + " ok=false errorClass=" + error.getClass().getSimpleName());
-            return "{\"ok\":false}";
-        }
+        try { store.save(capability, new JSONObject(config)); return "{\"ok\":true}"; }
+        catch (Exception error) { NativeByokStore.logFailure("save", error); return "{\"ok\":false}"; }
     }
     @JavascriptInterface
     public String removeCredential(String capability) {
         try { store.remove(capability); return "{\"ok\":true}"; }
-        catch (Exception error) {
-            Log.w(TAG, "remove capability=" + NativeByokStore.capabilityLabel(capability) + " errorClass=" + error.getClass().getSimpleName());
-            return "{\"ok\":false}";
-        }
+        catch (Exception error) { NativeByokStore.logFailure("remove", error); return "{\"ok\":false}"; }
     }
     @JavascriptInterface
     public synchronized String clearCredentials() {
         for (String id : active.keySet()) cancel(id);
-        try { store.clear(); return "{\"ok\":true}"; }
-        catch (Exception error) {
-            Log.w(TAG, "clear errorClass=" + error.getClass().getSimpleName());
-            return "{\"ok\":false}";
-        }
+        try { store.clear(); boundScope = ""; return "{\"ok\":true}"; }
+        catch (Exception error) { NativeByokStore.logFailure("clear", error); return "{\"ok\":false}"; }
     }
     private static String endpoint(String capability) {
         if ("tts".equals(capability)) return "https://openspeech.bytedance.com/api/v3/tts/unidirectional";

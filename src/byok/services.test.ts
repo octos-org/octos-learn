@@ -1,8 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ token: "alice", profile: "alice", request: vi.fn() }));
-vi.mock("@/api/client", () => ({ ApiError: class extends Error {}, getToken: () => api.token, getSelectedProfileId: () => api.profile, request: api.request }));
+vi.mock("@/api/client", () => ({ getToken: () => api.token, getSelectedProfileId: () => api.profile, request: api.request }));
 import { getService, getServiceStatus, hasServiceCredential, listClientServices, prepareClientServices, resetClientServices, serviceRequest, saveClientService, deleteClientService, getServiceForTest } from "./services";
-const configured = (hasCredential = true) => ({ profile_id: "alice", services: { tts: { provider: "volcano", enabled: true, has_credential: hasCredential, params: { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "voice-one" }, credential_revision: hasCredential ? "a".repeat(64) : "", revision: "r1", execution_target: "client" } } });
+const configured = (hasCredential = true) => ({ profile_id: "alice", services: { tts: { provider: "volcano", enabled: true, has_credential: hasCredential, params: { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "voice-one" }, credential_revision: "key-hash", revision: "r1", execution_target: "client" } } });
 beforeEach(() => { delete window.OctosNativeByok; api.token = "alice"; api.profile = "alice"; api.request.mockReset(); resetClientServices(); });
 afterEach(() => { delete window.OctosNativeByok; });
 function native(local = true) {
@@ -75,127 +75,6 @@ describe("owner-scoped metadata and local native keys", () => {
     expect(bridge.saveCredential).toHaveBeenCalledWith("tts", expect.stringContaining("synthetic-own-key"));
     expect(JSON.stringify(localStorage)).not.toContain("synthetic-own-key");
   });
-  it.each([null, [], 1, "invalid", new Date(0)])("rejects malformed services before binding or mutating native storage (%j)", async services => {
-    const bridge = native();
-    api.request.mockResolvedValue({ profile_id: "alice", services });
-    await expect(prepareClientServices()).rejects.toThrow();
-    expect(bridge.bindScope).not.toHaveBeenCalled();
-    expect(bridge.removeCredential).not.toHaveBeenCalled();
-    expect(bridge.reconcile).not.toHaveBeenCalled();
-  });
-  it.each([
-    { params: { key: "unexpected" } }, { params: { region: "eastus" } },
-    { provider: "azure", params: { auth_mode: "unexpected" } }, { provider: "azure", params: { key: "unexpected" } },
-    { params: [] }, { params: { voice: 1 } }, { provider: "typesafe" }, { key: "unexpected" },
-    { revision: " " }, { has_credential: "false" }, { enabled: 1 }, { execution_target: "server" },
-    { credential_revision: "bad" }, { has_credential: false, enabled: false, credential_revision: "bad" },
-  ])("rejects an invalid speech sibling before any native calls (%j)", async change => {
-    const bridge = native();
-    const { tts } = configured().services;
-    api.request.mockResolvedValue({ profile_id: "alice", services: { tts, asr: { ...tts, ...change } } });
-    await expect(prepareClientServices()).rejects.toThrow();
-    expect(bridge.bindScope).not.toHaveBeenCalled();
-    expect(bridge.removeCredential).not.toHaveBeenCalled();
-    expect(bridge.reconcile).not.toHaveBeenCalled();
-  });
-  it.each([
-    null, { provider: "volcano" }, { params: { key: "unexpected" } }, { params: { voice: "unexpected" } },
-    { params: { model: 1 } }, { credential_revision: "invalid" }, { has_credential: "true" },
-  ])("rejects malformed admission metadata before native mutation (%j)", async change => {
-    const bridge = native();
-    const admission = change && { ...jev(), ...change };
-    api.request.mockResolvedValue({ profile_id: "alice", services: { ...configured().services, admission } });
-    await expect(prepareClientServices()).rejects.toThrow();
-    expect(bridge.bindScope).not.toHaveBeenCalled();
-    expect(bridge.removeCredential).not.toHaveBeenCalled();
-    expect(bridge.reconcile).not.toHaveBeenCalled();
-  });
-  it("rejects out-of-provider parameters on the web without replacing cached metadata", async () => {
-    const value = configured();
-    api.request.mockResolvedValueOnce(value).mockResolvedValueOnce({
-      ...value, services: { admission: { ...jev(), params: { key: "unexpected" } } },
-    });
-    await prepareClientServices();
-    await expect(prepareClientServices(true)).rejects.toThrow();
-    expect(getService("tts")?.revision).toBe("r1");
-    expect(getService("admission")).toBeUndefined();
-  });
-  it("validates a PUT envelope before even confirming its pending revision", async () => {
-    const bridge = native();
-    api.request.mockResolvedValueOnce(configured()).mockResolvedValueOnce({
-      profile_id: "alice", services: { ...configured().services, admission: { ...jev(), params: { key: "unexpected" } } },
-    });
-    await prepareClientServices();
-    vi.clearAllMocks();
-    await expect(saveClientService("tts", { provider: "volcano", enabled: true, params: {}, key: "replacement" }, "r1")).rejects.toThrow();
-    expect(bridge.reconcile).not.toHaveBeenCalled();
-    expect(bridge.bindScope).not.toHaveBeenCalled();
-    expect(bridge.removeCredential).not.toHaveBeenCalled();
-  });
-  it("keeps the last good web snapshot if transport recovery also fails", async () => {
-    api.request.mockResolvedValueOnce(configured()).mockRejectedValue(new TypeError("offline"));
-    await prepareClientServices();
-    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true }, "r1")).rejects.toThrow("offline");
-    expect(api.request).toHaveBeenCalledTimes(3);
-    expect(getService("tts")?.revision).toBe("r1");
-    await prepareClientServices();
-    expect(api.request).toHaveBeenCalledTimes(3);
-  });
-  it.each(["refresh", "storage"])("never reconciles a delayed PUT over a newer %s result", async source => {
-    const bridge = native();
-    const latest = configured();
-    latest.services.tts.revision = "newer";
-    let finish!: (value: typeof latest) => void;
-    api.request.mockResolvedValueOnce(configured())
-      .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
-      .mockResolvedValue(latest);
-    await prepareClientServices();
-    const save = saveClientService("tts", { provider: "volcano", params: {}, enabled: true }, "r1");
-    await vi.waitFor(() => expect(api.request).toHaveBeenCalledTimes(2));
-    if (source === "storage") window.dispatchEvent(new StorageEvent("storage", {
-      key: "octos:client-services-revision", newValue: JSON.stringify({ profile_id: "alice", capability: "tts" }),
-    }));
-    await prepareClientServices(true);
-    expect(getService("tts")?.revision).toBe("newer");
-    const delayed = configured();
-    delayed.services.tts.revision = "older";
-    finish(delayed);
-    expect((await save)?.revision).toBe("newer");
-    expect(getService("tts")?.revision).toBe("newer");
-    expect(bridge.reconcile.mock.calls.map(([raw]) => JSON.parse(raw).services.tts.revision))
-      .toEqual(["r1", "newer", "newer"]);
-  });
-  it("checks the pinned editor again after preparation and before any TV write", async () => {
-    const bridge = native();
-    let active = true;
-    api.request.mockImplementation(async () => { active = false; return configured(); });
-    const check = () => { if (!active) throw new DOMException("Canceled", "AbortError"); };
-    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "replacement" }, "r1", check))
-      .rejects.toMatchObject({ name: "AbortError" });
-    expect(bridge.saveCredential).not.toHaveBeenCalled();
-    expect(api.request).toHaveBeenCalledOnce();
-  });
-  it("rechecks identity between the native write and the account PUT", async () => {
-    const bridge = native();
-    api.request.mockResolvedValue(configured());
-    bridge.saveCredential.mockImplementation(() => { api.profile = "bob"; return '{"ok":true}'; });
-    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "replacement" }, "r1"))
-      .rejects.toMatchObject({ name: "AbortError" });
-    expect(api.request).toHaveBeenCalledOnce();
-  });
-  it.each([true, false])("discards the old account's PUT outcome after switching logins (success: %s)", async success => {
-    const bridge = native();
-    api.request.mockResolvedValueOnce(configured()).mockImplementationOnce(async () => {
-      api.token = "other";
-      if (!success) throw new Error("offline");
-      return configured();
-    });
-    await expect(saveClientService("tts", { provider: "volcano", params: {}, enabled: true, key: "replacement" }, "r1"))
-      .rejects.toMatchObject({ name: "AbortError" });
-    expect(bridge.reconcile).toHaveBeenCalledOnce();
-    expect(getService("tts")).toBeUndefined();
-    expect(api.request).toHaveBeenCalledTimes(2);
-  });
   it("refuses account save if local secure storage fails", async () => {
     const bridge = native(); api.request.mockResolvedValue(configured()); await prepareClientServices();
     bridge.saveCredential.mockReturnValue('{"ok":false}'); api.request.mockClear();
@@ -222,7 +101,7 @@ describe("owner-scoped metadata and local native keys", () => {
   });
 });
 
-const jev = (hasCredential = true) => ({ provider: "typesafe", enabled: hasCredential, has_credential: hasCredential, params: { model: "jev-latest" }, credential_revision: hasCredential ? "b".repeat(64) : "", revision: "j1", execution_target: "client" });
+const jev = (hasCredential = true) => ({ provider: "typesafe", enabled: hasCredential, has_credential: hasCredential, params: { model: "jev-latest" }, credential_revision: hasCredential ? "jev-hash" : "", revision: "j1", execution_target: "client" });
 const account = (admission?: ReturnType<typeof jev>) => ({ profile_id: "alice", services: { ...configured().services, ...(admission ? { admission } : {}) } });
 /** What the TV's store (NativeByokStore.reconcile) answers about Jev, by the
  * copy an earlier app version left there: none, one it can no longer read, or

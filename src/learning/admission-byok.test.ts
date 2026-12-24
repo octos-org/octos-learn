@@ -3,7 +3,7 @@ const api = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock("@/api/client", () => ({ getToken: () => "alice", getSelectedProfileId: () => "alice", request: api.request }));
 import { evaluateAdmissionFastGate, getSystemOneStatus } from "./admission-fast-gate";
 import { prepareClientServices, resetClientServices } from "@/byok/services";
-const metadata = { profile_id: "alice", services: { admission: { provider: "typesafe", params: { model: "jev-latest" }, enabled: true, has_credential: true, credential_revision: "b".repeat(64), revision: "r1", execution_target: "client" } } };
+const metadata = { profile_id: "alice", services: { admission: { provider: "typesafe", params: { model: "jev-latest" }, enabled: true, has_credential: true, credential_revision: "key-digest", revision: "r1", execution_target: "client" } } };
 const answer = { model: "jev-latest", answers: { disposition: { choice: "ignore", probabilities: { ignore: 0.98, clarify: 0.01, generate_lesson: 0.01 }, confidence: 0.97 }, subject: { choice: "other", confidence: 0.9, probabilities: { other: 0.9 } }, is_self_contained: { noul: 0.05 } } };
 beforeEach(() => { delete window.OctosNativeByok; resetClientServices(); api.request.mockReset(); });
 afterEach(() => { delete window.OctosNativeByok; });

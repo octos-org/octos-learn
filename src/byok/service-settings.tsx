@@ -5,7 +5,7 @@ import { listClientServices, prepareClientServices, getService, getServiceStatus
 import { directJson, serviceFailure, synthesizeDirect, transcribeDirect, validateService } from "./providers";
 import { playAudioBlob, unlockAudio } from "@/home/voice/audio-playback";
 import { useTestVoiceCapture } from "@/home/voice/use-test-voice-capture";
-import { SERVICE_DEFINITIONS, SPEECH_PROVIDERS, SPEECH_PROVIDER_IDS, isSpeechProvider, savedProvider, serviceParams } from "./service-config";
+import { SERVICE_DEFINITIONS, SPEECH_PROVIDERS, SPEECH_PROVIDER_IDS, defaultParams, isSpeechProvider, savedProvider } from "./service-config";
 
 const titles: Record<Capability, string> = localizedCatalog({ tts: "听讲解", asr: "语音输入", admission: "输入预判（Jev，可选）" });
 const inputClass = "w-full rounded-xl bg-surface-container px-4 py-3 text-sm text-text border border-border";
@@ -30,12 +30,14 @@ export function ServiceSettings({ only, compact = false }: { only?: Capability; 
     {error ? <p role="alert">{translateStatus(error)} <button onClick={reload}>{tr("重新读取")}</button></p> : !loading && (only ? [only] : ["tts", "asr", "admission"] as const).map(capability => <ServiceCard key={`${capability}:${metadata[capability]?.revision ?? "empty"}`} capability={capability} collapsed={compact || (!only && capability === "admission")} saved={metadata[capability]} onSaved={reload} />)}
   </div>;
 }
-function ServiceCard({ capability, collapsed, saved: initial, onSaved }: { capability: Capability; collapsed: boolean; saved?: ServiceMetadata; onSaved: () => void }) {
+function ServiceCard({ capability, collapsed, saved, onSaved }: { capability: Capability; collapsed: boolean; saved?: ServiceMetadata; onSaved: () => void }) {
   useLocale();
-  const [saved, setSaved] = useState(initial);
   const [provider, setProvider] = useState(() => savedProvider(capability, saved));
   const needsNewKey = !!saved && (saved.provider !== provider || (provider === "volcano" && (saved.params.auth_mode === "legacy" || !!saved.params.app_id)));
-  const [params, setParams] = useState(() => serviceParams(capability, saved, provider));
+  const paramsFor = (next: string) => Object.fromEntries(Object.entries(defaultParams(capability, next)).map(([name, value]) => [name,
+    name === "auth_mode" ? "api-key" : saved?.provider === next ? saved.params[name] ?? value : value,
+  ]));
+  const [params, setParams] = useState(() => paramsFor(provider));
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -61,19 +63,7 @@ function ServiceCard({ capability, collapsed, saved: initial, onSaved }: { capab
       if (needsNewKey && !key.trim()) { setMessage(provider === "azure" ? tr("Enter your Azure Speech key to switch to Azure.") : tr("请填写火山新版 API Key，旧凭据不能继续使用。")); return; }
       await saveClientService(capability, { provider, enabled: !!key.trim() || !!saved?.has_credential, params, key: key.trim() || (needsNewKey ? "" : undefined) }, saved?.revision);
       setKey(""); setMessage(tr("已保存；是否可用以当前设备真实测试为准。")); onSaved();
-    } catch (error) {
-      const recovered = getService(capability);
-      if (recovered && recovered.revision !== saved?.revision) {
-        setSaved(recovered);
-        if (recovered.provider !== provider) {
-          setProvider(savedProvider(capability, recovered));
-          setParams(serviceParams(capability, recovered));
-          setKey("");
-          setAudio(null);
-        }
-      }
-      setMessage(error instanceof Error ? error.message : tr("保存失败，请重试；输入仍保留。"));
-    }
+    } catch (error) { setMessage(error instanceof Error ? error.message : tr("保存失败，请重试；输入仍保留。")); }
     finally { setBusy(false); }
   }
   async function test() {
@@ -109,7 +99,7 @@ function ServiceCard({ capability, collapsed, saved: initial, onSaved }: { capab
     {capability === "admission" ? <p>{tr("供应商：")}TypeSafe Jev</p> : <label className="block space-y-2">{tr("供应商：")}<select className={inputClass} value={provider} onChange={event => {
       const next = event.target.value;
       if (!isSpeechProvider(next)) return;
-      setProvider(next); setParams(serviceParams(capability, saved, next)); setKey(""); setMessage(""); setAudio(null);
+      setProvider(next); setParams(paramsFor(next)); setMessage(""); setAudio(null);
     }}>{SPEECH_PROVIDER_IDS.map(id => <option key={id} value={id}>{id === "volcano" ? tr("火山引擎 · 新版 API Key") : SPEECH_PROVIDERS[id].name}</option>)}</select></label>}
     <p>{capability === "admission" ? tr("Jev 输入经服务器转发，使用你自己的 Key。") : window.OctosNativeByok ? tr("本机通过原生网络直连供应商。") : tr("当前网页接口不支持所需跨域调用，将经服务器转发；语音录音和 Jev 输入会经过服务器。")}</p>
     {needsNewKey && <p role="alert">{provider === "azure" ? tr("Enter your Azure Speech key to switch to Azure.") : tr("原供应商或旧版鉴权已不再支持，请填写火山新版 API Key 后保存。")}</p>}

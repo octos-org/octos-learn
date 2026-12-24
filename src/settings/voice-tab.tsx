@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, Brain, Check, CheckCircle2, Info, KeyRound, Loader2, Mic, RotateCcw, Save, Volume2 } from "lucide-react";
 import { SERVICE_CAPABILITIES, SERVICE_DEFINITIONS, SPEECH_PROVIDERS, providersFor, savedProvider, serviceParams, supportsService } from "@/byok/service-config";
 import { AZURE_REGION } from "@/byok/providers";
-import { getService, saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
+import { saveClientService, type Capability, type ServiceMetadata } from "@/byok/services";
 import { useServiceMetadata, type ServiceMetadataMap } from "@/byok/use-service-metadata";
 import { formatSettingsError, type Profile } from "./settings-api";
 import { VolcanoVoiceSelect } from "./volcano-voice-select";
@@ -53,7 +53,6 @@ function VoiceEditor({ initialMetadata }: { initialMetadata: ServiceMetadataMap 
   }
   async function save(capabilities: readonly Capability[] = dirty) {
     setSaving(true); setSaved(false); setError("");
-    let savingCapability: Capability | undefined;
     try {
       // Validate all pending edits before persisting any of them.
       for (const capability of capabilities) {
@@ -70,7 +69,6 @@ function VoiceEditor({ initialMetadata }: { initialMetadata: ServiceMetadataMap 
       for (const capability of capabilities) {
         const params = Object.fromEntries(Object.entries(form[capability].params).map(([name, value]) => [name, value.trim()]));
         const key = form[capability].key?.trim();
-        savingCapability = capability;
         const next = await saveClientService(capability, { provider: form[capability].provider, enabled: !!metadata[capability]?.has_credential || !!key, params, ...(key ? { key } : {}) }, metadata[capability]?.revision);
         if (!next) throw new Error(tr("Configuration changed. Reload the page before saving again."));
         const nextForm = serviceForm(capability, next);
@@ -79,25 +77,10 @@ function VoiceEditor({ initialMetadata }: { initialMetadata: ServiceMetadataMap 
         setForm(previous => ({ ...previous, [capability]: nextForm }));
       }
       setSaved(true);
-    } catch (error) {
-      const capability = savingCapability;
-      if (capability) {
-        const recovered = getService(capability);
-        if (recovered && recovered.revision !== metadata[capability]?.revision) {
-          setMetadata(previous => ({ ...previous, [capability]: recovered }));
-          // Keep the failed draft retryable, even if the server stored identical parameters.
-          if (recovered.provider !== form[capability].provider) {
-            const next = serviceForm(capability, recovered);
-            setOriginal(previous => ({ ...previous, [capability]: next }));
-            setForm(previous => ({ ...previous, [capability]: next }));
-          }
-        }
-      }
-      setError(formatSettingsError(error, tr("Failed to save voice configuration. Your remaining edits are kept.")));
-    }
+    } catch (error) { setError(formatSettingsError(error, tr("Failed to save voice configuration. Your remaining edits are kept."))); }
     finally { setSaving(false); }
   }
-  const reset = () => { const next = initialForm(metadata); setOriginal(next); setForm(next); setSaved(false); setError(""); };
+  const reset = () => { setForm(original); setSaved(false); setError(""); };
   return <div className="space-y-6">
     {SERVICE_CAPABILITIES.map(capability => {
       const definition = SERVICE_DEFINITIONS[capability];
@@ -127,7 +110,7 @@ function VoiceEditor({ initialMetadata }: { initialMetadata: ServiceMetadataMap 
               {providersFor(capability).map(provider => <option key={provider} value={provider}>{providerName(capability, provider)}</option>)}</select></label>
             {capability === "admission" ? field("model", tr("Model"), "jev-latest") : draft.provider === "azure" ? field("region", tr("Region"), "eastus") : field("resource_id", tr("Resource ID"))}
           </div>
-          {(switching || draft.key !== undefined) && <div className="min-w-0"><label className="block"><span className={labelClass}>{tr("{{v0}} key", { v0: providerName(capability, draft.provider) })}</span>
+          {switching && <div className="min-w-0"><label className="block"><span className={labelClass}>{tr("{{v0}} key", { v0: providerName(capability, draft.provider) })}</span>
             <input className={`${inputClass} font-mono`} type="password" autoComplete="new-password" spellCheck={false} value={draft.key ?? ""} placeholder={tr("Paste your own key")}
               onChange={event => update(capability, { key: event.target.value })} /></label>
             <p className="mt-2 text-xs leading-5 text-muted">{tr("Switching providers replaces the saved key for this service.")}{" "}

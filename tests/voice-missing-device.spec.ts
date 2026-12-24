@@ -24,7 +24,7 @@ async function openBoard(page: Page) {
       return route.fulfill({ json: { status: 200, body: "{}", code: "20000003" } }); // The service heard no speech.
     }
     if (path.startsWith("/api/learn/byok")) return route.fulfill({ json: { profile_id: "learner", services: {
-      asr: { provider: "volcano", enabled: true, params: { auth_mode: "api-key", resource_id: "volc.bigasr.auc_turbo" }, has_credential: true, credential_revision: "a".repeat(64), revision: "r1", execution_target: "client" },
+      asr: { provider: "volcano", enabled: true, params: { auth_mode: "api-key", resource_id: "volc.bigasr.auc_turbo" }, has_credential: true, revision: "r1", execution_target: "client" },
     } } });
     return route.fulfill({ status: 503, body: "offline test" });
   });
