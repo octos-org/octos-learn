@@ -12,12 +12,12 @@ const day = (d, hour = 8) => `${d}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const run = (events, extra = {}) => accountAwards({ events, factsByTopic: new Map(), topics: [], teacherOfRun: () => null, ...extra });
 const earned = result => new Map(result.awards.map(award => [`${award.achievement_id}${award.scope ? `@${award.scope}` : ""}`, award.event.id]));
 
-test("the catalog has 80 achievements in 9 categories, unique titles, and no mastery claims", () => {
-  assert.equal(ACHIEVEMENTS.length, 80);
-  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 80);
-  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 10, 10]);
-  assert.equal(TITLES.length, 18);
-  assert.equal(new Set(TITLES.map(title => title.name)).size, 18);
+test("the catalog has 87 achievements in 10 categories, unique titles, and no mastery claims", () => {
+  assert.equal(ACHIEVEMENTS.length, 87);
+  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 87);
+  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 7, 10, 10]);
+  assert.equal(TITLES.length, 23);
+  assert.equal(new Set(TITLES.map(title => title.name)).size, 23);
   for (const item of ACHIEVEMENTS) {
     assert.ok(["b", "s", "g", "x"].includes(item.rarity), item.id);
     assert.doesNotMatch(`${item.name}${item.condition}`, /掌握|学会|精通|满分/, item.id);
@@ -138,4 +138,24 @@ test("teaching awards count each saved lesson once and follow what the lesson ho
   assert.equal(got.get("your-turn"), events[3].id);
   assert.deepEqual(result.progress.get("ten-lessons"), { current: 3, target: 10 });
   assert.equal(earned(run([taught(day("2026-11-01"), "one")])).has("teach-lit-star"), false);
+});
+
+test("worksheet awards count each sheet once, and a correction that makes a score better counts from then on", () => {
+  const settled = (when, sheet, correct, questions, data = {}) => ev("worksheet_settled", when, { worksheet_id: sheet, mode: "regular", percent: Math.round(correct * 100 / questions), correct, questions, ...data }, { run: `worksheet:${sheet}`, session: `board-${sheet}` });
+  const events = [settled(day("2026-12-01"), "one", 3, 4), settled(day("2026-12-01", 9), "one", 4, 4), settled(day("2026-12-02"), "drill", 3, 4, { mode: "drill" }), settled(day("2026-12-02", 9), "drill", 4, 4, { mode: "drill" }),
+    settled(day("2026-12-03"), "floor-1", 3, 4, { mode: "tower", tower_floor: 1 }), settled(day("2026-12-04"), "again-1", 4, 4, { mode: "tower", tower_floor: 1 }),
+    settled(day("2026-12-05"), "floor-2", 4, 4, { mode: "tower", tower_floor: 2 }), settled(day("2026-12-06"), "floor-3", 2, 4, { mode: "tower", tower_floor: 3 }), settled(day("2026-12-06", 10), "floor-3", 4, 4, { mode: "tower", tower_floor: 3 })];
+  const result = run(events), got = earned(result);
+  assert.equal(got.get("worksheet-first"), events[0].id);
+  assert.equal(got.get("worksheet-perfect"), events[1].id);
+  assert.equal(got.get("worksheet-drill-win"), events[3].id);
+  assert.equal(got.get("worksheet-tower-1"), events[5].id);
+  assert.equal(got.get("worksheet-tower-3"), events[8].id);
+  assert.equal(got.has("worksheet-tower-5"), false);
+  assert.deepEqual(result.progress.get("worksheet-ten"), { current: 6, target: 10 });
+  const more = [...events, ...[1, 2, 3, 4].map(n => settled(day("2026-12-07", n), `more-${n}`, 1, 5))];
+  assert.equal(earned(run(more)).get("worksheet-ten"), more.at(-1).id);
+  // A regular sheet with a high score is neither practice on a mistake nor a floor.
+  const plain = earned(run([settled(day("2026-12-01"), "plain", 9, 10)]));
+  assert.deepEqual([...plain.keys()], ["worksheet-first"]);
 });

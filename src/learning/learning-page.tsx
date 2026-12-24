@@ -75,7 +75,7 @@ import {
 } from "./learning-session-store";
 import { LearningHistory, learningSessionHref } from "./learning-history";
 import { newBoardHref } from "./new-board-href";
-import { quizHref, requestedWorksheet, WORKSHEET_PARAMETERS, worksheetPrototypeEnabled, type QuizChoice } from "./worksheet/worksheet-entry";
+import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
 import {
@@ -708,7 +708,7 @@ export function LearningPage() {
     navigate(destination);
   }, [navigate]);
 
-  const startWorksheet = useCallback((choice: QuizChoice) => void leaveTo(quizHref(choice)), [leaveTo]);
+  const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
   const finishAndLeave = useCallback(async () => {
     if (leavingRef.current) return;

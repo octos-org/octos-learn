@@ -1,7 +1,7 @@
 // Worksheet content, private to this service. A worksheet sent to the page is built field by field from here
 // (`publicWorksheet`), so an answer cannot reach it by being added to a question later.
-import { QUESTION_COUNT, WARM_UP_COUNT, isCount } from "./worksheet-request.mjs";
-import { BANK_ID, BANK_VERSION, MIXED, STYLES, TOPICS, pickQuestions, pickWarmUps } from "./worksheet-bank/index.mjs";
+import { DRILL_COUNT, QUESTION_COUNT, WARM_UP_COUNT, isCount, isFloor } from "./worksheet-request.mjs";
+import { BANK_ID, BANK_VERSION, MIXED, STYLES, TOPICS, pickAlike, pickFloor, pickQuestions, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/index.mjs";
 
 /**
  * A worksheet is a column of pages, each exactly one TV screen of board units, so that every page is shown at the same
@@ -89,8 +89,8 @@ const heading = page => box(page.x + 328, page.y + 49, 440, 34);
  * - `stages`: whom it is written for, as a learner's profile names them. A pack without any is asked for by name only.
  * - `compose(request, context)`: the title and the questions, or null when the request is not one it can be made from.
  * - `warmUps({ count, ...context })`, optional: so many plain questions of that stage to begin with, in `language`.
- * `context` has this learner's earlier questions, the time, and the source of chance. Nothing outside the packs knows
- * what a warm-up asks.
+ * `context` has this learner's earlier questions, the time, and the source of chance; for practice on one question that
+ * went wrong also `focus`, what is stored of that question. Nothing outside the packs knows what a warm-up asks.
  */
 const PROTOTYPE_QUESTIONS = language => [
   {
@@ -115,13 +115,31 @@ const PROTOTYPE = {
     : { language, title: { "zh-CN": "小练习", "en-US": "Practice sheet" }[language], questions: PROTOTYPE_QUESTIONS(language) },
 };
 
+/**
+ * Practice on one question that went wrong: more of the same family, without warm-ups. A warm-up, and a question from
+ * before there was a bank, which was plain arithmetic too, leads to more sums.
+ */
+function drill({ source_worksheet_id, source_item_id, ...rest }, { focus, ...context }) {
+  if (Object.keys(rest).length || !source_worksheet_id || !source_item_id || !focus) return null;
+  const { family_id } = focus, size = DRILL_COUNT, puzzles = pickAlike({ family_id, size, ...context });
+  const questions = puzzles ?? pickWarmUpsAlike({ family_id, size, ...context }) ?? pickWarmUps({ count: size, ...context }), topic = puzzles ? focus.topic : "arithmetic";
+  return { title: `同类练习 · ${TOPICS[topic] ?? "口算"}`, questions, cards: !puzzles, about: { mode: "drill", source_worksheet_id, ...(family_id ? { focus_family_id: family_id } : {}), focus_topic: topic } };
+}
+/** One floor of the tower. */
+const tower = ({ tower_floor, ...rest }, { focus: _focus, ...context }) => Object.keys(rest).length || !isFloor(tower_floor) ? null
+  : { title: `爬塔 · 第 ${tower_floor} 层`, questions: pickFloor({ floor: tower_floor, ...context }), about: { mode: "tower", tower_floor } };
+const MODES = { drill, tower };
+
 /** The bank is written in Chinese, so its sheets are, whatever the language of the page. */
 const CN_G2_SPRING = {
   pack_id: BANK_ID, pack_version: BANK_VERSION, language: "zh-CN",
   stages: [{ region_curriculum: "cn_mainland", grade_term: "primary_2_spring" }],
-  compose: ({ language: _page, question_count, style, topic, ...rest }, context) =>
-    Object.keys(rest).length || !isCount(QUESTION_COUNT, question_count) || !STYLES.includes(style) || !(topic === MIXED || Object.hasOwn(TOPICS, topic)) ? null
-      : { language: "zh-CN", title: `${topic === MIXED ? "综合" : TOPICS[topic]}小测`, questions: pickQuestions({ size: question_count, style, topic, ...context }) },
+  compose({ language: _page, mode, ...request }, context) {
+    if (mode !== undefined) { const made = Object.hasOwn(MODES, mode) ? MODES[mode](request, context) : null; return made && { language: "zh-CN", ...made }; }
+    const { question_count, style, topic, ...rest } = request;
+    return Object.keys(rest).length || !isCount(QUESTION_COUNT, question_count) || !STYLES.includes(style) || !(topic === MIXED || Object.hasOwn(TOPICS, topic)) ? null
+      : { language: "zh-CN", title: `${topic === MIXED ? "综合" : TOPICS[topic]}小测`, questions: pickQuestions({ size: question_count, style, topic, ...context }) };
+  },
   warmUps: pickWarmUps,
 };
 
@@ -136,7 +154,7 @@ const writtenFor = (pack, profile) => pack.stages.some(stage => stage.region_cur
  */
 export function composeSheet({ pack_id, warmup_count = 0, ...request }, { profile = null, ...context }, packs = PACKS) {
   const pack = packs.find(candidate => candidate.pack_id === pack_id);
-  if (!pack || !isCount(WARM_UP_COUNT, warmup_count)) return null;
+  if (!pack || !isCount(WARM_UP_COUNT, warmup_count) || request.mode !== undefined && warmup_count > 0) return null;
   const made = pack.compose(request, context);
   if (!made) return null;
   const from = warmup_count > 0 && [...packs.filter(candidate => writtenFor(candidate, profile)), pack].find(candidate => candidate.warmUps && candidate.language === made.language);
@@ -145,8 +163,8 @@ export function composeSheet({ pack_id, warmup_count = 0, ...request }, { profil
 
 const WARM_UP = { "zh-CN": "热身", "en-US": "Warm-up" }, MAIN = { "zh-CN": "正卷", "en-US": "Main questions" };
 /** The parts of a sheet in order. Only a sheet that has warm-ups is divided, and only then do its parts have names. */
-function sectionsOf({ language, questions, warm_ups = [] }) {
-  const main = { section_id: "main", title: MAIN[language], questions, item: index => ({ item_id: `q${index + 1}`, label: String(index + 1) }) };
+function sectionsOf({ language, questions, warm_ups = [], cards = false }) {
+  const main = { section_id: "main", title: MAIN[language], cards, questions, item: index => ({ item_id: `q${index + 1}`, label: String(index + 1) }) };
   if (!warm_ups.length) return [{ ...main, title: undefined }];
   const title = WARM_UP[language];
   return [{ section_id: "warm_up", title, cards: true, questions: warm_ups, item: index => ({ item_id: `w${index + 1}`, label: `${title} ${index + 1}` }) }, main];
@@ -159,7 +177,10 @@ export function publicWorksheet(sheet, { worksheetId, sessionId, createdAt }) {
   return {
     format: "octos.worksheet", version: 1,
     worksheet_id: worksheetId, session_id: sessionId, pack_id: sheet.pack_id, pack_version: sheet.pack_version,
-    language: sheet.language, title: sheet.title, created_at: createdAt, frame, header, footer, pages, overview,
+    language: sheet.language, title: sheet.title, created_at: createdAt,
+    // What the sheet is for: nothing for an ordinary one, as for all from before there were others.
+    ...Object.fromEntries(["mode", "source_worksheet_id", "focus_family_id", "focus_topic", "tower_floor"].filter(name => sheet.about?.[name] !== undefined).map(name => [name, sheet.about[name]])),
+    frame, header, footer, pages, overview,
     ...(divided ? { sections: sections.map(({ section_id, title }, at) => ({ section_id, title, bbox: placed[at].heading })) } : {}),
     items: sections.flatMap(({ section_id, questions, item }, at) => questions.map((question, index) => ({
       ...item(index), ...(divided ? { section_id } : {}), kind: question.kind, prompt: question.prompt,

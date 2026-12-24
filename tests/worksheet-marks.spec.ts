@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   h = new Harness();
   await h.start();
   await h.install(page);
-  h.seed = 34; // With a choice, plain numbers and a row: see `Harness.seed`.
+  h.seed = 9; // With a choice, plain numbers and a row: see `Harness.seed`.
   errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
 });
@@ -34,7 +34,7 @@ async function begin(page: Page, warmUps: number, questions: number, counts = {}
   await choose(page, warmUps, questions);
 }
 async function choose(page: Page, warmUps: number, questions: number) {
-  await page.getByTestId("worksheet-start-panel").getByRole("radio", { name: "移多补少", exact: true }).check();
+  await page.getByTestId("worksheet-start-panel").getByRole("radio", { name: "巧算与推理", exact: true }).check();
   await page.getByTestId("worksheet-start-warm-ups").fill(String(warmUps));
   await page.getByTestId("worksheet-start-questions").fill(String(questions));
   await page.getByTestId("worksheet-start").click();

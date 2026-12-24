@@ -18,9 +18,9 @@ const chance = state => () => { state = (state + 0x6D2B79F5) | 0; let t = Math.i
 
 const PAPERS = [
   { style: "thinking", topic: MIXED }, { style: "thinking", topic: MIXED }, { style: "foundation", topic: MIXED },
-  { style: "thinking", topic: "intervals" }, { style: "thinking", topic: "reasoning" },
+  { style: "thinking", topic: "intervals" }, { style: "challenge", topic: MIXED },
 ];
-const STYLE = { foundation: "夯实基础", thinking: "思维进阶" }, LEVEL = { 1: "★", 2: "★★", 3: "★★★" };
+const STYLE = { foundation: "夯实基础", thinking: "思维进阶", challenge: "奥赛挑战" }, LEVEL = { 1: "★", 2: "★★", 3: "★★★", 4: "★★★★" };
 const answerOf = question => question.kind === "choice" ? question.answer
   : question.answer_format === "row" ? question.blanks.map((blank, index) => `${blank} ${question.accepted[0][index]}`).join("，")
     : question.accepted.map(([answer]) => answer).join(" 或 ") + (question.accepted.length > 1 ? "（写出一个就对）" : "");

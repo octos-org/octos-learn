@@ -11,7 +11,7 @@
 | `region_curriculum` | `cn_mainland`（默认）、`sg_moe`、`us_ccss`、`uk_national`、`ib_international` |
 | `grade_term` | `<年级>_<autumn\|spring>`，如 `primary_2_spring`；年级为 `kindergarten`、`primary_1`–`6`、`junior_1`–`3`、`senior_1`–`3` |
 | `age` | 选填，3–99 |
-| `challenge_style` | `foundation`、`thinking`（默认）、`olympiad` |
+| `challenge_style` | `foundation` 夯实基础、`thinking` 思维进阶（默认）、`olympiad` 奥赛挑战 |
 | `notes` | 选填，单行，最多 120 个字符；只用来举例子，不参与任何筛选 |
 | `default_warmup_count` | 选填，新试卷的热身题数，0–20；没有时按 3 |
 | `default_question_count` | 选填，新试卷的正卷题数，1–20；没有时按 5 |

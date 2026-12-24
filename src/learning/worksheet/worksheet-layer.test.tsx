@@ -10,7 +10,7 @@ const controller = (change: Partial<WorksheetController> = {}): WorksheetControl
   choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
-  const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn() };
+  const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn(), onSheet: vi.fn() };
   const host = document.body.appendChild(document.createElement("div"));
   render(<WorksheetView host={host} page={0} isAtPage={() => true} shown controller={controller(change)} ink={ink} answered={["b"]} lessons={{}} explainDisabled={false} {...calls} {...props} />);
   return calls;
@@ -121,10 +121,10 @@ describe("a marked worksheet", () => {
 describe("a worksheet of pages", () => {
   afterEach(cleanup);
   const answering = (props: Partial<Parameters<typeof WorksheetView>[0]> = {}, change: Partial<WorksheetController> = {}) => show("ready", { worksheet: pagedFixture(), choices: {}, activeItemId: "w1", ...change }, { answered: ["w1", "w2", "q2"], ...props });
-  const marked = (results: Omit<WorksheetItemResult, "revision">[], change: Partial<WorksheetController> = {}, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) => {
-    const submission: WorksheetState["submission"] = { submission_id: "sub-1", submitted_at: "2026-12-01T00:01:00.000Z", choices: { q1: "x" }, ink: inkFixture(["s1", "w1", "answer"]), results: results.map((result) => ({ revision: 2, ...result })), grading: "open" };
+  const marked = (results: Omit<WorksheetItemResult, "revision">[], change: Partial<WorksheetController> = {}, props: Partial<Parameters<typeof WorksheetView>[0]> = {}, sheet: object = {}, tower_cleared?: number) => {
+    const submission: WorksheetState["submission"] = { submission_id: "sub-1", submitted_at: "2026-12-01T00:01:00.000Z", choices: { q1: "x" }, ink: inkFixture(["s1", "w1", "answer"]), results: results.map((result) => ({ revision: 2, ...result })), grading: "open", ...(tower_cleared === undefined ? {} : { tower_cleared }) };
     const confirm = vi.fn(async () => undefined);
-    return { confirm, ...show("ready", { worksheet: pagedFixture(), submission, phase: "submitted", choices: submission.choices, confirm, ...change }, props) };
+    return { confirm, ...show("ready", { worksheet: { ...pagedFixture(), ...sheet }, submission, phase: "submitted", choices: submission.choices, confirm, ...change }, props) };
   };
   const right = (...ids: string[]) => ids.map((item_id) => ({ item_id, status: "correct" as const }));
   const line = (id: string) => screen.queryByTestId(`worksheet-result-${id}`);
@@ -206,7 +206,7 @@ describe("a worksheet of pages", () => {
   it("puts one line under what is wrong or not sure, and none under what is right", () => {
     const { onExplain } = marked([...right("w1", "q1"), { item_id: "w2", status: "incorrect", source: "recognition", recognized_text: "90" }, { item_id: "q2", status: "unclear" }]);
     expect(line("w1")).toBeNull();
-    expect(line("w2")!.textContent).toBe("老师看到的是90改一下讲解这道题");
+    expect(line("w2")!.textContent).toBe("老师看到的是90改一下讲解这道题更多此类练习");
     // Nothing to explain before the learner has said what it is.
     expect(line("q2")!.textContent).toBe("老师没看清改一下");
     expect(screen.getAllByRole("img", { name: "答对了" })).toHaveLength(2);
@@ -271,7 +271,7 @@ describe("a worksheet of pages", () => {
     marked([...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect", source: "learner", recognized_texts: ["1", "1"] }], {}, { page: 2, again: { start: vi.fn(), busy: false }, endAction: <button type="button">再来</button> });
     expect(screen.getByTestId("worksheet-percent").textContent).toBe("75分");
     expect(screen.getByTestId("worksheet-score").textContent).toBe("热身 2/2 · 正卷 1/2");
-    expect(line("q2")!.textContent).toBe("你写的是每人 1，还剩 1讲解这道题");
+    expect(line("q2")!.textContent).toBe("你写的是每人 1，还剩 1讲解这道题更多此类练习");
     expect(screen.getByRole("button", { name: "再来" })).toBeTruthy();
     expect(screen.queryByTestId("worksheet-submit")).toBeNull();
   });
@@ -292,6 +292,36 @@ describe("a worksheet of pages", () => {
     cleanup();
     marked(right("w1", "w2", "q1", "q2"), {}, { page: 0, again: { start, busy: true } });
     expect(screen.getByTestId("worksheet-again")).toHaveProperty("disabled", true);
+  });
+  it("offers more like it beside every wrong question, and beside no other", () => {
+    const { onSheet } = marked([...right("w1"), { item_id: "w2", status: "incorrect", source: "recognition", recognized_text: "7" }, { item_id: "q1", status: "unanswered" }, { item_id: "q2", status: "unclear" }]);
+    expect(["w1", "w2", "q1", "q2"].filter((id) => screen.queryByTestId(`worksheet-drill-${id}`))).toEqual(["w2", "q1"]);
+    fireEvent.click(screen.getByTestId("worksheet-drill-w2"));
+    expect(onSheet).toHaveBeenCalledExactlyOnceWith({ mode: "drill", source_worksheet_id: pagedFixture().worksheet_id, source_item_id: "w2" });
+  });
+  it("leads up the tower after a high mark, one floor at a time, and asks a floor again that was not cleared", () => {
+    const again = { start: vi.fn(), busy: false }, all = ["w1", "w2", "q1", "q2"], wrong = [...right("w1", "w2", "q1"), { item_id: "q2", status: "incorrect" as const }];
+    const climb = (results: Parameters<typeof marked>[0], sheet: object, tower_cleared: number | undefined) => {
+      cleanup();
+      const { onSheet } = marked(results, {}, { page: 2, again }, sheet, tower_cleared), button = screen.queryByTestId("worksheet-climb");
+      expect(screen.queryByTestId("worksheet-climb-overview")?.textContent).toBe(button?.textContent);
+      expect(screen.getByTestId("worksheet-again")).toBeTruthy();
+      if (button) fireEvent.click(button);
+      return [button?.textContent, onSheet.mock.calls[0]?.[0]];
+    };
+    expect(climb(right(...all), {}, 0)).toEqual(["挑战更难一层", { mode: "tower", tower_floor: 1 }]);
+    expect(climb(right(...all), {}, 4)).toEqual(["挑战第 5 层", { mode: "tower", tower_floor: 5 }]);
+    expect(climb(wrong, {}, 4)).toEqual([undefined, undefined]);
+    expect(climb(right(...all), { mode: "tower", tower_floor: 2 }, 2)).toEqual(["继续挑战第 3 层", { mode: "tower", tower_floor: 3 }]);
+    expect(climb(wrong, { mode: "tower", tower_floor: 2 }, 1)).toEqual(["再闯第 2 层", { mode: "tower", tower_floor: 2 }]);
+    // Practice on a mistake leads back to ordinary sheets; a service from before the tower offers none.
+    expect(climb(right(...all), { mode: "drill" }, 0)).toEqual([undefined, undefined]);
+    expect(climb(right(...all), {}, undefined)).toEqual([undefined, undefined]);
+  });
+  it("says on every page which floor of the tower it is", () => {
+    show("ready", { worksheet: { ...pagedFixture(), mode: "tower", tower_floor: 2 } });
+    expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(Array(3).fill("爬塔 · 第 2 层"));
+    expect(screen.getByTestId("worksheet-score").textContent).toBe("答对 4 题就闯过这一层。");
   });
   it("marks with the pen of the teacher chosen, a mistake circled and an open question in no red", () => {
     const tips = { alan: "brush", doudou: "crayon", sufei: "fountain", someone: "brush" };

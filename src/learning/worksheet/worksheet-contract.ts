@@ -1,3 +1,4 @@
+import { scoreOf, WORKSHEET_HIGH_SCORE, type WorksheetMode } from "../../../services/learning-history/worksheet-request.mjs";
 import type { WhiteboardRect } from "../whiteboard-placement";
 
 /**
@@ -55,6 +56,14 @@ export interface Worksheet {
   language: string;
   title: string;
   created_at: string;
+  /** Missing on an ordinary one, and on all from before there were others. */
+  mode?: WorksheetMode;
+  /** Practice on one question: of which sheet, and what it was about. */
+  source_worksheet_id?: string;
+  focus_family_id?: string;
+  focus_topic?: string;
+  /** Which floor of the tower this is, from 1. */
+  tower_floor?: number;
   frame: WhiteboardRect;
   header: WhiteboardRect;
   footer: WhiteboardRect;
@@ -99,6 +108,8 @@ export interface WorksheetSubmission {
   ink: WorksheetInk;
   results: WorksheetItemResult[];
   grading: "open" | "complete";
+  /** The highest floor of the tower this account has cleared, 0 before the first. */
+  tower_cleared?: number;
 }
 export interface WorksheetState { worksheet: Worksheet | null; submission: WorksheetSubmission | null }
 export interface WorksheetSubmissionRequest { submission_id: string; choices: Record<string, string>; ink: WorksheetInk }
@@ -152,7 +163,21 @@ export function worksheetScores(worksheet: Worksheet, results: readonly Workshee
 /** The mark out of 100 for the whole paper, warm-ups included. Null until every question is settled. */
 export function worksheetPercent(worksheet: Worksheet, results: readonly WorksheetItemResult[]): number | null {
   if (!worksheet.items.length || !worksheet.items.every((item) => results.some((result) => result.item_id === item.item_id && isSettled(result)))) return null;
-  return Math.round(results.filter((result) => result.status === "correct").length * 100 / worksheet.items.length);
+  return scoreOf(results.filter((result) => result.status === "correct").length, worksheet.items.length);
+}
+
+/**
+ * The floor of the tower that is next. `first`: no floor cleared yet. `next`: after an ordinary sheet, where the learner
+ * left off. `on`: this floor is cleared. `retry`: it is not, and is asked again with new questions.
+ */
+export interface Climb { floor: number; from: "first" | "next" | "on" | "retry" }
+export function climbOf(worksheet: Worksheet, submission: WorksheetSubmission): Climb | null {
+  const percent = worksheetPercent(worksheet, submission.results), { mode, tower_floor } = worksheet;
+  if (percent === null) return null;
+  const high = percent >= WORKSHEET_HIGH_SCORE;
+  if (mode === "tower" && tower_floor !== undefined) return high ? { floor: tower_floor + 1, from: "on" } : { floor: tower_floor, from: "retry" };
+  if (mode !== undefined || !high || submission.tower_cleared === undefined) return null;
+  return { floor: submission.tower_cleared + 1, from: submission.tower_cleared ? "next" : "first" };
 }
 
 /**
@@ -169,5 +194,6 @@ export function mergeSubmission(current: WorksheetSubmission | null, incoming: W
     const lesson = known.lesson_turn_id ?? result.lesson_turn_id;
     return lesson === undefined ? latest : { ...latest, lesson_turn_id: lesson };
   });
-  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open" };
+  const cleared = Math.max(current.tower_cleared ?? 0, incoming.tower_cleared ?? 0);
+  return { ...incoming, results, grading: results.every(isSettled) ? "complete" : "open", ...(incoming.tower_cleared === undefined && current.tower_cleared === undefined ? {} : { tower_cleared: cleared }) };
 }

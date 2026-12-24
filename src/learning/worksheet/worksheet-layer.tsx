@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, Check, Lightbulb, Pencil, RotateCcw } from "lucide-react";
+import { ArrowDown, Check, Dumbbell, Lightbulb, Pencil, RotateCcw } from "lucide-react";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { answerLine, isPaged, isSettled, isWrittenItem, worksheetPercent, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
+import { answerLine, climbOf, isPaged, isSettled, isWrittenItem, worksheetPercent, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 import { rowDividers } from "./worksheet-composite";
 import { footerBox, hasNext, placeIn, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
 import { WorksheetPager, WorksheetPages } from "./worksheet-pages";
@@ -14,7 +14,10 @@ import { RedPenMark, RedPenScore } from "./red-pen-drawing";
 import { markKind, markLabel, useGradingShow, type GradingShow } from "./use-grading-show";
 import { correctedAnswers } from "./worksheet-corrections";
 import { WorksheetCheer } from "./worksheet-cheer";
-import { AgainButton, type WorksheetAgain } from "./worksheet-start";
+import { OnwardButtons, type WorksheetOnward } from "./worksheet-onward";
+import type { SpecialSheet } from "./worksheet-entry";
+import type { WorksheetAgain } from "./worksheet-start";
+import { useWorksheetAwards } from "./use-worksheet-awards";
 import { useArrival } from "./use-arrival";
 import { useConfirmation } from "./use-confirmation";
 import { useHandIn, type WorksheetHandIn } from "./use-hand-in";
@@ -24,9 +27,9 @@ import "./worksheet.css";
 /** The lesson explaining a question: being prepared, or on the board. */
 export type WorksheetLessonState = "asking" | "ready";
 
-function ItemResult({ item, result, controller, lesson, explainDisabled, onExplain, onViewLesson }: {
+function ItemResult({ item, result, controller, lesson, explainDisabled, onExplain, onViewLesson, onDrill }: {
   item: WorksheetItem; result: WorksheetItemResult; controller: WorksheetController;
-  lesson?: WorksheetLessonState; explainDisabled: boolean; onExplain: () => void; onViewLesson: () => void;
+  lesson?: WorksheetLessonState; explainDisabled: boolean; onExplain: () => void; onViewLesson: () => void; onDrill?: () => void;
 }) {
   /** The result the learner said was misread; it is over as soon as that result changes. */
   const [misread, setMisread] = useState<number | null>(null);
@@ -64,6 +67,7 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
           <Lightbulb size={18} aria-hidden="true" />{lesson ? tr("看这道题的讲解") : tr("讲解这道题")}
         </button>
       )}
+      {result.status !== "correct" && onDrill ? <button type="button" data-testid={`worksheet-drill-${item.item_id}`} onClick={onDrill}><Dumbbell size={18} aria-hidden="true" />{tr("更多此类练习")}</button> : null}
     </div>
     {result.explanation ? <p className="learning-worksheet-explanation" data-testid={`worksheet-explanation-${item.item_id}`}>{result.explanation}</p> : null}
   </>);
@@ -82,7 +86,7 @@ export interface WorksheetViewProps {
 }
 
 /** The worksheet: on the board at its own coordinates, and with pages also the bar that turns them, over the board. */
-export function WorksheetView({ host, page, isAtPage, shown, endAction, again: startAgain, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
+export function WorksheetView({ host, page, isAtPage, shown, endAction, again, onSheet, onTurn, onShowItem, onNext, onSubmit, ...view }: WorksheetViewProps & {
   /** The board's layer it is drawn on. */
   host: HTMLElement;
   /** The page the learner is at. */
@@ -95,6 +99,8 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, again: s
   endAction?: ReactNode;
   /** Starts another worksheet at once: offered on every page as soon as this one is marked. */
   again?: WorksheetAgain;
+  /** Starts practice on one question, or a floor of the tower. */
+  onSheet?: (sheet: SpecialSheet) => void;
   onTurn: (page: number) => void;
   /** Goes back to the worksheet, to a question. */
   onShowItem: (itemId: string) => void;
@@ -108,14 +114,16 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, again: s
   const arrived = useArrival(host, page, isAtPage);
   const { teacher } = useSelectedTeacher(), pen = redPenOf(teacher.id);
   const show = useGradingShow(controller, page, shown);
+  useWorksheetAwards(controller, show, shown);
   const marked = worksheet && controller.submission && worksheetPercent(worksheet, controller.submission.results) !== null;
-  const again = marked ? startAgain : undefined;
+  const onward = marked && again && onSheet ? { again, onSheet, climb: climbOf(worksheet, controller.submission!) } : undefined;
+  const onDrill = onSheet && worksheet ? (itemId: string) => onSheet({ mode: "drill", source_worksheet_id: worksheet.worksheet_id, source_item_id: itemId }) : undefined;
   const cheer = show.settled === null ? null : <WorksheetCheer key={`${controller.submission?.submission_id}:${show.settled}`} percent={show.settled} pen={pen} onDone={show.onSettledShown} />;
-  if (!isPaged(worksheet)) return <>{createPortal(<WorksheetLayer {...view} handIn={handIn} pen={pen} show={show} again={again} onNext={onNext} />, host)}{cheer}</>;
+  if (!isPaged(worksheet)) return <>{createPortal(<WorksheetLayer {...view} handIn={handIn} pen={pen} show={show} onward={onward} onDrill={onDrill} onNext={onNext} />, host)}{cheer}</>;
   return <>
     {cheer}
-    {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} pen={pen} show={show} again={again} endAction={endAction} onShowItem={onShowItem} />, host)}
-    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready" && arrived} handIn={handIn} endAction={endAction} again={again} onTurn={onTurn} /> : null}
+    {createPortal(<WorksheetPages {...view} worksheet={worksheet} page={page} handIn={handIn} pen={pen} show={show} onward={onward} onDrill={onDrill} endAction={endAction} onShowItem={onShowItem} />, host)}
+    {shown ? <WorksheetPager page={page} pages={worksheet.pages.length} phase={controller.phase} ready={ink === "ready" && arrived} handIn={handIn} endAction={endAction} onward={onward} onTurn={onTurn} /> : null}
   </>;
 }
 
@@ -123,8 +131,8 @@ export function WorksheetView({ host, page, isAtPage, shown, endAction, again: s
  * A worksheet from before there were pages: one long strip. While it is answered the learner's ink lies over it; after
  * submission it shows the strokes as they were and takes no more ink.
  */
-function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled, handIn, pen, show, again, onNext, onExplain, onViewLesson }: WorksheetViewProps & {
-  handIn: WorksheetHandIn; pen: RedPen; show: GradingShow; again?: WorksheetAgain; onNext: (itemId: string) => void;
+function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled, handIn, pen, show, onward, onDrill, onNext, onExplain, onViewLesson }: WorksheetViewProps & {
+  handIn: WorksheetHandIn; pen: RedPen; show: GradingShow; onward?: WorksheetOnward; onDrill?: (itemId: string) => void; onNext: (itemId: string) => void;
 }) {
   const { submission, frozenInk, phase, choices, problem } = controller;
   const worksheet = controller.worksheet && shownSheet(controller.worksheet, phase === "submitted");
@@ -172,7 +180,7 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
             {result ? (
               <div className={`learning-worksheet-result${resultCovers(item) ? " is-over" : ""}`} style={{ height: resultHeight(item) }}>
                 <ItemResult item={item} result={result} controller={controller} lesson={lessons[item.item_id]} explainDisabled={explainDisabled}
-                  onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} />
+                  onExplain={() => onExplain(item.item_id)} onViewLesson={() => onViewLesson(item.item_id)} onDrill={onDrill && (() => onDrill(item.item_id))} />
               </div>
             ) : null}
           </article>
@@ -192,7 +200,7 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
             : phase === "restoring" ? <span role="status">{tr("正在打开练习…")}</span>
               // Also here, where the learner has just handed it in.
               : submission ? <><Score worksheet={worksheet} submission={submission} reading={controller.readingItems.length > 0} />
-                {again ? <div className="learning-worksheet-actions"><AgainButton again={again} testId="worksheet-again" /></div> : null}</> : null}
+                {onward ? <div className="learning-worksheet-actions"><OnwardButtons onward={onward} /></div> : null}</> : null}
       </footer>
       {frozenInk ? <FrozenInk worksheet={controller.worksheet!} submitted={phase === "submitted"} ink={frozenInk} corrected={corrected} fresh={show.justCorrected} /> : null}
     </section>

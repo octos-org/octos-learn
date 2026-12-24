@@ -180,12 +180,17 @@ it('gives every teacher a line for each achievement that never claims mastery', 
 it('gives every teacher a line for each titled award and each rarity, in their own words', async () => {
   const { ACHIEVEMENT_BY_ID } = await import('../../../services/learning-history/achievement-catalog.mjs');
   const titled = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => entry.title).map((entry) => entry.id).sort();
+  // Every worksheet award has words of its own, with a title or without.
+  const named = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => entry.category === "sheet" && !entry.title).map((entry) => entry.id).sort();
+  expect(named).toEqual(["worksheet-first", "worksheet-tower-1"]);
   for (const teacher of TEACHERS) {
     expect(Object.keys(teacher.awards.titled ?? {}).sort()).toEqual(titled);
-    for (const line of [...Object.values(teacher.awards.titled!), ...Object.values(teacher.awards.rarity!)]) expect(line).not.toMatch(/学会|掌握|精通/);
+    expect(Object.keys(teacher.awards.named).sort()).toEqual(named);
+    for (const line of [...Object.values(teacher.awards.titled!), ...Object.values(teacher.awards.named), ...Object.values(teacher.awards.rarity!)]) expect(line).not.toMatch(/学会|掌握|精通/);
     for (const line of Object.values(teacher.awards.rarity!)) expect(line).toContain('{name}');
   }
   for (const id of titled) expect(new Set(TEACHERS.map((teacher) => teacher.awards.titled![id as keyof NonNullable<typeof teacher.awards.titled>])).size).toBe(TEACHERS.length);
+  for (const id of named) expect(new Set(TEACHERS.map((teacher) => teacher.awards.named[id as keyof typeof teacher.awards.named])).size).toBe(TEACHERS.length);
 });
 
 it('adds the learning map to learner context with the same states and no mastery claim', () => {

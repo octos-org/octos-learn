@@ -8,11 +8,8 @@
 // `answer`: one number. `row`: one number for each of `blanks`. `options`: a choice, with `answer` one of them.
 // `unit`: what a learner may write after the number.
 
-const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
-/** Every combination of the listed values that `keep` accepts. */
-function grid(lists, keep = () => true) {
-  return Object.entries(lists).reduce((sets, [name, values]) => sets.flatMap(set => values.map(value => ({ ...set, [name]: value }))), [{}]).filter(keep);
-}
+import * as challenge from "./challenge.mjs";
+import { grid, range } from "./questions.mjs";
 
 const INTERVALS = [
   {
@@ -405,8 +402,9 @@ const REASONING = [
   },
 ];
 
-const inTopic = (topic, families) => families.map(family => ({ kind: "fill_blank", ...family, topic }));
+const inTopic = (topic, ...lists) => lists.flat().map(family => ({ kind: "fill_blank", ...family, topic }));
 export const FAMILIES = [
-  ...inTopic("intervals", INTERVALS), ...inTopic("queues", QUEUES), ...inTopic("equalizing", EQUALIZING),
-  ...inTopic("patterns", PATTERNS), ...inTopic("substitution", SUBSTITUTION), ...inTopic("reasoning", REASONING),
+  ...inTopic("intervals", INTERVALS, challenge.INTERVALS), ...inTopic("queues", QUEUES, challenge.QUEUES),
+  ...inTopic("equalizing", EQUALIZING, challenge.EQUALIZING), ...inTopic("patterns", PATTERNS, challenge.PATTERNS),
+  ...inTopic("substitution", SUBSTITUTION, challenge.SUBSTITUTION), ...inTopic("reasoning", REASONING, challenge.REASONING),
 ];

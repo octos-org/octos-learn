@@ -178,7 +178,7 @@ import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
 import { useWorksheet } from "./worksheet/use-worksheet";
 import { useWorksheetStart } from "./worksheet/worksheet-start";
-import type { QuizChoice, WorksheetRequest } from "./worksheet/worksheet-entry";
+import type { QuizChoice, SpecialSheet, WorksheetRequest } from "./worksheet/worksheet-entry";
 import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
 import { isPaged } from "./worksheet/worksheet-contract";
 import type { WorksheetLessonState } from "./worksheet/worksheet-layer";
@@ -390,7 +390,7 @@ export interface LearningWorkspaceProps {
   /** The worksheet to put on this board, when it was opened for one. */
   worksheetRequest?: WorksheetRequest;
   /** Leaves for a new board with the worksheet the learner chose. */
-  onStartWorksheet?: (choice: QuizChoice) => void;
+  onStartWorksheet?: (sheet: QuizChoice | SpecialSheet) => void;
 }
 
 function inkPlaybackRunStorageKey(sessionId: string): string {
@@ -4046,7 +4046,7 @@ export function LearningWorkspace({
           inkSessionId={coursePreview ? undefined : inkSessionId}
           worksheet={worksheet.phase === "none" ? undefined : {
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
-            shown: atWorksheet, endAction: worksheetStart.button, again: worksheetStart.again,
+            shown: atWorksheet, endAction: worksheetStart.button, again: worksheetStart.again, onSheet: onStartWorksheet,
             explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
             onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson, onReturn: returnToWorksheet,
           }}

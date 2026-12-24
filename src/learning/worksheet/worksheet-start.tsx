@@ -10,7 +10,7 @@ import { useSignedInToken } from "../history/use-signed-in-token";
 import { countsProblem, styleLabel } from "../learner-profile/learner-profile-labels";
 import { useLearnerProfilePrompt } from "../learner-profile/use-learner-profile-prompt";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
-import { countOf, type QuizChoice } from "./worksheet-entry";
+import { countOf, type QuizChoice, type SpecialSheet } from "./worksheet-entry";
 import "./worksheet-start.css";
 
 const topicLabel = (id: QuizChoice["topic"]): string => ({
@@ -92,7 +92,7 @@ export const AgainButton = ({ again, testId }: { again: WorksheetAgain; testId: 
  * is asked for it first and goes straight on, also after skipping it. Everything open closes when another account signs
  * in, and nothing starts any more once the learner has left the page.
  */
-export function useWorksheetStart(onStart: ((choice: QuizChoice) => void) | undefined): { button: ReactNode; panel: ReactNode; again: WorksheetAgain | undefined } {
+export function useWorksheetStart(onStart: ((sheet: QuizChoice | SpecialSheet) => void) | undefined): { button: ReactNode; panel: ReactNode; again: WorksheetAgain | undefined } {
   const { ask, dialog } = useLearnerProfilePrompt();
   const token = useSignedInToken();
   const [asking, setAsking] = useState(false);

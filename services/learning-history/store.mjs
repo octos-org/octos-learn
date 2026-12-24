@@ -7,7 +7,7 @@ import { storedLearnerProfile, validateLearnerProfile } from "./learner-profile-
 import { validateCourseMaterial } from "./course-material.mjs";
 import { createAnalysisSchema, enqueueAnalysis, deleteAnalysisRun } from "./topic-analysis-store.mjs";
 import { createReportCommentSchema, deleteReportComments } from "./report-comments.mjs";
-import { createWorksheetSchema, deleteSessionWorksheets } from "./worksheets.mjs";
+import { createWorksheetSchema, deleteSessionWorksheets, recordEarlierWorksheets } from "./worksheets.mjs";
 
 export class HistorySnapshotChanged extends Error {}
 export class HistoryStore {
@@ -100,6 +100,7 @@ export class HistoryStore {
     createReportCommentSchema(this.db);
     createWorksheetSchema(this.db);
     this.db.exec("UPDATE history_schema SET version=5; COMMIT;");
+    recordEarlierWorksheets(this);
     } catch (error) { this.db.close(); throw error; }
   }
 

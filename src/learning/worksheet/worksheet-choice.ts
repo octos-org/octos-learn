@@ -1,15 +1,18 @@
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
-import { QUESTION_COUNT, WARM_UP_COUNT } from "../../../services/learning-history/worksheet-request.mjs";
+import { QUESTION_COUNT, WARM_UP_COUNT, type WorksheetStyle } from "../../../services/learning-history/worksheet-request.mjs";
 import { styleAndTopic, type QuizChoice } from "./worksheet-entry";
 
 /** The style and topic this account chose last on this device, with the profile's question style at that time. */
 const key = (owner: string) => `octos-learn-worksheet-choice:v1:${owner}`;
 
-/** A quiz in the profile's style. The hardest style has no questions yet, so it gets the one below. */
-const styleOf = (profile: LearnerProfileFields | null) => profile?.challenge_style === "foundation" ? "foundation" as const : "thinking" as const;
+/** A quiz in the profile's style. The profile calls the hardest one by an older name, which is stored. */
+const styleOf = (profile: LearnerProfileFields | null): WorksheetStyle => profile?.challenge_style === "olympiad" ? "challenge" : profile?.challenge_style ?? "thinking";
 
-/** The style as the profile has it, not as it is mapped here: changing it is news also when the questions stay the same. */
-const profileStyle = (profile: LearnerProfileFields | null) => profile?.challenge_style ?? null;
+/**
+ * The profile's style that goes with a choice. A choice from when the hardest style had no questions of its own names it
+ * differently, so it no longer fits and the learner gets the style they had asked for.
+ */
+const profileStyle = (profile: LearnerProfileFields | null) => profile ? styleOf(profile) : null;
 
 /**
  * What the panel starts from. The two counts are the profile's: another number there is for one sheet only. Style and

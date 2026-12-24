@@ -61,6 +61,8 @@ export class Harness {
   profileOffline = false;
   private store!: { learnerProfile(owner: string): LearnerProfile | null; saveLearnerProfile(owner: string, profile: object, revision: number): unknown; close(): void;
     db: { prepare(sql: string): { all(...values: unknown[]): Record<string, string>[] } } };
+  /** The learning record can be reached as well, and with it the achievements. Set before `install`. */
+  academy = false;
   /** Repeatable chance: the same seed gives the same quizzes. */
   seed = 1;
   private random() { this.seed = (this.seed + 0x6D2B79F5) | 0; let t = Math.imul(this.seed ^ (this.seed >>> 15), 1 | this.seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -137,6 +139,11 @@ export class Harness {
     const base = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
     await page.route((url) => url.hostname !== "127.0.0.1" && url.hostname !== "localhost", (route) => { this.outside.push(route.request().url()); return route.abort(); });
     await page.route((url) => url.pathname.startsWith("/api/"), (route) => route.fulfill({ status: 503, body: "offline test" }));
+    if (this.academy) await page.route((url) => url.pathname.startsWith("/api/learn/history/"), async (route) => {
+      const request = route.request(), url = new URL(request.url()), sent = request.headers();
+      const answer = await fetch(`${base}${url.pathname}${url.search}`, { method: request.method(), headers: { authorization: sent.authorization ?? "", "x-learning-owner": sent["x-learning-owner"] ?? "", "content-type": "application/json" }, ...(request.postData() ? { body: request.postData()! } : {}) });
+      return route.fulfill({ status: answer.status, contentType: "application/json", body: await answer.text() });
+    });
     await page.route((url) => url.pathname.startsWith("/api/learn/history/worksheets"), async (route) => {
       const request = route.request(), url = new URL(request.url());
       const failed = this.failing.findIndex((end) => url.pathname.endsWith(end));

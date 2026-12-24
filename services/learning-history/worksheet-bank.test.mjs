@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseNumericAnswer } from "./numeric-answer.mjs";
 import { topicCatalog } from "./topic-catalog.mjs";
-import { BANK_ID, MIXED, QUESTIONS, STYLES, TOPICS, build, instances, pickQuestions } from "./worksheet-bank/index.mjs";
-import { CURATED } from "./worksheet-bank/curated.mjs";
+import { BANK_ID, MIXED, QUESTIONS, STYLES, TOPICS, build, instances, pickAlike, pickFloor, pickQuestions } from "./worksheet-bank/index.mjs";
+import { ALIKE, CURATED } from "./worksheet-bank/curated.mjs";
 import { FAMILIES } from "./worksheet-bank/families.mjs";
-import { WARM_UPS, pickWarmUps } from "./worksheet-bank/warm-ups.mjs";
+import { WARM_UPS, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/warm-ups.mjs";
 import { WORKSHEET_TOPICS } from "./worksheet-request.mjs";
 
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -83,6 +83,65 @@ const SOLVERS = {
   "divide-share": ([sweets, children]) => { let each = 0; while (sweets >= children) { sweets -= children; each += 1; } return [each, sweets]; },
   "digit-riddle": ([sum, more]) => only(range(10, 99).filter(number => { const [tens, ones] = String(number).split("").map(Number); return tens + ones === sum && tens - ones === more; }), "number"),
 
+  // Saw, and rest before the next cut only.
+  "interval-saw-rest": ([pieces, minutes, rest]) => { let have = 1, time = 0; for (;;) { time += minutes; have += 1; if (have === pieces) return time; time += rest; } },
+  // Try every length of road: a tree at each step on both sides.
+  "interval-two-sides": ([trees, gap]) => only(range(1, 200).filter(length => length % gap === 0 && range(0, length).filter(at => at % gap === 0).length * 2 === trees), "road"),
+  // Fold the rope back open, layer by layer, then cut until nothing is left to cut.
+  "interval-fold-and-cut": ([folds, layer, piece]) => { let rope = layer; for (let fold = 0; fold < folds; fold += 1) rope += rope; let cuts = 0; while (rope > piece) { rope -= piece; cuts += 1; } assert.equal(rope, piece); return cuts; },
+  // Give everyone a place: a corner belongs to two sides but is one place.
+  "queue-around-shape": ([, each], prompt) => { const sides = { 三角形: 3, 正方形: 4, 五边形: 5, 六边形: 6 }[/一个(...)的圈/u.exec(prompt)[1]], places = new Set();
+    for (let side = 0; side < sides; side += 1) for (let at = 0; at < each; at += 1) places.add(at === each - 1 ? `${(side + 1) % sides}:0` : `${side}:${at}`); return places.size; },
+  // Lay the boards over a ruler, each beginning before the last one ends, and count the centimetres covered.
+  "overlap-three-boards": ([board, over]) => { const covered = new Set(); let from = 0; for (let laid = 0; laid < 3; laid += 1) { for (let at = 0; at < board; at += 1) covered.add(from + at); from += board - over; } return covered.size; },
+  "overlap-neither": ([, all, swim, ride, both]) => { const either = new Set([...range(1, swim), ...range(swim - both + 1, swim - both + ride)]); return count(all, child => !either.has(child)); },
+  // Try every length of queue and see who stands where.
+  "queue-crossing": ([between, front, back]) => only(range(1, 60).filter(total => { const ming = front, hong = total - back + 1; return hong >= 1 && ming <= total && hong < ming && count(total, place => place > hong && place < ming) === between; }), "queue"),
+  "hidden-difference": ([given, over]) => only(range(1, 100).filter(apart => (200 - given) - (200 - apart + given) === -over), "difference"),
+  "transfer-sum-times": ([total, given, times]) => only(range(1, total - 1).map(sister => [sister, total - sister]).filter(([older, younger]) => older > given && older - given === (younger + given) * times), "sisters"),
+  "three-in-steps": ([total, second, third]) => only(range(1, total).filter(cat => cat + (cat + second) + (cat + second + third) === total), "peaches"),
+  "pattern-two-rows": terms => { const row = terms.filter((_, index) => index % 2), other = terms.filter((_, index) => index % 2 === 0), step = numbers => only([...new Set(numbers.slice(1).map((number, index) => number - numbers[index]))], "step"); assert.ok(step(other) > 0); return row.at(-1) + step(row); },
+  "pattern-staircase": ([top, more, layers]) => { let blocks = 0, layer = top; for (let at = 0; at < layers; at += 1) { for (let block = 0; block < layer; block += 1) blocks += 1; layer += more; } return blocks; },
+  // Write the numbers down one by one, going by what is printed after the colon.
+  "pattern-cycle-sum": (numbers, prompt) => { const shown = printed(/：([\d，]+)……/u.exec(prompt)[1]), size = range(1, shown.length).find(length => shown.every((number, index) => number === shown[index % length])); let total = 0; for (let at = 0; at < numbers.at(-1); at += 1) total += shown[at % size]; return total; },
+  // Ask a calendar for a month in which the day falls on that date.
+  "calendar-first-day": ([date], prompt) => {
+    const names = "日一二三四五六", today = names.indexOf(/日，星期(.)/u.exec(prompt)[1]);
+    const months = range(0, 47).filter(month => { const day = new Date(Date.UTC(2024, month, date)); return day.getUTCDate() === date && day.getUTCDay() === today; });
+    return `星期${only([...new Set(months.map(month => names[new Date(Date.UTC(2024, month, 1)).getUTCDay()]))], "first day")}`;
+  },
+  "symbol-equal": ([total], prompt) => { const circles = (prompt.split("，")[0].match(/○/gu)).length; return only(range(1, 100).filter(circle => circle * circles + circle === total), "circle") * circles; },
+  // Try every weight in plums until the scales are level.
+  "balance-take-away": ([left, plums, right, others]) => only(range(1, 60).filter(peach => left * peach + plums === right * peach + others), "peach"),
+  "backwards-two-days": ([more, left]) => only(range(2, 200).filter(total => { if (total % 2) return false; const evening = total - total / 2 - more; return evening > 0 && evening % 2 === 0 && evening / 2 === left; }), "nuts"),
+  "symbol-ring": ([first, second, third]) => only(range(0, 40).filter(triangle => range(0, 40).some(circle => range(0, 40).some(square => triangle + circle === first && circle + square === second && triangle + square === third))), "triangle"),
+  // Do the sum with every other number, once as it is and once misread.
+  "misread-addend": ([digit, seen, wrong], prompt) => { const place = /加数(.)位/u.exec(prompt)[1] === "十" ? 10 : 1; return only([...new Set(range(0, 99).filter(number => Math.floor(number / place) % 10 === digit).flatMap(number => range(0, 99).filter(other => number + (seen - digit) * place + other === wrong).map(other => number + other)))], "sum"); },
+  "wheels-count": ([all, wheels]) => only(range(0, all).map(bikes => [bikes, all - bikes]).filter(([bikes, trikes]) => Array(bikes).fill(2).concat(Array(trikes).fill(3)).reduce((a, b) => a + b, 0) === wheels), "vehicles"),
+  "handshakes-left": ([children, done]) => { const pairs = new Set(); for (const one of range(1, children)) for (const other of range(1, children)) if (one !== other) pairs.add([one, other].sort().join()); return pairs.size - done; },
+  "heads-and-legs": ([heads, legs]) => only(range(0, heads).map(chickens => [chickens, heads - chickens]).filter(([chickens, rabbits]) => chickens * 2 + rabbits * 4 === legs), "animals"),
+  // Put every number in the middle and look for two pairs of the others that go with it.
+  "magic-cross": numbers => { const five = numbers.slice(0, 5), line = numbers.at(-1); assert.equal(numbers.at(-2), line);
+    return only(five.filter(middle => { const others = five.filter(number => number !== middle), [a] = others; return others.slice(1).some(b => { const rest = others.filter(number => number !== a && number !== b); return a + b + middle === line && rest[0] + rest[1] + middle === line; }); }), "middle"); },
+  "remainder-both-ways": ([above, below, a, left, b, again]) => only(range(above + 1, below - 1).filter(pieces => pieces % a === left && pieces % b === again), "pieces"),
+  // Suppose each of the three in turn and listen to what was said.
+  "truth-and-lies": ([honest], prompt) => { const names = ["小猫", "小狗", "小兔"], said = names.map(name => new RegExp(`${name}说：“(.+?)。”`, "u").exec(prompt)[1]);
+    return only(names.filter(who => said.filter((claim, speaker) => claim === "不是我" ? who !== names[speaker] : claim === `是${who}`).length === honest), "who"); },
+
+  // A rope of 80 places in four layers of 20, cut through the middle of all of them.
+  "rope-folded-twice": () => { const layer = at => { const turn = Math.floor(at / 20), inside = at % 20; return turn % 2 ? 20 - inside : inside; }; let pieces = 1; for (let at = 1; at < 80; at += 1) if (layer(at) === 10) pieces += 1; return pieces; },
+  "lamp-to-lamp": ([start, lamp, minutes, , all]) => { const each = only(range(1, 10).filter(one => (lamp - start) * one === minutes), "minutes a gap"); let at = start, time = 0; while (time < all) { time += each; at += 1; } return at; },
+  "rectangle-formation": ([left, right, front, back]) => { const side = (one, other) => only(range(1, 20).filter(size => range(1, size).some(at => at === one && size - at + 1 === other)), "side"); return side(left, right) * side(front, back); },
+  "passing-around": ([toMing, toGang, each]) => only(range(0, 40).filter(ming => ming + toMing - toGang === each), "cards"),
+  "ages-by-times": ([older, times]) => only(range(1, 60).filter(age => age + older === age * times), "age"),
+  "count-the-twos": ([from, to]) => range(from, to).join("").split("").filter(digit => digit === "2").length,
+  "squares-in-a-square": ([, side]) => { let squares = 0; for (const size of range(1, side)) for (let row = 0; row + size <= side; row += 1) for (let column = 0; column + size <= side; column += 1) squares += 1; return squares; },
+  "empty-bottles": ([swap, , bought]) => { let drunk = 0, full = bought, empty = 0; while (full) { drunk += full; empty += full; full = Math.floor(empty / swap); empty %= swap; } return drunk; },
+  "river-crossing": ([people, seats]) => { let here = people, trips = 0; for (;;) { here -= Math.min(seats, here); trips += 1; if (!here) return trips; here += 1; } },
+  // The fewest weighings that always do: the worst of the three outcomes, for the best way to put coins on the scales.
+  "light-coin": ([coins]) => { const need = left => left <= 1 ? 0 : 1 + Math.min(...range(1, Math.floor(left / 2)).map(side => Math.max(need(side), need(left - side * 2)))); return `${need(coins)} 次`; },
+  "same-colour-balls": ([each]) => { const colours = 3; return range(1, colours * each).find(taken => { const without = some => some === 0 ? [[]] : without(some - 1).flatMap(hand => range(1, colours).map(colour => [...hand, colour])); return without(taken).every(hand => new Set(hand).size < hand.length); }); },
+
   "clock-strikes": ([, , , seconds]) => { const gap = only(range(1, 20).filter(each => (3 - 1) * each === seconds), "gap"); let time = 0; for (let strike = 2; strike <= 6; strike += 1) time += gap; return time; },
   "trees-between-houses": ([length, gap]) => count(length - 1, at => at % gap === 0),
   "circle-of-friends": ([children]) => String(new Set(range(0, children - 1).map(child => [child, (child + 1) % children].sort().join("-"))).size),
@@ -139,17 +198,19 @@ function checkEquations(text) {
 }
 
 test("the bank has the agreed size, and every question names its place", () => {
-  assert.ok(FAMILIES.length >= 20 && FAMILIES.length <= 30, `${FAMILIES.length} families`);
-  assert.ok(CURATED.length >= 15 && CURATED.length <= 25, `${CURATED.length} curated`);
+  assert.ok(FAMILIES.length >= 50 && FAMILIES.length <= 60, `${FAMILIES.length} families`);
+  assert.ok(CURATED.length >= 30 && CURATED.length <= 40, `${CURATED.length} curated`);
   assert.equal(new Set(QUESTIONS.map(family => family.family_id)).size, QUESTIONS.length);
   const topics = new Map(topicCatalog().list().map(topic => [topic.id, topic]));
   for (const family of QUESTIONS) {
     assert.ok(Object.hasOwn(TOPICS, family.topic), family.family_id);
-    assert.ok([1, 2, 3].includes(family.level), family.family_id);
+    assert.ok([1, 2, 3, 4].includes(family.level), family.family_id);
     assert.match(topics.get(family.taxonomy_topic_id)?.subject ?? "", /^Math/u, family.family_id);
     assert.ok(Object.hasOwn(SOLVERS, family.family_id) !== Object.hasOwn(SEVERAL, family.family_id), `${family.family_id} has one independent solution`);
   }
   assert.deepEqual(Object.keys(TOPICS), WORKSHEET_TOPICS);
+  // Every topic has hard questions with new numbers, of both levels.
+  for (const topic of Object.keys(TOPICS)) for (const level of [3, 4]) assert.ok(FAMILIES.filter(family => family.topic === topic && family.level === level).length >= 2, `${topic} ${level}`);
   for (const topic of Object.keys(TOPICS)) assert.ok(FAMILIES.filter(family => family.topic === topic).length >= 5, `${topic} fills a sheet with new numbers every day`);
 });
 
@@ -178,7 +239,7 @@ for (const family of QUESTIONS) {
       }
       // What the learner is told: short, true, and it does name the answer.
       const equations = checkEquations(explanation);
-      if (FAMILIES.includes(family)) assert.ok(equations >= 1, where);
+      if (FAMILIES.includes(family) && family.family_id !== "truth-and-lies") assert.ok(equations >= 1, where);
       const sentences = explanation.split("。").filter(Boolean).length;
       assert.ok(sentences >= 2 && sentences <= 4, `${sentences} sentences: ${explanation}`);
       assert.ok(explanation.length <= 130, `${explanation.length}: ${explanation}`);
@@ -207,10 +268,89 @@ test("a sheet of five has no family twice, at most two choices, and goes from pl
   }
 });
 
-test("thinking asks for more than foundation does", () => {
+/** The levels each style may ask, worked out here from what was agreed and not from the bank. */
+const WITHIN = { foundation: [1, 2, 3], thinking: [2, 3], challenge: [3, 4] };
+const asks = (style, topic = MIXED) => QUESTIONS.filter(family => (topic === MIXED || family.topic === topic) && WITHIN[style].includes(family.level) && (style === "foundation" || family.kind !== "calculation"));
+
+test("each style keeps to its levels, and only foundation has plain sums", () => {
+  const seen = new Set();
+  for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const size of [1, 4, 5, 8, 20]) for (const seed of range(1, 12)) {
+    // Also with every plain sum answered wrong before: that is no reason to bring one into a sheet of puzzles.
+    const sums = remember(FAMILIES.filter(family => family.kind === "calculation").map(family => build(family, instances(family)[seed])), NOW - 9 * DAY, "incorrect");
+    for (const question of pickQuestions({ size, style, topic, history: seed % 2 ? sums : [], now: NOW, random: chance(seed) })) {
+      assert.ok(WITHIN[style].includes(question.level), `${style} ${question.family_id}`);
+      if (style === "foundation") { if (question.kind === "calculation") seen.add(question.family_id); continue; }
+      assert.notEqual(question.kind, "calculation", question.family_id);
+      // More than a sum with an instruction before it: there is a story, a row of numbers or symbols to think about.
+      assert.ok(!/算一算|[=] \?$/u.test(question.prompt), question.prompt);
+    }
+  }
+  assert.deepEqual([...seen].sort(), ["almost-round", "make-a-hundred"]);
+  const mix = (style, seeds = range(1, 60)) => seeds.map(seed => pickQuestions({ size: 5, style, topic: MIXED, now: NOW, random: chance(seed) }).map(question => question.level).join(""));
+  assert.deepEqual([...new Set(mix("thinking"))], ["22333"]);
+  assert.deepEqual([...new Set(mix("challenge"))], ["33344"]);
+});
+
+test("every floor of the tower has four puzzles of the agreed levels, new ones however long one climbs", () => {
+  let history = [];
+  const agreed = floor => [[2, 3, 3, 3], [3, 3, 3, 4], [3, 3, 4, 4]][floor - 1] ?? [4, 4, 4, 4];
+  for (const seed of range(1, 40)) for (const floor of [1, 2, 3, 4, 5, 60]) {
+    const now = NOW + seed * DAY / 2, sheet = pickFloor({ floor, history, now, random: chance(seed * 100 + floor) });
+    assert.deepEqual(sheet.map(question => question.level), agreed(floor), `floor ${floor}`);
+    assert.equal(new Set(sheet.map(question => question.topic)).size, 4);
+    assert.ok(sheet.every(question => question.kind !== "calculation") && sheet.filter(question => question.kind === "choice").length <= 1);
+    const week = new Set(history.filter(entry => Date.parse(entry.created_at) > now - 7 * DAY).map(entry => entry.instance_id));
+    for (const { instance_id } of sheet) assert.ok(!week.has(instance_id), instance_id);
+    // Every other question went wrong: what comes back still fits the floor.
+    history = [...remember(sheet, now, "incorrect").map((entry, index) => index % 2 ? entry : { ...entry, status: "correct" }), ...history];
+  }
+});
+
+test("practice on one question: the same family with other numbers, then what is nearest to it in its topic", () => {
+  for (const focus of QUESTIONS) for (const seed of range(1, 4)) {
+    const wrong = build(focus, instances(focus)[0]), history = remember([wrong], NOW, "incorrect"), what = `${focus.family_id} ${seed}`;
+    const drill = pickAlike({ family_id: focus.family_id, size: 4, history, now: NOW + 1000, random: chance(seed) });
+    assert.equal(new Set(drill.map(question => question.instance_id)).size, 4, what);
+    assert.ok(drill.every(question => question.instance_id !== wrong.instance_id), what);
+    if (FAMILIES.includes(focus)) assert.ok(drill.every(question => question.family_id === focus.family_id), what);
+    else {
+      // One of a kind: the family that asks the same, else other families of its topic, each once.
+      const like = QUESTIONS.find(family => family.family_id === ALIKE[focus.family_id]);
+      if (like) assert.ok(drill.every(question => question.family_id === like.family_id), what);
+      else assert.ok(new Set(drill.map(question => question.family_id)).size === 4 && drill.every(question => question.topic === focus.topic), what);
+    }
+    if (focus.kind !== "calculation") assert.ok(drill.every(question => question.kind !== "calculation"), what);
+  }
+  for (const [one, like] of Object.entries(ALIKE)) assert.ok(CURATED.some(family => family.family_id === one) && FAMILIES.some(family => family.family_id === like), one);
+  // The family used up this week but for one question: that one, then the others of the topic, plain sums left out.
+  const boats = FAMILIES.find(family => family.family_id === "divide-boats"), all = remember(everyInstance([boats]), NOW, "correct");
+  const last = pickAlike({ family_id: "divide-boats", size: 4, history: all.slice(1), now: NOW + 1000, random: chance(1) });
+  assert.equal(last[0].instance_id, all[0].instance_id);
+  assert.ok(last.slice(1).every(question => question.topic === "reasoning" && question.family_id !== "divide-boats" && question.kind !== "calculation"));
+  assert.equal(new Set(last.map(question => question.family_id)).size, 4);
+  // Everything asked this week: what was asked longest ago, and still nothing twice.
+  assert.equal(new Set(pickAlike({ family_id: "divide-boats", size: 4, history: remember(everyInstance(QUESTIONS), NOW), now: NOW, random: chance(1) }).map(question => question.instance_id)).size, 4);
+  assert.equal(pickAlike({ family_id: "warm-up-add", size: 4 }), null);
+  assert.equal(pickAlike({ family_id: "toString", size: 4 }), null);
+});
+
+test("practice on one warm-up is more sums of that kind", () => {
+  for (const focus of WARM_UPS) {
+    const history = remember([build(focus, instances(focus)[0])], NOW, "incorrect");
+    const drill = pickWarmUpsAlike({ family_id: focus.family_id, size: 4, history, now: NOW, random: chance(2) });
+    assert.ok(drill.length === 4 && drill.every(question => question.family_id === focus.family_id && question.instance_id !== history[0].instance_id));
+    assert.equal(new Set(drill.map(question => question.instance_id)).size, 4);
+  }
+  const [add] = WARM_UPS, used = remember(everyInstance([add]), NOW);
+  assert.ok(pickWarmUpsAlike({ family_id: add.family_id, size: 4, history: used, now: NOW, random: chance(2) }).every(question => question.family_id === "warm-up-subtract"));
+  assert.equal(new Set(pickWarmUpsAlike({ family_id: add.family_id, size: 4, history: remember(everyInstance(WARM_UPS), NOW), now: NOW, random: chance(2) }).map(question => question.instance_id)).size, 4);
+  assert.equal(pickWarmUpsAlike({ family_id: "queue-total", size: 4 }), null);
+});
+
+test("thinking asks for more than foundation does, and challenge for more than thinking", () => {
   const mean = style => range(1, 200).flatMap(seed => pickQuestions({ size: 5, style, topic: MIXED, now: NOW, random: chance(seed) })).reduce((sum, question) => sum + question.level, 0) / 1000;
   assert.ok(mean("foundation") < 1.6, `${mean("foundation")}`);
-  assert.ok(mean("thinking") > 2, `${mean("thinking")}`);
+  assert.ok(mean("thinking") > 2.5 && mean("challenge") > 3.3, `${mean("thinking")} ${mean("challenge")}`);
 });
 
 test("one topic every day, three times a day: no question comes back within seven days", () => {
@@ -263,8 +403,9 @@ test("a question of this week never comes back while there is another one left, 
     const sheet = pickQuestions({ size, style, topic, history: fixed, now: NOW, random: chance(seed) });
     assert.ok(sheet.every(question => !week(fixed).has(question.instance_id)), `${topic} ${size}`);
     assert.equal(new Set(sheet.map(question => question.instance_id)).size, size);
-    // The five families that have new numbers left come first, then the same ones again: the topic is not left.
-    if (size === 5 || topic === MIXED) assert.equal(new Set(sheet.map(question => question.family_id)).size, size);
+    // The families that have new numbers left come first, then the same ones again: the topic is not left.
+    const many = asks(style, topic).filter(family => !one(family)).length;
+    assert.equal(new Set(sheet.map(question => question.family_id)).size, Math.min(size, many), `${topic} ${style} ${size}`);
     if (topic !== MIXED) assert.ok(sheet.every(question => question.topic === topic), topic);
   }
   // Only choices are left of the topic: they are taken, although a sheet is mostly written.
@@ -273,7 +414,7 @@ test("a question of this week never comes back while there is another one left, 
   const choices = pickQuestions({ size: 5, style: "thinking", topic: "patterns", history: noWriting, now: NOW, random: chance(1) });
   assert.ok(choices.every(question => !week(noWriting).has(question.instance_id)));
   assert.ok(choices.every(question => question.topic === "patterns"));
-  assert.equal(new Set(choices.map(question => question.family_id)).size, patterns.filter(isChoice).length);
+  assert.equal(new Set(choices.map(question => question.family_id)).size, asks("thinking", "patterns").filter(isChoice).length);
   // Nothing at all is left of it.
   const all = remember(everyInstance(patterns), NOW - DAY);
   assert.ok(pickQuestions({ size: 5, style: "thinking", topic: "patterns", history: all, now: NOW, random: chance(1) }).every(question => question.topic !== "patterns"));
@@ -281,7 +422,7 @@ test("a question of this week never comes back while there is another one left, 
 
 test("a bank used up this week starts over with what was asked longest ago", () => {
   let at = NOW;
-  const order = [...QUESTIONS].sort((a, b) => Number(b.topic === "patterns") - Number(a.topic === "patterns"));
+  const first = family => Number(asks("thinking", "patterns").includes(family)), order = [...QUESTIONS].sort((a, b) => first(b) - first(a));
   const history = everyInstance(order).flatMap(question => remember([question], at += 1000)).reverse();
   const sheet = pickQuestions({ size: 5, style: "thinking", topic: "patterns", history, now: at + 1000, random: chance(1) });
   assert.equal(new Set(sheet.map(question => question.family_id)).size, 5);
@@ -291,7 +432,7 @@ test("a bank used up this week starts over with what was asked longest ago", () 
 
 test("any number of questions can be had of any topic, week after week, with families repeated only when there are no more", () => {
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) {
-    const families = QUESTIONS.filter(family => topic === MIXED || family.topic === topic).length;
+    const families = asks(style, topic).length;
     for (const size of range(1, 20)) {
       const sheet = pickQuestions({ size, style, topic, now: NOW, random: chance(size) }), what = `${topic} ${style} ${size}`;
       assert.equal(sheet.length, size, what);
