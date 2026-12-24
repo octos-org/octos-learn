@@ -5,8 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { tr } from "@/i18n";
 import { HistoryAccountChanged, HistoryApi, openHistoryApi, type AchievementList, type AchievementProgress, type EarnedAchievement } from "../history/history-api";
 import {
-  AWARDS_EARNED_EVENT, AWARDS_PROGRESS_EVENT, announceNewAwards, announceProgressChanges, holdAwards, muteAwardVoice,
-  resetProgressBaselines, type AchievementProgressBatch,
+  AWARDS_EARNED_EVENT, AWARDS_PROGRESS_EVENT, AWARDS_SYNC_EVENT, announceNewAwards, announceProgressChanges, holdAwards, muteAwardVoice,
+  resetProgressBaselines, syncEarnedAwards, type AchievementProgressBatch,
 } from "./award-events";
 import { AwardHost } from "./award-host";
 
@@ -151,7 +151,9 @@ it("waits for the full ceremony and drops a goal earned while its progress was o
   act(() => {
     update(2);
     announceProgressChanges("owner", list(row(3), row(2, "worksheet-three", 3)));
-    announceNewAwards([earned("worksheet-three")]);
+    const awards = [earned("worksheet-three")];
+    syncEarnedAwards(awards);
+    announceNewAwards(awards);
     holdAwards("lesson", false);
   });
   expect(await screen.findByRole("dialog")).toBeTruthy();
@@ -239,6 +241,38 @@ it("skips host priming if a page already supplied the baseline", async () => {
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the active host read when selection resolves to its owner and a page joins", async () => {
+  localStorage.setItem("octos_session_token", "first");
+  let finish!: (response: Response) => void;
+  const fetcher = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
+  const api = new HistoryApi({ owner: "owner", token: "first" }, fetcher);
+  vi.mocked(openHistoryApi).mockResolvedValue(api);
+  const read = vi.spyOn(api, "achievements");
+  await act(async () => { render(<AwardHost />); });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  localStorage.setItem("selected_profile", "owner");
+  await act(async () => { window.dispatchEvent(new Event("octos:identity-changed")); });
+  const page = api.achievements();
+  expect(openHistoryApi).toHaveBeenCalledTimes(1);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  finish(Response.json(list(row(4))));
+  await expect(Promise.all([read.mock.results[0].value, page])).resolves.toEqual([list(row(4)), list(row(4))]);
+});
+
+it("rejects an aborted subscriber immediately while the other subscriber keeps the read", async () => {
+  let finish!: (response: Response) => void;
+  const fetcher = vi.fn(() => new Promise<Response>(resolve => { finish = resolve; }));
+  const api = new HistoryApi({ owner: "owner", token: "first" }, fetcher, () => "first");
+  const controller = new AbortController();
+  const cancelled = api.achievements({ signal: controller.signal });
+  const remaining = api.achievements();
+  controller.abort();
+  await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
+  finish(Response.json(list(row(4))));
+  await expect(remaining).resolves.toEqual(list(row(4)));
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
 it("aborts abandoned priming and ignores even a response that disregards cancellation", async () => {
   localStorage.setItem("octos_session_token", "first");
   let finish!: (response: Response) => void;
@@ -263,18 +297,34 @@ it("aborts abandoned priming and ignores even a response that disregards cancell
   expect(batches).toHaveLength(0);
 });
 
-it("ignores a delayed snapshot after a post-write refresh without repeating the gain", async () => {
+it("celebrates a delayed new award once without syncing stale awards or repeating progress", async () => {
   let finish!: (response: Response) => void;
-  const fetcher = vi.fn(async () => Response.json({ ...list(row(6)), through: 6 }))
+  const award = earned("worksheet-five");
+  const latest = { ...list(row(6)), through: 6, achievements: [{ ...award, new: false }] };
+  const fetcher = vi.fn(async () => Response.json(latest))
     .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
   const api = new HistoryApi({ owner: "owner", token: "first" }, fetcher, () => "first");
   announceProgressChanges("owner", { ...list(row(4)), through: 4 });
-  const delayed = api.achievements();
-  await api.achievements({ refresh: true });
-  finish(Response.json({ ...list(row(4)), through: 4 }));
-  await delayed;
-  await api.achievements();
-  expect(batches).toEqual([{ items: [{ ...row(6), previous: 4 }] }]);
+  const ceremony = vi.fn(), sync = vi.fn();
+  window.addEventListener(AWARDS_EARNED_EVENT, ceremony);
+  window.addEventListener(AWARDS_SYNC_EVENT, sync);
+  try {
+    const delayed = api.achievements();
+    await api.achievements({ refresh: true });
+    finish(Response.json({ ...list(row(4)), through: 5, achievements: [award] }));
+    await delayed;
+    expect(ceremony).toHaveBeenCalledTimes(1);
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(sync.mock.calls[0][0].detail).toEqual(latest.achievements);
+    announceNewAwards([award]);
+    await api.achievements();
+    expect(ceremony).toHaveBeenCalledTimes(1);
+    expect(ceremony.mock.calls[0][0].detail).toEqual([award]);
+    expect(batches).toEqual([{ items: [{ ...row(6), previous: 4 }] }]);
+  } finally {
+    window.removeEventListener(AWARDS_EARNED_EVENT, ceremony);
+    window.removeEventListener(AWARDS_SYNC_EVENT, sync);
+  }
 });
 
 it("prunes held rows earned elsewhere, promotes overflow and removes empty batches", async () => {

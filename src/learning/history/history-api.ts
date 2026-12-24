@@ -4,7 +4,7 @@ import { getSelectedProfileId, getToken } from '../../api/client';
 import { API_BASE } from '../../lib/constants';
 import { DeviceHistoryQueue } from './device-queue';
 import { resolveHistoryIdentity, type HistoryIdentity } from './synchronize';
-import { announceNewAwards, announceProgressChanges } from '../academy/award-events';
+import { announceNewAwards, announceProgressChanges, syncEarnedAwards } from '../academy/award-events';
 import type { HistoryCourse, HistoryEvent } from '../../../services/learning-history/event-contract.mjs';
 import type { LearnerProfile, LearnerProfileFields } from '../../../services/learning-history/learner-profile-contract.mjs';
 
@@ -86,7 +86,7 @@ export class HistoryAccountChanged extends Error {
 }
 interface AchievementRead {
   token: string;
-  profile: string | null;
+  changed: () => boolean;
   signal: AbortSignal;
   abort: () => void;
   readers: number;
@@ -146,7 +146,12 @@ export class HistoryApi {
   learningMap() { return this.request<LearningMap>(`/map?utc_offset_minutes=${localUtcOffsetMinutes()}`); }
   private startAchievementRead(profile: string | null): AchievementRead {
     const { owner, token } = this.identity;
-    const changed = () => this.currentToken() !== token || getSelectedProfileId() !== profile;
+    const changed = () => {
+      const selected = getSelectedProfileId();
+      // Selection can resolve during a read. Once resolved, clearing it is a change.
+      if (selected === owner) profile = owner;
+      return this.currentToken() !== token || selected !== profile;
+    };
     const request = readSignal(10000, changed);
     const check = () => {
       if (changed()) throw new HistoryAccountChanged();
@@ -159,8 +164,10 @@ export class HistoryApi {
         check();
         if (announceProgressChanges(owner, list)) {
           check();
-          announceNewAwards(list.achievements);
+          syncEarnedAwards(list.achievements);
         }
+        check();
+        announceNewAwards(list.achievements);
         return list;
       } catch (error) {
         if (changed()) throw new HistoryAccountChanged();
@@ -170,7 +177,7 @@ export class HistoryApi {
         if (achievementReads.get(owner)?.signal === request.signal) achievementReads.delete(owner);
       }
     };
-    const read = { token, profile, signal: request.signal, abort: request.abort, readers: 0, result: fetchList() };
+    const read = { token, changed, signal: request.signal, abort: request.abort, readers: 0, result: fetchList() };
     achievementReads.set(owner, read);
     return read;
   }
@@ -181,17 +188,25 @@ export class HistoryApi {
     if (signal?.aborted) throw new DOMException("Read cancelled", "AbortError");
 
     const pending = achievementReads.get(owner);
-    const read = !refresh && pending?.token === token && pending.profile === profile && !pending.signal.aborted
+    const read = !refresh && pending?.token === token && !pending.signal.aborted && !pending.changed()
       ? pending : this.startAchievementRead(profile);
     read.readers++;
-    const cancel = () => { if (--read.readers === 0) read.abort(); };
-    signal?.addEventListener("abort", cancel, { once: true });
+    let cancel: (() => void) | undefined;
     try {
-      const list = await read.result;
-      if (this.currentToken() !== token || getSelectedProfileId() !== profile) throw new HistoryAccountChanged();
+      const result = signal ? new Promise<AchievementList>((resolve, reject) => {
+        cancel = () => {
+          if (--read.readers === 0) read.abort();
+          reject(new DOMException("Read cancelled", "AbortError"));
+        };
+        signal.addEventListener("abort", cancel, { once: true });
+        read.result.then(resolve, reject);
+      }) : read.result;
+      const list = await result;
+      if (signal?.aborted) throw new DOMException("Read cancelled", "AbortError");
+      if (this.currentToken() !== token || read.changed()) throw new HistoryAccountChanged();
       return list;
     } finally {
-      signal?.removeEventListener("abort", cancel);
+      if (cancel) signal?.removeEventListener("abort", cancel);
     }
   }
   setTitle(titleId: string) { return this.request<{ title: LearnerTitle }>('/title', 'PUT', { title_id: titleId }); }

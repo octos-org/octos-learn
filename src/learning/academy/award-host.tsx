@@ -40,24 +40,23 @@ export function AwardHost() {
     };
 
     let token = getToken(), profile = getSelectedProfileId();
-    let controller: AbortController | undefined;
-    let resolving = false;
+    let priming: { controller: AbortController; owner?: string } | undefined;
     const prime = () => {
       const login = token;
       if (!login || (profile && hasProgressBaseline(profile))) return;
-      resolving = true;
-      controller = new AbortController();
-      const { signal } = controller;
+      priming = { controller: new AbortController() };
+      const request = priming;
+      const { signal } = request.controller;
       // Defer until mount settles so Strict Mode also makes just one read.
       queueMicrotask(() => {
         if (signal.aborted) return;
         void openHistoryApi(login).then(api => {
           if (signal.aborted) return;
-          resolving = false;
           const selected = getSelectedProfileId();
           if (getToken() !== login || (selected && selected !== api.owner) || hasProgressBaseline(api.owner)) return;
+          request.owner = api.owner;
           return api.achievements({ signal });
-        }).catch(() => { if (!signal.aborted) resolving = false; });
+        }).catch(() => undefined).finally(() => { if (priming === request) priming = undefined; });
       });
     };
     const changed = (event: Event) => {
@@ -67,15 +66,15 @@ export function AwardHost() {
       const resolved = sameLogin && !profile && selected;
       token = current;
       profile = selected;
-      if (resolved && hasProgressBaseline(resolved)) return;
+      if (resolved && (resolved === priming?.owner || hasProgressBaseline(resolved))) return;
       resetProgressBaselines();
       setProgress([]);
       setQueue([]);
       setShowing(null);
       // A pending identity lookup will check the resolved owner before reading.
-      if (resolved && resolving) return;
-      controller?.abort();
-      resolving = false;
+      if (resolved && priming && !priming.owner) return;
+      priming?.controller.abort();
+      priming = undefined;
       if (event.type !== "crew:token_cleared") prime();
     };
     const changes = ["crew:token_cleared", "octos:identity-changed", "storage"];
@@ -85,7 +84,7 @@ export function AwardHost() {
     window.addEventListener(AWARDS_PROGRESS_EVENT, onProgress);
     prime();
     return () => {
-      controller?.abort();
+      priming?.controller.abort();
       for (const name of changes) window.removeEventListener(name, changed);
       window.removeEventListener(AWARDS_EARNED_EVENT, onEarned);
       window.removeEventListener(AWARDS_SYNC_EVENT, onSync);

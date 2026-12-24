@@ -50,13 +50,15 @@ export function announceProgressChanges(owner: string, list: AchievementList) {
   return true;
 }
 
-// An award is `new` only in the one read that recorded it, but two pages may
-// read at the same moment; each award is celebrated once per page load.
+// Only a current snapshot can retire progress held for awards earned elsewhere.
+export function syncEarnedAwards(items: readonly EarnedAchievement[]) {
+  if (items.length) window.dispatchEvent(new CustomEvent(AWARDS_SYNC_EVENT, { detail: items }));
+}
+
+// Only the read that recorded an award carries `new`, even if it arrives last.
 const celebrated = new Set<string>();
 
 export function announceNewAwards(items: readonly EarnedAchievement[]) {
-  // A different tab may have recorded an award while progress was held.
-  if (items.length) window.dispatchEvent(new CustomEvent(AWARDS_SYNC_EVENT, { detail: items }));
   const fresh = items.filter((item) => {
     const key = `${item.achievement_id}\u0000${item.scope}\u0000${item.evidence_event_id}`;
     if (!item.new || celebrated.has(key)) return false;
