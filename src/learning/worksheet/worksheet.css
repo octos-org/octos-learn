@@ -81,6 +81,12 @@
 /* A worksheet of pages, each as large as the screen (960 x 540 board units). Used in Chromium 101 as well: no :has(),
    container queries, color-mix(), dvh or nesting here. */
 .learning-worksheet.is-paged { border-radius: 0; background: none; outline: 0; pointer-events: none; }
+/* Manual navigation disables the world's transform transition. Keep the paper
+   and frozen ink together so WebView can reuse tiles across pointer moves.
+   Returning to a page glide, a lesson or an editing tool releases the hint. */
+[data-runtime-platform="android"] .is-at-worksheet-page
+  .learning-oll-board.manual-navigation[data-android-ink-mode="navigate"]
+  .learning-worksheet.is-paged.is-submitted { will-change: transform; }
 .learning-worksheet-page { position: absolute; border-radius: 18px; background: #fffdf8; box-shadow: 0 0 0 2px rgba(23, 107, 98, .2); pointer-events: auto; }
 .learning-worksheet-page > header { position: absolute; top: 49px; right: 192px; left: 328px; display: flex; align-items: center; gap: 12px; height: 34px; }
 .learning-worksheet-page h2 { flex: none; color: #176b62; font-size: 19px; line-height: 34px; }

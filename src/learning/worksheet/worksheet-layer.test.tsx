@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { awardsHeld } from "../academy/award-events";
@@ -468,6 +469,36 @@ describe("Android page window", () => {
     sheet.frame.height = 5940;
     return sheet;
   };
+
+  it("hints only the whole submitted sheet during manual Android browsing", () => {
+    document.documentElement.dataset.runtimePlatform = "android";
+    const { container } = render(<>
+      <style>{readFileSync("src/learning/worksheet/worksheet.css", "utf8")}</style>
+      <div className="is-at-worksheet-page">
+        <div className="learning-oll-board" data-android-ink-mode="navigate">
+          <div className="world"><div className="learning-worksheet-layer" /></div>
+        </div>
+      </div>
+    </>);
+    const board = container.querySelector<HTMLElement>(".learning-oll-board")!;
+    const host = board.querySelector<HTMLElement>(".learning-worksheet-layer")!;
+    const { submission } = submittedFixture([{ item_id: "w1", status: "correct" }]);
+    show("ready", { worksheet: longSheet(), submission, phase: "submitted", frozenInk: inkFixture(["s", "w1", "answer"]) }, { host });
+    const sheet = screen.getByTestId("learning-worksheet");
+    const hint = () => getComputedStyle(sheet).willChange;
+    expect(hint()).not.toBe("transform");
+    board.classList.add("manual-navigation");
+    expect(hint()).toBe("transform");
+    expect(getComputedStyle(screen.getByTestId("worksheet-page-1")).willChange).not.toBe("transform");
+    expect(getComputedStyle(screen.getByTestId("worksheet-frozen-ink")).willChange).not.toBe("transform");
+    board.dataset.androidInkMode = "draw";
+    expect(hint()).not.toBe("transform");
+    board.dataset.androidInkMode = "navigate";
+    expect(hint()).toBe("transform");
+    delete document.documentElement.dataset.runtimePlatform;
+    expect(hint()).not.toBe("transform");
+  });
+
   it("expands the adjacent pages with the viewport and retains original stroke order across overruns", () => {
     const sheet = longSheet();
     const windowAt = (scale: number) => visiblePages(sheet, {
