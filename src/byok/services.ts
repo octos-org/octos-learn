@@ -24,7 +24,22 @@ interface Envelope<T> { profile_id: string; services: Partial<Record<Capability,
 export interface CapabilityStatus { state: ServiceState; detail: string }
 let scope = "";
 let generation = 0;
-let loaded = false;
+let loadState: "idle" | "loading" | "ready" | "error" = "idle";
+const retryDelays = [1000, 3000, 10000, 30000];
+let retryCount = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+function resetPreparation() {
+  clearTimeout(retryTimer);
+  retryCount = 0;
+  loadState = "idle";
+}
+
+function retryPreparation() {
+  if (loadState === "error" && getToken() && identity() === scope) {
+    void prepareClientServices().catch(() => undefined);
+  }
+}
 let lessonConfigured: boolean | undefined;
 let snapshots: Partial<Record<Capability, ClientService>> = {};
 let states: Partial<Record<Capability, CapabilityStatus>> = {};
@@ -73,7 +88,7 @@ function emit() { listeners.forEach(fn => fn()); }
 export function resetClientServices(): void {
   generation++;
   scope = identity();
-  loaded = false;
+  resetPreparation();
   lessonConfigured = undefined;
   snapshots = {};
   envelope = { profile_id: "", services: {} };
@@ -90,7 +105,7 @@ export function resetClientServices(): void {
 function invalidateCapability(capability: Capability): void {
   generation++;
   pending = undefined;
-  loaded = false;
+  resetPreparation();
   delete snapshots[capability];
   delete states[capability];
   requests.forEach((owner, controller) => { if (owner === capability) controller.abort(); });
@@ -109,18 +124,24 @@ export function getService(capability: Capability): ClientService | undefined {
 }
 export function getServiceStatus(capability: Capability): CapabilityStatus {
   ensureIdentity();
+  if (getToken() && loadState === "loading") return { state: "checking", detail: tr("正在检查…") };
+  if (getToken() && loadState === "error") {
+    return { state: "network_error", detail: tr("暂时无法读取服务配置，请检查网络。") };
+  }
   return states[capability] ?? { state: "unconfigured", detail: tr("{{v0}}尚未配置，请在设置中保存本人服务 Key。", { v0: names[capability] }) };
 }
 export function setLessonConfigured(value: boolean): void { ensureIdentity(); lessonConfigured = value; emit(); }
 export function getLessonConfigured(): boolean | undefined { ensureIdentity(); return lessonConfigured; }
-export function clientServicesLoaded(): boolean { ensureIdentity(); return loaded; }
+export function clientServicesLoaded(): boolean { ensureIdentity(); return loadState === "ready"; }
 /** The preparation in flight, if any. A per-request caller may wait on it; it never starts one. */
 export function pendingClientServices(): Promise<void> | undefined { ensureIdentity(); return pending; }
 /** Login / settings lifecycle only. Never call from a per-utterance provider adapter. */
 export function prepareClientServices(force = false): Promise<void> {
   ensureIdentity();
-  if (!force && loaded) return Promise.resolve();
+  if (!force && loadState === "ready") return Promise.resolve();
   if (pending) return pending;
+  clearTimeout(retryTimer);
+  loadState = "loading";
   const owner = scope;
   const version = generation;
   const controller = new AbortController();
@@ -131,7 +152,8 @@ export function prepareClientServices(force = false): Promise<void> {
       const previous = snapshots;
       envelope = reconcile(result);
       snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
-      loaded = true;
+      loadState = "ready";
+      retryCount = 0;
       for (const capability of ["asr", "tts", "admission"] as const) {
         const value = snapshots[capability];
         const old = states[capability];
@@ -145,8 +167,18 @@ export function prepareClientServices(force = false): Promise<void> {
         }
       }
       emit();
+    }).catch(error => {
+      if (version === generation && owner === identity()) {
+        loadState = "error";
+        if (getToken() && retryCount < retryDelays.length) {
+          retryTimer = setTimeout(retryPreparation, retryDelays[retryCount++]);
+        }
+        emit();
+      }
+      throw error;
     }).finally(() => { clearTimeout(timeout); if (pending === task) pending = undefined; });
   pending = task;
+  emit();
   return task;
 }
 /** Explicit settings tests can use saved credentials without persisting test parameters. */
@@ -226,7 +258,14 @@ export function serviceRequest(signal?: AbortSignal, capability?: Capability): {
   return { signal: controller.signal, dispose: () => { requests.delete(controller); signal?.removeEventListener("abort", abort); } };
 }
 if (typeof window !== "undefined") {
-  window.addEventListener("crew:token_cleared", () => {
+  window.addEventListener("online", retryPreparation);
+  window.addEventListener("focus", retryPreparation);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") retryPreparation();
+  });
+  // Reauthentication keeps the encrypted copy. bindScope clears it on an owner change.
+  window.addEventListener("crew:token_cleared", resetClientServices);
+  window.addEventListener("crew:explicit_logout", () => {
     resetClientServices();
     try { nativeResult(window.OctosNativeByok?.clearCredentials?.()); } catch { /* surface on next preparation; never use a previous identity */ }
   });

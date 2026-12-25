@@ -2175,6 +2175,7 @@ describe("OLL lesson Runtime integration", () => {
     let restore!: () => void;
     const ink = {
       ready: new Promise<void>((resolve) => { restore = resolve; }),
+      state: { saved: true },
       subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
       saveNow: vi.fn(async () => null), destroy: vi.fn(() => Promise.resolve()),
     };
@@ -2185,6 +2186,9 @@ describe("OLL lesson Runtime integration", () => {
     await act(async () => saveInk?.());
     expect(ink.saveNow).not.toHaveBeenCalled();
     await act(async () => restore());
+    await act(async () => saveInk?.());
+    expect(ink.saveNow).not.toHaveBeenCalled();
+    ink.state.saved = false;
     await act(async () => saveInk?.());
     expect(ink.saveNow).toHaveBeenCalledOnce();
   });

@@ -193,7 +193,8 @@ export class WhiteboardCameraController {
 
   /** The learner returns to a lesson, or starts one: lessons frame the camera again. False when not at the worksheet. */
   leaveWorksheet(): boolean {
-    if (!this.onWorksheet) return false;
+    // The initial arrival can still be queued even when it did not lock out lessons.
+    if (!this.onWorksheet && this.pending?.source !== "worksheet") return false;
     this.onWorksheet = false;
     if (this.pending?.source === "worksheet") this.pending = null;
     return true;

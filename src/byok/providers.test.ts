@@ -9,6 +9,16 @@ const azure = (params: Record<string, string> = { region: "eastus", voice: "en-U
 beforeEach(() => { resetClientServices(); api.request.mockReset(); delete window.OctosNativeByok; });
 afterEach(() => { vi.unstubAllGlobals(); delete window.OctosNativeByok; });
 describe("BYOK provider transports", () => {
+  it("preserves service preparation errors when voice is requested before recovery", async () => {
+    api.request.mockRejectedValue(new Error("offline"));
+    const preparing = prepareClientServices();
+    const checked = expect(synthesizeDirect("hello")).rejects.toMatchObject({ state: "checking" });
+    await expect(preparing).rejects.toThrow("offline");
+    await checked;
+    await expect(synthesizeDirect("hello")).rejects.toMatchObject({ state: "network_error" });
+    expect(api.request).toHaveBeenCalledOnce();
+    resetClientServices();
+  });
   it("relays browser TTS with only the caller's new Key, without trying a paid direct request first", async () => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
     api.request.mockResolvedValue({ status: 200, body: '{"code":0,"data":"bXAz"}\n{"code":20000000}', code: null });

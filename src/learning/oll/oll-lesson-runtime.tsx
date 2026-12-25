@@ -1,3 +1,4 @@
+import { afterPaint } from "../after-paint";
 import { BoardHandwritingInput } from "../handwriting/board-handwriting-input";
 import type { ReflectionFocus } from "../current-lesson-context";
 import { LessonText } from "./lesson-text";
@@ -761,6 +762,7 @@ export interface WhiteboardWorksheet {
   focus: { sequence: number; active: boolean };
   /** The learner is at the worksheet rather than at a lesson: its bar and its chrome are shown. */
   shown: boolean;
+  preparingLesson?: boolean;
   /** What the worksheet's bar offers at the end, once it is handed in. */
   endAction?: ReactNode;
   /** Starts another worksheet at once: offered as soon as this one is marked. */
@@ -1350,8 +1352,9 @@ export function LearningWhiteboard({
   useEffect(() => {
     if (followLessonRequest === handledFollowRequestRef.current) return;
     handledFollowRequestRef.current = followLessonRequest;
-    followLesson("control");
-  }, [followLessonRequest, followLesson]);
+    // While preparing a question, release the hold without framing the previous lesson.
+    followLesson(worksheet?.preparingLesson ? "seek" : "control");
+  }, [followLessonRequest, followLesson, worksheet?.preparingLesson]);
   // Where the worksheet is shown: the page the learner is at, exactly as large as the screen. One without pages shows the
   // question in hand, before it is handed in at one scale for all of it. Opened with no lesson beside it, it is where the
   // board starts; a saved lesson takes precedence unless the learner explicitly requested the sheet. A worksheet kept on this device is framed only once
@@ -1406,17 +1409,18 @@ export function LearningWhiteboard({
   // A lesson about a question is asked for on its page, and that is where the learner comes back to.
   const explainWorksheetItem = useCallback((itemId: string, go: (itemId: string) => void) => { toPageOfItem(itemId); go(itemId); }, [toPageOfItem]);
   const framedWorksheetRef = useRef<string | null>(null);
+  const worksheetShown = Boolean(worksheet?.shown);
   const worksheetFocused = Boolean(worksheet?.focus.active);
   const worksheetSettled = Boolean(worksheet && (["answering", "submitted"].includes(worksheet.controller.phase) || worksheet.controller.problem));
   useEffect(() => {
-    if (!worksheetLayer || !worksheetSheet || !worksheetSettled || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
+    if (!worksheetShown || !worksheetLayer || !worksheetSheet || !worksheetSettled || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
     framedWorksheetRef.current = worksheetSheet.worksheet_id;
     toPageOfItem(worksheetControllerRef.current?.activeItemId);
     const view = worksheetView();
     if (view && (worksheetFocused || (questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()))) {
       cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, ...view }, worksheetFocused);
     }
-  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetFocused, worksheetView, toPageOfItem]);
+  }, [worksheetShown, worksheetLayer, worksheetSheet, worksheetSettled, worksheetFocused, worksheetView, toPageOfItem]);
   // The learner's own moves of the board turn the pages as well.
   useEffect(() => {
     const view = mountedRef.current?.view, viewport = viewportRef.current;
@@ -1429,7 +1433,6 @@ export function LearningWhiteboard({
   }, [worksheetLayer, worksheetSheet, toWorksheetPage]);
   // A page is as large as the screen, so it is shown anew when that changes. An on-screen keyboard can take half of it:
   // the question being put right is then shown by itself, not a page too small to read.
-  const worksheetShown = Boolean(worksheet?.shown);
   useEffect(() => {
     const viewport = viewportRef.current;
     if (!worksheetShown || !viewport || !isPaged(worksheetSheet) || typeof ResizeObserver === "undefined") return;
@@ -1452,13 +1455,14 @@ export function LearningWhiteboard({
   useEffect(() => {
     if (worksheetFocusSequence === handledWorksheetFocusRef.current) return;
     handledWorksheetFocusRef.current = worksheetFocusSequence;
+    if (!worksheetShown || !worksheetFocused) return;
     const view = worksheetView();
     if (view) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet:${worksheetFocusSequence}`, ...view });
-  }, [worksheetFocusSequence, worksheetView]);
+  }, [worksheetFocusSequence, worksheetFocused, worksheetShown, worksheetView]);
   useEffect(() => {
     // Left by any other way than "back to the lesson" (a lesson played, a new question): lessons move the camera again.
-    if (!worksheetFocused && cameraControllerRef.current?.leaveWorksheet()) mountedRef.current?.view.releaseHostCamera();
-  }, [worksheetFocused]);
+    if (!worksheetShown && cameraControllerRef.current?.leaveWorksheet()) mountedRef.current?.view.releaseHostCamera();
+  }, [worksheetShown]);
   // A card's count slider is live only while its task is open, and its track stops where a trade lands (0023 amendment 4).
   const variableControls = runtime ? variableControlModels(runtime.board, { live: (alias) => runtime.studentVariableLive(alias) }) : [];
   const studentTasks = runtime?.studentTasks ?? [];
@@ -3261,7 +3265,10 @@ export function LearningWhiteboard({
       onInkSaveHandlerChangeRef.current?.(async () => {
         handwritingInputRef.current?.pause("tool");
         // Until the saved ink is back the editor is empty, and nothing can have been written: saving would erase it.
-        if (restored) await current.saveNow();
+        if (!restored || current.state?.saved) return;
+        // saveNow cancels the autosave timer but exports SVG synchronously.
+        await afterPaint();
+        if (isCurrent() && !inkDestroyed && !current.state?.saved) await current.saveNow();
       });
       current.setPenWidth?.(inkPenWidthRef.current);
       current.setMode("navigate");

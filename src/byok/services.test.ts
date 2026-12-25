@@ -4,7 +4,7 @@ vi.mock("@/api/client", () => ({ getToken: () => api.token, getSelectedProfileId
 import { getService, getServiceStatus, hasServiceCredential, listClientServices, prepareClientServices, resetClientServices, serviceRequest, saveClientService, deleteClientService, getServiceForTest } from "./services";
 const configured = (hasCredential = true) => ({ profile_id: "alice", services: { tts: { provider: "volcano", enabled: true, has_credential: hasCredential, params: { auth_mode: "api-key", resource_id: "seed-tts-2.0", voice: "voice-one" }, credential_revision: "key-hash", revision: "r1", execution_target: "client" } } });
 beforeEach(() => { delete window.OctosNativeByok; api.token = "alice"; api.profile = "alice"; api.request.mockReset(); resetClientServices(); });
-afterEach(() => { delete window.OctosNativeByok; });
+afterEach(() => { resetClientServices(); vi.useRealTimers(); delete window.OctosNativeByok; });
 function native(local = true) {
   const bridge = { request: vi.fn(), cancel: vi.fn(), bindScope: vi.fn(() => '{"ok":true}'),
     reconcile: vi.fn((raw: string) => { const envelope = JSON.parse(raw); envelope.services.tts.local_credential = local; envelope.services.tts.account_synced = true; return JSON.stringify(envelope); }),
@@ -94,9 +94,69 @@ describe("owner-scoped metadata and local native keys", () => {
     api.request.mockResolvedValue({ profile_id: "alice", services: { asr: configured().services.tts } }); await prepareClientServices();
     expect(hasServiceCredential(getService("asr"), "asr")).toBe(false); expect(getServiceStatus("asr").detail).toContain("录入一次");
   });
+  it("retains encrypted speech across expiry, then binds the newly authenticated profile", async () => {
+    const bridge = native();
+    api.request.mockResolvedValue(configured());
+    await prepareClientServices();
+    const active = serviceRequest();
+    api.token = "";
+    window.dispatchEvent(new Event("crew:token_cleared"));
+    expect(active.signal.aborted).toBe(true);
+    expect(getService("tts")).toBeUndefined();
+    expect(bridge.clearCredentials).not.toHaveBeenCalled();
+    api.token = "renewed";
+    await prepareClientServices();
+    expect(bridge.bindScope).toHaveBeenLastCalledWith(location.origin, configured().profile_id);
+    expect(getService("tts")?.local_credential).toBe(true);
+    api.profile = "other-profile";
+    api.request.mockResolvedValue({ ...configured(), profile_id: api.profile });
+    await prepareClientServices();
+    expect(bridge.bindScope).toHaveBeenLastCalledWith(location.origin, api.profile);
+  });
+
+  it("reports a timeout and recovers on the first automatic retry", async () => {
+    vi.useFakeTimers();
+    api.request.mockImplementationOnce((_, { signal }) => new Promise((_, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("timeout")));
+    })).mockResolvedValue(configured());
+    const failure = expect(prepareClientServices()).rejects.toThrow("timeout");
+    expect(getServiceStatus("tts").state).toBe("checking");
+    await vi.advanceTimersByTimeAsync(8000);
+    await failure;
+    expect(getServiceStatus("asr").state).toBe("network_error");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(getServiceStatus("tts").state).toBe("configured_unverified");
+    expect(getServiceStatus("asr").state).toBe("unconfigured");
+  });
+
+  it.each(["online", "focus", "visibilitychange"])("bounds retries and resumes on %s", async event => {
+    vi.useFakeTimers();
+    api.request.mockRejectedValue(new Error("offline"));
+    await expect(prepareClientServices()).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(api.request).toHaveBeenCalledTimes(5);
+    api.request.mockResolvedValue(configured());
+    const target = event === "visibilitychange" ? document : window;
+    target.dispatchEvent(new Event(event));
+    target.dispatchEvent(new Event(event));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(api.request).toHaveBeenCalledTimes(6);
+    expect(getServiceStatus("tts").state).toBe("configured_unverified");
+  });
+
+  it("cancels scheduled recovery on logout", async () => {
+    vi.useFakeTimers();
+    api.request.mockRejectedValue(new Error("offline"));
+    await expect(prepareClientServices()).rejects.toThrow();
+    window.dispatchEvent(new Event("crew:token_cleared"));
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(api.request).toHaveBeenCalledOnce();
+  });
+
   it("logout clears native encrypted credentials and cancels all in-flight work", async () => {
     const bridge = native(); api.request.mockResolvedValue(configured()); await prepareClientServices(); const owned = serviceRequest();
-    window.dispatchEvent(new Event("crew:token_cleared"));
+    window.dispatchEvent(new Event("crew:explicit_logout"));
     expect(owned.signal.aborted).toBe(true); expect(bridge.clearCredentials).toHaveBeenCalledOnce(); expect(getService("tts")).toBeUndefined();
   });
 });

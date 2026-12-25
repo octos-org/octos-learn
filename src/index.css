@@ -4780,6 +4780,16 @@ button, a, input, textarea {
   border-color: var(--color-border);
 }
 
+/* Avoid full-screen backdrop sampling on Android WebView. */
+[data-runtime-platform="android"] :is(.studio-scrim, .studio-glass-nav, .workbench-topbar, .backdrop-blur-sm, .classic-home-smart-panel .smart-home-panel),
+[data-runtime-platform="android"] .teach-delete-dialog::backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+[data-runtime-platform="android"] .studio-scrim { background: rgba(12, 17, 48, .55); }
+[data-runtime-platform="android"] .studio-glass-nav,
+[data-runtime-platform="android"] .workbench-topbar { background: var(--color-surface); }
+
 .studio-scrim {
   position: fixed;
   inset: 0;

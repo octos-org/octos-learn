@@ -8,7 +8,7 @@ import { WorksheetDiagram } from "./worksheet-diagram";
 import { rowDividers } from "./worksheet-composite";
 import { footerBox, hasNext, placeIn, promptHeight, resultCovers, resultHeight, sheetHeight, shownSheet } from "./worksheet-geometry";
 import { WorksheetPager, WorksheetPages } from "./worksheet-pages";
-import { ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
+import { AnswerToggle, ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score } from "./worksheet-parts";
 import { useSelectedTeacher } from "../teachers/teachers";
 import { redPenOf, type RedPen } from "./red-pen";
 import { RedPenMark, RedPenScore } from "./red-pen-drawing";
@@ -63,11 +63,12 @@ function ItemResult({ item, result, controller, lesson, explainDisabled, onExpla
         <span>{tr("我看到的是：{{v0}}", { v0: answerLine(item, result) })}</span>
         <button type="button" data-testid={`worksheet-misread-${item.item_id}`} onClick={() => setMisread(result.revision)}><Pencil size={18} aria-hidden="true" />{tr("我写的不是这个")}</button>
       </>) : null}
-      {lesson === "asking" ? <span role="status">{tr("正在准备讲解…")}</span> : (
+      {lesson === "asking" ? <button type="button" disabled aria-busy="true"><span role="status">{tr("正在准备讲解…")}</span></button> : (
         <button type="button" data-testid={`worksheet-explain-${item.item_id}`} disabled={!lesson && explainDisabled} onClick={lesson ? onViewLesson : onExplain}>
           <Lightbulb size={18} aria-hidden="true" />{lesson ? tr("看这道题的讲解") : tr("讲解这道题")}
         </button>
       )}
+      <AnswerToggle key={result.revision} result={result} />
       {result.status !== "correct" && onDrill ? <button type="button" data-testid={`worksheet-drill-${item.item_id}`} onClick={onDrill}><Dumbbell size={18} aria-hidden="true" />{tr("更多此类练习")}</button> : null}
     </div>
     {result.explanation ? <p className="learning-worksheet-explanation" data-testid={`worksheet-explanation-${item.item_id}`}>{result.explanation}</p> : null}

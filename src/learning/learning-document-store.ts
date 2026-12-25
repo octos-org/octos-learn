@@ -147,6 +147,7 @@ function write(key: string, value: unknown): Promise<void> {
   return work;
 }
 export async function flushLearningDocumentWrites(): Promise<void> {
+  if (!pending.size && !failures.size) return;
   let current;
   do { current = queue; await current; } while (current !== queue);
   if (failures.size) throw new Error(errorMessage);

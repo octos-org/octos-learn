@@ -57,6 +57,19 @@ describe('IndexedDB learning documents', () => {
     expect((await store.createIndexedPlaybackStore('lesson')).load('lesson')).toBeUndefined();
   });
 
+  it('resolves a clean flush immediately but waits for pending documents', async () => {
+    const store = await import('./learning-document-store');
+    const clean = vi.fn();
+    void store.flushLearningDocumentWrites().then(clean);
+    await Promise.resolve();
+    expect(clean).toHaveBeenCalledOnce();
+    const written = vi.fn();
+    const save = store.learningDocument.save('flush-test', record).then(written);
+    await store.flushLearningDocumentWrites();
+    expect(written).toHaveBeenCalledOnce();
+    await save;
+  });
+
   it('keeps an ink save pending on quota failure and completes it once after retry', async () => {
     const store = await import('./learning-document-store');
     await store.initializeLearningDocuments();
@@ -68,6 +81,7 @@ describe('IndexedDB learning documents', () => {
     const save = Promise.resolve(store.indexedInkStore.save('octos-learning-ink:v1:test', record)).then(() => { committed++; });
     await vi.waitFor(() => expect(store.learningStorageStatus.getSnapshot()).toContain('保存失败'));
     expect(committed).toBe(0);
+    await expect(store.flushLearningDocumentWrites()).rejects.toThrow('保存失败');
     expect(store.hasStoredInk('octos-learning-ink:v1:test')).toBe(false);
     fail.mockImplementation(original);
     await store.retryLearningDocumentWrites();

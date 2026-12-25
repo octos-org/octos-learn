@@ -480,7 +480,7 @@ for (const { warmUps, main, topic, columns } of [{ warmUps: 10, main: 5, topic: 
     expect(ink.x).toBeGreaterThanOrEqual(answer.x);
     expect(ink.y).toBeGreaterThanOrEqual(answer.y);
     expect(ink.y + ink.height).toBeLessThanOrEqual(answer.y + answer.height);
-    // Its words are whole beside all three buttons.
+    // Its words are whole beside all four buttons.
     const used = await page.getByTestId("worksheet-result-w2").evaluate((element) => {
       const text = element.querySelector("small")!, buttons = [...element.querySelectorAll("button")];
       const range = document.createRange(); range.selectNodeContents(text);
@@ -488,14 +488,23 @@ for (const { warmUps, main, topic, columns } of [{ warmUps: 10, main: 5, topic: 
     });
     expect(used.cut).toBe(false);
     expect(used.free).toBeGreaterThanOrEqual(4);
-    await expect(page.getByTestId("worksheet-result-w2").getByRole("button")).toHaveText(["改一下", "讲解这道题", "更多此类练习"]);
+    const line = page.getByTestId("worksheet-result-w2");
+    await expect(line.getByRole("button")).toHaveText(["改一下", "讲解这道题", "查看答案", "更多此类练习"]);
+    const camera = await sheet(page).boundingBox();
+    await line.getByRole("button", { name: "查看答案" }).click();
+    await expect(line.locator("output")).toHaveText(`正确答案：${answers.w2!.accepted![0]![0]}`);
+    expect(await sheet(page).boundingBox()).toEqual(camera);
+    await line.getByRole("button", { name: "收起答案" }).click();
+    await expect(line.locator("output")).toHaveCount(0);
     await shot(page, `9-${warmUps}-results`);
+    await line.getByRole("button", { name: "查看答案" }).click();
     await page.getByTestId("worksheet-misread-w2").click();
     expect(apart((await page.locator("[data-worksheet-editing=w2]").boundingBox())!, answer)).toBe(true);
     await shot(page, `9-${warmUps}-correct`);
     await page.keyboard.type(answers.w2!.accepted![0]![0]!);
     await page.keyboard.press("Enter");
     await expect(markOf(page, "w2", "答对了")).toBeVisible();
+    await expect(line.locator("output")).toHaveCount(0);
     await expect(page.getByTestId("worksheet-percent")).toHaveText("100分");
     // Opened again: the same places.
     await page.reload();

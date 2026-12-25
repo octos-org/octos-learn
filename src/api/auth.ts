@@ -33,6 +33,9 @@ export async function status(): Promise<AuthStatusResponse> {
 }
 
 export async function logout(): Promise<void> {
+  // Clear local credentials on the user's action, even if the request hangs
+  // or an expired session redirects to sign-in before the response returns.
+  window.dispatchEvent(new Event("crew:explicit_logout"));
   await request("/api/auth/logout", { method: "POST" });
 }
 

@@ -9,13 +9,22 @@ import {
 } from "./award-events";
 import { AwardProgressToast } from "./award-progress-toast";
 
-// The ceremony and its particle layer load only when something is earned.
-const AwardCeremony = lazy(() => import("./award-ceremony"));
+const loadCeremony = () => import("./award-ceremony");
+const AwardCeremony = lazy(loadCeremony);
 
 /** Plays one ceremony per batch of newly earned achievements, in order. A
  * batch earned during a lesson waits until the lesson has finished; a ceremony
  * never interrupts a lesson or its narration. */
 export function AwardHost() {
+  useEffect(() => {
+    const preload = () => { void loadCeremony().catch(() => undefined); };
+    if (window.requestIdleCallback) {
+      const idle = window.requestIdleCallback(preload, { timeout: 1500 });
+      return () => window.cancelIdleCallback(idle);
+    }
+    const timer = window.setTimeout(preload, 500);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [showing, setShowing] = useState<number | null>(null);
   const [queue, setQueue] = useState<{ id: number; items: EarnedAchievement[] }[]>([]);
   const [progress, setProgress] = useState<(AchievementProgressBatch & { id: number })[]>([]);

@@ -51,6 +51,19 @@ describe("a marked worksheet", () => {
     show("ready", { worksheet, submission, phase: "submitted", confirm, ...change });
     return { confirm };
   };
+  it.each(["incorrect", "unanswered"])("reveals the %s answer locally and hides it again", status => {
+    marked({ status, expected_answer: "每人：6，还剩：2", revision: 2 }, {}, true);
+    const answer = "正确答案：每人：6，还剩：2";
+    expect(screen.queryByText(answer)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "查看答案" }));
+    expect(screen.getByText(answer)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "收起答案" }));
+    expect(screen.queryByText(answer)).toBeNull();
+  });
+  it.each(["correct", "pending", "unclear", "service_error"])("never offers the answer for %s", status => {
+    marked({ status, expected_answer: "42" });
+    expect(screen.queryByRole("button", { name: "查看答案" })).toBeNull();
+  });
   it("shows what was read beside a wrong answer, and one press opens it to be put right", async () => {
     const { confirm } = marked({ status: "incorrect", source: "recognition", recognized_text: "47", revision: 2, explanation: "50 - 8 = 42。" });
     expect(screen.getByText("我看到的是：47")).toBeTruthy();
@@ -134,6 +147,15 @@ describe("a worksheet of pages", () => {
   };
   const right = (...ids: string[]) => ids.map((item_id) => ({ item_id, status: "correct" as const }));
   const line = (id: string) => screen.queryByTestId(`worksheet-result-${id}`);
+
+  it("opens a paged answer without launching a lesson or moving the board", () => {
+    const actions = marked([{ item_id: "w1", status: "incorrect", expected_answer: "42" }, ...right("w2", "q1", "q2")]);
+    fireEvent.click(screen.getByRole("button", { name: "查看答案" }));
+    expect(screen.getByText("正确答案：42")).toBeTruthy();
+    for (const callback of [actions.onExplain, actions.onViewLesson, actions.onShowItem, actions.onTurn]) {
+      expect(callback).not.toHaveBeenCalled();
+    }
+  });
 
   it("never prints a malformed numeric diagram as part of the prompt", () => {
     for (const worksheet of [pagedFixture(), worksheetFixture()]) {

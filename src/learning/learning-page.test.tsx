@@ -592,8 +592,11 @@ describe("LearningPage", () => {
     render(<LearningPage />);
     await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
     act(() => learningWorkspaceMock.props?.onInkSaveHandlerChange?.(save));
-    fireEvent.click(screen.getByRole("button", { name: tr("返回首页") }));
-
+    const home = screen.getByRole<HTMLButtonElement>("button", { name: tr("返回首页") });
+    fireEvent.click(home);
+    expect(home.disabled).toBe(true);
+    expect(home.getAttribute("aria-busy")).toBe("true");
+    fireEvent.click(home);
     expect(save).toHaveBeenCalledOnce();
     expect(navigateMock).not.toHaveBeenCalledWith("/");
     act(() => finishSave?.());

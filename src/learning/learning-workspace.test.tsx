@@ -28,6 +28,7 @@ import {
   buildDegradedVisualRetryContext,
   buildDegradedVisualRetryPrompt,
 } from "./degraded-visual-retry";
+import * as boardRuntime from "./oll/oll-lesson-runtime";
 import { LearningWorkspace } from "./learning-workspace";
 import { saveSelectionEnhancementState, selectionSnapshotToPngFile } from "./selection-enhancements";
 import { BridgeTimeoutError } from "@/runtime/ui-protocol-bridge";
@@ -1747,6 +1748,68 @@ describe("LearningWorkspace", () => {
       const button = await screen.findByTestId(choice ? "worksheet-explain-q1" : "worksheet-explain-b");
       return { ...worksheetCanvas(), button, linkLesson, confirm, state, unmount: view.unmount };
     }
+
+    it.each([true, false])("paints once before preparing and follows a single explanation (scratch %s)", async scratch => {
+      const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+      const latest = () => board.mock.calls.at(-1)![0];
+      const { button, encode } = await openSheet({ scratch });
+      act(() => {
+        latest().worksheet!.onReturn();
+        latest().onLearnerHoldChange!(true);
+      });
+      expect(latest().worksheet?.focus.active).toBe(true);
+      const before = latest().followLessonRequest!;
+      act(() => { button.click(); button.click(); });
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "正在准备讲解…" }).disabled).toBe(true);
+      expect(encode).not.toHaveBeenCalled();
+      expect(sessionFilesMock.invokeSkillAction).not.toHaveBeenCalled();
+      expect(latest().worksheet?.focus.active).toBe(false);
+      expect(latest().worksheet?.shown).toBe(false);
+      expect(latest().followLessonRequest).toBeGreaterThan(before);
+      expect(screen.queryByTestId("follow-lesson")).toBeNull();
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce());
+      expect(encode).toHaveBeenCalledTimes(scratch ? 1 : 0);
+    });
+
+    it("follows a newly delivered explanation and a replay after the learner held the worksheet", async () => {
+      const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+      const latest = () => board.mock.calls.at(-1)![0];
+      const { button } = await openSheet({ scratch: false });
+      vi.stubGlobal("fetch", vi.fn(async () => ({
+        ok: true, json: async () => ({
+          dsl: "octos.lesson", version: "0.1", profile: "authoring",
+          lesson: { mode: "explain", language: "zh-CN", title: "减法", goals: ["口算"] },
+          steps: [{ key: "explain", purpose: "解释", beats: [{
+            key: "intro", say: "先从五十里减去八。", actions: [{
+              do: "write", as: "formula", kind: "math", role: "concept",
+              content: { latex: "50-8=42" }, place: { relation: "new_region" },
+            }],
+          }] }],
+          close: { summary: "总结", focus: ["formula"] },
+        }),
+      })));
+      sessionFilesMock.getSessionFiles.mockImplementation(async () => {
+        const turnId = sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]?.turn_id;
+        if (!turnId) return [];
+        const filename = `${turnId}.octos-lesson.json`;
+        return [{ filename, path: `study/oll/${filename}`, size_bytes: 100, modified_at: new Date().toISOString() }];
+      });
+      fireEvent.click(button);
+      const launched = latest().followLessonRequest!;
+      await waitFor(() => expect(latest().worksheet?.lessons.b).toBe("ready"));
+      await waitFor(() => expect(latest().followLessonRequest).toBeGreaterThan(launched));
+      fireEvent.click(screen.getByTestId("back-to-worksheet"));
+      act(() => latest().onLearnerHoldChange!(true));
+      expect(screen.getByTestId("follow-lesson")).toBeTruthy();
+      expect(latest().worksheet?.shown).toBe(true);
+      const before = latest().followLessonRequest!;
+      fireEvent.click(screen.getByTestId("worksheet-explain-b"));
+      expect(latest().followLessonRequest).toBeGreaterThan(before);
+      expect(latest().worksheet?.focus.active).toBe(false);
+      expect(latest().worksheet?.shown).toBe(false);
+      expect(screen.queryByTestId("follow-lesson")).toBeNull();
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
+    });
 
     it.each(["incorrect", "correct"] as const)("sends the %s answer and scratch work in one math lesson and shows the badge", async (status) => {
       const { button, context, linkLesson } = await openSheet({ status });

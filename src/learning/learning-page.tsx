@@ -13,6 +13,7 @@ import {
 import {
   ArrowLeft,
   Home,
+  LoaderCircle,
   Menu,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -665,6 +666,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
 
   const inkSaveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const leavingRef = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   const beginTransition = useAwardTransition();
   /** Until this page is gone: whatever is still being saved then must not take the learner anywhere. */
   const hereRef = useRef(false);
@@ -715,9 +717,10 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     requestedCourseTitle,
   ]);
 
-  const leaveTo = useCallback(async (destination: string) => {
+  const leaveTo = useCallback(async (destination: string, complete = false) => {
     if (leavingRef.current) return;
     leavingRef.current = true;
+    setLeaving(true);
     // On success, unmount releases this save's hold after the destination acquires its own.
     const transition = destination.startsWith("/board") ? beginTransition() : null;
     try {
@@ -727,12 +730,19 @@ export function LearningPage({ visit }: { visit?: symbol }) {
       transition?.finish();
       if (!hereRef.current) return;
       leavingRef.current = false;
+      setLeaving(false);
       window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
       return;
     }
     if (!hereRef.current) return;
     const current = recordRef.current;
-    if (current.status === "active") {
+    if (complete) {
+      const completed = updateLearningSession(current.id, { status: "completed" });
+      if (completed) {
+        recordRef.current = completed;
+        setRecord(completed);
+      }
+    } else if (current.status === "active") {
       updateLearningSession(current.id, { status: "paused" });
     }
     navigate(destination);
@@ -740,24 +750,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
 
   const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
-  const finishAndLeave = useCallback(async () => {
-    if (leavingRef.current) return;
-    leavingRef.current = true;
-    try {
-      await inkSaveHandlerRef.current?.();
-      await flushLearningDocumentWrites();
-    } catch {
-      leavingRef.current = false;
-      window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
-      return;
-    }
-    const completed = updateLearningSession(record.id, { status: "completed" });
-    if (completed) {
-      recordRef.current = completed;
-      setRecord(completed);
-    }
-    navigate("/");
-  }, [navigate, record.id]);
+  const finishAndLeave = useCallback(() => leaveTo("/", true), [leaveTo]);
 
   // Child effects run first, so an opening worksheet already has its own hold at handoff.
   const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
@@ -803,12 +796,14 @@ export function LearningPage({ visit }: { visit?: symbol }) {
           <button
             type="button"
             data-air-command="home"
+            disabled={leaving}
+            aria-busy={leaving}
             aria-label={returnLabel}
             title={returnToCollection ? tr("返回课程集") : returnLabel}
             onClick={() => void leaveTo(returnDestination)}
             className="learning-top-action-button flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/80 text-stone-600 shadow-sm backdrop-blur-md hover:text-cyan-800"
           >
-            {returnToCollection ? <ArrowLeft size={20} aria-hidden="true" /> : <Home size={20} />}
+            {leaving ? <LoaderCircle className="animate-spin" size={20} aria-hidden="true" /> : returnToCollection ? <ArrowLeft size={20} aria-hidden="true" /> : <Home size={20} />}
           </button>
           <button
             type="button"

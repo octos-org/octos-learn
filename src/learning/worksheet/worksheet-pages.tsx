@@ -9,7 +9,7 @@ import { WorksheetPagePrompt } from "./worksheet-diagram";
 import { rowDividers } from "./worksheet-composite";
 import { itemsOnPage, placeIn } from "./worksheet-geometry";
 import { questionName } from "./worksheet-lesson";
-import { ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score, TowerGoal } from "./worksheet-parts";
+import { AnswerToggle, ANSWER_BORDER, LABEL_HEIGHT, Confirmation, CorrectedParts, FrozenInk, Score, TowerGoal } from "./worksheet-parts";
 import { RedPenMark, RedPenScore, RedPenSign } from "./red-pen-drawing";
 import type { RedPen } from "./red-pen";
 import { markKind, markLabel, type GradingShow } from "./use-grading-show";
@@ -49,7 +49,7 @@ function ResultLine({ item, result, setEdits, controller, lesson, explainDisable
   }, [editing, item.item_id, setEdits]);
   if (controller.readingItems.includes(item.item_id)) return <p className="learning-worksheet-line" role="status" style={placeIn(item.result_bbox!, item.item_bbox)}><span>{tr("正在看你写的答案…")}</span></p>;
   // Until it is known what the learner wrote there is nothing to explain, and the service takes no lesson for it.
-  const explain = open && !lesson ? null : lesson === "asking" ? <span role="status">{tr("正在准备讲解…")}</span> : (
+  const explain = open && !lesson ? null : lesson === "asking" ? <button type="button" disabled aria-busy="true"><span role="status">{tr("正在准备讲解…")}</span></button> : (
     <button type="button" data-testid={`worksheet-explain-${item.item_id}`} disabled={!lesson && explainDisabled} onClick={lesson ? onViewLesson : onExplain}>
       <Lightbulb size={14} aria-hidden="true" />{lesson ? tr("看讲解") : tr("讲解这道题")}</button>
   );
@@ -69,7 +69,8 @@ function ResultLine({ item, result, setEdits, controller, lesson, explainDisable
       {mayCorrect ? <button type="button" data-testid={`worksheet-misread-${item.item_id}`} aria-expanded={editing}
         onClick={() => setCorrecting((current) => current === result.revision ? null : result.revision)}><Pencil size={13} aria-hidden="true" />{tr("改一下")}</button> : null}
       {explain}
-      {open || !onDrill ? null : <button type="button" className="worksheet-drill" data-testid={`worksheet-drill-${item.item_id}`} onClick={onDrill}><Dumbbell size={14} aria-hidden="true" />{tr("更多此类练习")}</button>}
+      <AnswerToggle key={result.revision} result={result} />
+      {open || !onDrill ? null : <button type="button" className="worksheet-drill" title={tr("更多此类练习")} data-testid={`worksheet-drill-${item.item_id}`} onClick={onDrill}><Dumbbell size={16} aria-hidden="true" /><span>{tr("更多此类练习")}</span></button>}
     </div>
     {editing ? (
       // Over the scratch box, so that what the learner wrote as their answer stays in sight.

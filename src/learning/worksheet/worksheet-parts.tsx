@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from "lucide-react";
 import { Fragment, memo, useEffect, useId, useMemo, useState } from "react";
 import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
@@ -7,6 +8,20 @@ import { questionName } from "./worksheet-lesson";
 import { itemLift, shownSheet } from "./worksheet-geometry";
 import type { GradingShow } from "./use-grading-show";
 import { HandwrittenText } from "./red-pen-drawing";
+
+/** Local to a single result revision. Revealing it never selects an item or moves the board. */
+export function AnswerToggle({ result }: { result: WorksheetItemResult }) {
+  const [shown, setShown] = useState(false);
+  if (!result.expected_answer || (result.status !== "incorrect" && result.status !== "unanswered")) return null;
+  const Icon = shown ? EyeOff : Eye;
+  return <>
+    <button type="button" className="worksheet-answer-toggle" aria-expanded={shown} title={shown ? tr("收起答案") : tr("查看答案")}
+      onClick={() => setShown(current => !current)}>
+      <Icon size={16} aria-hidden="true" /><span>{shown ? tr("收起答案") : tr("查看答案")}</span>
+    </button>
+    {shown && <output className="worksheet-expected">{tr("正确答案：{{v0}}", { v0: result.expected_answer })}</output>}
+  </>;
+}
 
 /** What a learner's own strokes turn into where they have said what they are. */
 const FADED = "#667085";

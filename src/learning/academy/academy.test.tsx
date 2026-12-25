@@ -15,7 +15,7 @@ vi.mock("../learning-session-sync", () => ({ discoverServerLearningSessions: vi.
 import { AcademyHeader } from "./academy-header";
 import { AtlasPage } from "./atlas-page";
 import { AchievementsPage } from "./achievements-page";
-import { currentWeek, seasonWindows, timeGreeting, upcomingSeasons } from "./achievement-display";
+import { BADGE_ART, currentWeek, seasonWindows, timeGreeting, upcomingSeasons } from "./achievement-display";
 import { HallHero } from "./hall-hero";
 import { RecordsPage } from "./records-page";
 import { LearningHistory } from "../learning-history";
@@ -220,7 +220,11 @@ it("shows every achievement in the hall: earned with who presented it, progress,
   expect(screen.queryByText("火眼金睛")).toBeNull();
   expect(screen.getByRole("button", { name: "植树小工程师，未获得" })).toBeTruthy();
   expect(within(screen.getByRole("button", { name: "十星成列，未获得" })).getByLabelText("进度 3 / 10")).toBeTruthy();
+  // Each rendered medal looks up its artwork. Opening the dialog should render only that medal.
+  const artwork = vi.spyOn(BADGE_ART, "has");
   fireEvent.click(screen.getByRole("button", { name: "星夜学者，已获得" }));
+  expect(artwork).toHaveBeenCalledOnce();
+  artwork.mockRestore();
   const dialog = screen.getByRole("dialog");
   expect(within(dialog).getByText(/苏绯：夜里九点后还在听讲。记录在案，也请按时休息。/)).toBeTruthy();
   expect(within(dialog).getByText("解锁「星夜学者」")).toBeTruthy();

@@ -113,6 +113,7 @@ export interface WorksheetItemResult {
   revision: number;
   /** How the question is solved. Sent only once the question is settled. */
   explanation?: string;
+  expected_answer?: string;
   confidence?: "high" | "medium" | "low";
   lesson_turn_id?: string;
 }

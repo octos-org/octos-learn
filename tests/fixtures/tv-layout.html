@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" data-runtime-platform="android">
+  <head><meta charset="utf-8"><title>TV layout</title></head>
+  <body>
+    <div id="root" class="learning-workspace"></div>
+    <script type="module">
+      import { createElement } from "react";
+      import { createRoot } from "react-dom/client";
+      import "/src/index.css";
+      import "/src/learning/learning-workspace.css";
+      import "/src/learning/academy/academy.css";
+      import { OllCourseOutline } from "/src/learning/oll/oll-course-outline";
+      import { ACHIEVEMENTS } from "/src/learning/academy/achievement-catalog";
+      import { muteAwardVoice } from "/src/learning/academy/award-events";
+      import AwardCeremony from "/src/learning/academy/award-ceremony";
+
+      const root = createRoot(document.getElementById("root"));
+      const params = new URLSearchParams(location.search);
+      if (params.has("awards")) {
+        muteAwardVoice("layout", true);
+        const lead = ACHIEVEMENTS.find(item => item.rarity === "x" && item.title);
+        const items = [lead, ...ACHIEVEMENTS.filter(item => item !== lead)].slice(0, Number(params.get("awards")))
+          .map(({ id }) => ({ achievement_id: id, scope: "", new: true }));
+        root.render(createElement(AwardCeremony, { items, onDone() {} }));
+      } else {
+        localStorage.setItem("octos-teacher-skin-portrait-introduced", "true");
+        localStorage.setItem("octos-teacher-skin", params.get("skin"));
+        const steps = Array.from({ length: 20 }, (_, i) => ({ id: String(i), title: "第" + (i + 1) + "步", beats: [] }));
+        const outline = [{ id: "math", title: "数学", steps }];
+        root.render(createElement(OllCourseOutline, { runtime: { outline, cursor: 0 } }));
+      }
+    </script>
+  </body>
+</html>
