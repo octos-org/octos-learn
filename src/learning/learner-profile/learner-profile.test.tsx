@@ -204,6 +204,23 @@ describe("the learner profile on a device", () => {
     }
   });
 
+  it("aborts an in-flight profile PUT and drops its local edit on a same-token switch", async () => {
+    localStorage.setItem("selected_profile", "alice");
+    let signal: AbortSignal | undefined;
+    const api = new HistoryApi({ owner: "alice", token: "token" }, (_url, init) => new Promise((_resolve, reject) => {
+      expect(init?.method).toBe("PUT");
+      signal = init!.signal!;
+      signal.addEventListener("abort", () => reject(signal?.reason));
+    }));
+    const saving = saveLearnerProfile(api, fields(), 0);
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    localStorage.setItem("selected_profile", "bob");
+    window.dispatchEvent(new Event("octos:identity-changed"));
+    expect(signal?.aborted).toBe(true);
+    await expect(saving).rejects.toThrow();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
   it("stops reading for an account that has left", async () => {
     let signal!: AbortSignal;
     const fetcher = vi.fn((_url: unknown, init?: RequestInit) => new Promise<Response>((_, reject) => { signal = init!.signal!; signal.addEventListener("abort", () => reject(signal.reason as Error)); })) as unknown as typeof fetch;
@@ -427,6 +444,33 @@ describe("asking for the profile", () => {
     expect(await asked).toBeUndefined();
     expect(screen.queryByTestId("learner-profile-dialog")).toBeNull();
     expect([alice.sent, bob.sent]).toEqual([[], []]);
+  });
+
+  it.each(["open", "before notification", "opening the save API"])("cancels Alice's preliminary form on a same-token profile switch while %s", async (stage) => {
+    localStorage.setItem("selected_profile", "alice");
+    const alice = account(), bob = account("bob");
+    opened.api = alice.api;
+    let ask!: ReturnType<typeof useLearnerProfilePrompt>["ask"];
+    const Host = () => { const prompt = useLearnerProfilePrompt(); ask = prompt.ask; return prompt.dialog; };
+    render(<Host />);
+    let asked!: ReturnType<typeof ask>;
+    await act(async () => { asked = ask(); });
+    fireEvent.change(await screen.findByTestId("learner-profile-grade"), { target: { value: "primary_6" } });
+    const save = screen.getByRole("button", { name: tr("保存") });
+    let resume: (() => void) | undefined;
+    if (stage === "opening the save API") {
+      opened.api = new Promise(resolve => { resume = () => resolve(alice.api); });
+      fireEvent.click(save);
+    }
+    localStorage.setItem("selected_profile", "bob");
+    if (stage === "before notification") await act(async () => { fireEvent.click(save); });
+    opened.api = bob.api;
+    await act(async () => { window.dispatchEvent(new Event("octos:identity-changed")); resume?.(); });
+    expect(screen.queryByTestId("learner-profile-dialog")).toBeNull();
+    expect(await asked).toBeUndefined();
+    expect([alice.sent, bob.sent]).toEqual([[], []]);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(learnerProfileOnDevice("bob").fields).toBeNull();
   });
 
   it("gives nothing when another account signed in elsewhere and this page has not heard of it yet", async () => {

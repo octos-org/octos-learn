@@ -2,7 +2,7 @@ import { ACHIEVEMENT_BY_ID, DEFAULT_TITLE, MID_AUTUMN, SPRING_FESTIVAL, TITLES, 
 import { learningSnapshot, lightsStar, localDay, mapTopics } from "./map-progress.mjs";
 import { topicCatalog, topicStructure } from "./topic-catalog.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
-import { latestWorksheets, pendingMistakes } from "./worksheet-facts.mjs";
+import { pendingMistakes } from "./worksheet-facts.mjs";
 import { WORKSHEET_HIGH_SCORE, WORKSHEET_TOPICS } from "./worksheet-request.mjs";
 
 // Achievements are decided by these rules over recorded facts, never by a
@@ -211,52 +211,72 @@ function worksheetAwards(all, { award, reach, progress, day }) {
 
 // Sequence chooses the revision. Creation order chooses where that paper
 // acts on the book. Event-only histories retain first-settlement order.
-function mistakeAwards(events, pending, award, progress) {
+function mistakePapers(events, pending) {
   const settlements = events.filter(event => event.kind === "worksheet_settled")
     .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-  const papers = latestWorksheets(settlements);
+  const revisions = new Map();
+  for (const event of settlements) {
+    const id = event.data.worksheet_id;
+    if (!revisions.has(id)) revisions.set(id, []);
+    revisions.get(id).push(event);
+  }
   for (const source of pending) {
-    if (!papers.has(source.data.worksheet_id)) papers.set(source.data.worksheet_id, source);
+    const id = source.data.worksheet_id;
+    if (!revisions.has(id)) revisions.set(id, [source]);
   }
   // A missing local paper keeps its first settlement slot. Sort only the
   // stored papers into the remaining slots, even in a mixed history.
-  const ordered = [...papers.values()];
-  const stored = ordered.filter(event => event.created_at)
-    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.paper_row - b.paper_row);
+  const ordered = [...revisions.values()];
+  const stored = ordered.filter(([first]) => first.created_at)
+    .sort(([a], [b]) => a.created_at.localeCompare(b.created_at) || a.paper_row - b.paper_row);
   let next = 0;
-  for (let i = 0; i < ordered.length; i++) {
-    if (ordered[i].created_at) ordered[i] = stored[next++];
-  }
-  const open = new Map(), cleared = new Set(), evidence = new Set();
+  return ordered.map(history => history[0].created_at ? stored[next++] : history);
+}
+
+function mistakeAwards(events, pending, award, progress) {
+  const open = new Map(), cleared = new Set(), fiveEvidence = new Set(), balance = new Set();
   const five = "mistake-five-cleared", target = ACHIEVEMENT_BY_ID.get(five).target;
   let firstClear = false, zero = false;
-  for (const event of ordered) {
-    const before = cleared.size;
-    let gained = false;
-    for (const [family, counts] of Object.entries(event.data.family_outcomes ?? {})) {
-      if (counts.incorrect) {
+  for (const history of mistakePapers(events, pending)) {
+    // Test each revision against the same incoming book. Only the final
+    // revision advances it, so a paper can never clear its own miss.
+    for (const event of history) {
+      const outcomes = Object.entries(event.data.family_outcomes ?? {});
+      const gains = outcomes.filter(([family, counts]) => counts.correct && !counts.incorrect && open.has(family));
+      const sources = gains.flatMap(([family]) => open.get(family));
+      // Pending grades affect the balance, but only a settlement can earn a medal.
+      for (const [family] of gains) {
+        if (event.kind !== "worksheet_settled" || cleared.size >= target) break;
+        if (cleared.has(family)) continue;
+        cleared.add(family);
+        for (const source of open.get(family)) fiveEvidence.add(source);
+        fiveEvidence.add(event);
+        if (cleared.size === target) award(five, event, { evidence: [...fiveEvidence] });
+      }
+      if (gains.length && event.data.mode === "review") {
+        if (!firstClear) {
+          award("mistake-first-clear", event, { evidence: [...sources, event] });
+          firstClear = true;
+        }
+        if (!zero && gains.length === open.size && !outcomes.some(([, counts]) => counts.incorrect)) {
+          award("mistake-zero", event, { evidence: [...balance, ...sources, event] });
+          zero = true;
+        }
+      }
+      if (event !== history.at(-1)) continue;
+      for (const [family] of gains) open.delete(family);
+      for (const [family, counts] of outcomes) {
+        if (!counts.incorrect) continue;
         if (!open.has(family)) open.set(family, []);
         open.get(family).push(event);
-      } else if (counts.correct && open.has(family)) {
-        for (const source of open.get(family)) evidence.add(source);
-        open.delete(family);
-        cleared.add(family);
-        gained = true;
       }
-    }
-    if (!gained) continue;
-    // Keep the entire chain, including earlier drills that brought down the
-    // balance. Each award captures its own prefix before replay continues.
-    evidence.add(event);
-    if (before < target && cleared.size >= target) award(five, event, { evidence: [...evidence] });
-    if (event.data.mode !== "review") continue;
-    if (!firstClear) {
-      award("mistake-first-clear", event, { evidence: [...evidence] });
-      firstClear = true;
-    }
-    if (!zero && !open.size) {
-      award("mistake-zero", event, { evidence: [...evidence] });
-      zero = true;
+      // A new balance starts after the book is empty. Earlier independent
+      // clears are not prerequisites for bringing this balance to zero.
+      if (!open.size) balance.clear();
+      else if (gains.length && !zero) {
+        for (const source of sources) balance.add(source);
+        balance.add(event);
+      }
     }
   }
   if (cleared.size < target) progress.set(five, { current: cleared.size, target });

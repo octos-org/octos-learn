@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { getToken } from "@/api/client";
+import { getSelectedProfileId, getToken } from "@/api/client";
 import { tr } from "@/i18n";
 import { openHistoryApi, type HistoryApi } from "../history/history-api";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
@@ -32,16 +32,18 @@ export function useLearnerProfilePrompt(): { ask: (opened?: HistoryApi | null) =
   const here = useRef(false);
   useEffect(() => { here.current = true; return () => { here.current = false; pending.current?.(undefined); pending.current = null; }; }, []);
   const ask = useCallback(async (opened?: HistoryApi | null): Promise<ProfileAnswer> => {
-    const token = getToken();
+    const token = getToken(), profileId = getSelectedProfileId();
+    const current = () => here.current && getToken() === token && getSelectedProfileId() === profileId;
     if (!token) return undefined;
     const api = opened === undefined ? await openHistoryApi(token).catch(() => null) : opened;
+    if (!current() || (api && profileId && api.owner !== profileId)) return undefined;
     const known = api ? await currentProfile(api).catch(() => null) : null;
-    if (getToken() !== token || !here.current) return undefined;
+    if (!current()) return undefined;
     if (known) return known;
     pending.current?.(undefined);
     return new Promise<ProfileAnswer>((resolve) => {
       // The page may not have heard yet that another account signed in elsewhere: these are not its answers.
-      const done = (profile: ProfileAnswer) => { pending.current = null; setWaiting(null); resolve(getToken() === token ? profile : undefined); };
+      const done = (profile: ProfileAnswer) => { pending.current = null; setWaiting(null); resolve(current() ? profile : undefined); };
       pending.current = resolve;
       setWaiting({ done });
     });

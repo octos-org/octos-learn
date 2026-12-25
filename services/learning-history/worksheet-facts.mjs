@@ -128,22 +128,28 @@ export function worksheetHistory(store, owner, through) {
 }
 
 /** At the last settlement in this snapshot, some sources may still have
- * ungraded siblings. They can supply misses but never earn a completion. */
+ * ungraded siblings. Their grades affect the book without a completion. */
 export function pendingMistakes(store, owner, last) {
   if (!last) return [];
+  // Legacy papers have no frozen pending grades. A wrong-to-wrong edit
+  // changes updated_at but neither the miss nor its position in the book.
+  // Use the first grade to exclude newly answered siblings. For an already
+  // edited legacy answer the paper date is the only stable fallback.
   const rows = last.legacyFamilies
-    ? store.db.prepare(`SELECT w.worksheet_id,w.created_at,w.rowid AS paper_row,k.key_json
+    ? store.db.prepare(`SELECT w.worksheet_id,w.created_at,w.rowid AS paper_row,k.key_json,
+          CASE WHEN r.corrected_misread=1 AND r.updated_at>? THEN 'incorrect' ELSE r.status END AS status
         FROM worksheets w JOIN worksheet_results r USING(owner,worksheet_id)
         JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
-        WHERE w.owner=? AND w.created_at<=? AND (r.status='incorrect' AND r.updated_at<=?
-          OR r.corrected_misread=1 AND r.updated_at>?)
+        WHERE w.owner=? AND w.created_at<=? AND r.status IN ('incorrect','correct')
+          AND COALESCE(r.first_graded_at,CASE WHEN r.source='learner' THEN w.created_at ELSE r.updated_at END)<=?
           AND NOT EXISTS(SELECT 1 FROM events e WHERE e.owner=w.owner AND e.run_id='worksheet:' || w.worksheet_id
             AND e.kind='worksheet_settled' AND e.seq<=?)
-          AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=w.owner AND d.run_id='worksheet:' || w.worksheet_id)`)
-      .all(owner, last.occurred_at, last.occurred_at, last.occurred_at, last.seq)
-    : store.db.prepare(`SELECT w.worksheet_id,w.created_at,w.rowid AS paper_row,p.family_id
+          AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=w.owner AND d.run_id='worksheet:' || w.worksheet_id)
+        ORDER BY w.created_at,w.rowid,r.item_id`)
+      .all(last.occurred_at, owner, last.occurred_at, last.occurred_at, last.seq)
+    : store.db.prepare(`SELECT w.worksheet_id,w.created_at,w.rowid AS paper_row,p.family_id,p.status
         FROM worksheet_pending_misses p JOIN worksheets w USING(owner,worksheet_id)
-        WHERE p.owner=? AND p.seq=?`).all(owner, last.seq);
+        WHERE p.owner=? AND p.seq=? ORDER BY w.created_at,w.rowid`).all(owner, last.seq);
   const sources = new Map();
   for (const row of rows) {
     const family = row.family_id ?? answerKey(row)?.family_id;
@@ -152,7 +158,8 @@ export function pendingMistakes(store, owner, last) {
     if (!sources.has(worksheet_id)) sources.set(worksheet_id, {
       created_at, paper_row, run_id: `worksheet:${worksheet_id}`, data: { worksheet_id, family_outcomes: {} },
     });
-    sources.get(worksheet_id).data.family_outcomes[family] = { correct: 0, incorrect: 1 };
+    const outcome = sources.get(worksheet_id).data.family_outcomes[family] ??= { correct: 0, incorrect: 0 };
+    outcome[row.status]++;
   }
   return [...sources.values()];
 }

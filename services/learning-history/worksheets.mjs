@@ -72,7 +72,11 @@ export function createWorksheetSchema(db) {
   const add = (table, column, type) => {
     if (!db.prepare(`PRAGMA table_info(${table})`).all().some(({ name }) => name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   };
+  // Existing snapshots recorded misses only. A family with any miss still
+  // counts as incorrect even when another item on that paper was correct.
+  add("worksheet_pending_misses", "status", "TEXT NOT NULL DEFAULT 'incorrect'");
   add("worksheets", "request_json", "TEXT");
+  add("worksheet_results", "first_graded_at", "TEXT");
   add("worksheet_results", "revision", "INTEGER NOT NULL DEFAULT 0");
   add("worksheet_results", "recognized_texts", "TEXT");
   add("worksheet_results", "corrected_misread", "INTEGER NOT NULL DEFAULT 0");
@@ -209,7 +213,7 @@ function settledEvent({ worksheet_id, session_id, public_json }, { results, requ
   });
 }
 
-// A submitted paper can already supply misses before its last reading is
+// A submitted paper can already open or clear families before its last reading is
 // resolved. Freeze those sources alongside the settlement, without creating
 // a completion for an unfinished paper or leaking a later grade into a cursor.
 function appendSettlement(store, owner, event) {
@@ -218,14 +222,15 @@ function appendSettlement(store, owner, event) {
   const pending = store.db.prepare(`WITH unfinished AS (
       SELECT DISTINCT owner,worksheet_id FROM worksheet_results WHERE owner=? AND status IN ('pending','unclear','service_error')
     )
-    SELECT r.worksheet_id,k.key_json FROM unfinished JOIN worksheet_results r USING(owner,worksheet_id)
+    SELECT r.worksheet_id,r.status,k.key_json FROM unfinished JOIN worksheet_results r USING(owner,worksheet_id)
     JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
-    WHERE r.status='incorrect'
+    WHERE r.status IN ('incorrect','correct')
       AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=r.owner AND d.run_id='worksheet:' || r.worksheet_id)`);
-  const insert = store.db.prepare("INSERT OR IGNORE INTO worksheet_pending_misses VALUES(?,?,?,?)");
+  const insert = store.db.prepare(`INSERT INTO worksheet_pending_misses(owner,seq,worksheet_id,family_id,status) VALUES(?,?,?,?,?)
+    ON CONFLICT(owner,seq,worksheet_id,family_id) DO UPDATE SET status='incorrect' WHERE excluded.status='incorrect'`);
   for (const row of pending.all(owner)) {
     const family = reviewFamily(optionalObject(row.key_json).family_id);
-    if (family) insert.run(owner, seq, row.worksheet_id, family.family_id);
+    if (family) insert.run(owner, seq, row.worksheet_id, family.family_id, row.status);
   }
 }
 
@@ -431,10 +436,14 @@ export class WorksheetStore {
   /** Every change of a result counts its revision up, so that a page can tell which of two answers is the later one. */
   result(owner, worksheetId, item, { status, source = null, texts = null, confidence = null }) {
     const row = item.answer_format === "row";
-    this.db.prepare(`INSERT INTO worksheet_results(owner,worksheet_id,item_id,status,source,recognized_text,recognized_texts,confidence,updated_at,revision) VALUES(?,?,?,?,?,?,?,?,?,1)
+    const now = this.store.now();
+    const gradedAt = status === "correct" || status === "incorrect" ? now : null;
+    this.db.prepare(`INSERT INTO worksheet_results(owner,worksheet_id,item_id,status,source,recognized_text,recognized_texts,confidence,updated_at,first_graded_at,revision) VALUES(?,?,?,?,?,?,?,?,?,?,1)
       ON CONFLICT(owner,worksheet_id,item_id) DO UPDATE SET status=excluded.status,source=excluded.source,recognized_text=excluded.recognized_text,recognized_texts=excluded.recognized_texts,
+        first_graded_at=COALESCE(worksheet_results.first_graded_at,
+          CASE WHEN worksheet_results.status='incorrect' THEN worksheet_results.updated_at ELSE excluded.first_graded_at END),
         confidence=excluded.confidence,updated_at=excluded.updated_at,revision=worksheet_results.revision+1`)
-      .run(owner, worksheetId, item.item_id, status, source, texts && !row ? texts[0] : null, texts && row ? JSON.stringify(texts) : null, confidence, this.store.now());
+      .run(owner, worksheetId, item.item_id, status, source, texts && !row ? texts[0] : null, texts && row ? JSON.stringify(texts) : null, confidence, now, gradedAt);
   }
 
   /** What was written for an item, as it is sent: `text`, or for a row `texts`, one for each blank. Null when there is none. */

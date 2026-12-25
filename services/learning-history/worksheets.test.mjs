@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { createHistoryHandler } from "./server.mjs";
 import { queryLearningMap } from "./map-progress.mjs";
-import { queryWeeklyReport, weekStartOf } from "./weekly-report.mjs";
+import { queryMonthlyReport, queryWeeklyReport, weekStartOf } from "./weekly-report.mjs";
 import { HistoryStore } from "./store.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
 import { BANK_ID, QUESTIONS, TOPICS, build, instances } from "./worksheet-bank/index.mjs";
@@ -1134,6 +1134,11 @@ test("a graded item can earn a clear while another item on the original is still
   await finish(sheet, sheet.items.length);
   assert.equal((await mistakes()).open_count, 0);
   assert.equal(awards()["mistake-zero"].evidence_event_id, settledEvents()[0].id);
+  // A pre-upgrade snapshot has no status column and recorded only misses.
+  store.db.exec("ALTER TABLE worksheet_pending_misses DROP COLUMN status");
+  store.close();
+  store = new HistoryStore(join(root, "history.sqlite"));
+  assert.equal(awards()["mistake-zero"].evidence_event_id, settledEvents()[0].id);
 });
 
 test("correcting the review reading clears its source once and preserves the first score's snapshot", async () => {
@@ -1290,4 +1295,107 @@ test("a source settling after its review retains its paper position and the earl
   assert.deepEqual((await mistakes()).open.map(row => row.family_id), ["interval-circle"]);
   assert.deepEqual(mistakeAwards().map(a => a.achievement_id), ["mistake-first-clear"]);
   assert.deepEqual(mistakeAwards(through), initial);
+});
+
+test("a May 29 partial review keeps first-clear in May when the June 2 correction earns zero", async () => {
+  const may = "2026-05-29T12:00:00.000Z", june = "2026-06-02T12:00:00.000Z";
+  store.now = () => may;
+  await finish(sheetOf("learn-may", "queue-total", "interval-circle").worksheet, 0);
+  const sheet = (await review("learn-partial", { question_count: 2 })).body.worksheet;
+  const { id, submission } = await finish(sheet, 1);
+  const first = settledEvents().at(-1);
+  assert.equal(first.data.percent, 50);
+  const week = () => queryWeeklyReport(store, "alice", { weekStart: "2026-05-25" });
+  const month = () => queryMonthlyReport(store, "alice", { month: "2026-05" });
+  const before = week(), digest = month().report_sha256;
+  assert.equal(awards()["mistake-first-clear"].earned_at, may);
+
+  store.now = () => june;
+  assert.equal((await confirm(id, "q2", 2, { text: keysOf(id).q2.accepted[0][0] }, submission)).status, 200);
+  assert.equal(settledEvents().at(-1).data.percent, 100);
+  assert.equal(week().report_sha256, before.report_sha256);
+  assert.equal(month().report_sha256, digest);
+  assert.deepEqual(mistakeAwards(before.through).map(a => a.event.id), [first.id]);
+  const after = awards();
+  assert.equal(after["mistake-first-clear"].evidence_event_id, first.id);
+  assert.equal(after["mistake-first-clear"].earned_at, may);
+  assert.equal(after["mistake-zero"].earned_at, june);
+});
+
+test("an unfinished drill already cleared the sole family before a later review", async () => {
+  store.now = () => "2026-06-01T12:00:00.000Z";
+  const { id } = await finish(sheetOf("learn-source", "interval-circle").worksheet, 0);
+  const practice = (await drill("learn-practice", id, "q1")).body.worksheet;
+  const sheet = (await review("learn-review")).body.worksheet;
+  const drillId = practice.worksheet_id;
+  const sibling = practice.items.slice(1).find(item => item.answer_bbox).item_id;
+  const submitted = await submit(drillId, { ink: ink(stroke("s1", "q1"), stroke("s2", sibling)) });
+  assert.equal(submitted.status, 200, submitted.text);
+  const graded = await read(drillId, [{ item_id: "q1", status: "read", text: keysOf(drillId).q1.accepted[0][0], confidence: "high" }]);
+  assert.equal(status(graded, "q1"), "correct");
+  assert.equal(keysOf(drillId).q1.family_id, "interval-circle");
+  assert.equal((await mistakes()).open_count, 0);
+  await finish(sheet, sheet.items.length);
+  assert.equal(settledEvents().length, 2);
+  const through = store.upperBound("alice");
+  assert.deepEqual(mistakeAwards(through), []);
+  const answer = keysOf(drillId)[sibling].accepted[0];
+  await read(drillId, [{ item_id: sibling, status: "read", confidence: "high",
+    ...(answer.length > 1 ? { texts: answer } : { text: answer[0] }) }]);
+  assert.equal(settledEvents().length, 3);
+  assert.deepEqual(mistakeAwards(through), []);
+});
+
+test("a legacy pending source edited from 199 to 198 keeps the earlier medals and weekly digest", async () => {
+  store.now = () => "2026-05-29T12:00:00.000Z";
+  const { id } = sheetOf("learn-pending", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, [{ item_id: "q1", status: "read", text: "199", confidence: "high" }]);
+  const sheet = (await review("learn-review")).body.worksheet;
+  await finish(sheet, sheet.items.length);
+  store.db.prepare(`UPDATE events SET body=json_set(json_remove(body,'$.data.family_outcomes'),
+    '$.data.cleared_mistakes',json(?),'$.data.remaining_open_mistakes',0)`)
+    .run(JSON.stringify([{ family_id: "queue-total", source_worksheet_id: id }]));
+  store.db.exec("DELETE FROM worksheet_pending_misses; UPDATE worksheet_results SET first_graded_at=NULL");
+  const through = store.upperBound("alice");
+  const report = () => queryWeeklyReport(store, "alice", { weekStart: "2026-05-25", through });
+  const before = report(), medals = mistakeAwards(through);
+  assert.deepEqual(medals.map(a => a.achievement_id), ["mistake-first-clear", "mistake-zero"]);
+  store.now = () => "2026-06-02T12:00:00.000Z";
+  assert.equal(status(await confirm(id, "q1", 2, { text: "198" }), "q1"), "incorrect");
+  assert.deepEqual(mistakeAwards(through), medals);
+  assert.equal(report().report_sha256, before.report_sha256);
+  // A new grade on the same old paper is different from editing an existing miss.
+  assert.equal(status(await read(id, [{ item_id: "q2", status: "read", text: "199", confidence: "high" }]), "q2"), "incorrect");
+  assert.deepEqual(mistakeAwards(through), medals);
+  assert.equal(report().report_sha256, before.report_sha256);
+  assert.deepEqual(mistakeAwards().map(a => a.achievement_id), ["mistake-first-clear"]);
+});
+
+test("deleting an unrelated April source preserves the completed June first-clear comment", async () => {
+  store.now = () => "2026-04-20T12:00:00.000Z";
+  const april = await finish(sheetOf("learn-april", "clock-strikes").worksheet, 0);
+  await finish(sheetOf("learn-clear", "clock-strikes").worksheet, 1);
+  // Keep worksheet-count milestones out of the week under test even after deletion.
+  for (let i = 0; i < 3; i++) await finish(sheetOf("learn-extra-" + i, "clock-strikes").worksheet, 1);
+  store.now = () => "2026-05-29T12:00:00.000Z";
+  const source = await finish(sheetOf("learn-may", "queue-total", "interval-circle").worksheet, 0);
+  store.now = () => "2026-06-02T12:00:00.000Z";
+  const sheet = (await review("learn-june", { question_count: 2 })).body.worksheet;
+  await finish(sheet, 1);
+  const report = () => queryWeeklyReport(store, "alice", { weekStart: "2026-06-01" });
+  const before = report(), [first] = mistakeAwards();
+  assert.equal(first.achievement_id, "mistake-first-clear");
+  store.now = () => "2026-06-08T12:00:00.000Z";
+  const comments = new ReportCommentStore(store);
+  const [task] = comments.claim("alice", 0).tasks;
+  const execution = { session_id: "learn-report-0123456789abcdef0123456789abcdef#peer-report-1", turn_id: "11111111-2222-3333-4444-555555555555" };
+  assert.ok(comments.execution("alice", task.id, task.lease_id, execution).recorded);
+  const comment = "这周又完成了一份练习卷。";
+  assert.ok(comments.complete("alice", task.id, task.lease_id, { schema: 1, input_sha256: task.input.input_sha256, comment }).recorded);
+  store.deleteRun("alice", "worksheet:" + april.id);
+  assert.equal(report().report_sha256, before.report_sha256);
+  assert.deepEqual(report().achievements, before.achievements);
+  assert.equal(comments.commentFor("alice", report(), task.teacher_id), comment);
+  assert.deepEqual(first.run_ids, ["worksheet:" + source.id, "worksheet:" + sheet.worksheet_id]);
 });

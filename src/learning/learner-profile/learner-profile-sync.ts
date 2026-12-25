@@ -1,4 +1,4 @@
-import { getToken } from "@/api/client";
+import { getSelectedProfileId, getToken } from "@/api/client";
 import { HistoryAccountChanged, HistoryRequestError, openHistoryApi, type HistoryApi } from "../history/history-api";
 import { learnerProfileFields, validateLearnerProfile, type LearnerProfile, type LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 
@@ -41,9 +41,12 @@ const changed = (owner: string) => window.dispatchEvent(new CustomEvent(LEARNER_
 /** False when this device could not keep it. */
 function keep(owner: string, value: Stored): boolean {
   const next = JSON.stringify(value), before = raw(owner);
-  // Nothing here and nothing there: no change to tell anyone about.
-  if (before === next || (before === null && !value.saved && !value.pending && !value.revision)) return true;
-  try { localStorage.setItem(storageKey(owner), next); } catch { return false; }
+  const empty = !value.saved && !value.pending && !value.revision;
+  if (before === next || (before === null && empty)) return true;
+  try {
+    if (empty) localStorage.removeItem(storageKey(owner));
+    else localStorage.setItem(storageKey(owner), next);
+  } catch { return false; }
   changed(owner);
   return true;
 }
@@ -68,20 +71,23 @@ function inTurn<T>(write: () => Promise<T>): Promise<T> {
  * Sends the change waiting on this device, if there is one. Without a connection it goes on waiting; one the account
  * will never take, or that was cut short by another account signing in, is dropped.
  */
-const sendPending = (api: LearnerProfileApi) => inTurn(async (): Promise<LearnerProfileSaved> => {
+const sendPending = (api: LearnerProfileApi, token = getToken(), profileId = getSelectedProfileId()) => inTurn(async (): Promise<LearnerProfileSaved> => {
   const { pending } = stored(api.owner);
   if (!pending) return { status: "saved", view: learnerProfileOnDevice(api.owner) };
-  const token = getToken(), removed = removal(api.owner);
+  const removed = removal(api.owner);
+  const current = () => getToken() === token && getSelectedProfileId() === profileId && (!profileId || profileId === api.owner);
   const unchanged = () => JSON.stringify(stored(api.owner).pending) === JSON.stringify(pending);
   try {
+    if (!current()) throw new HistoryAccountChanged();
     const answer = await api.saveLearnerProfile(pending.fields, pending.base_revision);
+    if (!current()) throw new HistoryAccountChanged();
     // Removed with its account in the meantime, perhaps in another tab: the answer must not bring it back.
     if (removal(api.owner) !== removed) return { status: answer.status, view: learnerProfileOnDevice(api.owner) };
     const next: Stored = { ...storedOf(answer), ...(unchanged() ? {} : { pending: stored(api.owner).pending }) };
     keep(api.owner, next);
     return { status: answer.status, view: viewOf(next) };
   } catch (error) {
-    const dropped = refused(error) || getToken() !== token;
+    const dropped = refused(error) || !current();
     if (dropped && unchanged()) keep(api.owner, { ...stored(api.owner), pending: undefined });
     throw dropped ? new ChangeDropped(error) : error;
   }
@@ -127,10 +133,11 @@ export async function saveLearnerProfile(api: LearnerProfileApi, fields: Learner
 
 /** Sends what was filled in without a connection, if anything. Asks nothing of the service otherwise. */
 export async function sendWaitingLearnerProfile(token: string, open: OpenLearnerProfile = openHistoryApi): Promise<void> {
+  const profileId = getSelectedProfileId();
   const waiting = Object.keys(localStorage).some((key) => key.startsWith(PREFIX) && stored(key.slice(PREFIX.length)).pending);
   if (!waiting || getToken() !== token) return;
   const api = await open(token);
-  if (getToken() === token && stored(api.owner).pending) await sendPending(api);
+  if (getToken() === token && getSelectedProfileId() === profileId && (!profileId || api.owner === profileId) && stored(api.owner).pending) await sendPending(api);
 }
 
 /**
