@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_CATEGORIES, TITLES } from "./achievement-catalog.mjs";
-import { accountAwards } from "./achievements.mjs";
+import { HistoryStore } from "./store.mjs";
+import { accountAwards, evaluateAchievements } from "./achievements.mjs";
 
 let n = 0;
 const ev = (kind, when, data = {}, { run = "r1", session = "board-1" } = {}) => ({ version: 1, id: `e${n++}`, kind, occurred_at: when, device_id: "tv", session_id: session, run_id: run, data });
@@ -12,15 +13,17 @@ const day = (d, hour = 8) => `${d}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const run = (events, extra = {}) => accountAwards({ events, factsByTopic: new Map(), topics: [], teacherOfRun: () => null, ...extra });
 const earned = result => new Map(result.awards.map(award => [`${award.achievement_id}${award.scope ? `@${award.scope}` : ""}`, award.event.id]));
 
-test("the catalog has 87 achievements in 10 categories, unique titles, and no mastery claims", () => {
-  assert.equal(ACHIEVEMENTS.length, 87);
-  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 87);
-  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 7, 10, 10]);
-  assert.equal(TITLES.length, 23);
-  assert.equal(new Set(TITLES.map(title => title.name)).size, 23);
+test("the catalog has 116 achievements in 10 categories, unique titles, and no mastery claims", () => {
+  assert.equal(ACHIEVEMENTS.length, 116);
+  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 116);
+  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 32, 14, 10]);
+  assert.equal(TITLES.length, 47);
+  assert.equal(new Set(TITLES.map(title => title.name)).size, 47);
   for (const item of ACHIEVEMENTS) {
     assert.ok(["b", "s", "g", "x"].includes(item.rarity), item.id);
-    assert.doesNotMatch(`${item.name}${item.condition}`, /掌握|学会|精通|满分/, item.id);
+    assert.ok(item.flavor?.trim(), item.id);
+    if (item.name.includes("满分")) assert.match(item.condition, /100 分/, item.id);
+    assert.doesNotMatch(`${item.name}${item.condition}`, /掌握|学会|精通/, item.id);
   }
 });
 
@@ -158,4 +161,227 @@ test("worksheet awards count each sheet once, and a correction that makes a scor
   // A regular sheet with a high score is neither practice on a mistake nor a floor.
   const plain = earned(run([settled(day("2026-12-01"), "plain", 9, 10)]));
   assert.deepEqual([...plain.keys()], ["worksheet-first"]);
+});
+
+const sheet = (index, correct, details = {}, id = String(index)) => ev("worksheet_settled",
+  new Date(Date.UTC(2026, 0, 1, index)).toISOString(),
+  { worksheet_id: id, mode: "regular", questions: 10, correct, percent: correct * 10, ...details },
+  { run: `worksheet:${id}`, session: `board-${id}` });
+
+test("each worksheet ladder and thinking topic awards the exact crossing sheet and reports unfinished progress", () => {
+  const topics = ["intervals", "queues", "equalizing", "patterns", "substitution", "reasoning"];
+  const events = Array.from({ length: 50 }, (_, i) => sheet(i, 10, { topic_correct: { [topics[i % 6]]: 10 } }));
+  const result = run(events.toReversed()), got = earned(result);
+  const milestones = {
+    "worksheet-three": 3, "worksheet-five": 5, "worksheet-ten": 10, "worksheet-thirty": 30, "worksheet-fifty": 50,
+    "worksheet-right-20": 2, "worksheet-right-50": 5, "worksheet-right-150": 15, "worksheet-right-500": 50,
+    "worksheet-all-topics": 6, "worksheet-perfect-3": 3, "worksheet-streak-3": 3,
+  };
+  topics.forEach((topic, i) => { milestones[`topic-${topic}-10`] = i + 1; });
+  for (const [id, count] of Object.entries(milestones)) {
+    assert.equal(got.get(id), events[count - 1].id, id);
+    assert.ok(!result.progress.has(id));
+    const before = run(events.slice(0, count - 1));
+    assert.deepEqual(before.progress.get(id), {
+      current: id.startsWith("topic-") ? 0 : (count - 1) * (id.startsWith("worksheet-right-") ? 10 : 1),
+      target: ACHIEVEMENT_BY_ID.get(id).target,
+    }, id);
+  }
+});
+
+test("corrections replace counts and preserve the original order and day, even on tied timestamps", () => {
+  const first = sheet(0, 6, { topic_correct: { queues: 6 }, learner_corrections: 1, warm_up_perfect: true });
+  const corrected = sheet(48, 7, { topic_correct: { queues: 7 }, learner_corrections: 2, warm_up_perfect: true }, "0");
+  const tied = { ...first, occurred_at: corrected.occurred_at, id: "a" };
+  const next = sheet(24, 9);
+  const result = run([corrected, tied, next, first]);
+  for (const [id, current] of Object.entries({
+    "worksheet-three": 2, "worksheet-right-20": 16, "topic-queues-10": 7, "worksheet-all-topics": 1,
+    "worksheet-warmup-3": 1, "worksheet-streak-3": 1,
+  })) assert.deepEqual(result.progress.get(id), { current, target: ACHIEVEMENT_BY_ID.get(id).target }, id);
+  assert.equal(earned(result).get("worksheet-comeback"), next.id);
+  assert.equal(earned(result).has("worksheet-double-day"), false);
+  assert.equal(earned(result).has("worksheet-eagle-eye"), false);
+  const last = sheet(49, 10, { learner_corrections: 1, topic_correct: { queues: 3 } });
+  const got = earned(run([first, next, corrected, last]));
+  for (const id of ["worksheet-eagle-eye", "topic-queues-10", "worksheet-right-20", "worksheet-three"]) assert.equal(got.get(id), last.id);
+  const fixed = sheet(72, 10, { learner_corrections: 5 }, "0");
+  const updated = earned(run([first, next, corrected, last, fixed]));
+  assert.equal(updated.get("worksheet-comeback"), next.id);
+  assert.equal(updated.get("worksheet-streak-3"), fixed.id);
+  assert.equal(updated.has("worksheet-perfect-3"), false);
+});
+
+test("streaks show the trailing run until three, comeback requires adjacent scores, and double days use local dates", () => {
+  const events = [8, 9, 7, 8, 9, 10, 6].map((right, i) => sheet(i, right));
+  assert.equal(run(events.slice(0, 3)).progress.get("worksheet-streak-3").current, 0);
+  assert.equal(run(events.slice(0, 5)).progress.get("worksheet-streak-3").current, 2);
+  assert.equal(earned(run(events)).get("worksheet-streak-3"), events[5].id);
+  assert.equal(earned(run(events)).has("worksheet-comeback"), false);
+  const mid = [sheet(23, 7), sheet(24, 9)];
+  assert.equal(earned(run(mid)).has("worksheet-double-day"), false);
+  assert.equal(earned(run(mid, { utcOffsetMinutes: 60 })).get("worksheet-double-day"), mid[1].id);
+});
+
+test("challenge, warm-up, drill and tower rules check the right mode, score and unique sheet", () => {
+  const practice = { mode: "drill" };
+  const challenge = { style: "challenge", warm_up_perfect: true };
+  const events = [sheet(0, 7, challenge), sheet(1, 8, challenge), sheet(2, 10, challenge),
+    sheet(3, 8, practice), sheet(4, 10, practice, "3"), sheet(5, 7, { ...practice, source_explained: true }),
+    sheet(6, 10, { ...practice, source_explained: true }), sheet(7, 9, practice), sheet(8, 8, practice), sheet(9, 8, practice)];
+  const floors = [2, 8, 10];
+  for (const tower_floor of floors) {
+    const tower = { mode: "tower", tower_floor };
+    events.push(sheet(events.length, 7, tower), sheet(events.length + 1, 8, tower));
+  }
+  const got = earned(run(events));
+  for (const [id, index] of Object.entries({
+    "worksheet-challenge-first": 1, "worksheet-challenge-perfect": 2, "worksheet-warmup-3": 2,
+    "worksheet-drill-perfect": 4, "worksheet-learn-and-win": 6, "worksheet-drill-five": 9,
+    "worksheet-tower-2": 11, "worksheet-tower-8": 13, "worksheet-tower-10": 15,
+  })) assert.equal(got.get(id), events[index].id, id);
+  assert.deepEqual(run(events.slice(0, 9)).progress.get("worksheet-drill-five"), { current: 4, target: 5 });
+  assert.deepEqual(run(events.slice(0, 2)).progress.get("worksheet-warmup-3"), { current: 2, target: 3 });
+});
+
+test("deleting boards withdraws hidden and visible awards, silently reassigns evidence and never discloses secret progress", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const read = () => evaluateAchievements(store, "owner");
+    const first = sheet(0, 7, { learner_corrections: 2, topic_correct: { intervals: 7 } });
+    const second = sheet(1, 10, { mode: "drill", source_explained: true, learner_corrections: 1, topic_correct: { intervals: 3 } });
+    const third = sheet(2, 10, { mode: "drill", source_explained: true });
+    for (const event of [first, second, third]) store.appendOne("owner", event);
+    const initial = read();
+    const held = initial.achievements.map(item => item.achievement_id);
+    for (const id of ["worksheet-comeback", "worksheet-double-day", "worksheet-eagle-eye", "worksheet-learn-and-win", "topic-intervals-10", "worksheet-three"]) assert.ok(held.includes(id), id);
+    assert.ok(initial.progress.every(item => !held.includes(item.achievement_id)));
+    store.deleteSession("owner", first.session_id);
+    const remaining = read().achievements;
+    assert.ok(remaining.every(item => !item.new));
+    assert.equal(remaining.find(item => item.achievement_id === "worksheet-double-day").evidence_event_id, third.id);
+    for (const id of ["worksheet-comeback", "worksheet-eagle-eye", "topic-intervals-10", "worksheet-three"]) assert.ok(!remaining.some(item => item.achievement_id === id), id);
+    store.deleteSession("owner", second.session_id);
+    const final = read();
+    assert.ok(!final.achievements.some(item => item.achievement_id === "worksheet-double-day"));
+    assert.equal(final.achievements.find(item => item.achievement_id === "worksheet-learn-and-win").new, false);
+    store.deleteSession("owner", third.session_id);
+    const empty = read();
+    assert.deepEqual(empty.achievements, []);
+    assert.ok(empty.progress.every(item => !ACHIEVEMENT_BY_ID.get(item.achievement_id).hidden));
+  } finally { store.close(); }
+});
+
+test("numeric score breaks ties between settlements at 75 and 100 percent", () => {
+  const first = { ...sheet(0, 3, { questions: 4, percent: 75 }), id: "worksheet:0:75" };
+  const last = { ...sheet(0, 4, { questions: 4, percent: 100 }), id: "worksheet:0:100" };
+  for (const events of [[first, last], [last, first]]) {
+    const result = run(events);
+    assert.equal(earned(result).get("worksheet-first"), first.id);
+    assert.equal(earned(result).get("worksheet-perfect"), last.id);
+    assert.equal(result.progress.get("worksheet-right-20").current, 4);
+    assert.equal(result.progress.get("worksheet-streak-3").current, 1);
+  }
+});
+
+test("a surviving milestone moves to the new tenth sheet without another ceremony", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const read = () => evaluateAchievements(store, "owner").achievements.find(row => row.achievement_id === "worksheet-ten");
+    const events = Array.from({ length: 11 }, (_, i) => sheet(i, 8, { teacher_id: i === 10 ? "sufei" : "alan" }));
+    for (const event of events) store.appendOne("owner", event);
+    const original = read();
+    assert.equal(original.evidence_event_id, events[9].id);
+    store.deleteSession("owner", events[0].session_id);
+    assert.deepEqual(read(), { ...original, evidence_event_id: events[10].id, earned_at: events[10].occurred_at,
+      teacher_id: events[10].data.teacher_id, new: false });
+  } finally { store.close(); }
+});
+
+test("double day survives offset changes until either member of its pair is deleted", () => {
+  for (const removed of [23, 24]) {
+    const store = new HistoryStore(":memory:");
+    try {
+      const read = utcOffsetMinutes => evaluateAchievements(store, "owner", { utcOffsetMinutes }).achievements
+        .find(row => row.achievement_id === "worksheet-double-day");
+      for (const hour of [23, 24, 80]) store.appendOne("owner", sheet(hour, 7));
+      const pair = read(60);
+      assert.ok(pair.new);
+      assert.deepEqual(read(0), { ...pair, new: false });
+      store.deleteSession("owner", `board-${removed}`);
+      assert.equal(read(0), undefined);
+    } finally { store.close(); }
+  }
+});
+
+test("legacy double days require another distinct completion within a day of the evidence", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const read = utcOffsetMinutes => evaluateAchievements(store, "owner", { utcOffsetMinutes }).achievements
+      .find(row => row.achievement_id === "worksheet-double-day");
+    for (const event of [sheet(23, 7), sheet(24, 8), sheet(25, 9, {}, "24"), sheet(81, 7)]) store.appendOne("owner", event);
+    const pair = read(60);
+    assert.ok(pair.new);
+    store.db.prepare("UPDATE achievements SET partner_event_id=NULL WHERE achievement_id='worksheet-double-day'").run();
+    assert.deepEqual(read(0), { ...pair, new: false });
+    store.deleteSession("owner", "board-23");
+    assert.equal(read(0), undefined);
+  } finally { store.close(); }
+});
+
+test("the first comeback and streak survive later corrections with or without intermediate reads", () => {
+  const events = [7, 9, 8, 8].map((correct, i) => sheet(i, correct, { teacher_id: "alan" }));
+  events.push(sheet(4, 10, { teacher_id: "sufei" }, "0"));
+  for (const earlyRead of [false, true]) {
+    const store = new HistoryStore(":memory:");
+    try {
+      const read = () => new Map(evaluateAchievements(store, "owner").achievements.map(row => [row.achievement_id, row]));
+      for (const event of events) {
+        store.appendOne("owner", event);
+        if (earlyRead) read();
+      }
+      const held = read();
+      for (const [id, event] of [["worksheet-comeback", events[1]], ["worksheet-streak-3", events[3]]]) {
+        const row = held.get(id);
+        assert.deepEqual([row?.evidence_event_id, row?.earned_at, row?.teacher_id, row?.new],
+          [event.id, event.occurred_at, event.data.teacher_id, !earlyRead], id);
+      }
+    } finally { store.close(); }
+  }
+});
+
+test("the first qualifying score keeps its evidence, date and teacher even on a delayed first read", () => {
+  for (const earlyRead of [false, true]) {
+    const store = new HistoryStore(":memory:");
+    try {
+      const read = () => new Map(evaluateAchievements(store, "owner").achievements.map(row => [row.achievement_id, row]));
+      const first = sheet(2, 9, { style: "challenge", teacher_id: "alan" });
+      const perfect = sheet(26, 10, { style: "challenge", teacher_id: "sufei" }, "2");
+      for (const item of [sheet(0, 6), sheet(1, 5), first]) store.appendOne("owner", item);
+      if (earlyRead) read();
+      store.appendOne("owner", perfect);
+      const held = read();
+      for (const id of ["worksheet-challenge-first", "worksheet-right-20", "worksheet-challenge-perfect"]) {
+        const event = id === "worksheet-challenge-perfect" ? perfect : first;
+        const row = held.get(id);
+        assert.deepEqual([row.evidence_event_id, row.earned_at, row.teacher_id, row.new],
+          [event.id, event.occurred_at, event.data.teacher_id, !earlyRead || event === perfect], id);
+      }
+    } finally { store.close(); }
+  }
+});
+
+test("a recorded comeback keeps its pair through corrections but loses it on deletion", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const read = () => evaluateAchievements(store, "owner").achievements.find(row => row.achievement_id === "worksheet-comeback");
+    const low = sheet(0, 7), high = sheet(1, 9, { teacher_id: "alan" });
+    for (const event of [low, high, sheet(2, 10, { teacher_id: "sufei" }, "1")]) store.appendOne("owner", event);
+    const comeback = read();
+    assert.equal(comeback.evidence_event_id, high.id);
+    store.appendOne("owner", sheet(3, 10, {}, "0"));
+    assert.deepEqual(read(), { ...comeback, new: false });
+    store.deleteSession("owner", low.session_id);
+    assert.equal(read(), undefined);
+  } finally { store.close(); }
 });

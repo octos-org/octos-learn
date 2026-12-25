@@ -116,7 +116,7 @@ const PROTOTYPE = {
 };
 
 /**
- * Practice on one question that went wrong: more of the same family, without warm-ups. A warm-up, and a question from
+ * Practice on one question that went wrong: more of the same topic, without warm-ups. A warm-up, and a question from
  * before there was a bank, which was plain arithmetic too, leads to more sums.
  */
 function drill({ source_worksheet_id, source_item_id, ...rest }, { focus, ...context }) {

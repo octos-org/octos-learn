@@ -7,6 +7,7 @@ export interface AchievementDefinition {
 export interface TitleDefinition { id: string; name: string }
 export const ACHIEVEMENT_CATEGORIES: readonly AchievementCategory[];
 export const ACHIEVEMENTS: readonly AchievementDefinition[];
+export const WORKSHEET_ACHIEVEMENT_IDS: ReadonlySet<string>;
 export const ACHIEVEMENT_BY_ID: ReadonlyMap<string, AchievementDefinition>;
 export const DEFAULT_TITLE: TitleDefinition;
 export const TITLES: readonly TitleDefinition[];

@@ -386,13 +386,14 @@ test("without a reader the learner types what they wrote, and it is graded", asy
 test("a database from before revisions is brought up to date", async () => {
   const id = (await start()).body.worksheet.worksheet_id;
   await submit(id, { choices: { q1: "b" }, ink: ink(stroke("s1", "q2")) });
-  store.db.exec("ALTER TABLE worksheet_results DROP COLUMN revision; ALTER TABLE worksheet_results DROP COLUMN recognized_texts; ALTER TABLE worksheets DROP COLUMN request_json");
+  store.db.exec("ALTER TABLE worksheet_results DROP COLUMN corrected_misread; ALTER TABLE worksheet_results DROP COLUMN revision; ALTER TABLE worksheet_results DROP COLUMN recognized_texts; ALTER TABLE worksheets DROP COLUMN request_json");
   store.close();
   store = new HistoryStore(join(root, "history.sqlite"));
   const again = createHistoryHandler({ store, worksheets: true, fetchImpl: async () => Response.json({ profile: { id: "alice" } }) });
   handler = again;
   const known = (await call("?session_id=learn-board")).body.submission.results[1];
   assert.deepEqual([known.status, known.revision], ["pending", 0]);
+  assert.equal(store.db.prepare("SELECT sum(corrected_misread) AS total FROM worksheet_results").get().total, 0);
   assert.equal(status(await confirm(id, "q2", 0, { text: "14" }), "q2"), "correct");
 });
 
@@ -520,7 +521,7 @@ const drill = (session_id, source_worksheet_id, source_item_id, change = {}, who
 const tower = (session_id, tower_floor, change = {}, who) => special(session_id, { mode: "tower", tower_floor, ...change }, who);
 const settledEvents = (who = "alice") => store.db.prepare("SELECT body FROM events WHERE owner=? AND kind='worksheet_settled' ORDER BY seq").all(who).map(row => JSON.parse(row.body));
 
-test("practice on a wrong question: four more of its family with other numbers, and what it is for is kept", async () => {
+test("practice on a wrong question: one retry and three other families of its topic, and what it is for is kept", async () => {
   const { id, questions } = sheetOf("learn-source", "interval-two-sides", "interval-circle", "same-colour-balls");
   await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
   await read(id, [{ item_id: "q1", status: "read", text: "1", confidence: "high" }, { item_id: "q2", status: "read", text: "1", confidence: "low" }]);
@@ -531,7 +532,9 @@ test("practice on a wrong question: four more of its family with other numbers, 
   assert.deepEqual([worksheet.mode, worksheet.source_worksheet_id, worksheet.focus_family_id, worksheet.focus_topic, worksheet.title, worksheet.sections], ["drill", id, "interval-two-sides", "intervals", "同类练习 · 间隔与植树", undefined]);
   const keys = Object.values(keysOf(worksheet.worksheet_id));
   assert.equal(keys.length, 4);
-  assert.ok(keys.every(key => key.family_id === "interval-two-sides" && key.instance_id !== questions[0].instance_id));
+  assert.equal(keys[0].family_id, "interval-two-sides");
+  assert.equal(new Set(keys.map(key => key.family_id)).size, 4);
+  assert.ok(keys.every(key => key.topic === "intervals" && key.instance_id !== questions[0].instance_id));
   assert.equal(new Set(keys.map(key => key.instance_id)).size, 4);
   // Asked again after a lost reply, the board has the same sheet; it is there on the next opening too.
   assert.equal((await drill("learn-drill", id, "q1")).body.worksheet.worksheet_id, worksheet.worksheet_id);
@@ -595,14 +598,14 @@ test("the tower opens floor by floor, and a floor not cleared is asked again wit
   assertPublic(first);
   assertPages(first);
   assert.deepEqual([first.mode, first.tower_floor, first.title, first.items.length, first.sections], ["tower", 1, "爬塔 · 第 1 层", 4, undefined]);
-  assert.deepEqual(Object.values(keysOf(first.worksheet_id)).map(key => key.level), [2, 3, 3, 3]);
+  assert.deepEqual(Object.values(keysOf(first.worksheet_id)).map(key => key.level), [2, 3, 3, 4]);
   // Three of four are 75: not enough.
   assert.equal((await finish(first, 3)).cleared, 0);
   assert.equal((await tower("learn-too-high", 2)).status, 400);
   const again = (await tower("learn-floor-1-again", 1)).body.worksheet, asked = new Set(Object.values(keysOf(first.worksheet_id)).map(key => key.instance_id));
   assert.ok(Object.values(keysOf(again.worksheet_id)).every(key => !asked.has(key.instance_id)));
   assert.equal((await finish(again, 4)).cleared, 1);
-  const levels = [[3, 3, 3, 4], [3, 3, 4, 4], [4, 4, 4, 4], [4, 4, 4, 4], [4, 4, 4, 4]];
+  const levels = [[3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5], [4, 5, 5, 5], [4, 5, 5, 5]];
   for (let floor = 2; floor <= 6; floor += 1) {
     assert.equal((await tower(`learn-skip-${floor}`, floor + 1)).status, 400);
     const { worksheet } = (await tower(`learn-floor-${floor}`, floor)).body;
@@ -667,9 +670,10 @@ test("a question of long ago is not the first one of its own practice", async ()
   }
 });
 
-test("a challenge sheet has puzzles of the two highest levels", async () => {
+test("a ten-question challenge sheet doubles the level mix", async () => {
   const keys = Object.values(keysOf((await quiz("learn-hard", { style: "challenge", question_count: 10 })).body.worksheet.worksheet_id));
-  assert.ok(keys.every(key => [3, 4].includes(key.level) && key.kind !== "calculation"));
+  assert.deepEqual(keys.map(key => key.level), [3, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
+  assert.ok(keys.every(key => key.kind !== "calculation"));
 });
 
 const awards = (who = "alice") => Object.fromEntries(evaluateAchievements(store, who).achievements.map(item => [item.achievement_id, item]));
@@ -683,7 +687,7 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   const half = [{ item_id: "q1", status: "read", text: first, confidence: "high" }, { item_id: "q2", status: "read", text: "199", confidence: "high" }];
   await read(id, half);
   assert.deepEqual(settledEvents().map(({ id: event, run_id, session_id, data }) => [event, run_id, session_id, data]),
-    [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei" }]]);
+    [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei", topic_correct: { queues: 1 }, warm_up_perfect: false, learner_corrections: 0 }]]);
   const before = awards();
   assert.deepEqual([before["worksheet-first"].new, before["worksheet-first"].teacher_id, "worksheet-perfect" in before], [true, "sufei", false]);
   // The same again, and a correction that is still wrong: nothing more to record.
@@ -693,6 +697,8 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   assert.equal((await confirm(id, "q2", 2, { text: second })).status, 200);
   await confirm(id, "q2", 2, { text: second });
   assert.deepEqual(settledEvents().map(event => event.data.percent), [50, 100]);
+  assert.deepEqual(settledEvents()[1].data.topic_correct, { queues: 1, intervals: 1 });
+  assert.equal(settledEvents()[1].data.learner_corrections, 1);
   const after = awards();
   assert.deepEqual([after["worksheet-perfect"].new, after["worksheet-first"].new, after["worksheet-first"].evidence_event_id], [true, false, `worksheet:${id}:50`]);
   assert.ok(Object.values(awards()).every(item => !item.new));
@@ -799,7 +805,124 @@ test("a device cannot report a worksheet as settled, and the record refuses one 
   const sent = await fetch(`${base}/api/learn/history/events`, { method: "POST", headers: { authorization: "Bearer alice", "content-type": "application/json" }, body: JSON.stringify({ events: [event()] }) });
   assert.equal(sent.status, 403);
   assert.deepEqual(settledEvents(), []);
-  assert.ok(validateHistoryEvent(event()));
+  assert.deepEqual(validateHistoryEvent(event()), event());
+  assert.ok(validateHistoryEvent(event({ style: "foundation", topic_correct: { reasoning: 1, substitution: 3 }, learner_corrections: 4, warm_up_perfect: true })));
+  assert.ok(validateHistoryEvent(event({ mode: "drill", source_explained: true })));
+  for (const data of [
+    { style: "unknown" }, { style: ["challenge"] }, { topic_correct: null }, { topic_correct: [] }, { topic_correct: new Date() },
+    { topic_correct: { arithmetic: 1 } }, { topic_correct: { intervals: 0 } }, { topic_correct: { patterns: 0.5 } },
+    { topic_correct: { intervals: 2, equalizing: 3 } }, { learner_corrections: -1 }, { learner_corrections: 5 },
+    { learner_corrections: 0.5 }, { warm_up_perfect: 1 }, { warm_up_perfect: true, correct: 0, percent: 0 },
+    { source_explained: true }, { source_explained: "true", mode: "drill" },
+  ]) assert.throws(() => validateHistoryEvent(event(data)), JSON.stringify(data));
   assert.ok(validateHistoryEvent(event({ mode: "tower", tower_floor: 2 })));
   for (const data of [{ worksheet_id: "x" }, { percent: 99 }, { correct: 5 }, { questions: 0, correct: 0 }, { mode: "other" }, { mode: "tower" }, { tower_floor: 1 }, { mode: "tower", tower_floor: 0 }, { teacher_id: "" }, { answers: "14" }]) assert.throws(() => validateHistoryEvent(event(data)), JSON.stringify(data));
+});
+
+test("settlement counts correct thinking questions separately from the actual warm-up section", async () => {
+  const make = async (session, right) => {
+    const { worksheet } = (await quiz(session, { style: "challenge", topic: "intervals", warmup_count: 2 })).body;
+    await finish(worksheet, right);
+    return settledEvents().at(-1).data;
+  };
+  const some = await make("warm-main", 5);
+  assert.deepEqual([some.style, some.topic_correct, some.warm_up_perfect, some.learner_corrections],
+    ["challenge", { intervals: 3 }, true, 0]);
+  const missed = await make("warm-missed", 1);
+  assert.deepEqual([missed.warm_up_perfect, missed.topic_correct], [false, {}]);
+});
+
+test("perfect drills require playback of the linked source turn before drill creation", async () => {
+  store.now = () => "2026-01-01T10:00:00.000Z";
+  const { worksheet } = (await quiz("source-lesson")).body;
+  const { id, submission } = await finish(worksheet, 0);
+  const link = async turn_id => {
+    const linked = await call(`/${id}/submissions/${submission}/lessons`, "POST", { item_id: "q1", turn_id });
+    assert.equal(linked.status, 200);
+  };
+  const playback = (turn, session = worksheet.session_id, reason) => store.appendOne("alice", validateHistoryEvent({
+    version: 1, id: `play-${turn}-${session}-${reason ?? "beat"}`, occurred_at: store.now(), device_id: "device",
+    session_id: session, ...(reason === "ended" ? {} : { question_id: turn }), run_id: `run-${turn}`, log_id: "playback",
+    course: { kind: "generated", id: turn, version: turn },
+    kind: reason ? "narration_ended" : "beat_completed",
+    data: reason ? { beat_id: "b", reason } : { step_id: "s", beat_id: "b", presentation: "text" },
+  }));
+  const practice = async (board, item = "q1") => (await drill(board, id, item)).body.worksheet;
+  const check = async (sheet, expected) => {
+    await finish(sheet, 4);
+    assert.equal(settledEvents().at(-1).data.source_explained, expected, sheet.session_id);
+  };
+  await link("unplayed");
+  playback("other");
+  playback("unplayed", "another-board");
+  playback("unplayed", undefined, "cancelled");
+  store.now = () => "2026-01-01T11:00:00.000Z";
+  await check(await practice("no-playback"), false);
+  const lateLink = await practice("link-later");
+  await link("other");
+  await check(lateLink, false);
+  await check(await practice("wrong-item", "q2"), false);
+  await link("later");
+  const latePlayback = await practice("play-later");
+  store.now = () => "2026-01-01T12:00:00.000Z";
+  playback("later");
+  await check(latePlayback, false);
+  assert.ok(!("worksheet-learn-and-win" in awards()));
+  playback("spoken", undefined, "ended");
+  store.appendOne("alice", validateHistoryEvent({
+    version: 1, id: "start-spoken", occurred_at: store.now(), device_id: "device", session_id: worksheet.session_id,
+    question_id: "spoken", run_id: "run-spoken", kind: "question_submitted", data: { modality: "text", text: "Explain" },
+  }));
+  store.now = () => "2026-01-01T13:00:00.000Z";
+  await check(await practice("played"), true);
+  assert.ok(awards()["worksheet-learn-and-win"]);
+  await link("spoken");
+  await check(await practice("narrated"), true);
+});
+
+test("only changed, previously misread answers count toward Eagle Eye", async () => {
+  const { id, questions } = sheetOf("corrections", ...Array(7).fill("queue-total"));
+  const answer = questions[0].accepted[0][0];
+  const items = questions.map((_, index) => `q${index + 1}`);
+  await submit(id, { ink: ink(...items.map(item => stroke(item, item))) });
+  await read(id, [
+    { item_id: "q1", status: "unclear", text: answer },
+    { item_id: "q2", status: "service_error" },
+    ...items.slice(3).map(item_id => ({ item_id, status: "read", text: "199", confidence: "high" })),
+  ]);
+  for (const item of items) {
+    const result = await confirm(id, item, item === "q3" ? 1 : 2, { text: item === "q4" ? "199" : answer });
+    assert.equal(status(result, item), item === "q4" ? "incorrect" : "correct");
+    if (item !== "q7") assert.ok(!("worksheet-eagle-eye" in awards()));
+  }
+  assert.deepEqual(settledEvents().map(event => event.data.learner_corrections), [0, 1, 2, 3]);
+  assert.ok(awards()["worksheet-eagle-eye"]);
+});
+
+test("row answers accept bare numbers and only the units of each blank", async () => {
+  const { id } = sheetOf("row-units", ...Array(4).fill("pattern-snake-grid"), ...Array(4).fill("substitution-excess-deficit"));
+  const answers = [["第4行", "第4列"], ["4行", "4列"], ["4", "4"], ["4列", "4行"],
+    ["4个", "9颗"], ["4人", "9颗"], ["4", "9"], ["4颗", "9人"]];
+  const items = answers.map((texts, index) => ({ item_id: `q${index + 1}`, texts, confidence: "high", status: "read" }));
+  await submit(id, { ink: ink(...items.map(({ item_id }) => stroke(item_id, item_id))) });
+  const graded = await read(id, items);
+  for (const { item_id } of items) assert.equal(status(graded, item_id), ["q4", "q8"].includes(item_id) ? "unclear" : "correct", item_id);
+  assert.equal(status(await confirm(id, "q4", 2, { texts: ["第4行", "4列"] }), "q4"), "correct");
+});
+
+test("backfill keeps scores without valid requests or keys and omits unverifiable facts", async () => {
+  for (const [session, request] of [["old", null], ["damaged", "{"]]) {
+    const { worksheet } = (await quiz(session, { warmup_count: 2 })).body;
+    const { id } = await finish(worksheet, 7);
+    store.db.prepare("UPDATE worksheets SET request_json=? WHERE worksheet_id=?").run(request, id);
+    store.db.prepare("DELETE FROM worksheet_answer_keys WHERE worksheet_id=?").run(id);
+  }
+  for (const table of ["events", "receipts", "changes"]) store.db.prepare(`DELETE FROM ${table}`).run();
+  store.close();
+  store = new HistoryStore(join(root, "history.sqlite"));
+  assert.equal(settledEvents().length, 2);
+  for (const { data } of settledEvents()) {
+    assert.equal(data.percent, 100);
+    for (const field of ["style", "topic_correct", "warm_up_perfect", "source_explained"]) assert.ok(!(field in data));
+  }
 });

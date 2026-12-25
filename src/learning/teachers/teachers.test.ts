@@ -178,11 +178,11 @@ it('gives every teacher a line for each achievement that never claims mastery', 
 });
 
 it('gives every teacher a line for each titled award and each rarity, in their own words', async () => {
-  const { ACHIEVEMENT_BY_ID } = await import('../../../services/learning-history/achievement-catalog.mjs');
+  const { ACHIEVEMENT_BY_ID, WORKSHEET_ACHIEVEMENT_IDS } = await import('../../../services/learning-history/achievement-catalog.mjs');
   const titled = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => entry.title).map((entry) => entry.id).sort();
   // Every worksheet award has words of its own, with a title or without.
-  const named = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => entry.category === "sheet" && !entry.title).map((entry) => entry.id).sort();
-  expect(named).toEqual(["worksheet-first", "worksheet-tower-1"]);
+  const named = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => WORKSHEET_ACHIEVEMENT_IDS.has(entry.id) && !entry.title).map((entry) => entry.id).sort();
+  expect(named).toHaveLength(7);
   for (const teacher of TEACHERS) {
     expect(Object.keys(teacher.awards.titled ?? {}).sort()).toEqual(titled);
     expect(Object.keys(teacher.awards.named).sort()).toEqual(named);

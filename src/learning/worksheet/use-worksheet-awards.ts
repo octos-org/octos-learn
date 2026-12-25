@@ -17,7 +17,7 @@ export function useWorksheetAwards({ worksheet, submission, phase }: Pick<Worksh
   useEffect(() => {
     const token = marked && getToken();
     // Not reached: the award is still new the next time anything reads the achievements.
-    if (token) void openHistoryApi(token).then((api) => api.achievements()).catch(() => undefined);
+    if (token) void openHistoryApi(token).then((api) => api.achievements({ refresh: true })).catch(() => undefined);
   }, [marked]);
   const busy = Boolean(worksheet) && shown && (phase === "answering" || phase === "submitting" || phase === "submitted" && (percent === null || show.busy));
   // Take over before the workspace releases its opening hold in the passive effects.

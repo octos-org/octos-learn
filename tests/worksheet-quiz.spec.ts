@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import * as olympiad from "../services/learning-history/worksheet-bank/olympiad.mjs";
 import { atRest, Harness, lesson, markOf, turnTo, write } from "./worksheet-harness";
 
 const SHOTS = process.env.WORKSHEET_SHOTS;
@@ -60,6 +61,38 @@ async function handIn(page: Page) {
   await page.getByTestId("worksheet-submit").click();
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeVisible();
 }
+
+test("every competition prompt fits a wide TV card with one- and two-digit question numbers", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  h.saveProfile({ ...PROFILE, default_warmup_count: 0 });
+  await openPanel(page);
+  await begin(page);
+  const prompts = Object.values(olympiad).flat().flatMap(family => family.domain().map(params => family.make(params).prompt));
+  await expect(item(page, "q1")).toHaveClass(/is-wide/u);
+  const failures = await item(page, "q1").locator(".learning-worksheet-prompt").evaluate(async (original, texts) => {
+    await document.fonts.ready;
+    const cards = ["1", "20"].flatMap(label => texts.map(text => {
+      const card = original.cloneNode(true) as HTMLElement;
+      card.classList.toggle("is-long", text.length > 50);
+      card.querySelector("b")!.textContent = label;
+      card.querySelector("span")!.textContent = text;
+      return card;
+    }));
+    original.parentElement!.append(...cards);
+    const failures = cards.filter(card => {
+      if (card.scrollHeight > card.clientHeight || card.scrollWidth > card.clientWidth) return true;
+      // Keep at least two characters with the final question mark.
+      const text = card.querySelector("span")!.firstChild as Text;
+      const tail = document.createRange();
+      tail.setStart(text, text.length - 3);
+      tail.setEnd(text, text.length);
+      return tail.getBoundingClientRect().height > parseFloat(getComputedStyle(card).lineHeight) + 1;
+    });
+    cards.forEach(card => card.remove());
+    return failures.map(card => card.textContent);
+  }, prompts);
+  expect(failures).toEqual([]);
+});
 
 test("the first worksheet: the button asks for the profile, goes straight on to the choice, and gives three warm-ups and five questions with no answers", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 });

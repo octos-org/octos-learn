@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { tr, withLocale } from '@/i18n';
+import { ACHIEVEMENTS, WORKSHEET_ACHIEVEMENT_IDS } from '../../../services/learning-history/achievement-catalog.mjs';
 import type { EarnedAchievement } from '../history/history-api';
 
 import { analysisNotice } from './analysis-notice';
@@ -22,4 +24,29 @@ it('explains lessons not on the star map yet: still analyzing, or today\'s limit
   expect(analysisNotice({ ...status(4, 2), enabled: false })).toBeNull();
   expect(analysisNotice(status(4, 2))).toBe('还有 2 项学习内容正在分析，星图稍后更新。');
   expect(analysisNotice(status(20, 2))).toMatch(/^今天的 20 次知识点分析已经用完，还有 2 项学习内容没分析。之后打开应用时会自动补上/);
+});
+
+it('presents every worksheet award in each teacher’s own voice in both languages', () => {
+  for (const locale of ['zh-CN', 'en-US'] as const) withLocale(locale, () => {
+    const lines = new Set<string>();
+    for (const teacher of TEACHERS) {
+      const specific: Record<string, string> = { ...teacher.awards.titled, ...teacher.awards.named };
+      for (const achievement_id of WORKSHEET_ACHIEVEMENT_IDS) {
+        const line = awardLine(award({ achievement_id, teacher_id: teacher.id }), 'playful');
+        expect(line).toBe(specific[achievement_id]);
+        expect(line).toMatch(locale === 'zh-CN' ? /[\p{Script=Han}]/u : /^[^\p{Script=Han}]+$/u);
+        lines.add(line);
+      }
+    }
+    expect(lines.size).toBe(TEACHERS.length * WORKSHEET_ACHIEVEMENT_IDS.size);
+  });
+});
+
+it('uses the English topic picker labels in all six specialist conditions', () => {
+  const topics = ACHIEVEMENTS.filter(item => item.id.startsWith('topic-') && item.id.endsWith('-10'));
+  expect(topics).toHaveLength(6);
+  for (const { condition } of topics) {
+    const label = condition.match(/“(.+?)”/)![1];
+    expect(tr(condition, {}, 'en-US')).toBe(`Get 10 questions right in ${tr(label, {}, 'en-US')}`);
+  }
 });

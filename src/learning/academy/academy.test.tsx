@@ -210,10 +210,13 @@ it("shows the star atlas as its own page, without a second list of topics", asyn
 
 it("shows every achievement in the hall: earned with who presented it, progress, hidden ones as question marks", async () => {
   render(<MemoryRouter><AchievementsPage /></MemoryRouter>);
-  expect(await screen.findByRole("img", { name: "已点亮 3 / 87 枚" })).toBeTruthy();
+  expect(await screen.findByRole("img", { name: "已点亮 3 / 116 枚" })).toBeTruthy();
   expect(within(screen.getByRole("list", { name: tr("最近获得") })).getAllByRole("button").length).toBe(3);
   expect(screen.getByRole("button", { name: "星夜学者，已获得" })).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: "隐藏成就，未获得" }).length).toBe(9);
+  expect(screen.getAllByRole("button", { name: "隐藏成就，未获得" }).length).toBe(13);
+  expect(document.querySelectorAll(".academy-medal-button svg.academy-medal")).toHaveLength(116);
+  expect(screen.queryByText("火眼金睛")).toBeNull();
+  expect(screen.getByRole("button", { name: "植树小工程师，未获得" })).toBeTruthy();
   expect(within(screen.getByRole("button", { name: "十星成列，未获得" })).getByLabelText("进度 3 / 10")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "星夜学者，已获得" }));
   const dialog = screen.getByRole("dialog");
@@ -229,6 +232,9 @@ it("lets the learner wear an earned title and keeps others locked", async () => 
   render(<MemoryRouter><AchievementsPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: new RegExp(tr("称号衣橱").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "") }));
   expect(screen.getAllByRole("button", { name: /使用这个称号|正在使用/ }).length).toBe(2);
+  expect(document.querySelectorAll(".academy-title-card")).toHaveLength(47);
+  expect(screen.getByText("卷海先锋")).toBeTruthy();
+  expect(screen.queryByText("翻盘小英雄")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: tr("使用这个称号") }));
   await waitFor(() => expect(api.setTitle).toHaveBeenCalledWith("night-owl"));
   expect(await screen.findByText(tr("星夜学者"), { selector: ".academy-fame-title strong" })).toBeTruthy();

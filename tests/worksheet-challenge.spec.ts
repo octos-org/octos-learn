@@ -103,6 +103,7 @@ test("a wrong question leads to a sheet of four more like it, from a card of thr
   await leadsOn(page, page.getByTestId("worksheet-drill-q1"), await titleOf("q1"));
   expect(families()).toHaveLength(4);
   expect(families()[0]).toBe(q1);
+  expect(new Set(families()).size).toBe(4);
   // What is said beside the longest names of a topic stays on one line.
   const said = await page.getByTestId("worksheet-score").evaluate((element) => { const range = document.createRange(); range.selectNodeContents(element); return { lines: new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size, text: element.textContent }; });
   expect(said).toEqual({ lines: 1, text: "实线框写答案，虚线框写草稿。" });
@@ -156,6 +157,7 @@ test("up the tower: a high mark opens it, a floor cleared leads on, and one that
   const asked = JSON.stringify(h.answers()), missed = Object.keys(h.answers())[0]!;
   await finish(page, [missed]);
   await expect(climb).toHaveText("再闯第 2 层");
+  await closeCeremony(page);
   await expect(page.getByTestId("worksheet-again")).toBeVisible();
   await turnTo(page, missed);
   await expect(page.getByTestId(`worksheet-drill-${missed}`)).toBeVisible();
@@ -178,6 +180,7 @@ test("a floor is not gone to that is no longer open, as a board further down was
   await leadsOn(page, climb, "爬塔 · 第 2 层");
   await finish(page, [Object.keys(h.answers())[0]!]);
   await expect(climb).toHaveText("再闯第 2 层");
+  await closeCeremony(page);
   h.deleteBoard(h.boards()[1]!.session_id);
   const made = h.boards().length;
   await climb.click();
@@ -234,15 +237,23 @@ test("a full mark: the marks, then the confetti, and only then the medals, once"
   await expect(ceremony(page)).toContainText("初次交卷");
   if (SHOTS) await page.waitForTimeout(3500);
   await shot(page, "medal-ceremony");
+  const toast = page.locator(".award-progress-toast");
+  await expect(toast).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(ceremony(page)).toHaveCount(0);
+  await expect(toast.locator(".award-progress-row")).toHaveCount(3);
+  await expect(toast).toHaveCSS("pointer-events", "none");
+  await expect(toast).toHaveCSS("top", "64px");
+  await expect(toast).toHaveCSS("right", "16px");
+  await expect(toast).toContainText("三卷入门");
+  await expect(toast).toHaveCount(0, { timeout: 6000 });
   await page.reload();
   await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
   await page.waitForTimeout(3000);
   await expect(ceremony(page)).toHaveCount(0);
 
   await page.goto("/achievements");
-  await expect(page.getByRole("img", { name: "已点亮 2 / 87 枚" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "已点亮 2 / 116 枚" })).toBeVisible();
   const part = page.getByRole("region", { name: "练习卷" });
   await part.scrollIntoViewIfNeeded();
   await expect(part.getByRole("button", { name: "初次交卷，已获得" })).toBeVisible();

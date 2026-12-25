@@ -79,9 +79,17 @@ export type AchievementId = "first-footprint" | "did-it-alone" | "regular-guest"
 /** Achievements that grant a title get a line of their own. */
 export type TitledAchievementId = "hundred-stars" | "many-stars" | "three-domains" | "thirty-days" | "hundred-days" | "fifty-alone"
   | "fifty-questions" | "alan-30" | "doudou-30" | "sufei-30" | "three-teachers" | "night-owl" | "early-star" | "old-friend" | "pi-day" | "leap-day"
-  | "ten-lessons" | "worksheet-perfect" | "worksheet-ten" | "worksheet-drill-win" | "worksheet-tower-3" | "worksheet-tower-5";
+  | "ten-lessons" | "worksheet-perfect" | "worksheet-ten" | "worksheet-drill-win" | "worksheet-tower-3" | "worksheet-tower-5"
+  | "worksheet-five" | "worksheet-thirty" | "worksheet-fifty" | "worksheet-right-50"
+  | "worksheet-right-150" | "worksheet-right-500" | "topic-intervals-10" | "topic-queues-10"
+  | "topic-equalizing-10" | "topic-patterns-10" | "topic-substitution-10" | "topic-reasoning-10"
+  | "worksheet-all-topics" | "worksheet-perfect-3" | "worksheet-streak-3" | "worksheet-challenge-first"
+  | "worksheet-challenge-perfect" | "worksheet-drill-perfect" | "worksheet-drill-five" | "worksheet-tower-8"
+  | "worksheet-tower-10" | "worksheet-eagle-eye" | "worksheet-comeback" | "worksheet-learn-and-win";
 /** Untitled awards that still have words of their own. */
-export type NamedAchievementId = "worksheet-first" | "worksheet-tower-1";
+export type NamedAchievementId = "worksheet-first" | "worksheet-tower-1"
+  | "worksheet-three" | "worksheet-right-20" | "worksheet-tower-2" | "worksheet-warmup-3"
+  | "worksheet-double-day";
 export type AwardRarity = AchievementDefinition["rarity"];
 /** Plain award wording: the four first awards each have a line; `other`
  * ({name} is the award's name) covers the rest. */
@@ -186,10 +194,39 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "worksheet-drill-win": "上次绊住你的那一类题，这次你自己找到了路。",
         "worksheet-tower-3": "第三层。往上走的每一步，你都想清楚了才迈出去。",
         "worksheet-tower-5": "第五层。这里很安静，看得见很远。能走到这儿，我为你高兴。",
+        "worksheet-five": "第五张卷子了。观星时，我也喜欢把几次记录摊开来，看看有什么新发现。",
+        "worksheet-thirty": "三十张，够写一本观测手记了。哪一页最让你意外？",
+        "worksheet-fifty": "五十张了。观星塔的长桌上，我想给第一张和这一张各留个位置。",
+        "worksheet-right-50": "第五十个红勾，像暮色里刚露头的星。你看，就在这里。",
+        "worksheet-right-150": "一百五十道答对的题。要是每题亮一盏灯，观星塔的旋梯就亮了。",
+        "worksheet-right-500": "五百道了。望远镜里的一片星光，仔细看，也是这样一颗颗聚起来的。",
+        "topic-intervals-10": "十道间隔题答对了。两棵树之间那段空白，原来也值得仔细看。",
+        "topic-queues-10": "十道排队题答对了。从两头数到同一颗星，它还是一颗。",
+        "topic-equalizing-10": "移多补少答对十道。天平两边一边少一颗，一边多一颗，差就小了两颗。",
+        "topic-patterns-10": "十道规律题答对了。观星的人也爱问，下一次，它会出现在哪里？",
+        "topic-substitution-10": "代换与倒推答对十道。从终点往回看，有时反而更容易认出路。",
+        "topic-reasoning-10": "巧算与推理答对十道。我总觉得，找到两条线索相接的地方，格外有意思。",
+        "worksheet-all-topics": "六个专题都有答对的题。六颗星连起来，你想给这个星座起什么名字？",
+        "worksheet-perfect-3": "第三张满分卷。三颗亮星，刚好够我在天上画一个三角形。",
+        "worksheet-streak-3": "连续三张都到了八十分。像接连三个晴夜，难得，也让人高兴。",
+        "worksheet-challenge-first": "挑战卷第一次拿到八十分或更高了。把这颗新星标在今晚的星图上吧。",
+        "worksheet-challenge-perfect": "挑战卷一百分。今晚，观星塔最好的位置留给你。",
+        "worksheet-drill-perfect": "从一道错题出发，走到一张满分卷。这条路，值得回头看一看。",
+        "worksheet-drill-five": "五次同类练习都到了八十分。愿意再看一眼难题，这一点我很欣赏。",
+        "worksheet-tower-8": "第八层。云从窗下经过，星星好像也近了一点。",
+        "worksheet-tower-10": "十层都走过了。来，换你调一调望远镜，选一颗想看的星。",
+        "worksheet-eagle-eye": "三次是我看错了，你都指出来了。谢谢你，观测记录就该这样核对。",
+        "worksheet-comeback": "上一张还没到八十分，这一张已经到了九十分。很高兴你又试了一张。",
+        "worksheet-learn-and-win": "从讲解回到纸上，同类练习全对了。你愿意说说，哪一步最有用吗？",
       },
       named: {
         "worksheet-first": "第一张卷子批好了。对的错的，都是接下来聊天的好话题。",
         "worksheet-tower-1": "第一层过了。上面的题要多想一会儿，不着急。",
+        "worksheet-three": "三张了。像观星手记的头三页，已经能翻着读了。",
+        "worksheet-right-20": "第二十道答对了。你看，星图上已经亮起了一小片。",
+        "worksheet-tower-2": "第二层到了。只高了一层，窗外的景色就有了变化。",
+        "worksheet-warmup-3": "三张卷子的热身题都对了。像观星前调好焦距，开头很清楚。",
+        "worksheet-double-day": "同一天，两张卷子。今晚的观星手记要多留一行了。",
       },
     },
     report: {
@@ -298,10 +335,39 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "worksheet-drill-win": "上回难住你的小怪兽，这回被你收进口袋啦！",
         "worksheet-tower-3": "第三层！登塔勇士，这里的风把我的幻象都吹得飘起来啦！",
         "worksheet-tower-5": "第五层！！伸手就是星星，快，帮我也摘一颗！",
+        "worksheet-five": "五张卷子，刚好一根手指托一张。来，击个掌！",
+        "worksheet-thirty": "三十张！一页页飞快地翻，红勾都跳起舞来啦！",
+        "worksheet-fifty": "五十张卷子变成五十只纸鸽子！快开窗，放飞啦！",
+        "worksheet-right-50": "第五十个红勾钻进了我的帽子。咦，它把帽子染红啦！",
+        "worksheet-right-150": "一百五十个红勾！我一抖披风，哗，下一场红勾雨！",
+        "worksheet-right-500": "五百个红勾！我的魔杖数到一半就冒烟了，你居然攒了这么多！",
+        "topic-intervals-10": "树会变多，空当也会变！十道都答对了，这个戏法没瞒过你！",
+        "topic-queues-10": "这只兔子从左数一次，右数一次，想领两根胡萝卜！十题答对，快来帮我看着它！",
+        "topic-equalizing-10": "十道答对！糖块搬个家，两盘一样多，一颗也没被我吃掉！",
+        "topic-patterns-10": "红蓝蓝，红蓝蓝，下一张牌是……嘘，十题答对的你来揭牌！",
+        "topic-substitution-10": "十题答对！把我的魔术倒着放，藏起来的硬币就露面啦！",
+        "topic-reasoning-10": "十题答对！侦探，请揭开绒布，让谜底闪亮登场！",
+        "worksheet-all-topics": "六个专题，六种颜色！看，我从你的卷子里抽出了一条彩虹！",
+        "worksheet-perfect-3": "三张满分卷！一百分从这只袖口跳出来，又从那只蹦出来，还有一张在哪儿？",
+        "worksheet-streak-3": "连过三关！八十分这根横杆，你嗖嗖嗖就越过去啦！",
+        "worksheet-challenge-first": "挑战卷拿到八十分或更高啦！砰，礼帽里蹦出一颗新星！",
+        "worksheet-challenge-perfect": "挑战卷满分！压轴魔术换人啦，今天你上台！",
+        "worksheet-drill-perfect": "那道错题带着伙伴来啦！你一挥笔，整队都变成了红勾！",
+        "worksheet-drill-five": "五次同类练习都过关！来，把这五枚闪亮的硬币串成手链！",
+        "worksheet-tower-8": "第八层！快接住，我把窗外那朵云变成了棉花糖！",
+        "worksheet-tower-10": "第十层！我把十层的灯光编成了星冠，低一下头，给你戴上！",
+        "worksheet-eagle-eye": "哎呀，我的眼睛中了三回障眼法！谢谢你把真正写的答案找回来！",
+        "worksheet-comeback": "翻一页，变！上一张不到八十，这张九十起步！漂亮的返场！",
+        "worksheet-learn-and-win": "讲解里的招式轮到你来变啦！同类练习满分，谢幕鞠躬！",
       },
       named: {
         "worksheet-first": "第一张卷子交上来啦！红笔都高兴得跳起来了！",
         "worksheet-tower-1": "第一层，过！塔里还有好多层，我给你打灯！",
+        "worksheet-three": "一张，两张，三张！摊开像一把小纸扇，呼，给你扇扇风！",
+        "worksheet-right-20": "二十个红勾排好队，我喊一声变，瞧，二十只小红鸟！",
+        "worksheet-tower-2": "第二层！我的飞毯刚到一楼，你怎么比它还快？",
+        "worksheet-warmup-3": "三回热身全对！开场戏这么亮眼，台下已经在鼓掌啦！",
+        "worksheet-double-day": "今天交了两张！我还以为是镜子戏法，凑近一看，真是两张！",
       },
     },
     report: {
@@ -409,10 +475,39 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "worksheet-drill-win": "同一类题，上次错，这次对。前后两份记录都在。",
         "worksheet-tower-3": "第三层。题更难，步骤没有乱。记录在案。",
         "worksheet-tower-5": "第五层。能量到这个高度的人不多。我核对过，确实是你。",
+        "worksheet-five": "第五张批完了，我在图上给你画了第一个五角星。",
+        "worksheet-thirty": "三十张卷子，按十张一叠，正好三叠，分量十足。",
+        "worksheet-fifty": "五十张都批完了，值得在这段长路上立一块里程碑。",
+        "worksheet-right-50": "五十个红勾，每十个做一个记号，第五个记号刚落笔。",
+        "worksheet-right-150": "一百五十题答对，测绘册里整整三页，每页五十格。",
+        "worksheet-right-500": "五百题答对，这个数我核了两遍，值得用红墨水描粗。",
+        "topic-intervals-10": "间隔题答对十道，给你一把量树距的卷尺，零刻度在这里。",
+        "topic-queues-10": "排队题答对十道，两段队伍重合的地方，值得圈出来。",
+        "topic-equalizing-10": "移多补少答对十道，天平指针回到中线的这一刻，我很喜欢。",
+        "topic-patterns-10": "规律题答对十道，给这段重复的花纹标个起点，就能接着往下画。",
+        "topic-substitution-10": "代换与倒推答对十道，沿原路返回起点，正好能核对路线。",
+        "topic-reasoning-10": "巧算与推理答对十道，线索交会的地方，落下一个准确的点。",
+        "worksheet-all-topics": "六个专题各有答对的记录，地图上六处都能插旗了。",
+        "worksheet-perfect-3": "三张满分卷，三个一百分，我给它们各盖一枚核对章。",
+        "worksheet-streak-3": "连着三张，最低也有八十分，这段路走得稳。",
+        "worksheet-challenge-first": "挑战卷，首次达到八十分这条线，标高记下了。",
+        "worksheet-challenge-perfect": "挑战卷逐题核对，全对，这个一百分我签字。",
+        "worksheet-drill-perfect": "从错题引出的这组练习，逐题核实，全对。",
+        "worksheet-drill-five": "同类练习五次达到八十分或更高，五处难走的路段都做了标记。",
+        "worksheet-tower-8": "第八层通过，向下看，能把走过的弯道都画出来了。",
+        "worksheet-tower-10": "第十层通过，从塔基量到这里，整整十层，一层不少。",
+        "worksheet-eagle-eye": "三处误读，责任在我，你核对得很仔细，记录已更正。",
+        "worksheet-comeback": "相邻两张，前一张低于八十，后一张至少九十，这段上坡很醒目。",
+        "worksheet-learn-and-win": "看过这道题的讲解，再做同类练习，全对，前后两处记录对上了。",
       },
       named: {
         "worksheet-first": "第一张卷子，批改完毕。从这里开始有据可查。",
         "worksheet-tower-1": "第一层，通过。上一层的标准，会更严一点。",
+        "worksheet-three": "三张批完，三个点落在图上，路线有了开头。",
+        "worksheet-right-20": "二十题答对，尺上第一段二十格，填满了。",
+        "worksheet-tower-2": "第二层通过，楼梯拐角的第二个标记是你的。",
+        "worksheet-warmup-3": "三张卷子的热身题，错题数都是零，起步很准。",
+        "worksheet-double-day": "同一个日期，两张不同的卷子，日历这一格要画两面旗。",
       },
     },
     report: {

@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { parseNumericAnswer } from "./numeric-answer.mjs";
 import { topicCatalog } from "./topic-catalog.mjs";
-import { BANK_ID, MIXED, QUESTIONS, STYLES, TOPICS, build, instances, pickAlike, pickFloor, pickQuestions } from "./worksheet-bank/index.mjs";
+import { BANK_ID, BANK_VERSION, MIXED, QUESTIONS, STYLES, TOPICS, build, instances, pickAlike, pickFloor, pickQuestions } from "./worksheet-bank/index.mjs";
 import { ALIKE, CURATED } from "./worksheet-bank/curated.mjs";
+import * as olympiad from "./worksheet-bank/olympiad.mjs";
 import { FAMILIES } from "./worksheet-bank/families.mjs";
 import { WARM_UPS, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/warm-ups.mjs";
 import { WORKSHEET_TOPICS } from "./worksheet-request.mjs";
@@ -128,6 +129,165 @@ const SOLVERS = {
   "truth-and-lies": ([honest], prompt) => { const names = ["小猫", "小狗", "小兔"], said = names.map(name => new RegExp(`${name}说：“(.+?)。”`, "u").exec(prompt)[1]);
     return only(names.filter(who => said.filter((claim, speaker) => claim === "不是我" ? who !== names[speaker] : claim === `是${who}`).length === honest), "who"); },
 
+  "interval-tree-and-lamp": ([length, gap, pots]) => {
+    let flowers = 0;
+    for (let tree = gap; tree <= length; tree += gap) flowers += pots;
+    assert.equal(length % gap, 0);
+    return flowers;
+  },
+  "interval-stairs-with-rest": ([start, top, climb, rest, stop]) => {
+    assert.equal(start, 1);
+    assert.equal(stop, top);
+    let minutes = 0, floor = start, walking = 0, resting = 0, flights = 0;
+    while (floor < top) {
+      minutes += 1;
+      if (resting) { resting -= 1; continue; }
+      if (++walking === climb) {
+        walking = 0;
+        floor += 1;
+        if (++flights === 2) { flights = 0; resting = rest; }
+      }
+    }
+    return minutes;
+  },
+  "interval-square-two-rings": ([outer, inner]) => {
+    assert.ok(outer > inner && inner >= 3);
+    const ring = size => range(1, size).reduce((total, row) => total + count(size, col =>
+      row === 1 || row === size || col === 1 || col === size), 0);
+    return ring(outer) + ring(inner);
+  },
+  "queue-rect-grid": ([front, back, left, right]) => {
+    const dimension = (fromStart, fromEnd) => only(range(1, 20).filter(n => range(1, n).reverse()[fromEnd - 1] === fromStart), "dimension");
+    const width = dimension(left, right);
+    return range(1, dimension(front, back)).flatMap(() => range(1, width)).length;
+  },
+  "queue-between-crossed": ([total, front, back]) => {
+    assert.ok(front <= total && back <= total && front + back > total + 1);
+    const line = range(1, total), second = [...line].reverse()[back - 1];
+    return line.filter(place => place > second && place < front).length;
+  },
+  "overlap-three-unequal": ([a, b, c, total, left]) => {
+    assert.equal(new Set([a, b, c]).size, 3);
+    const first = range(1, a), middle = range(1, b).map(cm => first.at(-1) - left + cm);
+    return only(range(1, Math.min(b - left, c - 1)).filter(right => {
+      const last = range(1, c).map(cm => middle.at(-1) - right + cm);
+      return new Set([...first, ...middle, ...last]).size === total;
+    }), "second overlap");
+  },
+  "equalizing-buy-and-give": ([a, b, c, d]) => {
+    assert.ok(a + c > b + d);
+    return only(range(1, a + c).filter(give => a + c - give === b + d + give), "books");
+  },
+  "equalizing-three-baskets-reverse": ([x, y, each]) => only(range(x, 3 * each).flatMap(a =>
+    range(1, 3 * each - a).filter(b => {
+      const c = 3 * each - a - b;
+      return c > 0 && a - x === each && b + x - y === each && c + y === each;
+    }).map(b => [a, b])), "baskets"),
+  "equalizing-age-times-later": ([sum, years, times]) => {
+    const [adult, child] = only(range(1, sum).map(age => [sum - age, age])
+      .filter(([a, b]) => a + years === (b + years) * times), "ages");
+    assert.ok(adult >= 18 && adult <= 60 && child >= 5 && child <= 12);
+    return [adult, child];
+  },
+  "pattern-growing-beads": (numbers, prompt) => {
+    const beads = [], length = numbers.at(-1);
+    for (let group = 1; beads.length < length; group += 1) {
+      beads.push("红");
+      for (let i = 0; i < group; i += 1) beads.push("蓝");
+    }
+    return beads.slice(0, length).filter(colour => colour === /([红蓝])珠？$/u.exec(prompt)[1]).length;
+  },
+  "pattern-interleaved-two": ([a, b, c, d, e, f]) => {
+    assert.ok(a + a === c && c + c === e && b > d && b - d === d - f);
+    return [e + e, f - (b - d)];
+  },
+  "pattern-snake-grid": ([width, ...numbers]) => {
+    const target = numbers.pop(), rows = [];
+    let value = 1;
+    while (value <= Math.max(target, numbers.length)) {
+      const row = range(1, width).map(() => value++);
+      rows.push(rows.length % 2 ? row.reverse() : row);
+    }
+    assert.deepEqual(rows.flat().slice(0, numbers.length), numbers);
+    const row = rows.findIndex(values => values.includes(target));
+    return [row + 1, rows[row].indexOf(target) + 1];
+  },
+  "substitution-three-chain": ([perMelon, perPineapple, melons, pineapples]) => {
+    let apples = 0;
+    while (melons-- > 0) pineapples += perMelon;
+    while (pineapples-- > 0) apples += perPineapple;
+    return apples;
+  },
+  "substitution-excess-deficit": ([a, r, b, s]) => {
+    assert.ok(b > a && r > 0 && s > 0);
+    const kids = only(range(1, 100).filter(n => n * a + r === n * b - s), "children");
+    const total = Array(kids).fill(a).reduce((sum, amount) => sum + amount, r);
+    assert.ok(kids * a + r === total && kids * b - s === total);
+    return [kids, total];
+  },
+  "backwards-half-two-steps": ([more, less, left]) => only(range(1, 200).filter(total => {
+    if (total % 2) return false;
+    const first = total / 2 + more, remaining = total - first;
+    if (remaining <= 0 || remaining % 2) return false;
+    const second = remaining / 2 - less;
+    return second > 0 && remaining - second === left && left > 0;
+  }), "biscuits"),
+  "reasoning-pigeonhole-socks": ([each, need], prompt) => {
+    const colours = prompt.match(/[红黄蓝绿]/gu).length;
+    assert.ok(each >= need && [3, 4].includes(colours));
+    // Enumerate all draws by colour counts. Find the largest hand without a matching set.
+    let longest = 0;
+    const draw = (remaining, held) => {
+      if (!remaining) { longest = Math.max(longest, held); return; }
+      for (let n = 0; n <= each && n < need; n += 1) draw(remaining - 1, held + n);
+    };
+    draw(colours, 0);
+    return longest + 1;
+  },
+  "reasoning-magic-square": (_, prompt) => {
+    const cells = [...prompt.matchAll(/排：([^。]+)/gu)].flatMap(match => match[1].split("、"));
+    assert.equal(cells.length, 9);
+    assert.equal(cells.filter(cell => cell === "？").length, 1);
+    const lines = [[0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6]];
+    const values = cells.map(Number), sum = line => line.reduce((s, i) => s + values[i], 0);
+    const target = lines.map(sum).find(Number.isFinite);
+    assert.ok(Number.isFinite(target));
+    // Every empty cell must be forced by a line with exactly one unknown.
+    while (values.some(Number.isNaN)) {
+      const line = lines.find(indices => indices.filter(i => Number.isNaN(values[i])).length === 1);
+      assert.ok(line, prompt);
+      const missing = line.find(i => Number.isNaN(values[i]));
+      values[missing] = target - sum(line.filter(i => i !== missing));
+    }
+    assert.deepEqual(lines.map(sum), Array(8).fill(target));
+    return values[cells.indexOf("？")];
+  },
+  "reasoning-cube-stairs": ([rows, width, ...heights]) => {
+    assert.equal(heights.length, rows);
+    let blocks = 0;
+    for (const layer of range(1, Math.max(...heights))) for (const height of heights) {
+      if (height >= layer) blocks += width;
+    }
+    return blocks;
+  },
+  "reasoning-round-robin-matches": ([players, played]) => {
+    const games = [];
+    for (const a of range(1, players)) for (const b of range(1, players)) if (a < b) games.push([a, b]);
+    assert.ok(played > 0 && played < games.length);
+    return [games.length, games.slice(played).length];
+  },
+  "reasoning-four-rank-clues": (_, prompt) => {
+    const [, behind, ahead, follows, leader, middle, asked] =
+      /(小.)排在(小.)后面，(小.)紧跟在(小.)后面。(小.)不是第一，也不是最后。(小.)排第几？/u.exec(prompt);
+    const permutations = names => names.length ? names.flatMap(name =>
+      permutations(names.filter(other => other !== name)).map(rest => [name, ...rest])) : [[]];
+    const orders = permutations(["小宇", "小乐", "小可", "小琪"]);
+    assert.equal(orders.length, 24);
+    const order = only(orders.filter(row => row.indexOf(behind) > row.indexOf(ahead)
+      && row.indexOf(follows) === row.indexOf(leader) + 1 && row[0] !== middle && row[3] !== middle), prompt);
+    return order.indexOf(asked) + 1;
+  },
+
   // A rope of 80 places in four layers of 20, cut through the middle of all of them.
   "rope-folded-twice": () => { const layer = at => { const turn = Math.floor(at / 20), inside = at % 20; return turn % 2 ? 20 - inside : inside; }; let pieces = 1; for (let at = 1; at < 80; at += 1) if (layer(at) === 10) pieces += 1; return pieces; },
   "lamp-to-lamp": ([start, lamp, minutes, , all]) => { const each = only(range(1, 10).filter(one => (lamp - start) * one === minutes), "minutes a gap"); let at = start, time = 0; while (time < all) { time += each; at += 1; } return at; },
@@ -197,19 +357,38 @@ function checkEquations(text) {
   return checked;
 }
 
+const olympiadIds = new Set(Object.values(olympiad).flat().map(family => family.family_id));
+const olympiadRows = {
+  "equalizing-three-baskets-reverse": ["甲筐", "乙筐"],
+  "equalizing-age-times-later": ["大人", "小朋友"],
+  "pattern-interleaved-two": ["第一个", "第二个"],
+  "pattern-snake-grid": ["第几行", "第几列"],
+  "substitution-excess-deficit": ["小朋友", "糖果"],
+  "reasoning-round-robin-matches": ["一共", "还剩"],
+};
+
 test("the bank has the agreed size, and every question names its place", () => {
-  assert.ok(FAMILIES.length >= 50 && FAMILIES.length <= 60, `${FAMILIES.length} families`);
+  assert.equal(BANK_VERSION, "1.4.0");
+  assert.equal(FAMILIES.length, 75);
+  assert.equal(olympiadIds.size, 20);
+  for (const [name, families] of Object.entries(olympiad)) {
+    const ids = FAMILIES.filter(family => family.topic === name.toLowerCase()).map(family => family.family_id);
+    assert.equal(families.length, name === "REASONING" ? 5 : 3);
+    for (const family of families) assert.ok(ids.includes(family.family_id), family.family_id);
+  }
+  assert.equal(FAMILIES.filter(family => olympiadIds.has(family.family_id) && [4, 5].includes(family.level)).length, 20);
   assert.ok(CURATED.length >= 30 && CURATED.length <= 40, `${CURATED.length} curated`);
   assert.equal(new Set(QUESTIONS.map(family => family.family_id)).size, QUESTIONS.length);
   const topics = new Map(topicCatalog().list().map(topic => [topic.id, topic]));
   for (const family of QUESTIONS) {
     assert.ok(Object.hasOwn(TOPICS, family.topic), family.family_id);
-    assert.ok([1, 2, 3, 4].includes(family.level), family.family_id);
+    assert.ok([1, 2, 3, 4, 5].includes(family.level), family.family_id);
     assert.match(topics.get(family.taxonomy_topic_id)?.subject ?? "", /^Math/u, family.family_id);
     assert.ok(Object.hasOwn(SOLVERS, family.family_id) !== Object.hasOwn(SEVERAL, family.family_id), `${family.family_id} has one independent solution`);
   }
   assert.deepEqual(Object.keys(TOPICS), WORKSHEET_TOPICS);
-  // Every topic has hard questions with new numbers, of both levels.
+  // Every topic has hard questions with new numbers, including at least one competition family.
+  for (const topic of Object.keys(TOPICS)) assert.ok(FAMILIES.some(family => family.topic === topic && family.level === 5), topic);
   for (const topic of Object.keys(TOPICS)) for (const level of [3, 4]) assert.ok(FAMILIES.filter(family => family.topic === topic && family.level === level).length >= 2, `${topic} ${level}`);
   for (const topic of Object.keys(TOPICS)) assert.ok(FAMILIES.filter(family => family.topic === topic).length >= 5, `${topic} fills a sheet with new numbers every day`);
 });
@@ -223,6 +402,7 @@ for (const family of QUESTIONS) {
     for (const instance of all) {
       const question = build(family, instance), { prompt, explanation } = question, where = `${instance.instance_id}: ${prompt}`;
       prompts.add(prompt);
+      if (olympiadIds.has(family.family_id)) assert.deepEqual(question.blanks, olympiadRows[family.family_id], where);
       const numbers = printed(prompt);
       if (SEVERAL[family.family_id]) assert.deepEqual(question.accepted, SEVERAL[family.family_id](numbers).map(answer => [String(answer)]), where);
       else {
@@ -239,12 +419,12 @@ for (const family of QUESTIONS) {
       }
       // What the learner is told: short, true, and it does name the answer.
       const equations = checkEquations(explanation);
-      if (FAMILIES.includes(family) && family.family_id !== "truth-and-lies") assert.ok(equations >= 1, where);
+      if (FAMILIES.includes(family) && !["truth-and-lies", "reasoning-four-rank-clues"].includes(family.family_id)) assert.ok(equations >= 1, where);
       const sentences = explanation.split("。").filter(Boolean).length;
       assert.ok(sentences >= 2 && sentences <= 4, `${sentences} sentences: ${explanation}`);
       assert.ok(explanation.length <= 130, `${explanation.length}: ${explanation}`);
       for (const answer of question.answer ? [question.answer] : question.accepted.flat()) assert.ok(explanation.includes(answer), `${where} / ${explanation}`);
-      assert.ok(prompt.length <= 110 && !/undefined|NaN|\s{2}/u.test(prompt + explanation), where);
+      assert.ok(prompt.length <= (olympiadIds.has(family.family_id) ? 85 : 110) && !/undefined|NaN|\s{2}/u.test(prompt + explanation), where);
     }
     assert.equal(prompts.size, all.length, "different numbers, different prompts");
     total += all.length;
@@ -256,11 +436,18 @@ const chance = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul
 const DAY = 24 * 60 * 60 * 1000, NOW = Date.parse("2026-03-10T08:00:00Z");
 const remember = (questions, at, status = "correct") => questions.map(({ family_id, instance_id }) => ({ family_id, instance_id, status, created_at: new Date(at).toISOString() }));
 
-test("a sheet of five has no family twice, at most two choices, and goes from plain to hard", () => {
+// Challenge sheets can require more slots than there are distinct families at one level.
+const distinctFamilies = (style, families, size) => {
+  if (style !== "challenge") return Math.min(size, families.length);
+  const levels = Array.from({ length: size }, (_, i) => [3, 4, 4, 5, 5][i % 5]);
+  return [3, 4, 5].reduce((sum, level) => sum + Math.min(levels.filter(n => n === level).length, families.filter(f => f.level === level).length), 0);
+};
+
+test("a sheet of five maximizes family variety, has at most two choices, and goes from plain to hard", () => {
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const seed of range(1, 40)) {
     const sheet = pickQuestions({ size: 5, style, topic, now: NOW, random: chance(seed) });
     assert.equal(sheet.length, 5);
-    assert.equal(new Set(sheet.map(question => question.family_id)).size, 5);
+    assert.equal(new Set(sheet.map(question => question.family_id)).size, distinctFamilies(style, asks(style, topic), 5));
     assert.deepEqual(sheet.map(question => question.level), sheet.map(question => question.level).sort());
     assert.ok(sheet.filter(question => question.kind === "choice").length <= 2);
     if (topic === MIXED) assert.equal(new Set(sheet.map(question => question.topic)).size, 5);
@@ -269,7 +456,7 @@ test("a sheet of five has no family twice, at most two choices, and goes from pl
 });
 
 /** The levels each style may ask, worked out here from what was agreed and not from the bank. */
-const WITHIN = { foundation: [1, 2, 3], thinking: [2, 3], challenge: [3, 4] };
+const WITHIN = { foundation: [1, 2, 3], thinking: [2, 3], challenge: [3, 4, 5] };
 const asks = (style, topic = MIXED) => QUESTIONS.filter(family => (topic === MIXED || family.topic === topic) && WITHIN[style].includes(family.level) && (style === "foundation" || family.kind !== "calculation"));
 
 test("each style keeps to its levels, and only foundation has plain sums", () => {
@@ -288,17 +475,28 @@ test("each style keeps to its levels, and only foundation has plain sums", () =>
   assert.deepEqual([...seen].sort(), ["almost-round", "make-a-hundred"]);
   const mix = (style, seeds = range(1, 60)) => seeds.map(seed => pickQuestions({ size: 5, style, topic: MIXED, now: NOW, random: chance(seed) }).map(question => question.level).join(""));
   assert.deepEqual([...new Set(mix("thinking"))], ["22333"]);
-  assert.deepEqual([...new Set(mix("challenge"))], ["33344"]);
+  assert.deepEqual([...new Set(mix("challenge"))], ["34455"]);
+});
+
+test("challenge sheets scale the level mix across every topic and keep it when reviewing mistakes", () => {
+  const missed = remember(FAMILIES.filter(family => family.level === 3).map(family => build(family, instances(family)[0])), NOW, "incorrect");
+  for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const seed of range(1, 20)) for (const size of [5, 10]) {
+    const sheet = pickQuestions({ style: "challenge", topic, size, history: seed % 2 ? missed : [], now: NOW, random: chance(seed) });
+    assert.equal(sheet.map(question => question.level).join(""), size === 5 ? "34455" : "3344445555", topic);
+    assert.equal(new Set(sheet.map(question => question.instance_id)).size, size);
+    assert.ok(topic === MIXED || sheet.every(question => question.topic === topic));
+  }
 });
 
 const everyInstance = families => families.flatMap(family => instances(family).map(instance => build(family, instance)));
 
+const floorLevels = floor => [[2, 3, 3, 4], [3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5]][floor - 1] ?? [4, 5, 5, 5];
+
 test("every floor of the tower has four puzzles of the agreed levels, new ones however long one climbs", () => {
   let history = [];
-  const agreed = floor => [[2, 3, 3, 3], [3, 3, 3, 4], [3, 3, 4, 4]][floor - 1] ?? [4, 4, 4, 4];
-  for (const seed of range(1, 40)) for (const floor of [1, 2, 3, 4, 5, 60]) {
+  for (const seed of range(1, 40)) for (const floor of [...range(1, 10), 60]) {
     const now = NOW + seed * DAY / 2, sheet = pickFloor({ floor, history, now, random: chance(seed * 100 + floor) });
-    assert.deepEqual(sheet.map(question => question.level), agreed(floor), `floor ${floor}`);
+    assert.deepEqual(sheet.map(question => question.level), floorLevels(floor), `floor ${floor}`);
     assert.equal(new Set(sheet.map(question => question.topic)).size, 4);
     assert.ok(sheet.every(question => question.kind !== "calculation") && sheet.filter(question => question.kind === "choice").length <= 1);
     const week = new Set(history.filter(entry => Date.parse(entry.created_at) > now - 7 * DAY).map(entry => entry.instance_id));
@@ -309,7 +507,7 @@ test("every floor of the tower has four puzzles of the agreed levels, new ones h
 });
 
 test("a floor keeps its levels when all of one were asked this week: what was asked longest ago comes round again", () => {
-  for (const [floor, levels] of [[1, [2, 3, 3, 3]], [2, [3, 3, 3, 4]], [3, [3, 3, 4, 4]], [4, [4, 4, 4, 4]], [9, [4, 4, 4, 4]]]) for (const used of new Set(levels)) for (const seed of range(1, 5)) {
+  for (const [floor, levels] of range(1, 5).map(floor => [floor, floorLevels(floor)])) for (const used of new Set(levels)) for (const seed of range(1, 5)) {
     // One a second, the first of them longest ago; everything of the other levels is still to be asked.
     const all = everyInstance(QUESTIONS.filter(family => family.level === used && family.kind !== "calculation"));
     const history = all.flatMap((question, index) => remember([question], NOW - all.length * 1000 + index * 1000)).reverse();
@@ -317,7 +515,7 @@ test("a floor keeps its levels when all of one were asked this week: what was as
     assert.deepEqual(sheet.map(question => question.level), levels, `floor ${floor}, level ${used}`);
     assert.equal(new Set(sheet.map(question => question.instance_id)).size, 4);
     const oldest = new Set(all.filter(question => question.kind !== "choice").slice(0, 1).map(question => question.instance_id));
-    if (levels.every(level => level === used)) assert.ok(sheet.some(question => oldest.has(question.instance_id) || question.instance_id === all[0].instance_id));
+    assert.ok(sheet.some(question => oldest.has(question.instance_id) || question.instance_id === all[0].instance_id));
   }
 });
 
@@ -330,23 +528,24 @@ test("practice never asks the question it is for, however long ago that was and 
       const drill = more({ family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW, random: chance(3) });
       assert.equal(new Set(drill.map(question => question.instance_id)).size, 4, focus.family_id);
       assert.ok(drill.every(question => question.instance_id !== wrong.instance_id), focus.family_id);
+      if (!WARM_UPS.includes(focus)) {
+        assert.ok(drill.every(question => question.topic === focus.topic && (focus.kind === "calculation" || question.kind !== "calculation")), focus.family_id);
+        assert.equal(new Set(drill.map(question => question.family_id)).size, 4, focus.family_id);
+      }
     }
   }
 });
 
-test("practice on one question: the same family with other numbers, then what is nearest to it in its topic", () => {
+test("drills start with one direct retry or its curated match, then use distinct families of the topic", () => {
   for (const focus of QUESTIONS) for (const seed of range(1, 4)) {
     const wrong = build(focus, instances(focus)[0]), history = remember([wrong], NOW, "incorrect"), what = `${focus.family_id} ${seed}`;
-    const drill = pickAlike({ family_id: focus.family_id, size: 4, history, now: NOW + 1000, random: chance(seed) });
+    const drill = pickAlike({ family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW + 1000, random: chance(seed) });
     assert.equal(new Set(drill.map(question => question.instance_id)).size, 4, what);
-    assert.ok(drill.every(question => question.instance_id !== wrong.instance_id), what);
-    if (FAMILIES.includes(focus)) assert.ok(drill.every(question => question.family_id === focus.family_id), what);
-    else {
-      // One of a kind: the family that asks the same, else other families of its topic, each once.
-      const like = QUESTIONS.find(family => family.family_id === ALIKE[focus.family_id]);
-      if (like) assert.ok(drill.every(question => question.family_id === like.family_id), what);
-      else assert.ok(new Set(drill.map(question => question.family_id)).size === 4 && drill.every(question => question.topic === focus.topic), what);
-    }
+    assert.ok(drill.every(question => question.instance_id !== wrong.instance_id && question.topic === focus.topic), what);
+    const ids = drill.map(question => question.family_id);
+    assert.equal(new Set(ids).size, 4, what);
+    if (instances(focus).length >= 2) assert.equal(ids[0], focus.family_id, what);
+    else if (ALIKE[focus.family_id]) assert.equal(ids[0], ALIKE[focus.family_id], what);
     if (focus.kind !== "calculation") assert.ok(drill.every(question => question.kind !== "calculation"), what);
   }
   for (const [one, like] of Object.entries(ALIKE)) assert.ok(CURATED.some(family => family.family_id === one) && FAMILIES.some(family => family.family_id === like), one);
@@ -360,6 +559,38 @@ test("practice on one question: the same family with other numbers, then what is
   assert.equal(new Set(pickAlike({ family_id: "divide-boats", size: 4, history: remember(everyInstance(QUESTIONS), NOW), now: NOW, random: chance(1) }).map(question => question.instance_id)).size, 4);
   assert.equal(pickAlike({ family_id: "warm-up-add", size: 4 }), null);
   assert.equal(pickAlike({ family_id: "toString", size: 4 }), null);
+});
+
+test("repeated drills vary the nearby families and skip a focus with no fresh instances", () => {
+  const family_id = "transfer-sum-times", focus = FAMILIES.find(family => family.family_id === family_id);
+  const request = { family_id, instance_id: instances(focus)[0].instance_id, size: 4, now: NOW };
+  const sets = range(1, 20).map(seed => {
+    const drill = pickAlike({ ...request, random: chance(seed) });
+    assert.ok(drill.every(question => question.level === focus.level));
+    return drill.slice(1).map(question => question.family_id).sort().join();
+  });
+  assert.ok(new Set(sets).size > 1);
+  const history = remember(everyInstance([focus]), NOW);
+  const drill = pickAlike({ ...request, history, random: chance(1) });
+  assert.ok(drill.every(question => question.family_id !== family_id));
+  assert.equal(new Set(drill.map(question => question.family_id)).size, 4);
+});
+
+test("drills exhaust fresh families before reusing one and fall back to the oldest eligible instance", () => {
+  const topic = QUESTIONS.filter(family => family.topic === "equalizing");
+  const [focus, sibling] = topic, [wrong, first, second] = instances(focus), [other] = instances(sibling);
+  const fresh = new Set([first, second, other].map(item => item.instance_id));
+  const recent = remember(everyInstance(topic).filter(item => !fresh.has(item.instance_id)), NOW);
+  const oldest = instances(topic[2])[0].instance_id;
+  recent.find(entry => entry.instance_id === oldest).created_at = new Date(NOW - DAY).toISOString();
+  const request = { family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, now: NOW, random: chance(1) };
+  const drill = pickAlike({ ...request, history: recent });
+  assert.deepEqual(drill.slice(0, 3).map(q => q.family_id), [focus.family_id, sibling.family_id, focus.family_id]);
+  assert.deepEqual(new Set(drill.slice(0, 3).map(q => q.instance_id)), fresh);
+  assert.equal(drill[3].instance_id, oldest);
+  const full = pickAlike({ ...request, size: topic.length + 1 });
+  assert.equal(new Set(full.slice(0, topic.length).map(q => q.family_id)).size, topic.length);
+  assert.equal(new Set(full.map(q => q.instance_id)).size, full.length);
 });
 
 test("practice on one warm-up is more sums of that kind", () => {
@@ -431,8 +662,8 @@ test("a question of this week never comes back while there is another one left, 
     assert.ok(sheet.every(question => !week(fixed).has(question.instance_id)), `${topic} ${size}`);
     assert.equal(new Set(sheet.map(question => question.instance_id)).size, size);
     // The families that have new numbers left come first, then the same ones again: the topic is not left.
-    const many = asks(style, topic).filter(family => !one(family)).length;
-    assert.equal(new Set(sheet.map(question => question.family_id)).size, Math.min(size, many), `${topic} ${style} ${size}`);
+    const many = asks(style, topic).filter(family => !one(family));
+    assert.equal(new Set(sheet.map(question => question.family_id)).size, distinctFamilies(style, many, size), `${topic} ${style} ${size}`);
     if (topic !== MIXED) assert.ok(sheet.every(question => question.topic === topic), topic);
   }
   // Only choices are left of the topic: they are taken, although a sheet is mostly written.
@@ -457,7 +688,7 @@ test("a bank used up this week starts over with what was asked longest ago", () 
   assert.ok(sheet.some(question => question.instance_id === instances(order[0])[0].instance_id));
 });
 
-test("any number of questions can be had of any topic, week after week, with families repeated only when there are no more", () => {
+test("any topic week after week, using every available family within the level mix", () => {
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) {
     const families = asks(style, topic).length;
     for (const size of range(1, 20)) {
@@ -466,7 +697,7 @@ test("any number of questions can be had of any topic, week after week, with fam
       assert.equal(new Set(sheet.map(question => question.prompt)).size, size, what);
       assert.ok(topic === MIXED || sheet.every(question => question.topic === topic), what);
       const times = Object.values(Object.groupBy(sheet, question => question.family_id)).map(list => list.length);
-      assert.equal(times.length, Math.min(size, families), what);
+      assert.equal(times.length, distinctFamilies(style, asks(style, topic), size), what);
       if (size <= families) assert.ok(sheet.filter(question => question.kind === "choice").length <= Math.max(1, Math.ceil(size * .4)), what);
       assert.deepEqual(sheet.map(question => question.level), sheet.map(question => question.level).sort(), what);
     }
@@ -578,5 +809,6 @@ test("a sheet warms up with adding or subtracting, the tables, and two steps, an
 
 test("the bank is named, and thousands of questions were checked", () => {
   assert.equal(BANK_ID, "cn-g2-spring-math");
-  assert.ok(total > 3000, `${total}`);
+  assert.equal(total, 15805);
+  assert.equal(new Set(QUESTIONS.flatMap(instances).map(instance => instance.instance_id)).size, total);
 });

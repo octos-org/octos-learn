@@ -195,7 +195,7 @@ export default function AwardCeremony({ items, onShown, onDone }: { items: Earne
           </div>
         )}
       </div>
-      <div key={leadKey} className="award-presenter">
+      <div key={`presenter:${leadKey}`} className="award-presenter">
         <p className="award-bubble">{teacher && <b>{teacher.name}</b>}{line}</p>
         {teacher && (
           <span className="award-arch">

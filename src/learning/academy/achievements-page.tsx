@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { getToken } from "@/api/client";
 
-import { ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS, DEFAULT_TITLE, TITLES, type AchievementDefinition } from "@/learning/academy/achievement-catalog";
+import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS, DEFAULT_TITLE, TITLES, type AchievementDefinition } from "@/learning/academy/achievement-catalog";
 import { openHistoryApi, type AchievementList, type EarnedAchievement, type LearnerTitle } from "../history/history-api";
 import { awardLine, awardPresenter, readAwardTone } from "../map/award-line";
 import { topicLabel } from "../map/taxonomy-labels";
@@ -50,7 +50,9 @@ export function AchievementsPage() {
     for (const item of list?.achievements ?? []) map.set(item.achievement_id, [...(map.get(item.achievement_id) ?? []), item]);
     return map;
   }, [list]);
-  const progress = useMemo(() => new Map((list?.progress ?? []).map((item) => [item.achievement_id, item])), [list]);
+  const progress = useMemo(() => new Map((list?.progress ?? [])
+    .filter(item => !ACHIEVEMENT_BY_ID.get(item.achievement_id)?.hidden && !earned.has(item.achievement_id))
+    .map(item => [item.achievement_id, item])), [list, earned]);
   const chooseTitle = (id: string) => {
     const token = getToken();
     if (!token || saving) return;
@@ -83,7 +85,7 @@ export function AchievementsPage() {
   };
   const recent = (list?.achievements ?? []).slice().sort((a, b) => b.earned_at.localeCompare(a.earned_at))
     .filter((item, index, all) => all.findIndex(other => other.achievement_id === item.achievement_id) === index).slice(0, 5)
-    .flatMap(item => { const definition = ACHIEVEMENTS.find(a => a.id === item.achievement_id); return definition ? [{ item, definition }] : []; });
+    .flatMap(item => { const definition = ACHIEVEMENT_BY_ID.get(item.achievement_id); return definition ? [{ item, definition }] : []; });
   const share = ACHIEVEMENTS.length ? earned.size / ACHIEVEMENTS.length : 0;
   const today = localToday();
 
@@ -144,7 +146,7 @@ export function AchievementsPage() {
                 <div className="academy-titles">
                   {TITLES.map((item) => {
                     const owned = ownedTitles.includes(item);
-                    const source = ACHIEVEMENTS.find((achievement) => achievement.id === item.id);
+                    const source = ACHIEVEMENT_BY_ID.get(item.id);
                     const secret = !owned && source?.hidden;
                     return (
                       <div key={item.id} className="academy-title-card" data-locked={!owned || undefined}>

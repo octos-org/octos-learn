@@ -9,6 +9,7 @@
 // `unit`: what a learner may write after the number.
 
 import * as challenge from "./challenge.mjs";
+import * as olympiad from "./olympiad.mjs";
 import { grid, range } from "./questions.mjs";
 
 const INTERVALS = [
@@ -404,7 +405,10 @@ const REASONING = [
 
 const inTopic = (topic, ...lists) => lists.flat().map(family => ({ kind: "fill_blank", ...family, topic }));
 export const FAMILIES = [
-  ...inTopic("intervals", INTERVALS, challenge.INTERVALS), ...inTopic("queues", QUEUES, challenge.QUEUES),
-  ...inTopic("equalizing", EQUALIZING, challenge.EQUALIZING), ...inTopic("patterns", PATTERNS, challenge.PATTERNS),
-  ...inTopic("substitution", SUBSTITUTION, challenge.SUBSTITUTION), ...inTopic("reasoning", REASONING, challenge.REASONING),
+  ...inTopic("intervals", INTERVALS, challenge.INTERVALS, olympiad.INTERVALS),
+  ...inTopic("queues", QUEUES, challenge.QUEUES, olympiad.QUEUES),
+  ...inTopic("equalizing", EQUALIZING, challenge.EQUALIZING, olympiad.EQUALIZING),
+  ...inTopic("patterns", PATTERNS, challenge.PATTERNS, olympiad.PATTERNS),
+  ...inTopic("substitution", SUBSTITUTION, challenge.SUBSTITUTION, olympiad.SUBSTITUTION),
+  ...inTopic("reasoning", REASONING, challenge.REASONING, olympiad.REASONING),
 ];

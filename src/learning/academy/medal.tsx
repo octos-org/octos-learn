@@ -28,6 +28,8 @@ const EMBLEMS: Record<string, string> = {
   sky: "M3.5 16.5 L8.5 9 L13.5 12.5 L20.5 4.5 M3.5 16.5 L10 20.5 M8.5 9 m-1.3 0 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M13.5 12.5 m-1.3 0 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0",
   // A teacher and a student: two linked rings.
   bond: "M9 12 m-5.5 0 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0 M15 12 m-5.5 0 a5.5 5.5 0 1 0 11 0 a5.5 5.5 0 1 0 -11 0",
+  // Teaching: a lectern with an open book.
+  teach: "M3 5 Q8 4 12 7 Q16 4 21 5 V15 Q16 14 12 17 Q8 14 3 15 Z M12 7 V17 M12 17 V21 M7 21 H17",
   // Worksheets: a sheet of paper with a tick on it.
   sheet: "M6 3 L15 3 L19 7 L19 21 L6 21 Z M15 3 L15 7 L19 7 M9 14 L11.4 16.6 L16 10.8",
   // Hidden: a keyhole.

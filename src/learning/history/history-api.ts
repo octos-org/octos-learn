@@ -1,10 +1,10 @@
 import { getLocale, tr } from "@/i18n";
 import { historyRequestTimeout, readSignal } from './request-timeout';
-import { getToken } from '../../api/client';
+import { getSelectedProfileId, getToken } from '../../api/client';
 import { API_BASE } from '../../lib/constants';
 import { DeviceHistoryQueue } from './device-queue';
 import { resolveHistoryIdentity, type HistoryIdentity } from './synchronize';
-import { announceNewAwards } from '../academy/award-events';
+import { announceNewAwards, announceProgressChanges, syncEarnedAwards } from '../academy/award-events';
 import type { HistoryCourse, HistoryEvent } from '../../../services/learning-history/event-contract.mjs';
 import type { LearnerProfile, LearnerProfileFields } from '../../../services/learning-history/learner-profile-contract.mjs';
 
@@ -44,7 +44,7 @@ export interface EarnedAchievement {
 }
 export interface AchievementProgress { achievement_id: string; current: number; target: number }
 export interface LearnerTitle { id: string; name: string }
-export interface AchievementList { rules_version: string; achievements: EarnedAchievement[]; progress?: AchievementProgress[]; title?: LearnerTitle }
+export interface AchievementList { through: number; rules_version: string; achievements: EarnedAchievement[]; progress?: AchievementProgress[]; title?: LearnerTitle }
 /** `quota_used` counts analyses started today (UTC day) against `max_daily_tasks`. */
 export interface AnalysisStatus { enabled: boolean; max_daily_tasks: number; quota_used: number; analysis_through: number; states: { state: string; count: number }[] }
 export interface NextStep {
@@ -84,6 +84,16 @@ export class HistoryRequestError extends Error {
 export class HistoryAccountChanged extends Error {
   constructor() { super(tr("账号已切换，请重新打开学习记录")); }
 }
+interface AchievementRead {
+  token: string;
+  changed: () => boolean;
+  signal: AbortSignal;
+  abort: () => void;
+  readers: number;
+  result: Promise<AchievementList>;
+}
+const achievementReads = new Map<string, AchievementRead>();
+
 export class HistoryApi {
   private readonly identity: HistoryIdentity;
   private readonly fetcher: typeof fetch;
@@ -134,12 +144,70 @@ export class HistoryApi {
     return this.request<HistoryTopicPage>(`/topics/${encodeURIComponent(topicId)}?through=${through}&after=${after}&limit=50${analysisThrough === undefined ? '' : `&analysis_through=${analysisThrough}`}`);
   }
   learningMap() { return this.request<LearningMap>(`/map?utc_offset_minutes=${localUtcOffsetMinutes()}`); }
-  /** Reading achievements also records any newly earned ones; those are
-   * announced so the ceremony plays wherever the read happened. */
-  async achievements() {
-    const list = await this.request<AchievementList>(`/achievements?utc_offset_minutes=${localUtcOffsetMinutes()}`);
-    announceNewAwards(list.achievements);
-    return list;
+  private startAchievementRead(profile: string | null): AchievementRead {
+    const { owner, token } = this.identity;
+    const changed = () => {
+      const selected = getSelectedProfileId();
+      // Selection can resolve during a read. Once resolved, clearing it is a change.
+      if (selected === owner) profile = owner;
+      return this.currentToken() !== token || selected !== profile;
+    };
+    const request = readSignal(10000, changed);
+    const check = () => {
+      if (changed()) throw new HistoryAccountChanged();
+      if (request.signal.aborted) throw request.signal.reason ?? new DOMException("Read cancelled", "AbortError");
+    };
+    const fetchList = async () => {
+      try {
+        const path = `/achievements?utc_offset_minutes=${localUtcOffsetMinutes()}`;
+        const list = await this.send<AchievementList>(path, 'GET', undefined, false, request.signal, check);
+        check();
+        if (announceProgressChanges(owner, list)) {
+          check();
+          syncEarnedAwards(list.achievements);
+        }
+        check();
+        announceNewAwards(list.achievements);
+        return list;
+      } catch (error) {
+        if (changed()) throw new HistoryAccountChanged();
+        throw error;
+      } finally {
+        request.done();
+        if (achievementReads.get(owner)?.signal === request.signal) achievementReads.delete(owner);
+      }
+    };
+    const read = { token, changed, signal: request.signal, abort: request.abort, readers: 0, result: fetchList() };
+    achievementReads.set(owner, read);
+    return read;
+  }
+  /** Page and host reads share one announcement. Refresh after a write so the snapshot includes it. */
+  async achievements({ signal, refresh = false }: { signal?: AbortSignal; refresh?: boolean } = {}) {
+    const profile = getSelectedProfileId(), { token, owner } = this.identity;
+    if ((profile && profile !== owner) || this.currentToken() !== token) throw new HistoryAccountChanged();
+    if (signal?.aborted) throw new DOMException("Read cancelled", "AbortError");
+
+    const pending = achievementReads.get(owner);
+    const read = !refresh && pending?.token === token && !pending.signal.aborted && !pending.changed()
+      ? pending : this.startAchievementRead(profile);
+    read.readers++;
+    let cancel: (() => void) | undefined;
+    try {
+      const result = signal ? new Promise<AchievementList>((resolve, reject) => {
+        cancel = () => {
+          if (--read.readers === 0) read.abort();
+          reject(new DOMException("Read cancelled", "AbortError"));
+        };
+        signal.addEventListener("abort", cancel, { once: true });
+        read.result.then(resolve, reject);
+      }) : read.result;
+      const list = await result;
+      if (signal?.aborted) throw new DOMException("Read cancelled", "AbortError");
+      if (this.currentToken() !== token || read.changed()) throw new HistoryAccountChanged();
+      return list;
+    } finally {
+      if (cancel) signal?.removeEventListener("abort", cancel);
+    }
   }
   setTitle(titleId: string) { return this.request<{ title: LearnerTitle }>('/title', 'PUT', { title_id: titleId }); }
   /** Teacher ids by question id, for every lesson recorded on one board. */

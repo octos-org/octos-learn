@@ -1,0 +1,76 @@
+.award-progress-toast {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 75;
+  pointer-events: none;
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(344px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid #495675;
+  border-radius: 16px;
+  background: #18223e;
+  box-shadow: 0 3px 8px #09112226;
+  color: #f7f9ff;
+  font-size: 16px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  animation: award-progress-slide 3.6s ease-out both;
+}
+[data-runtime-platform="android"] .award-progress-toast { box-shadow: none; }
+
+.award-progress-row {
+  --metal: #ffc090;
+  display: grid;
+  grid-template-columns: 10px 1fr auto auto;
+  align-items: center;
+  gap: 6px 9px;
+}
+.award-progress-row[data-rarity="s"] { --metal: #d3e6ff; }
+.award-progress-row[data-rarity="g"] { --metal: #ffda73; }
+.award-progress-row[data-rarity="x"] { --metal: #ccafff; }
+.award-progress-row::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--metal);
+  border-radius: 50%;
+}
+.award-progress-row strong { overflow-wrap: anywhere; }
+.award-progress-row span { color: var(--metal); font-weight: 600; }
+.award-progress-row b {
+  border-radius: 99px;
+  padding: 2px 7px;
+  background: #90ecd2;
+  color: #113e40;
+  font-size: 14px;
+}
+.award-progress-track {
+  grid-column: 2 / -1;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #3b4966;
+}
+.award-progress-track i {
+  display: block;
+  height: 100%;
+  background: var(--metal);
+  transform-origin: left;
+  animation: award-progress-fill 640ms 180ms ease-out backwards;
+}
+.award-progress-toast small { color: #d3e6ff; text-align: right; font-size: 14px; }
+
+@keyframes award-progress-slide {
+  0% { opacity: 0; transform: translateX(18px); }
+  6%, 93% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(8px); }
+}
+@keyframes award-progress-fill {
+  from { transform: scaleX(var(--from)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .award-progress-toast, .award-progress-track i { animation: none; }
+}
