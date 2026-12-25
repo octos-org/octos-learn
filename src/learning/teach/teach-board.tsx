@@ -454,6 +454,7 @@ export const TeachBoard = forwardRef<TeachBoardHandle, {
       return `studio-scene-${nodeId}`;
     });
 
+    const sliders = slidersRef.current;
     return () => {
       clearTimeout(pointerRef.current?.timer);
       pointerRef.current = null;
@@ -462,8 +463,8 @@ export const TeachBoard = forwardRef<TeachBoardHandle, {
       viewport.removeEventListener("wheel", keepSceneStillForHighlight, true);
       unsubscribeLocale();
       marksRef.current = null;
-      for (const { layer } of slidersRef.current.values()) layer.remove();
-      slidersRef.current.clear();
+      for (const { layer } of sliders.values()) layer.remove();
+      sliders.clear();
       void inkRef.current?.destroy();
       inkRef.current = null;
       mounted.destroy();

@@ -1,14 +1,14 @@
 import { formatDate, getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { ArrowRight, Plus, Presentation } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { getToken } from "@/api/client";
 
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS } from "@/learning/academy/achievement-catalog";
 import { openHistoryApi, type EarnedAchievement, type LearningMap } from "../history/history-api";
-import { learningSessionHref } from "../learning-history";
+import { learningSessionHref } from "../learning-session-href";
 import { updateLearningSession, type LearningSessionRecord } from "../learning-session-store";
 import { achievementName } from "../map/award-line";
 import { NextSteps } from "../map/next-steps";
@@ -25,7 +25,17 @@ import { HallTeacherArt } from "./hall-teacher-art";
 // every recorded topic leaves a footprint.
 type Summary = { lit: number; footprints: number; days: Set<string>; topicDays: string[][]; earned: number; recent: EarnedAchievement[]; title: string | null };
 
-const weekday = (index: number) => new Intl.DateTimeFormat(getLocale(), { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 5 + index)));
+const weekdays = new Map<string, string[]>();
+function weekday(index: number) {
+  const locale = getLocale();
+  let labels = weekdays.get(locale);
+  if (!labels) {
+    const formatter = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+    labels = Array.from({ length: 7 }, (_, day) => formatter.format(new Date(Date.UTC(2026, 0, 5 + day))));
+    weekdays.set(locale, labels);
+  }
+  return labels[index];
+}
 
 /** One greeting per visit; the same pick holds while the hall stays open,
  * and follows the teacher if the learner switches. */
@@ -50,7 +60,7 @@ function summarize(map: LearningMap, awards: EarnedAchievement[], title: string 
  * the night band beside their own words and the way back into the last board or lesson, a
  * ledger of the star map, this week, the report and the latest awards, and
  * what to do next. The ledger is optional; the hall works the same without it. */
-export function HallHero({ recent }: { recent: LearningSessionRecord[] }) {
+export const HallHero = memo(function HallHero({ recent }: { recent: LearningSessionRecord[] }) {
   useLocale();
   const { teacher } = useSelectedTeacher();
   const navigate = useNavigate();
@@ -168,4 +178,4 @@ export function HallHero({ recent }: { recent: LearningSessionRecord[] }) {
       </div>
     </section>
   );
-}
+});

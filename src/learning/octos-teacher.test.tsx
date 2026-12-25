@@ -1,7 +1,8 @@
+import { teacherArtUsesStaticPreview } from "@/components/model-preview";
 import { tr } from "@/i18n";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OctosTeacher, teacherArtUsesStaticPreview } from "./octos-teacher";
+import { OctosTeacher } from "./octos-teacher";
 
 vi.mock("@/hooks/use-teacher-skin", () => ({
   useTeacherSkin: () => ({ skin: "ocean" }),

@@ -109,7 +109,7 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   const strokes = await frozen(page);
   expect(strokes.map(({ item, region }) => `${item}/${region}`)).toEqual(["q2/answer", "q2/answer", "q3/scratch", "q3/answer"]);
 
-  // Nothing sent before submission holds an answer or a place for one; nor does anything after it.
+  // No answers are sent before submission. After grading, only settled items may include feedback.
   expect(beforeSubmission.length).toBeGreaterThan(1);
   const leaks = (text: string) => /"(?:answer|answers|answer_key|key|expected|completion|solution|correct[a-z_]*|token)"/u.test(text) || /(?<![\d.])(?:14|35)(?![\d.])/u.test(text);
   for (const { url, response } of beforeSubmission) {
@@ -119,9 +119,12 @@ test("worksheet: written, reloaded, handed in, explained beside it, returned to 
   }
   for (const text of socketsBefore) expect(text).not.toMatch(/worksheet|贴纸|36 \+/u);
   for (const { response } of h.worksheet) {
-    const { submission } = JSON.parse(response) as { submission: { results: { status: string; explanation?: string }[] } | null };
-    // Only a settled question brings its explanation, which may name the answer; nothing else ever does.
-    for (const { explanation, ...result } of submission?.results ?? []) {
+    const { submission } = JSON.parse(response) as { submission: { results: {
+      item_id: string; status: string; explanation?: string; expected_answer?: string;
+    }[] } | null };
+    const answers: Record<string, string> = { q1: "6", q2: "14", q3: "35" };
+    for (const { explanation, expected_answer, ...result } of submission?.results ?? []) {
+      expect(expected_answer).toBe(["incorrect", "unanswered"].includes(result.status) ? answers[result.item_id] : undefined);
       expect(Boolean(explanation), JSON.stringify(result)).toBe(["correct", "incorrect", "unanswered"].includes(result.status));
       expect(leaks(JSON.stringify(result))).toBe(result.status === "correct" && /"recognized_text":"(?:14|35)"/u.test(JSON.stringify(result)));
     }

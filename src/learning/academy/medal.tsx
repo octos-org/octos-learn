@@ -1,4 +1,4 @@
-import { memo, useId } from "react";
+import { createContext, memo, useContext, useId, type ReactNode } from "react";
 
 import type { AchievementDefinition } from "@/learning/academy/achievement-catalog";
 
@@ -84,6 +84,49 @@ function milled(count: number, inner: number, outer: number): string {
   }).join(" ");
 }
 
+const MedalPalette = createContext<string | null>(null);
+
+function MetalDefs({ id, rarity }: { id: string; rarity: keyof typeof METAL }) {
+  const metal = METAL[rarity];
+  const locked = rarity === "locked";
+  return (
+    <>
+      <linearGradient id={`m${id}`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor={metal[0]} /><stop offset="0.5" stopColor={metal[1]} /><stop offset="0.75" stopColor={metal[2]} /><stop offset="1" stopColor={metal[1]} />
+      </linearGradient>
+      <linearGradient id={`r${id}`} x1="1" y1="1" x2="0" y2="0">
+        <stop offset="0" stopColor={metal[0]} /><stop offset="0.5" stopColor={metal[1]} /><stop offset="1" stopColor={metal[2]} />
+      </linearGradient>
+      <linearGradient id={`h${id}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.55" /><stop offset="0.4" stopColor="#fff" stopOpacity="0" />
+      </linearGradient>
+      <radialGradient id={`c${id}`} cx="0.42" cy="0.36" r="0.75">
+        <stop offset="0" stopColor={locked ? "#1d2342" : "#2b3a84"} /><stop offset="0.7" stopColor={locked ? "#141832" : "#121a48"} /><stop offset="1" stopColor={locked ? "#10132a" : "#0b1033"} />
+      </radialGradient>
+      <radialGradient id={`g${id}`} cx="0.35" cy="0.3" r="0.8">
+        <stop offset="0" stopColor="#fff" /><stop offset="0.35" stopColor={rarity === "x" ? "#c9b6ff" : "#ff8a7a"} /><stop offset="1" stopColor={rarity === "x" ? "#4b2fa8" : "#9c1f1a"} />
+      </radialGradient>
+      <clipPath id={`k${id}`}><circle cx="60" cy="60" r="29" /></clipPath>
+    </>
+  );
+}
+
+// Keep the resource SVG in the rendering tree for WebView fragment references.
+export function MedalCollection({ children }: { children: ReactNode }) {
+  const prefix = useId().replace(/:/g, "");
+  return (
+    <MedalPalette.Provider value={prefix}>
+      <svg width="0" height="0" style={{ position: "absolute", overflow: "hidden", pointerEvents: "none" }} aria-hidden="true">
+        <defs>
+          {(Object.keys(METAL) as (keyof typeof METAL)[]).map(tier =>
+            <MetalDefs key={tier} id={prefix + tier} rarity={tier} />)}
+        </defs>
+      </svg>
+      {children}
+    </MedalPalette.Provider>
+  );
+}
+
 /** A medal, more ornate with rarity: bronze a scalloped rosette; silver a
  * finer rosette on a hexagonal plate; gold an eight-point star over rays with
  * a laurel and a top gem; starlight two crossed twelve-point stars, rays, a
@@ -91,8 +134,13 @@ function milled(count: number, inner: number, outer: number): string {
  * a highlight; the enamel holds the category emblem (or painted art), and a
  * counted achievement shows its number on a plaque. A locked medal is a dim
  * silhouette of the same frame; a hidden one shows only a question mark. */
-export const Medal = memo(function Medal({ achievement, locked = false, className = "" }: { achievement: AchievementDefinition; locked?: boolean; className?: string }) {
-  const id = useId().replace(/:/g, "");
+export const Medal = memo(function Medal({ achievement, locked = false, className = "", compact = false }: {
+  achievement: AchievementDefinition; locked?: boolean; className?: string; compact?: boolean;
+}) {
+  const shared = useContext(MedalPalette);
+  const local = useId();
+  const tier = locked ? "locked" : achievement.rarity;
+  const id = shared ? shared + tier : local.replace(/:/g, "");
   const rarity = achievement.rarity;
   const metal = locked ? METAL.locked : METAL[rarity];
   const secret = locked && achievement.hidden;
@@ -110,27 +158,10 @@ export const Medal = memo(function Medal({ achievement, locked = false, classNam
   const gem = !locked && (rarity === "g" || rarity === "x");
   return (
     <svg className={`academy-medal ${className}`} viewBox="0 0 120 126" aria-hidden="true">
-      <defs>
-        <linearGradient id={`m${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={metal[0]} /><stop offset="0.5" stopColor={metal[1]} /><stop offset="0.75" stopColor={metal[2]} /><stop offset="1" stopColor={metal[1]} />
-        </linearGradient>
-        <linearGradient id={`r${id}`} x1="1" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor={metal[0]} /><stop offset="0.5" stopColor={metal[1]} /><stop offset="1" stopColor={metal[2]} />
-        </linearGradient>
-        <linearGradient id={`h${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.55" /><stop offset="0.4" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id={`c${id}`} cx="0.42" cy="0.36" r="0.75">
-          <stop offset="0" stopColor={locked ? "#1d2342" : "#2b3a84"} /><stop offset="0.7" stopColor={locked ? "#141832" : "#121a48"} /><stop offset="1" stopColor={locked ? "#10132a" : "#0b1033"} />
-        </radialGradient>
-        <radialGradient id={`g${id}`} cx="0.35" cy="0.3" r="0.8">
-          <stop offset="0" stopColor="#fff" /><stop offset="0.35" stopColor={rarity === "x" ? "#c9b6ff" : "#ff8a7a"} /><stop offset="1" stopColor={rarity === "x" ? "#4b2fa8" : "#9c1f1a"} />
-        </radialGradient>
-        <clipPath id={`k${id}`}><circle cx="60" cy="60" r="29" /></clipPath>
-      </defs>
+      {!shared && <defs><MetalDefs id={id} rarity={tier} /></defs>}
 
       {/* Rays behind the gold and starlight frames. */}
-      {!locked && (rarity === "g" || rarity === "x") && (
+      {!compact && !locked && (rarity === "g" || rarity === "x") && (
         <path d={sunburst(rarity === "x" ? 24 : 16, 42, rarity === "x" ? 62 : 60, rarity === "x" ? 2.2 : 4)} fill={metal[0]} opacity="0.7" />
       )}
 
@@ -151,19 +182,19 @@ export const Medal = memo(function Medal({ achievement, locked = false, classNam
       {!locked && frame(`url(#r${id})`, 0.86)}
       {!locked && frame(`url(#h${id})`, 1)}
 
-      {!locked && (rarity === "g" || rarity === "x") && (
+      {!compact && !locked && (rarity === "g" || rarity === "x") && (
         <g fill={metal[0]} stroke={metal[1]} strokeWidth="0.3" opacity="0.95">{laurel("l", 160, 245, 38.5, 7)}{laurel("r", 20, -65, 38.5, 7)}</g>
       )}
 
       {/* Milled band and the enamel's metal lip. */}
       <circle cx="60" cy="60" r="36.5" fill={locked ? "#232948" : metal[1]} />
-      {!locked && <path d={milled(72, 33.2, 36)} stroke={metal[0]} strokeOpacity="0.85" strokeWidth="0.6" />}
+      {!compact && !locked && <path d={milled(72, 33.2, 36)} stroke={metal[0]} strokeOpacity="0.85" strokeWidth="0.6" />}
       {locked && <circle cx="60" cy="60" r="36.5" fill="none" stroke="#4a5384" strokeWidth="0.8" strokeDasharray="1.5 2.5" />}
       <circle cx="60" cy="60" r="33" fill="none" stroke={metal[0]} strokeOpacity={locked ? 0.3 : 0.9} strokeWidth="0.8" />
 
       {/* Enamel. */}
       <circle cx="60" cy="60" r="31.5" fill={`url(#c${id})`} stroke={metal[2]} strokeOpacity={locked ? 0.25 : 0.7} strokeWidth="0.8" />
-      {!locked && !art && (
+      {!compact && !locked && !art && (
         <g fill="#fff">
           <circle cx="46" cy="45" r="0.8" opacity="0.7" /><circle cx="75" cy="48" r="0.6" opacity="0.6" /><circle cx="70" cy="79" r="0.7" opacity="0.5" /><circle cx="43" cy="71" r="0.5" opacity="0.6" /><circle cx="60" cy="38" r="0.5" opacity="0.5" />
         </g>
@@ -195,7 +226,7 @@ export const Medal = memo(function Medal({ achievement, locked = false, classNam
           <polygon points="60,1.5 63,8 60,15.5 57,8" fill="#fff" opacity="0.25" />
         </g>
       )}
-      {!locked && rarity === "x" && [0, 1, 2, 3].map((i) => (
+      {!compact && !locked && rarity === "x" && [0, 1, 2, 3].map((i) => (
         <polygon key={i} points={starPoints(4, 5.5, 1.6, 60 + 58 * Math.cos(i * 1.57 + 0.78), 60 + 58 * Math.sin(i * 1.57 + 0.78), 0)} fill="#fff" />
       ))}
     </svg>

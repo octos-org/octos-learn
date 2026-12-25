@@ -1,7 +1,8 @@
+import { shouldUseStaticModelPreview } from "@/components/model-preview";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { OctosSkinArt, shouldUseStaticModelPreview } from "./octos-skin-art";
+import { OctosSkinArt } from "./octos-skin-art";
 
 class FakeModelViewerElement extends HTMLElement {
   loaded = false;

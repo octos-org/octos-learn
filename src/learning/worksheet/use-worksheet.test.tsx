@@ -2,7 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWorksheet } from "./use-worksheet";
-import { useClimb } from "./worksheet-onward";
+import { useClimb } from "./use-climb";
 import { awardsHeld } from "../academy/award-events";
 import { NoOpenMistakes, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";

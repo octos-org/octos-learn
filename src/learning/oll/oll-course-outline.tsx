@@ -11,7 +11,8 @@ import {
 import type { PlaybackOutlineBeat, PlaybackOutlineStep } from "octos-lesson-language/player";
 import { unlockAudio } from "@/home/voice/audio-playback";
 import { useTeacherSkin } from "@/hooks/use-teacher-skin";
-import { LessonText, lessonPlainText } from "./lesson-text";
+import { LessonText } from "./lesson-text";
+import { lessonPlainText } from "./lesson-plain-text";
 import type { OllLessonRuntimeController } from "./use-oll-lesson-runtime";
 
 function itemState(

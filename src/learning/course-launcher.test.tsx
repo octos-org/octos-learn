@@ -92,6 +92,21 @@ describe("shared course launcher", () => {
     storage.list.mockReset().mockResolvedValue([]);
   });
 
+  it("pages saved boards without dropping the last record", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(catalog([]))));
+    for (let i = 0; i < 32; i++) {
+      adoptLearningSession({ id: "learn-" + i, status: "paused", title: "Board " + i, createdAt: i + 1, updatedAt: i + 1 });
+    }
+    showLauncher("/");
+    const cards = () => document.querySelectorAll(".course-launcher-session-card");
+    await waitFor(() => expect(cards()).toHaveLength(8));
+    for (const count of [16, 24, 32]) {
+      fireEvent.click(screen.getByRole("button", { name: tr("显示更多白板") }));
+      expect(cards()).toHaveLength(count);
+    }
+    expect(screen.queryByRole("button", { name: tr("显示更多白板") })).toBeNull();
+  });
+
   afterEach(() => {
     cleanup();
     localStorage.clear();

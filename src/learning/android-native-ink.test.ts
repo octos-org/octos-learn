@@ -148,7 +148,7 @@ describe("Android native ink pipeline", () => {
   it("never starts native ink on a control the whiteboard reports", () => {
     expect(bridge).toContain("public void setExclusionRects(String rectsJson)");
     expect(bridge).toMatch(/if \(!inkBoundsPx\.contains\(x, y\)\s*\|\| !drawing\.down\(event\.getPointerId\(index\), x \/ cssPixelRatio, y \/ cssPixelRatio\)\) return;/u);
-    expect(ollRuntime).toContain("bridge.setExclusionRects?.(key)");
+    expect(ollRuntime).toContain("bridge.setExclusionRects(key)");
     expect(ollRuntime).toContain('typeof bridge.setExclusionRects !== "function"');
   });
 

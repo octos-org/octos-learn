@@ -2,7 +2,7 @@ import { tr, translateStatus } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { queueWhiteboardDeletion } from "./history/history-api";
 import { useLearningHistoryRecorder } from "./history/use-learning-history";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -40,7 +40,7 @@ import {
   type LearningSessionRecord,
 } from "./learning-session-store";
 import { useSavedSessions } from "./history/use-saved-sessions";
-import { learningSessionHref } from "./learning-history";
+import { learningSessionHref } from "./learning-session-href";
 import { groupCoursePacks } from "./course-collections";
 import { AcademyHeader } from "./academy/academy-header";
 import { HallHero } from "./academy/hall-hero";
@@ -300,54 +300,59 @@ function CourseCard({
   );
 }
 
-function WhiteboardSessionCard({
-  session,
+const WhiteboardSessionCard = memo(function WhiteboardSessionCard({
+  id, title, status, href,
   onChanged,
 }: {
-  session: LearningSessionRecord;
+  id: string;
+  title: string;
+  status: LearningSessionRecord["status"];
+  href: string;
   onChanged: () => void;
 }) {
   useLocale();
   const navigate = useNavigate();
   const open = () => {
-    updateLearningSession(session.id, { status: "active" });
-    navigate(learningSessionHref(session));
+    updateLearningSession(id, { status: "active" });
+    navigate(href);
   };
   const rename = () => {
-    const title = window.prompt(tr("重命名学习白板"), session.title)?.trim();
-    if (!title || title === session.title) return;
-    if (!updateLearningSession(session.id, { title })) return;
+    const next = window.prompt(tr("重命名学习白板"), title)?.trim();
+    if (!next || next === title) return;
+    if (!updateLearningSession(id, { title: next })) return;
     onChanged();
-    void setSessionTitle(session.id, title).catch(() => undefined);
+    void setSessionTitle(id, next).catch(() => undefined);
   };
   const [deleteError, setDeleteError] = useState("");
   const remove = () => {
-    if (!window.confirm(tr("删除“{{v0}}”？此操作会删除这块白板的学习记录。", { v0: session.title }))) return;
+    if (!window.confirm(tr("删除“{{v0}}”？此操作会删除这块白板的学习记录。", { v0: title }))) return;
     setDeleteError("");
     const listed = listedAccount();
-    void queueWhiteboardDeletion(session.id).then(async owner => {
-      if (!owner) await deleteSession(session.id);
-      deleteLearningSession(session.id, owner, listed); onChanged();
+    void queueWhiteboardDeletion(id).then(async owner => {
+      if (!owner) await deleteSession(id);
+      deleteLearningSession(id, owner, listed); onChanged();
     }).catch(() => { setDeleteError(tr("删除请求尚未保存，原白板已保留，请重试。")); });
   };
   return (
     <article className="course-launcher-session-card">
       {deleteError && <p role="alert">{translateStatus(deleteError)}</p>}
       <button type="button" className="course-launcher-session-open" onClick={open}>
-        <span>{session.title}</span>
-        <small>{session.status === "completed" ? tr("已完成") : tr("继续学习")}</small>
+        <span>{title}</span>
+        <small>{status === "completed" ? tr("已完成") : tr("继续学习")}</small>
       </button>
       <div className="course-launcher-session-actions">
-        <button type="button" onClick={rename} aria-label={tr("重命名 {{v0}}", { v0: session.title })}>
+        <button type="button" onClick={rename} aria-label={tr("重命名 {{v0}}", { v0: title })}>
           <Pencil size={15} aria-hidden="true" />
         </button>
-        <button type="button" onClick={remove} aria-label={tr("删除 {{v0}}", { v0: session.title })}>
+        <button type="button" onClick={remove} aria-label={tr("删除 {{v0}}", { v0: title })}>
           <Trash2 size={15} aria-hidden="true" />
         </button>
       </div>
     </article>
   );
-}
+});
+
+const BOARD_PAGE_SIZE = 8;
 
 export function CourseLauncher() {
   useLocale();
@@ -358,6 +363,17 @@ export function CourseLauncher() {
   const state = useLauncherCatalog();
   // Boards and course lessons to pick up; course previews are not lessons.
   const { sessions, refresh: refreshWhiteboards } = useSavedSessions(Boolean(token));
+  const [visibleBoards, setVisibleBoards] = useState(BOARD_PAGE_SIZE);
+  const boardGrid = useRef<HTMLDivElement>(null);
+  const focusNextBoard = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = focusNextBoard.current;
+    if (index === null) return;
+    focusNextBoard.current = null;
+    const button = boardGrid.current?.children[index]?.querySelector<HTMLButtonElement>(".course-launcher-session-open");
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView?.({ block: "nearest" });
+  }, [visibleBoards]);
   const whiteboards = sessions.filter((session) => !session.source);
   const [installed, setInstalled] = useState<InstalledCoursePack[]>([]);
   const [installedThumbnails, setInstalledThumbnails] = useState<Map<string, string>>(
@@ -421,15 +437,27 @@ export function CourseLauncher() {
               </div>
               <Link to="/records" className="course-launcher-history-link">{tr("全部学习记录") + " "}<ArrowRight size={16} /></Link>
             </div>
-            <div className="course-launcher-session-grid">
-              {whiteboards.map((session) => (
+            <div className="course-launcher-session-grid" ref={boardGrid}>
+              {whiteboards.slice(0, visibleBoards).map((session) => (
                 <WhiteboardSessionCard
                   key={session.id}
-                  session={session}
+                  id={session.id}
+                  href={learningSessionHref(session)}
+                  title={session.title}
+                  status={session.status}
                   onChanged={refreshWhiteboards}
                 />
               ))}
             </div>
+            {visibleBoards < whiteboards.length && (
+              <button type="button" className="course-launcher-history-link" onClick={event => {
+                const next = visibleBoards + BOARD_PAGE_SIZE;
+                if (event.detail === 0 || next >= whiteboards.length) focusNextBoard.current = visibleBoards;
+                setVisibleBoards(next);
+              }}>
+                {tr("显示更多白板")}
+              </button>
+            )}
           </section>
         )}
 

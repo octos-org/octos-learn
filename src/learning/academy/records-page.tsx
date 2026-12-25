@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { AccountHistoryPanel } from "../history/account-history-panel";
 import { SessionList } from "../history/session-list";
-import { learningSessionHref } from "../learning-history";
+import { learningSessionHref } from "../learning-session-href";
 import { updateLearningSession, type LearningSessionRecord } from "../learning-session-store";
 import { newBoardHref } from "../new-board-href";
 import { ReportPanel } from "../report/report-panel";

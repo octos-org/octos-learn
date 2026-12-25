@@ -24,7 +24,8 @@ import { presenterOfReference } from "./presenters";
 import { AvatarPicture } from "./presenter-picker";
 import { cardIndexOfBeat, lessonCards } from "./lesson-cards";
 import { learnerLessonTopic } from "./teaching-board-setup";
-import { LessonContents, lessonContents } from "./lesson-contents";
+import { LessonContents } from "./lesson-contents";
+import { lessonContents } from "./contents-entries";
 import { usePresenterReaction } from "../avatar/presenter-reaction";
 import "./teach.css";
 

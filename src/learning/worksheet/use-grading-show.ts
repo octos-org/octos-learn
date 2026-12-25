@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { tr } from "@/i18n";
 import { isPaged, isSettled, worksheetPercent, type WorksheetItemResult } from "./worksheet-contract";
 import { pageOfItem } from "./worksheet-geometry";
-import { clock, scoreDuration, type PenState } from "./red-pen-drawing";
+import { clock, scoreDuration } from "./score-timing";
+import type { PenState } from "./red-pen-drawing";
 import type { MarkKind } from "./red-pen";
 import type { WorksheetController } from "./use-worksheet";
 

@@ -1,6 +1,7 @@
 import { afterPaint } from "./after-paint";
 import { getLocale, tr, withLocale, type Locale } from "@/i18n";
-import { LessonText, lessonPlainText } from "@/learning/oll/lesson-text";
+import { LessonText } from "@/learning/oll/lesson-text";
+import { lessonPlainText } from "@/learning/oll/lesson-plain-text";
 import { useLocale } from "@/i18n/use-locale";
 import { useLearningHistoryRecorder } from "./history/use-learning-history";
 import { openHistoryApi } from "./history/history-api";
@@ -17,11 +18,11 @@ import { recordDeliveredLesson, recordFailedRequest, recordTeacherText } from ".
 import type { PlaybackHistoryBinding, PlaybackHistoryContext } from "./history/playback-recorder";
 import { openCapabilitySettings } from "@/byok/events";
 import { LessonModelError, lessonModelErrorCode, lessonModelErrorMessage } from "./lesson-model-errors";
-import { hasStoredInk } from "./learning-document-store";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LearningModelContext, LearningModelIssueContext } from "./setup-state";
 import type { CanonicalEvent } from "octos-lesson-language";
-import { compilePlaybackOperations, HeadlessLessonPlayer } from "octos-lesson-language/player";
+import { createLessonProjection } from "./oll/lesson-projection";
+import { compilePlaybackOperations } from "octos-lesson-language/player";
 import { parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
 import {
   Camera,
@@ -141,7 +142,7 @@ import {
   selectionAnswerPresentation,
   type SelectionToolId,
 } from "./selection-tools";
-import { isCurrentInkMergeCompletion } from "./ink-replay";
+import { createInkReplay, isCurrentInkMergeCompletion } from "./ink-replay";
 import { OctosTeacher } from "./octos-teacher";
 import { StudentInputDock } from "./student-input-dock";
 import type { WhiteboardLoadingState } from "./whiteboard-loading-block";
@@ -469,94 +470,6 @@ export interface LearningWorkspaceProps {
   onStartWorksheet?: (sheet: QuizChoice | SpecialSheet) => void;
 }
 
-function inkPlaybackRunStorageKey(sessionId: string): string {
-  return `octos-learning-ink-run:v2:${sessionId}`;
-}
-
-function inkMergeSourceStorageKey(sessionId: string): string {
-  return `octos-learning-ink-merge-source:v2:${sessionId}`;
-}
-
-function cumulativeInkRunStorageKey(sessionId: string): string {
-  return `octos-learning-ink-cumulative-run:v2:${sessionId}`;
-}
-
-function inkDocumentSessionId(sessionId: string, run: number): string {
-  return run === 0 ? sessionId : `${sessionId}:replay:${run}`;
-}
-
-function readInkPlaybackRun(sessionId: string): number {
-  try {
-    if (typeof window === "undefined") return 0;
-    const parsed = Number(
-      window.localStorage.getItem(inkPlaybackRunStorageKey(sessionId)),
-    );
-    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function findLatestSavedInkSessionId(
-  sessionId: string,
-  fromRun: number,
-): string {
-  if (typeof window === "undefined") {
-    return fromRun > 0 ? `${sessionId}:replay:${fromRun}` : sessionId;
-  }
-  for (let r = fromRun; r >= 1; r--) {
-    const key = `octos-learning-ink:v1:${sessionId}:replay:${r}`;
-    if (hasStoredInk(key)) {
-      return `${sessionId}:replay:${r}`;
-    }
-  }
-  return sessionId;
-}
-
-function readInkMergeSourceSessionId(
-  sessionId: string,
-  currentRun: number,
-): string | null {
-  try {
-    if (typeof window === "undefined") return null;
-    const currentDoc = inkDocumentSessionId(sessionId, currentRun);
-    const source = window.localStorage.getItem(
-      inkMergeSourceStorageKey(sessionId),
-    );
-    if (source && (source === sessionId || source.startsWith(`${sessionId}:replay:`))) {
-      if (source !== currentDoc) {
-        if (source === sessionId || hasStoredInk(`octos-learning-ink:v1:${source}`)) {
-          return source;
-        }
-      }
-    }
-    const cumulativeRun = Number(
-      window.localStorage.getItem(cumulativeInkRunStorageKey(sessionId)),
-    );
-    if (
-      currentRun > 0 &&
-      (!Number.isSafeInteger(cumulativeRun) || cumulativeRun !== currentRun)
-    ) {
-      return findLatestSavedInkSessionId(sessionId, currentRun - 1);
-    }
-    if (cumulativeRun === currentRun) return null;
-    const latest = findLatestSavedInkSessionId(
-      sessionId,
-      currentRun > 0 ? currentRun - 1 : 100,
-    );
-    if (
-      latest &&
-      latest !== currentDoc &&
-      (latest === sessionId || hasStoredInk(`octos-learning-ink:v1:${latest}`))
-    ) {
-      return latest;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export function LearningWorkspace({
   initialDraft,
   sessionId,
@@ -662,12 +575,9 @@ export function LearningWorkspace({
   } | null>(null);
   const [plainReplySpoken, setPlainReplySpoken] = useState(false);
   const [pausedLessonSource, setPausedLessonSource] = useState<string | null>(null);
-  const [inkPlaybackRun, setInkPlaybackRun] = useState(
-    () => readInkPlaybackRun(sessionId),
-  );
-  const [inkMergeSourceSessionId, setInkMergeSourceSessionId] = useState(
-    () => readInkMergeSourceSessionId(sessionId, readInkPlaybackRun(sessionId)),
-  );
+  const [inkReplay] = useState(() => createInkReplay(sessionId));
+  const [inkPlayback, setInkPlayback] = useState(() => ({ ...inkReplay.snapshot(), recovered: true }));
+  const { target: inkSessionId, source: inkMergeSourceSessionId } = inkPlayback;
   // An explicit seek that keeps the playback course (the next Beat, viewing a Step or Beat): the board's camera
   // follows the lesson again (North Star M1b). Replays and played Steps or Beats do so through `playbackCourseTarget`.
   const [cameraFollowSequence, setCameraFollowSequence] = useState(0);
@@ -678,7 +588,6 @@ export function LearningWorkspace({
     courseId: string;
     sequence: number;
   } | null>(null);
-  const inkSessionId = inkDocumentSessionId(sessionId, inkPlaybackRun);
   const [loadedOllArtifacts, setLoadedOllArtifacts] = useState<
     Record<string, CanonicalEvent[]>
   >({});
@@ -1966,25 +1875,9 @@ export function LearningWorkspace({
     voiceConversationOptions,
   );
   const beginFreshInkPlayback = useCallback(() => {
-    const next = Number.isSafeInteger(inkPlaybackRun + 1)
-      ? inkPlaybackRun + 1
-      : 1;
-    const sourceSessionId = findLatestSavedInkSessionId(sessionId, inkPlaybackRun);
-    setInkPlaybackRun(next);
-    setInkMergeSourceSessionId(sourceSessionId);
-    try {
-      window.localStorage.setItem(
-        inkPlaybackRunStorageKey(sessionId),
-        String(next),
-      );
-      window.localStorage.setItem(
-        inkMergeSourceStorageKey(sessionId),
-        sourceSessionId,
-      );
-    } catch {
-      // The new in-memory run still keeps replay clean when storage is unavailable.
-    }
-  }, [inkPlaybackRun, sessionId]);
+    if (coursePreview) return;
+    setInkPlayback({ ...inkReplay.begin(), recovered: false });
+  }, [coursePreview, inkReplay]);
   const markPlaybackCourse = useCallback((stepId?: string) => {
     const topic = (stepId
       ? activeOllTopics.find((candidate) => candidate.stepIds.includes(stepId))
@@ -2013,49 +1906,32 @@ export function LearningWorkspace({
       .find((candidate) => candidate.beats.some((beat) => beat.id === beatId));
     markPlaybackCourse(step?.id);
   }, [markPlaybackCourse, ollLesson?.outline]);
-  const fullBoard = useMemo(() => {
-    if (!activeOllEvents || activeOllEvents.length === 0) return null;
-    try {
-      const player = new HeadlessLessonPlayer(activeOllEvents, { allowIncomplete: true });
-      player.playAll();
-      return player.snapshot.board ?? null;
-    } catch {
-      return null;
-    }
-  }, [activeOllEvents]);
-
+  const [projectLesson] = useState(createLessonProjection);
+  const liveBoard = ollLesson?.board;
+  const reviewEvents = liveBoard && !ollLesson.playing && lessonDeliverySettled ? activeOllEvents : null;
+  const fullBoard = useMemo(() => projectLesson(reviewEvents), [projectLesson, reviewEvents]);
   const compositeBoard = useMemo(() => {
-    if (!ollLesson?.board) return null;
-    if (!fullBoard) return ollLesson.board;
-
-    if (ollLesson.playing || !lessonDeliverySettled) {
-      return ollLesson.board;
-    }
-
+    if (!liveBoard || !fullBoard) return liveBoard;
     return {
       ...fullBoard,
       nodes: {
         ...fullBoard.nodes,
-        ...ollLesson.board.nodes,
+        ...liveBoard.nodes,
       },
       groups: {
         ...(fullBoard.groups ?? {}),
-        ...(ollLesson.board.groups ?? {}),
+        ...(liveBoard.groups ?? {}),
       },
       connections: {
         ...(fullBoard.connections ?? {}),
-        ...(ollLesson.board.connections ?? {}),
+        ...(liveBoard.connections ?? {}),
       },
       variables: {
         ...(fullBoard.variables ?? {}),
-        ...(ollLesson.board.variables ?? {}),
+        ...(liveBoard.variables ?? {}),
       },
     };
-  }, [
-    fullBoard,
-    lessonDeliverySettled,
-    ollLesson,
-  ]);
+  }, [fullBoard, liveBoard]);
 
   const controlledOllLesson = useMemo(() => {
     if (!ollLesson) return null;
@@ -2205,26 +2081,10 @@ export function LearningWorkspace({
     // If the learner presses Replay before that asynchronous merge finishes,
     // its completion belongs to the old document and must not reveal student
     // additions inside the newer replay run.
-    setInkMergeSourceSessionId((currentSourceSessionId) =>
-      isCurrentInkMergeCompletion(
-        sourceSessionId,
-        targetSessionId,
-        currentSourceSessionId,
-        inkDocumentSessionId(sessionId, inkPlaybackRun),
-      ) ? null : currentSourceSessionId);
-  }, [inkPlaybackRun, sessionId]);
-  useEffect(() => {
-    if (inkMergeSourceSessionId !== null) return;
-    try {
-      window.localStorage.removeItem(inkMergeSourceStorageKey(sessionId));
-      window.localStorage.setItem(
-        cumulativeInkRunStorageKey(sessionId),
-        String(inkPlaybackRun),
-      );
-    } catch {
-      // The in-memory state is sufficient for this page load.
-    }
-  }, [inkMergeSourceSessionId, inkPlaybackRun, sessionId]);
+    setInkPlayback(current =>
+      isCurrentInkMergeCompletion(sourceSessionId, targetSessionId, current.source, current.target)
+        ? { ...current, source: null } : current);
+  }, []);
 
   const showCompletion = lessonDeliverySettled && !ollLesson?.playing;
   if (!showCompletion && completionPromptDismissed) setCompletionPromptDismissed(false);
@@ -4267,6 +4127,9 @@ export function LearningWorkspace({
           onInkSaveHandlerChange={onInkSaveHandlerChange}
           onCourseRendered={handleCourseRendered}
           inkMergeSourceSessionId={inkMergeSourceSessionId ?? undefined}
+          inkStore={inkReplay.store}
+          recoveringInk={inkPlayback.recovered}
+          mergeInkSources={inkReplay.mergeSources}
           onInkMergeComplete={handleInkMergeComplete}
           onBoardWritingReady={setBoardWritingReady}
           selectionEnhancements={replayingWithoutStudentAdditions

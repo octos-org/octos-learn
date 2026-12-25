@@ -239,23 +239,41 @@ describe('live slider rendering', () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it('avoids measuring unchanged math on repeated parameter updates and reflows actual size changes', () => {
+  it('reuses unchanged math card measurements on repeated parameter updates and reflows actual size changes', () => {
+    // jsdom gives every card a zero box. OLL intentionally refuses to cache
+    // those measurements until a hidden board becomes visible.
+    let visible = false;
+    const cardHeight = (element: HTMLElement) => element.classList.contains('kind-math') && element.textContent!.includes('LONG') ? 240 : 96;
+    const bounds = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return visible && this.classList.contains('board-node')
+        ? new DOMRect(0, 0, 320, cardHeight(this)) : bounds.call(this);
+    });
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('kind-math') && this.textContent!.includes('LONG') ? 240 : 96;
+      return visible ? cardHeight(this) : 0;
     });
     const m = setup(), initial = board();
     m.view.render(initial);
-    m.view.render(section(initial, .1)); // settle the current-width measurement key
+    height.mockClear();
+    visible = true;
+    m.view.render(section(initial, .1));
+    const formula = m.elements.nodes.querySelector<HTMLElement>('[data-id="formula"]')!;
+    expect(height.mock.contexts).toContain(formula); // remeasure after reveal
+    m.view.render(section(initial, .15)); // settle the current-width measurement key
     height.mockClear();
     m.view.render(section(initial, .2));
     m.view.render(section(initial, .3));
-    expect(height).not.toHaveBeenCalled();
-    const formula = m.elements.nodes.querySelector<HTMLElement>('[data-id="formula"]')!;
+    // Font changes can alter KaTeX metrics without changing the card content.
+    // Each update may check each base once, but must reuse the card height.
+    const bases = [...formula.querySelectorAll('.katex-html > .katex-base, .katex-html > .base')];
+    expect(bases.length).toBeGreaterThan(0);
+    expect(height.mock.contexts).toEqual([...bases, ...bases]);
+    height.mockClear();
     const beforeHeight = formula.style.height;
     const changed = section(initial, .4);
     changed.nodes.formula!.content = { text: 'LONG '.repeat(30) };
     m.view.render(changed);
-    expect(height).toHaveBeenCalled();
+    expect(height.mock.contexts).toContain(formula);
     expect(formula.style.height).not.toBe(beforeHeight);
     expect(formula.textContent).toContain('LONG');
   });

@@ -6,7 +6,7 @@ import { onIdentityChange } from "./history/use-signed-in-token";
 import { buildApiHeaders } from "@/api/client";
 import { buildFileUrl } from "@/api/files";
 import { stripLearningContext } from "./learning-context";
-import { lessonPlainText } from "./oll/lesson-text";
+import { lessonPlainText } from "./oll/lesson-plain-text";
 import { getLearningSession, isSubstantiveLearningText, titleFromLearningText, type LearningSessionRecord } from "./learning-session-store";
 import { isOllLessonArtifact } from "./oll/oll-artifacts";
 import { isSelectionEnhancementArtifact } from "./selection-enhancements";

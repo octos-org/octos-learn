@@ -526,7 +526,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     activeHistoryTopic,
   );
   const previousSessionIdRef = useRef<string | null>(null);
-  const titleCache = useRef<Record<string, string>>(loadStoredTitles());
+  const [initialTitles] = useState(loadStoredTitles);
+  const titleCache = useRef(initialTitles);
+  const [titles, setTitles] = useState(() => ({ ...initialTitles }));
   // Codex NIT G: track per-session title-fetch state to prevent the
   // top-10 cap from starving later sessions. Without this, the same
   // 10 failed / no-user-msg rows would dominate `needTitle` forever,
@@ -543,39 +545,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // pass within the same JS tick can't double-launch.
   const titleFetchInflight = useRef<Set<string>>(new Set());
   const titleFetchAttempted = useRef<Set<string>>(new Set());
-  const statsCache = useRef<Record<string, SessionRunStats>>(loadStoredStats());
-  const [currentSessionStatsState, setCurrentSessionStatsState] =
-    useState<SessionRunStats | null>(() => statsCache.current[currentSessionId] ?? null);
+  const [statsBySession, setStatsBySession] = useState(loadStoredStats);
+  const statsCache = useRef(statsBySession);
   const [sessionTopics, setSessionTopics] = useState<Record<string, string>>(() =>
     loadStoredTopics(),
   );
 
-  useEffect(() => {
-    setCurrentSessionStatsState(statsCache.current[currentSessionId] ?? null);
-  }, [currentSessionId]);
-
-  const storeSessionStats = useCallback(
-    (sessionId: string, stats: SessionRunStats) => {
-      statsCache.current[sessionId] = stats;
-      persistStoredStats(statsCache.current);
-      if (sessionId === currentSessionId) {
-        setCurrentSessionStatsState(stats);
-      }
-    },
-    [currentSessionId],
-  );
+  const storeSessionStats = useCallback((sessionId: string, stats: SessionRunStats) => {
+    statsCache.current = { ...statsCache.current, [sessionId]: stats };
+    persistStoredStats(statsCache.current);
+    setStatsBySession(statsCache.current);
+  }, []);
 
   const forgetSessionLocalState = useCallback((sessionId: string) => {
     if (titleCache.current[sessionId]) {
       delete titleCache.current[sessionId];
       persistStoredTitles(titleCache.current);
+      setTitles({ ...titleCache.current });
     }
     // Codex NIT G: also clear the in-flight / attempted markers so a
     // session that's recreated under the same id is allowed to retry.
     titleFetchInflight.current.delete(sessionId);
     titleFetchAttempted.current.delete(sessionId);
     if (statsCache.current[sessionId]) {
+      statsCache.current = { ...statsCache.current };
       delete statsCache.current[sessionId];
+      setStatsBySession(statsCache.current);
       persistStoredStats(statsCache.current);
     }
     setSessionTopics((prev) => {
@@ -616,7 +611,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           );
         })
         .catch(() => {});
-      setActiveHistoryTopic(restoredTopic);
     }
   }, [sessionTopics]);
 
@@ -641,6 +635,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       if (titleCacheDirty) {
         persistStoredTitles(titleCache.current);
+        setTitles({ ...titleCache.current });
       }
       // Pre-merge filter + sort just to decide which sessions need a title
       // fetch. The actual merge runs again inside `setSessions` so it sees
@@ -706,6 +701,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             }
             titleCache.current[s.id] = title;
             persistStoredTitles(titleCache.current);
+            setTitles({ ...titleCache.current });
             // Patch the visible list so the sidebar reflects the new
             // title without waiting for the next 15s refresh tick.
             setSessions((curr) =>
@@ -803,6 +799,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (titleCache.current[sessionId] === title) return;
       titleCache.current[sessionId] = title;
       persistStoredTitles(titleCache.current);
+      setTitles({ ...titleCache.current });
       setSessions((prev) =>
         prev.map((row) =>
           row.id === sessionId ? { ...row, title } : row,
@@ -923,6 +920,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // of the wrapper's eventual outcome.
     titleCache.current[sessionId] = trimmed;
     persistStoredTitles(titleCache.current);
+    setTitles({ ...titleCache.current });
     setSessions((prev) => applyOptimisticRename(prev, sessionId, trimmed));
     // Persist the rename server-side via the `setSessionTitle` wrapper,
     // which calls the WS `session/title.set` method. The legacy REST
@@ -941,6 +939,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         delete titleCache.current[sessionId];
       }
       persistStoredTitles(titleCache.current);
+      setTitles({ ...titleCache.current });
       // Roll back the optimistic sidebar update.
       setSessions((curr) =>
         rollbackOptimisticRename(curr, sessionId, previousTitle),
@@ -996,6 +995,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (trimmedTitle) {
       titleCache.current[nextId] = trimmedTitle;
       persistStoredTitles(titleCache.current);
+      setTitles({ ...titleCache.current });
       setSessions((prev) => [
         { id: nextId, message_count: 0, title: trimmedTitle, _local: true },
         ...prev,
@@ -1068,6 +1068,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (title && !existingTitle) {
         titleCache.current[currentSessionId] = title;
         persistStoredTitles(titleCache.current);
+        setTitles({ ...titleCache.current });
       }
       setSessions((prev) => {
         const existing = prev.find((s) => s.id === currentSessionId);
@@ -1103,9 +1104,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const currentSessionTitle =
     sessions.find((s) => s.id === currentSessionId)?.title ||
-    titleCache.current[currentSessionId] ||
+    titles[currentSessionId] ||
     formatSessionName(currentSessionId);
-  const currentSessionStats = currentSessionStatsState;
+  const currentSessionStats = statsBySession[currentSessionId] ?? null;
   const activeTaskOnServer = serverTaskActiveBySession[currentSessionId] ?? false;
 
   return (

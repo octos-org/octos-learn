@@ -149,6 +149,8 @@ export interface OllLessonRuntimeController {
   attachMediaClock(beatId: string, generation: number, clock: StageMediaClock | null): void;
   recordNarrationEnd(beatId: string, reason: "ended" | "disabled" | "failed" | "cancelled"): void;
   setVariable(alias: string, value: number): void;
+  onBeforeSeek?(cancel: () => void): () => void;
+  isVariableOperationActive?(id: string): boolean;
   handleStudentVariableInput(
     alias: string,
     value: number,
@@ -282,6 +284,10 @@ function installAdvance(session: BrowserLessonSession, advance: BrowserLessonSes
   session.advance = advance;
   return () => { session.advance = original; };
 }
+
+// Session-local operation IDs can repeat after reconstruction. Only opaque
+// handles cross the board boundary, including on a delayed pointer release.
+let nextVariableHandle = 0;
 
 export function useOllLessonRuntime({
   source,
@@ -520,8 +526,30 @@ export function useOllLessonRuntime({
     capture.withReason("play", () => session.pause());
     checkpointedPause.current = session;
   }, [session, capture]);
+  // A seek discards OLL's pending variable operations synchronously. Stop
+  // producers before that happens, including frames queued by the board.
+  const variableOperations = useRef(new Map<string, string>());
+  const beforeSeek = useRef(new Set<() => void>());
+  const onBeforeSeek = useCallback((cancel: () => void) => {
+    beforeSeek.current.add(cancel);
+    return () => { beforeSeek.current.delete(cancel); };
+  }, []);
+  const isVariableOperationActive = useCallback((id: string) => variableOperations.current.has(id), []);
+  const cancelVariableInput = useCallback(() => {
+    variableOperations.current.clear();
+    beforeSeek.current.forEach(cancel => cancel());
+  }, []);
+  const variableSession = useRef<BrowserLessonSession | null>(null);
+  useLayoutEffect(() => {
+    variableSession.current = session;
+    return () => {
+      variableSession.current = null;
+      cancelVariableInput();
+    };
+  }, [session, cancelVariableInput]);
   const restart = useCallback(() => {
     if (!session) return;
+    cancelVariableInput();
     const currentStepId = session.projection.current_step_id;
     const topic = (currentStepId
       ? outlineRef.current.find((cand) =>
@@ -532,7 +560,7 @@ export function useOllLessonRuntime({
     session.setDeliverySettled(false);
     capture.withReason("seek", () => session.reset());
     session.play();
-  }, [resolveTopicStopCursor, session, capture]);
+  }, [resolveTopicStopCursor, session, capture, cancelVariableInput]);
   const nextBeat = useCallback(() => {
     if (!session) return;
     capture.withReason("skip", () => {
@@ -542,34 +570,38 @@ export function useOllLessonRuntime({
   }, [session, capture]);
   const viewStep = useCallback(
     (stepId: string) => {
+      cancelVariableInput();
       stopCursorRef.current = null;
       capture.withReason("view", () => session?.seekToStep(stepId, "end"));
     },
-    [session, capture],
+    [session, capture, cancelVariableInput],
   );
   const playStep = useCallback((stepId: string) => {
     if (!session) return;
+    cancelVariableInput();
     setStopCursorForStep(stepId);
     setDeliverySettledOverride(false);
     session.setDeliverySettled(false);
     capture.withReason("seek", () => session.seekToStep(stepId, "start"));
     session.play();
-  }, [session, setStopCursorForStep, capture]);
+  }, [session, setStopCursorForStep, capture, cancelVariableInput]);
   const viewBeat = useCallback(
     (beatId: string) => {
+      cancelVariableInput();
       stopCursorRef.current = null;
       capture.withReason("view", () => session?.seekToBeat(beatId, "end"));
     },
-    [session, capture],
+    [session, capture, cancelVariableInput],
   );
   const playBeat = useCallback((beatId: string) => {
     if (!session) return;
+    cancelVariableInput();
     setStopCursorForBeat(beatId);
     setDeliverySettledOverride(false);
     session.setDeliverySettled(false);
     capture.withReason("seek", () => session.seekToBeat(beatId, "start"));
     session.play();
-  }, [session, setStopCursorForBeat, capture]);
+  }, [session, setStopCursorForBeat, capture, cancelVariableInput]);
   const playbackEpoch = session?.playbackEpoch;
   const startNarration = useCallback(
     (beatId: string, start?: { generation?: number; offsetMs?: number }) => session?.startNarration(beatId, playbackEpoch, start),
@@ -593,20 +625,26 @@ export function useOllLessonRuntime({
     value: number,
     event: StudentVariableInputEvent,
   ): string | void => {
-    if (!session) return;
-    if (session.failure) return;
+    if (!session || session !== variableSession.current || session.failure) return;
     try {
       if (event.phase === "start") {
-        return session.beginStudentVariableOperation(alias, {
+        const id = session.beginStudentVariableOperation(alias, {
           control: event.control,
           input: event.input,
         });
+        if (!id) return;
+        const handle = String(++nextVariableHandle);
+        variableOperations.current.set(handle, id);
+        return handle;
       }
       if (!event.operation_id) return;
+      const id = variableOperations.current.get(event.operation_id);
+      if (!id) return;
       if (event.phase === "update") {
-        session.updateStudentVariableOperation(event.operation_id, value);
+        session.updateStudentVariableOperation(id, value);
       } else {
-        session.commitStudentVariableOperation(event.operation_id, value);
+        variableOperations.current.delete(event.operation_id);
+        session.commitStudentVariableOperation(id, value);
       }
     } catch (error) {
       session.reportFailure("input", error);
@@ -855,6 +893,8 @@ export function useOllLessonRuntime({
     attachMediaClock,
     recordNarrationEnd: (beatId, reason) => capture.narrationEnded(beatId, reason),
     setVariable,
+    onBeforeSeek,
+    isVariableOperationActive,
     handleStudentVariableInput,
     handleStudentParameterInput,
     requestStudentTaskHint,

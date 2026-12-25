@@ -1,5 +1,5 @@
 import { tr } from "@/i18n";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LlmTab } from "./llm-tab";
 import { normalizeProfile } from "./settings-api";
@@ -11,6 +11,28 @@ vi.mock("./settings-api", async (original) => ({
   fetchProviderModels: mocks.models,
 }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+it("shows loading on returning to a failed catalog and ignores the aborted response", async () => {
+  const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "google", model_id: "gemini-3-flash-preview" } } } });
+  let failSecond!: () => void, finish!: () => void;
+  mocks.models.mockRejectedValueOnce(new Error("offline"))
+    .mockImplementationOnce(() => new Promise((_, reject) => { failSecond = () => reject(new Error("late")); }))
+    .mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve([]); }));
+  render(<LlmTab profile={profile} onProfileUpdated={vi.fn()} />);
+  const error = tr("Live model catalog unavailable; using saved/static options.");
+  const loading = tr("Loading live model catalog...");
+  expect(await screen.findByText(error)).toBeTruthy();
+  const selector = screen.getByDisplayValue("Gemini 3 Flash");
+  fireEvent.change(selector, { target: { value: "gemini-3.6-flash" } });
+  fireEvent.change(selector, { target: { value: "gemini-3-flash-preview" } });
+  expect(screen.queryByText(error)).toBeNull();
+  expect(screen.getByText(loading)).toBeTruthy();
+  await act(async () => failSecond());
+  expect(screen.getByText(loading)).toBeTruthy();
+  await act(async () => finish());
+  expect(screen.queryByText(loading)).toBeNull();
+  expect(screen.queryByText(error)).toBeNull();
+});
 
 it("keeps an unsupported saved selection and explains course support", async () => {
   const profile = normalizeProfile({ id: "p", config: { llm: { primary: { family_id: "openai", model_id: "gpt-5" } } } });

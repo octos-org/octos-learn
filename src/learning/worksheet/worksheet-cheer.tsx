@@ -29,7 +29,7 @@ const LINES: Readonly<Record<TeacherDefinition["id"], CheerLines>> = localizedCa
     some: "批完了。从圈出的第一题开始，一步一步重新算。",
   },
 });
-export const cheerLine = (pen: RedPen, percent: number): string => LINES[pen.teacherId][percent === 100 ? "full" : percent >= 70 ? "most" : "some"];
+const cheerLine = (pen: RedPen, percent: number): string => LINES[pen.teacherId][percent === 100 ? "full" : percent >= 70 ? "most" : "some"];
 
 const calm = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 

@@ -12,7 +12,7 @@ import { cardTracks } from "./card-script";
 import type { CompiledLesson } from "./compile-recording";
 import type { LessonCard } from "./lesson-cards";
 import type { LearnerRecording } from "./recording";
-import { ICONS } from "./sequence-bar";
+import { ICONS } from "./sequence-icons";
 import type { OllLessonRuntimeController } from "../oll/use-oll-lesson-runtime";
 
 const FOLDED_KEY = "octos-learn:watch-sequence-folded";
@@ -47,14 +47,12 @@ export function WatchSequence({ recording, compiled, cards, runtime, onJump }: W
 
   const operation = runtime?.currentOperation;
   const startedOver = Boolean(runtime && runtime.cursor === 0);
-  useEffect(() => {
-    if (startedOver) { setDone(null); return; }
-    if (operation?.type !== "action.apply" || !operation.action || !beat) return;
-    const place = operation.action.action_id.slice(operation.action.action_id.lastIndexOf(":action:") + ":action:".length);
-    const source = compiled.actionSources?.[place];
-    const card = beat.card;
-    if (source) setDone((previous) => (previous?.card === card && previous.id === source ? previous : { card, id: source }));
-  }, [operation, compiled, beat, startedOver]);
+  if (startedOver && done) setDone(null);
+  if (!startedOver && operation?.type === "action.apply" && operation.action && beat) {
+    const id = operation.action.action_id;
+    const source = compiled.actionSources?.[id.slice(id.lastIndexOf(":action:") + ":action:".length)];
+    if (source && (done?.card !== beat.card || done.id !== source)) setDone({ card: beat.card, id: source });
+  }
 
   const lit = [speaking, done?.card === playingCard ? done.id : undefined];
   // The lit column scrolls into the middle of the tracks.

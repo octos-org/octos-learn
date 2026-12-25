@@ -81,14 +81,20 @@ export function useSnapNeat({ inkRef, sessionId, available, playing, selected, s
     };
   }, [inkRef, sessionId, available, playing, selected]);
 
-  useEffect(() => {
-    trackerRef.current.reset(); needsReleaseRef.current = false; setHandReady(false);
-    if (!taskRef.current) setNotice("");
-  }, [selectionRevision]);
   const armed = enabled && micReady && available && !playing && selected;
+  const [previous, setPrevious] = useState({ selectionRevision, armed });
+  if (previous.selectionRevision !== selectionRevision || previous.armed !== armed) {
+    setPrevious({ selectionRevision, armed });
+    setHandReady(false);
+    if (previous.selectionRevision !== selectionRevision && !busy) setNotice("");
+  }
+  useEffect(() => {
+    trackerRef.current.reset();
+    needsReleaseRef.current = false;
+  }, [selectionRevision]);
   useEffect(() => {
     const tracker = trackerRef.current;
-    tracker.reset(); setHandReady(false);
+    tracker.reset();
     if (!armed || !videoRef.current) return;
     let active = true;
     const camera = new HandwritingCapture(videoRef.current, {

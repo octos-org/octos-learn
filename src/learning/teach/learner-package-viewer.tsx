@@ -11,7 +11,8 @@ import { useOllStageNarration } from "../oll/use-oll-stage-narration";
 import { readLearnerPackage, type LoadedLearnerPackage } from "./learner-package";
 import { presenterOfReference } from "./presenters";
 import { nodeSections } from "./teaching-board-setup";
-import { LessonContents, lessonContents } from "./lesson-contents";
+import { LessonContents } from "./lesson-contents";
+import { lessonContents } from "./contents-entries";
 import { usePresenterReaction } from "../avatar/presenter-reaction";
 import "./teach.css";
 

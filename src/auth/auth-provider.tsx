@@ -1,8 +1,7 @@
+import { AuthContext } from "./auth-context";
 import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
 import {
-  createContext,
-  useContext,
   useState,
   useEffect,
   useCallback,
@@ -24,32 +23,6 @@ import {
   isKnownEmbeddedCourseLocation,
 } from "./embedded-course-access";
 
-interface AuthState {
-  user: AuthUser | null;
-  portal: PortalState | null;
-  authStatus: AuthStatusResponse | null;
-  token: string | null;
-  loading: boolean;
-  login: (email: string, code: string) => Promise<void>;
-  loginWithToken: (token: string) => Promise<void>;
-  /** No-password solo re-login for the existing local owner. Rejects with an
-   *  "HTTP 404" error when no solo profile exists yet — the caller then shows
-   *  the create form. */
-  soloLogin: () => Promise<void>;
-  /** Onboard a local profile AND log in (no password). The server derives
-   *  username/email from `name` when omitted. */
-  soloCreate: (body: { name: string; username?: string; email?: string }) => Promise<void>;
-  logout: () => Promise<void>;
-  /** Re-validate the stored token against `/api/auth/me`. Call this from
-   *  any code path that sees an authenticated request rejected (e.g. the
-   *  WS bridge's close-with-1008, a 401 from a long-lived poll). On
-   *  an explicit 401/403 it wipes localStorage + redirects the user to
-   *  `/login`. Network failures and server errors preserve the session. */
-  revalidate: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthState | null>(null);
-
 function isCredentialRejection(error: unknown): boolean {
   return error instanceof ApiError
     && (error.status === 401 || error.status === 403);
@@ -61,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [portal, setPortal] = useState<PortalState | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
   const [token, setTokenState] = useState<string | null>(getToken());
-  const [loading, setLoading] = useState(true);
+  const [validating, setLoading] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
   const [embeddedCourse, setEmbeddedCourse] = useState(
@@ -84,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // initial-mount syncMe failure, the WS bridge's auth-1008 close, and
   // any future 401-from-a-long-poll path should all funnel through this
   // single helper so the SPA never lingers on an authenticated route
-  // with a dead token (the "/chat zombie state" Yue hit on 2026-05-08).
+  // with a dead token.
   const failAuthAndRedirect = useCallback(() => {
     clearToken();
     setTokenState(null);
@@ -95,23 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [navigate, location.pathname]);
 
-  const syncMe = useCallback(async () => {
-    let resp;
-    try {
-      resp = await authApi.me();
-    } catch (err) {
-      // /api/auth/me may not exist on older backends (returns 404).
-      // Don't treat a missing endpoint as an auth failure — keep the
-      // token alive. Genuine auth rejections (401/403) are already
-      // handled by the request() function's token reaper.
-      const msg = err instanceof Error ? err.message : String(err);
-      if ((err instanceof ApiError && err.status === 404)
-        || msg.includes("404")
-        || msg.includes("not_found")) {
-        return undefined;
-      }
-      throw err;
-    }
+  const syncMe = useCallback(() => authApi.me().then((resp) => {
     setUser(resp.user);
     setPortal(resp.portal);
     const maybeProfileId = extractProfileIdFromPayload(resp);
@@ -130,7 +87,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     return resp;
-  }, []);
+  }, (err: unknown) => {
+    // /api/auth/me may not exist on older backends (returns 404).
+    // Don't treat a missing endpoint as an auth failure — keep the
+    // token alive. Genuine auth rejections (401/403) are already
+    // handled by the request() function's token reaper.
+    const msg = err instanceof Error ? err.message : String(err);
+    if ((err instanceof ApiError && err.status === 404)
+      || msg.includes("404")
+      || msg.includes("not_found")) {
+      return undefined;
+    }
+    throw err;
+  }), []);
 
   useEffect(() => {
     authApi.status().then(setAuthStatus).catch(() => {
@@ -142,19 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Embedded course playback is account-independent. Cloud-backed
     // bridges may still report an auth rejection while the offline lesson is
     // open; do not let that optional path eject the learner to the login page.
-    if (embeddedCourse) {
-      setLoading(false);
-      return;
-    }
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-    // If user already set (token login), skip server validation
-    if (user) {
-      setLoading(false);
-      return;
-    }
+    if (embeddedCourse || !token || user) return;
     syncMe()
       .catch((error: unknown) => {
         // A meeting-room VPN can briefly drop while video/audio is loading.
@@ -282,6 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPortal(null);
   }, []);
 
+  const loading = validating && !embeddedCourse && Boolean(token) && !user;
   return (
     <AuthContext.Provider
       value={{ user, portal, authStatus, token, loading, login, loginWithToken, soloLogin, soloCreate, logout, revalidate }}
@@ -289,10 +247,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
-  return ctx;
 }

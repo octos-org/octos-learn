@@ -1,14 +1,13 @@
+import { clock, scoreDuration, scoreOf } from "./score-timing";
 import { memo, useId, useMemo, useState, type CSSProperties } from "react";
 import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
-import { checkStrokes, crossStrokes, loopStrokes, OPEN_COLOR, questionStrokes, SCORE_BOX, scoreStrokes, strokeLine, revealGeometry, strokeShape, strokeTimes, writeText, type MarkKind, type PenStroke, type RedPen } from "./red-pen";
+import { checkStrokes, crossStrokes, loopStrokes, OPEN_COLOR, questionStrokes, SCORE_BOX, strokeLine, revealGeometry, strokeShape, writeText, type MarkKind, type PenStroke, type RedPen } from "./red-pen";
 import "./red-pen.css";
 
 /** `waiting`: not drawn yet, for the learner is not where it would be seen. `still`: on the paper already. */
 export type PenState = "still" | "waiting" | "drawing";
 
-/** The time by which a drawing goes on where another left off. */
-export const clock = (): number => performance.now();
 /** When a drawing that began then is to start, from now on: less than nothing for what is past. */
 const startNow = (start: number, since: number | undefined) => since === undefined ? start : start - (clock() - since);
 
@@ -94,23 +93,6 @@ export function TeacherSeal({ pen, state = "still", start = 0, since, ...place }
   );
 }
 
-/** The mark as a hand writes it, with the sign this language puts after it. */
-const scores = new Map<string, ReturnType<typeof scoreStrokes> & { duration: number }>();
-function scoreOf(percent: number) {
-  const sign = tr("分"), key = `${percent}:${sign}`;
-  let score = scores.get(key);
-  if (!score) {
-    const drawing = scoreStrokes(percent, sign);
-    const last = strokeTimes(drawing.strokes).at(-1)!;
-    score = { ...drawing, duration: last.begin + last.duration + 320 };
-    scores.set(key, score);
-  }
-  return score;
-}
-/** How long the whole of a mark out of 100 takes, seal and all. */
-export function scoreDuration(percent: number): number {
-  return scoreOf(percent).duration;
-}
 /** The mark out of 100 as the teacher writes it, underlined twice, with their seal. */
 export const RedPenScore = memo(function RedPenScore({ percent, pen, state = "still", start = 0, since, className = "", testId }: { percent: number; pen: RedPen; state?: PenState; start?: number; since?: number; className?: string; testId?: string }) {
   useLocale();
@@ -130,7 +112,7 @@ export const RedPenScore = memo(function RedPenScore({ percent, pen, state = "st
 /** Below this height the strokes of a digit run into each other. */
 const SMALLEST_HAND = 24;
 /** The largest letters a text has room for, over as many lines as it takes. */
-export function typedSize(text: string, width: number, height: number): number {
+function typedSize(text: string, width: number, height: number): number {
   const count = [...text].length;
   return [30, 26, 22, 19, 16, 14].find((size) => Math.ceil(count / Math.max(1, Math.floor(width / (size * .62)))) * size * 1.15 <= height) ?? 12;
 }

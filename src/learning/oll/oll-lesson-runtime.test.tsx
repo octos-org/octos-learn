@@ -1,5 +1,6 @@
 import { setLocale, tr } from "@/i18n";
 import * as paint from "../after-paint";
+import { createInkReplay } from "../ink-replay";
 import { renderLearning } from "../../test/render-learning";
 import {
   act,
@@ -20,6 +21,7 @@ import {
   type CanonicalEvent,
 } from "octos-lesson-language";
 import type {
+  InkDocumentStore,
   InkMode,
   InkRuntimeState,
 } from "octos-lesson-language/ink-runtime";
@@ -30,6 +32,7 @@ import {
   type InkSelectionSnapshot,
 } from "octos-lesson-language/ink-runtime";
 import {
+  BrowserLessonSession,
   InfiniteBoardView,
   type StudentVariableInputEvent,
   type StudentTaskSnapshot,
@@ -2176,6 +2179,37 @@ describe("OLL lesson Runtime integration", () => {
     act(() => setLocale("zh-CN", false));
   });
 
+  it.each(["untouched", "edited", "pointer down"])("closes an editor during hydration safely (%s)", async condition => {
+    const closing = new Set<Promise<void>>();
+    let restore!: () => void;
+    const load = () => new Promise<null>(resolve => { restore = () => resolve(null); });
+    const flushed = vi.fn();
+    const aborted = vi.fn();
+    mountInkRuntimeMock.mockImplementation(({ store, storageKey }: { store: InkDocumentStore; storageKey: string }) => {
+      const ready = Promise.resolve(store.load(storageKey));
+      return {
+        ready, state: { saved: condition !== "edited", content_revision: condition === "edited" ? 1 : 0 },
+        selectionDrag: undefined, activePointers: new Map(condition === "pointer down" ? [[1, {}]] : []),
+        nativeInkPointers: new Map(), nativeDomPointers: new Map(),
+        subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(),
+        destroy: () => ready.then(flushed, aborted),
+      };
+    });
+    const view = await renderLearning(<OllLessonBoard inkSessionId="hydrating" closingInk={closing}
+      inkStore={{ load, save: vi.fn() }} />);
+    await act(async () => view.unmount());
+    if (condition === "untouched") {
+      expect(aborted).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
+      expect(closing.size).toBe(0);
+    } else {
+      expect(aborted).not.toHaveBeenCalled();
+      expect(closing.size).toBe(1);
+    }
+    restore();
+    await Promise.all(closing);
+    expect(flushed).toHaveBeenCalledTimes(condition === "untouched" ? 0 : 1);
+  });
+
   it("saves no ink on leaving until the saved ink is back", async () => {
     let restore!: () => void;
     const ink = {
@@ -2197,6 +2231,99 @@ describe("OLL lesson Runtime integration", () => {
     ink.saveNow.mockImplementationOnce(async () => { ink.state.saved = true; return null; });
     await act(async () => saveInk?.());
     expect(ink.saveNow).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { strict: false, written: false },
+    { strict: true, written: false },
+    { strict: true, written: true },
+  ])("rearms uninterrupted double Replay and waits for closing ink (StrictMode=$strict, intermediate ink=$written)", async ({ strict, written }) => {
+    const id = `board-${strict}-${written}`;
+    const replay = createInkReplay(id);
+    const completed = vi.fn();
+    const merged = vi.fn();
+    let close!: () => void;
+    const closing = new Promise<void>(resolve => { close = resolve; });
+    const first = `octos-learning-ink:v1:${id}:replay:1`;
+    mountInkRuntimeMock.mockImplementation(({ storageKey }) => ({
+      ready: Promise.resolve(), state: { saved: true },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      destroy: async () => {
+        if (storageKey !== first) return;
+        await closing;
+        if (written) localStorage.setItem(first, "saved");
+      },
+      mergeSavedDocument: async (key: string) => { merged(storageKey, key); },
+    }));
+    function Probe({ playing, target, source }: ReturnType<typeof replay.snapshot> & { playing: boolean }) {
+      const runtime = useOllLessonRuntime({ source: twoPointsSource, storageKey: "double-replay", startAtEnd: true });
+      return runtime && <OllLessonBoard runtime={{ ...runtime, playing, deliverySettled: !playing }}
+        inkSessionId={target} inkMergeSourceSessionId={source ?? undefined}
+        mergeInkSources={replay.mergeSources} onInkMergeComplete={completed} />;
+    }
+    const view = await renderLearning(<Probe {...replay.snapshot()} playing />, { reactStrictMode: strict });
+    await waitFor(() => expect(mountInkRuntimeMock).toHaveBeenCalled());
+    for (const run of [1, 2]) {
+      const next = replay.begin();
+      expect(next).toEqual({ target: `${id}:replay:${run}`, source: id });
+      view.rerender(<Probe {...next} playing />);
+      await waitFor(() => expect(mountInkRuntimeMock.mock.lastCall![0].storageKey).toBe("octos-learning-ink:v1:" + next.target));
+    }
+    await act(async () => view.rerender(<Probe {...replay.snapshot()} playing={false} />));
+    expect(merged).not.toHaveBeenCalled();
+    expect(completed).not.toHaveBeenCalled();
+    await act(async () => close());
+    const target = `octos-learning-ink:v1:${id}:replay:2`;
+    await waitFor(() => expect(completed).toHaveBeenCalledOnce());
+    expect(completed).toHaveBeenCalledWith(id, `${id}:replay:2`);
+    expect(merged.mock.calls).toEqual([
+      ...(written ? [[target, first]] : []),
+      [target, `octos-learning-ink:v1:${id}`],
+    ]);
+    expect(localStorage.getItem(`octos-learning-ink-cumulative-run:v2:${id}`)).toBe("2");
+  });
+
+  it("keeps board nodes on replay and isolates undo and delayed merges by document", async () => {
+    const completed = vi.fn();
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    const editors = Array.from({ length: 3 }, () => ({
+      ready: Promise.resolve(), state: { saved: true },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      undo: vi.fn(), destroy: vi.fn(async () => {}), mergeSavedDocument: vi.fn(async () => {}),
+    }));
+    editors[1]!.mergeSavedDocument.mockReturnValueOnce(pending);
+    for (const editor of editors) mountInkRuntimeMock.mockReturnValueOnce(editor);
+    function Probe({ run, playing }: { run: number; playing: boolean }) {
+      const runtime = useOllLessonRuntime({ source: twoPointsSource, storageKey: "ink-review", startAtEnd: true });
+      return runtime && <OllLessonBoard runtime={{ ...runtime, playing, deliverySettled: !playing }}
+        inkSessionId={run ? "board:replay:" + run : "board"} inkMergeSourceSessionId={run ? "board" : undefined}
+        onInkMergeComplete={completed} />;
+    }
+    const view = await renderLearning(<Probe run={0} playing={false} />);
+    const card = () => view.container.querySelector(".board-node");
+    await waitFor(() => expect(card()).toBeTruthy());
+    const original = card();
+    for (const run of [1, 2]) {
+      view.rerender(<Probe run={run} playing />);
+      await waitFor(() => expect(editors[run - 1]!.destroy).toHaveBeenCalledOnce());
+      expect(card()).toBe(original);
+      expect(mountInkRuntimeMock.mock.calls[run]![0]).toMatchObject({
+        storageKey: "octos-learning-ink:v1:board:replay:" + run,
+        documentId: "learning-session:board:replay:" + run + ":student-ink",
+      });
+      expect(editors[run]!.mergeSavedDocument).not.toHaveBeenCalled();
+      view.rerender(<Probe run={run} playing={false} />);
+      await waitFor(() => expect(editors[run]!.mergeSavedDocument).toHaveBeenCalledWith(
+        "octos-learning-ink:v1:board", "learning-session:board:student-ink",
+      ));
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+      expect(editors[run]!.undo).toHaveBeenCalledOnce();
+    }
+    await act(async () => finish());
+    expect(editors[0]!.undo).not.toHaveBeenCalled();
+    expect(completed).toHaveBeenCalledOnce();
+    expect(completed).toHaveBeenCalledWith("board", "board:replay:2");
   });
 
   it("awaits the replaced editor's final save when a replay starts during exit paint", async () => {
@@ -2266,12 +2393,11 @@ describe("OLL lesson Runtime integration", () => {
       toolController: { getMatchingTools: () => [{ setEnabled: vi.fn(), setThickness: vi.fn(), getThickness: () => 2 }] },
     };
     const prototype = InkRuntime.prototype as unknown as {
-      createEditor(): typeof editor;
       prepareEditor(): void;
       syncEditorCamera(): void;
       restoreSavedDocument(): Promise<void>;
     };
-    vi.spyOn(prototype, "createEditor").mockReturnValue(editor);
+    vi.spyOn(InkRuntime as unknown as { createEditor(): typeof editor }, "createEditor").mockReturnValue(editor);
     vi.spyOn(prototype, "prepareEditor").mockImplementation(() => {});
     vi.spyOn(prototype, "syncEditorCamera").mockImplementation(() => {});
     vi.spyOn(prototype, "restoreSavedDocument").mockResolvedValue();
@@ -3181,6 +3307,92 @@ describe("OLL lesson Runtime integration", () => {
     expect(Number((restoredSlider as HTMLInputElement).value)).toBeCloseTo(Math.PI);
     expect(screen.getByText("π", { selector: "output" })).toBeTruthy();
     expect(screen.getByTestId("student-operation-count").textContent).toBe("4");
+  });
+
+  it("discards a board release when a rebuilt session reuses its ID for a different slider", async () => {
+    const begin = vi.spyOn(BrowserLessonSession.prototype, "beginStudentVariableOperation");
+    const handler = vi.spyOn(InfiniteBoardView.prototype, "setVariableInputHandler");
+    let runtime!: NonNullable<ReturnType<typeof useOllLessonRuntime>>;
+    function Probe({ source }: { source: string }) {
+      const current = useOllLessonRuntime({ source, storageKey: "rebuilt-variable", startAtEnd: true });
+      useEffect(() => { if (current) runtime = current; }, [current]);
+      return current && <OllLessonBoard runtime={current} />;
+    }
+    const view = await renderLearning(<Probe source={twoPointsSource} />);
+    const geometry = handler.mock.lastCall![0]!;
+    const context = { control: "geometry_point", input: "mouse" } as const;
+    const old = geometry("number_01", 0, { ...context, phase: "start" });
+    expect(old).toEqual(expect.any(String));
+    geometry("number_01", 1, { ...context, phase: "update", operation_id: String(old) });
+    const original = runtime.handleStudentVariableInput;
+    view.rerender(<Probe source={twoPointsSource + "\n"} />);
+    expect(runtime.handleStudentVariableInput).not.toBe(original);
+    expect(original("number_01", 1, { ...context, phase: "start" })).toBeUndefined();
+    expect(handler).toHaveBeenCalledWith(undefined);
+    const slider = await screen.findByRole("slider", { name: "点B横坐标 x2" });
+    fireEvent.pointerDown(slider, { pointerType: "mouse" });
+    expect(begin).toHaveBeenCalledTimes(2);
+    expect(begin.mock.results[1]!.value).toBe(begin.mock.results[0]!.value);
+    act(() => { geometry("number_01", 1, { ...context, phase: "commit", operation_id: String(old) }); });
+    expect(runtime.studentOperations).toHaveLength(0);
+    fireEvent.change(slider, { target: { value: "3" } });
+    fireEvent.pointerUp(slider, { pointerType: "mouse" });
+    expect(runtime.studentOperations).toMatchObject([{ control: "slider", target: { alias: "number_02" } }]);
+    expect(runtime.failure).toBeUndefined();
+  });
+
+  it.each(["slider", "geometry_point"] as const)("cancels a queued %s before replay and rejects late input", async control => {
+    const handler = vi.spyOn(InfiniteBoardView.prototype, "setVariableInputHandler");
+    let runtime!: NonNullable<ReturnType<typeof useOllLessonRuntime>>;
+    const input = vi.fn();
+    function Probe() {
+      const current = useOllLessonRuntime({
+        source: unitCircleSineLessonSource, storageKey: "variable-replay", startAtEnd: true,
+      });
+      useEffect(() => { if (current) runtime = current; }, [current]);
+      if (!current) return null;
+      return <OllLessonBoard runtime={{ ...current, handleStudentVariableInput(alias, value, event) {
+        const id = current.handleStudentVariableInput(alias, value, event);
+        input(event.phase, id);
+        return id;
+      } }} />;
+    }
+    await renderLearning(<Probe />);
+    const slider = await screen.findByRole("slider", { name: "旋转角 θ" });
+    const geometry = handler.mock.lastCall![0]!;
+    const frames = new Map<number, FrameRequestCallback>();
+    let sequence = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+      frames.set(++sequence, callback);
+      return sequence;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(id => { frames.delete(id); });
+    const context = { control, input: "mouse" as const };
+    if (control === "slider") {
+      fireEvent.pointerDown(slider, { pointerType: "mouse" });
+      fireEvent.change(slider, { target: { value: "0.3" } });
+    } else {
+      const operation_id = geometry("theta", 0, { ...context, phase: "start" });
+      geometry("theta", 0.3, { ...context, phase: "update", operation_id: String(operation_id) });
+    }
+    expect(input).toHaveBeenCalledWith("start", expect.any(String));
+    const operation_id = input.mock.calls[0]![1];
+    expect(frames.size).toBeGreaterThan(0);
+    const queued = [...frames.keys()][0]!;
+    const oldInput = runtime.handleStudentVariableInput;
+    act(() => runtime.playStep(runtime.outline[0]!.steps[0]!.id));
+    expect(frames.has(queued)).toBe(false);
+    act(() => {
+      for (const callback of [...frames.values()]) callback(16);
+      geometry("theta", 1, { ...context, phase: "commit", operation_id });
+      oldInput("theta", 1, { ...context, phase: "update", operation_id });
+      oldInput("theta", 1, { ...context, phase: "commit", operation_id });
+    });
+    fireEvent.pointerUp(slider);
+    expect(input).toHaveBeenCalledOnce();
+    expect(runtime.failure).toBeUndefined();
+    expect(runtime.playing).toBe(true);
+    expect(runtime.studentOperations).toHaveLength(0);
   });
 
   it("coalesces rapid slider changes into one update per animation frame", async () => {

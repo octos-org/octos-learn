@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LessonText, lessonPlainText } from "./lesson-text";
+import { LessonText } from "./lesson-text";
+import { lessonPlainText } from "./lesson-plain-text";
 
 describe("lesson text drawn by the host", () => {
   it("renders inline math as on board cards, leaving no delimiters", () => {
