@@ -10,6 +10,7 @@ import { updateLearningSession, type LearningSessionRecord } from "../learning-s
 import { newBoardHref } from "../new-board-href";
 import { ReportPanel } from "../report/report-panel";
 import { worksheetPrototypeEnabled } from "../worksheet/worksheet-entry";
+import { isCurrentBook, type BookIdentity } from "../worksheet/use-mistake-book";
 import { MistakeBook } from "./mistake-book";
 import { AcademyHeader } from "./academy-header";
 import "../learning-history.css";
@@ -37,6 +38,12 @@ export function RecordsPage() {
   const open = (session: LearningSessionRecord) => {
     updateLearningSession(session.id, { status: "active" });
     navigate(learningSessionHref(session));
+  };
+  const openOriginal = (session: LearningSessionRecord, identity: BookIdentity, item: string) => {
+    if (!isCurrentBook(identity)) return;
+    updateLearningSession(session.id, { status: "active" }, Date.now(), identity.owner);
+    const query = new URLSearchParams({ session: session.id, view: "worksheet", item });
+    if (isCurrentBook(identity)) navigate(`/board?${query}`);
   };
   // Each tab is its own entry in history, so Back returns to the previous tab.
   const show = (next: Tab | "facts") => setParams(next === "records" ? {} : { tab: next });
@@ -82,7 +89,7 @@ export function RecordsPage() {
                 ? <AccountHistoryPanel onSelect={open} topic={topicId ? { id: topicId, name: params.get("name") ?? "" } : undefined}
                   onTopicClose={() => show("facts")} />
                 : <div className="academy-sessions"><SessionList onSelect={open} onNew={() => navigate(newBoardHref())} /></div>}
-            </> : tab === "mistakes" ? <MistakeBook onSelect={open} /> : <ReportPanel key={tab} period={tab} />}
+            </> : tab === "mistakes" ? <MistakeBook onSelect={openOriginal} /> : <ReportPanel key={tab} period={tab} />}
           </div>
         </section>
       </div>

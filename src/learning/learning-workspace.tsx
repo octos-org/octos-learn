@@ -368,11 +368,11 @@ function threadHasDeliverableArtifact(
 }
 
 /** Playback controls may fire in the same tick, before React commits the new focus. */
-function useWorksheetFocus() {
-  const [worksheetFocus, setWorksheetFocus] = useState({ sequence: 0, active: false });
-  const worksheetFocusedRef = useRef(false);
+function useWorksheetFocus(initiallyFocused: boolean) {
+  const [worksheetFocus, setWorksheetFocus] = useState({ sequence: 0, active: initiallyFocused });
+  const worksheetFocusedRef = useRef(initiallyFocused);
   /** A first lesson that arrives while the learner is at the worksheet waits there instead of starting. */
-  const [autoPlayHeld, setAutoPlayHeld] = useState(false);
+  const [autoPlayHeld, setAutoPlayHeld] = useState(initiallyFocused);
   const enterWorksheet = useCallback((holdAutoPlay: boolean) => {
     const entering = !worksheetFocusedRef.current;
     worksheetFocusedRef.current = true;
@@ -461,6 +461,8 @@ export interface LearningWorkspaceProps {
   onStartCourseInteraction?: () => void;
   /** The worksheet to put on this board, when it was opened for one. */
   worksheetRequest?: WorksheetRequest;
+  /** Open an existing worksheet at this item, even beside a saved lesson. */
+  worksheetItem?: string;
   /** Leaves for a new board with the worksheet the learner chose. */
   onStartWorksheet?: (sheet: QuizChoice | SpecialSheet) => void;
 }
@@ -574,6 +576,7 @@ export function LearningWorkspace({
   courseAccessMode = "instance",
   onStartCourseInteraction,
   worksheetRequest,
+  worksheetItem,
   onStartWorksheet,
 }: LearningWorkspaceProps) {
   useLocale();
@@ -778,8 +781,8 @@ export function LearningWorkspace({
     saveCourseRegions(sessionId, courseRegions);
   }, [courseRegions, sessionId]);
   // The worksheet beside the lessons, if this board has one, and whether the learner went back to it.
-  const worksheet = useWorksheet({ sessionId, request: worksheetRequest, onStarted: onWhiteboardActivity });
-  const { worksheetFocus, autoPlayHeld, enterWorksheet, leaveWorksheet } = useWorksheetFocus();
+  const worksheet = useWorksheet({ sessionId, request: worksheetRequest, initialItem: worksheetItem, onStarted: onWhiteboardActivity });
+  const { worksheetFocus, autoPlayHeld, enterWorksheet, leaveWorksheet } = useWorksheetFocus(worksheetItem !== undefined);
   /** A lesson to go to as soon as it can play: the board's player may stand part-way through an earlier one. */
   const [lessonToOpen, setLessonToOpen] = useState<string | null>(null);
   /** What going back to the worksheet interrupted. */
@@ -3831,7 +3834,7 @@ export function LearningWorkspace({
   const worksheetHoldsBoard = worksheet.phase === "answering"
     || ((worksheet.phase === "restoring" || worksheet.phase === "submitting") && !worksheet.problem);
 
-  // Where the learner is: at the worksheet, or at a lesson beside it. A board opens on its worksheet only without lessons.
+  // Where the learner is: at the worksheet, or at a lesson beside it. The mistake book explicitly requests the worksheet.
   const atWorksheet = Boolean(worksheet.worksheet) && (worksheetFocus.active || (!controlledOllLesson && whiteboardQuestions.length === 0));
   // A page of a worksheet is as large as the screen: what lies over the board keeps to the strips it leaves free.
   const atWorksheetPage = atWorksheet && isPaged(worksheet.worksheet);

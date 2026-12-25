@@ -1,8 +1,10 @@
 import type { WorksheetStyle, WorksheetTopic } from "./worksheet-request.mjs";
 
+type FamilyOutcomes = Record<string, { correct: number; incorrect: number }>;
 type ClearedMistakes = { family_id: string; source_worksheet_id: string | null }[];
 type WorksheetTopicResults = Record<string, { attempted: number; correct: number }>;
 export interface WorksheetSettlementDetails {
+  family_outcomes?: FamilyOutcomes;
   cleared_mistakes?: ClearedMistakes;
   remaining_open_mistakes?: number;
   attempted?: number;
@@ -19,7 +21,7 @@ export type HistoryKind = "question_submitted" | "question_routed" | "answer_del
 export interface HistoryEvent {
   version: 1; id: string; kind: HistoryKind; occurred_at: string; device_id: string; session_id: string;
   question_id?: string; run_id: string; log_id?: string; course?: HistoryCourse;
-  data: Record<string, string | number | string[] | boolean | ClearedMistakes | WorksheetTopicResults | Partial<Record<WorksheetTopic, number>>> & WorksheetSettlementDetails;
+  data: Record<string, string | number | string[] | boolean | FamilyOutcomes | ClearedMistakes | WorksheetTopicResults | Partial<Record<WorksheetTopic, number>>> & WorksheetSettlementDetails;
 }
 export const HISTORY_VERSION: 1;
 export const SERVICE_KINDS: readonly HistoryKind[];

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { atRest, Harness, turnTo, write } from "./worksheet-harness";
+import { atRest, Harness, lesson, turnTo, write } from "./worksheet-harness";
 
 const SHOTS = process.env.WORKSHEET_SHOTS;
 const PROFILE = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" };
@@ -382,4 +382,27 @@ for (const locale of ["zh-CN", "en-US"]) test(`Mistake Book and one-click review
   await page.goto("/records?tab=mistakes");
   await fits(page.locator(".mistake-book-empty"));
   await expect(page.locator(".mistake-book-head button")).toHaveCount(0);
+});
+
+test("Mistake Book opens the missed page directly beside a saved explanation", async ({ page }) => {
+  test.setTimeout(120_000);
+  await begin(page, 1, 1);
+  await finish(page, ["q1"]);
+  await closeCeremony(page);
+  await turnTo(page, "w1");
+  await page.getByTestId("worksheet-explain-w1").click();
+  await expect.poll(() => h.invokes.length).toBe(1);
+  h.finishLatest(lesson("热身", "36+27", 1));
+  await expect(page.getByTestId("worksheet-explain-w1")).toContainText("看讲解", { timeout: 60_000 });
+  await expect(page.getByTestId("back-to-worksheet")).toBeVisible();
+  await page.goto("/records?tab=mistakes");
+  await page.locator(".mistake-book li button").click();
+  await expect(page.getByTestId("worksheet-explain-w1")).toContainText("看讲解");
+  await expect(page.getByTestId("worksheet-pager")).toBeVisible();
+  await atRest(page, sheet(page));
+  const missed = page.getByTestId("worksheet-item-q1");
+  await expect(missed).toHaveAttribute("data-active", "");
+  await expect(missed).toBeInViewport({ ratio: 0.95 });
+  await expect(page.getByTestId("back-to-worksheet")).toHaveCount(0);
+  expect(h.boards()).toHaveLength(1);
 });

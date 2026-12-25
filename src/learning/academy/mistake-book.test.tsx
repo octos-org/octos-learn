@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,13 +11,13 @@ vi.mock("../worksheet/worksheet-api", () => ({ openWorksheetApi: async () => ({ 
 vi.mock("@/auth/auth-context", () => ({ useAuth: () => ({ token: "token" }) }));
 
 const book = { open_count: 1, cleared_count: 3, open: [{
-  family_id: "warm-up-add", topic: "arithmetic", session_id: "learn-original", missed_count: 2,
+  family_id: "warm-up-add", topic: "arithmetic", session_id: "learn-original", last_missed_item_id: "q2", missed_count: 2,
   sample_prompt: "12 + 23 = ?", last_missed_at: "2026-12-01T00:00:00.000Z",
 }] };
 const mount = () => {
   const router = createMemoryRouter([{ path: "/records", element: <RecordsPage /> }, { path: "/board", element: <p>Board</p> }],
     { initialEntries: ["/records?tab=mistakes"] });
-  render(<RouterProvider router={router} />);
+  render(<StrictMode><RouterProvider router={router} /></StrictMode>);
   return router;
 };
 
@@ -43,7 +44,7 @@ it("can open an original sheet first seen on another device", async () => {
   expect(await screen.findByText("Mental maths")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Open original sheet" }));
   expect(getLearningSession("learn-original")).toMatchObject({ worksheet: true, status: "active" });
-  expect(router.state.location).toMatchObject({ pathname: "/board", search: "?session=learn-original" });
+  expect(router.state.location).toMatchObject({ pathname: "/board", search: "?session=learn-original&view=worksheet&item=q2" });
 });
 
 it("distinguishes a retryable failure from an empty book with nothing to start", async () => {
@@ -63,4 +64,25 @@ it("drops prompts immediately when the selected profile changes", async () => {
   });
   expect(screen.queryByText("12 + 23 = ?")).toBeNull();
   expect(mistakes).toHaveBeenCalledOnce();
+});
+
+it.each([["token", "bob"], ["new-token", "alice"], ["new-token", "bob"]])(
+  "refuses a stale original before identity notifications arrive (%s, %s)", async (token, profile) => {
+    const router = mount();
+    const button = await screen.findByRole("button", { name: "查看原卷" });
+    expect(mistakes).toHaveBeenCalledOnce();
+    localStorage.setItem("octos_session_token", token);
+    localStorage.setItem("selected_profile", profile);
+    fireEvent.click(button);
+    expect(getLearningSession("learn-original", "bob")).toBeNull();
+    expect(getLearningSession("learn-original", "alice")).toBeNull();
+    expect(router.state.location.pathname).toBe("/records");
+  },
+);
+
+it("cancels the book request if unmounted during identity resolution", async () => {
+  mount();
+  cleanup();
+  await act(async () => {});
+  expect(mistakes).not.toHaveBeenCalled();
 });

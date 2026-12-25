@@ -2,25 +2,25 @@ import { ArrowRight, BookOpen, CheckCircle2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
-import { useSelectedProfile } from "../history/use-signed-in-token";
 import { adoptLearningSession, type LearningSessionRecord } from "../learning-session-store";
 import { isDeletedBoard } from "../deleted-boards";
-import { useMistakeBook, worksheetTopicLabel } from "../worksheet/use-mistake-book";
+import { isCurrentBook, useMistakeBook, worksheetTopicLabel, type BookIdentity } from "../worksheet/use-mistake-book";
 import { worksheetHref } from "../worksheet/worksheet-entry";
 import type { OpenMistake } from "../worksheet/worksheet-api";
 
-export function MistakeBook({ onSelect }: { onSelect: (record: LearningSessionRecord) => void }) {
+export function MistakeBook({ onSelect }: { onSelect: (record: LearningSessionRecord, identity: BookIdentity, item: string) => void }) {
   useLocale();
   const navigate = useNavigate();
-  const profile = useSelectedProfile();
-  const { data, retry } = useMistakeBook();
+  const { data, identity, retry } = useMistakeBook();
   if (data === undefined) return <p role="status">{tr("正在打开错题本…")}</p>;
   if (!data) return <div className="mistake-book-head" role="alert">{tr("暂时打不开错题本。")}<button type="button" onClick={retry}>{tr("重试")}</button></div>;
 
   // A deep link may be the first time this device sees the original board.
   const show = (entry: OpenMistake) => {
     const at = Date.parse(entry.last_missed_at);
-    onSelect(adoptLearningSession({ id: entry.session_id, title: tr("练习卷"), worksheet: true, status: "paused", createdAt: at, updatedAt: at }));
+    if (!identity || !isCurrentBook(identity) || isDeletedBoard(identity.owner, entry.session_id)) return;
+    const session = adoptLearningSession({ id: entry.session_id, title: tr("练习卷"), worksheet: true, status: "paused", createdAt: at, updatedAt: at }, identity.owner);
+    onSelect(session, identity, entry.last_missed_item_id);
   };
 
   return <section className="mistake-book" aria-label={tr("错题本")}>
@@ -38,7 +38,7 @@ export function MistakeBook({ onSelect }: { onSelect: (record: LearningSessionRe
             {tr("错过 {{v0}} 次", { v0: entry.missed_count })}
             <p lang="zh-CN">{entry.sample_prompt}</p>
           </div>
-          {profile && !isDeletedBoard(profile, entry.session_id) && <button type="button" onClick={() => show(entry)}>
+          {identity && !isDeletedBoard(identity.owner, entry.session_id) && <button type="button" onClick={() => show(entry)}>
             <BookOpen size={18} aria-hidden="true" />{tr("查看原卷")}
           </button>}
         </li>)}</ul>}

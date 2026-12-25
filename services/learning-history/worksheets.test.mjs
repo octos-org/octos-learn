@@ -13,7 +13,8 @@ import { HistoryStore } from "./store.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
 import { BANK_ID, QUESTIONS, TOPICS, build, instances } from "./worksheet-bank/index.mjs";
 import { WARM_UPS } from "./worksheet-bank/warm-ups.mjs";
-import { chooseTitle, currentTitle, evaluateAchievements } from "./achievements.mjs";
+import { ReportCommentStore } from "./report-comments.mjs";
+import { chooseTitle, currentTitle, evaluateAchievements, projectAchievements } from "./achievements.mjs";
 import { validateHistoryEvent } from "./event-contract.mjs";
 import { checkNumericAnswer, parseNumericAnswer } from "./numeric-answer.mjs";
 
@@ -690,6 +691,7 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   await read(id, half);
   assert.deepEqual(settledEvents().map(({ id: event, run_id, session_id, data }) => [event, run_id, session_id, data]),
     [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei", topic_correct: { queues: 1 }, warm_up_perfect: false, learner_corrections: 0, attempted: 2,
+      family_outcomes: { "queue-total": { correct: 1, incorrect: 0 }, "interval-circle": { correct: 0, incorrect: 1 } },
       topic_results: { mt_yTWxkzzoOZ: { attempted: 1, correct: 1 }, "mt_Zdv-b-iW5K": { attempted: 1, correct: 0 } } }]]);
   const before = awards();
   assert.deepEqual([before["worksheet-first"].new, before["worksheet-first"].teacher_id, "worksheet-perfect" in before], [true, "sufei", false]);
@@ -730,13 +732,15 @@ test("a correction clears a floor of the tower and a drill, and awards each once
 });
 
 test("ten sheets are ten there still are: a deleted one takes the medal and its title along, or another takes its place quietly", async () => {
+  store.now = () => "2026-06-02T12:00:00.000Z";
   const ten = () => awards()["worksheet-ten"];
   const mark = async n => { const { id } = sheetOf(`learn-ten-${n}`, "queue-total"); await submit(id, { submission_id: `sub-${id}` }); };
   for (let n = 1; n <= 10; n += 1) await mark(n);
   assert.equal(ten().new, true);
   chooseTitle(store, "alice", "worksheet-ten");
   await mark(11);
-  const order = settledEvents().sort((a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id.localeCompare(b.id)), boardOf = event => event.session_id;
+  // Same-time settlements are sequenced, including sheet 10 after sheet 9.
+  const order = settledEvents(), boardOf = event => event.session_id;
   assert.deepEqual([ten().new, ten().evidence_event_id], [false, order[9].id]);
   // The tenth of eleven: the eleventh is the tenth now, and nobody is told a second time.
   store.deleteSession("alice", boardOf(order[9]));
@@ -1066,7 +1070,9 @@ test("fresh review questions stay in the missed families, including warm-ups, wi
   assert.equal((await review("learn-review")).body.worksheet.worksheet_id, made.worksheet_id);
   assert.equal((await review("learn-done")).status, 409);
   const event = settledEvents().at(-1);
-  assert.deepEqual([event.data.mode, event.data.cleared_mistakes.length, event.data.remaining_open_mistakes], ["review", 2, 0]);
+  assert.equal(event.data.mode, "review");
+  assert.deepEqual(event.data.family_outcomes, Object.fromEntries(book.open.map(row => [row.family_id, { correct: 2, incorrect: 0 }])));
+  assert.ok(!("cleared_mistakes" in event.data || "remaining_open_mistakes" in event.data));
   assert.ok(awards()["mistake-first-clear"]);
   assert.equal(awards()["mistake-zero"].evidence_event_id, event.id);
   store.deleteSession("alice", "learn-review");
@@ -1137,12 +1143,151 @@ test("correcting the review reading clears its source once and preserves the fir
   const { id, submission } = await finish(sheet, 0);
   assert.equal((await mistakes()).open[0].missed_count, 2);
   const before = settledEvents().at(-1).data;
-  assert.deepEqual([before.remaining_open_mistakes, before.cleared_mistakes], [1, []]);
+  const through = store.upperBound("alice");
+  assert.deepEqual(before.family_outcomes, { "queue-total": { correct: 0, incorrect: 1 } });
   const fix = () => confirm(id, "q1", 2, { text: keysOf(id).q1.accepted[0][0] }, submission);
   await fix();
   await fix();
-  assert.deepEqual(settledEvents().slice(1).map(e => [e.data.remaining_open_mistakes, e.data.cleared_mistakes.length]), [[1, 0], [0, 1]]);
+  assert.deepEqual(settledEvents().slice(1).map(e => e.data.family_outcomes["queue-total"]), [{ correct: 0, incorrect: 1 }, { correct: 1, incorrect: 0 }]);
+  assert.deepEqual(mistakeAwards(through), []);
   assert.equal((await mistakes()).cleared_count, 1);
   assert.ok(awards()["mistake-zero"].new);
   assert.equal(awards()["mistake-zero"].new, false);
+});
+
+const mistakeAwards = through => projectAchievements(store, "alice", { through }).awards.filter(a => a.achievement_id.startsWith("mistake-"));
+
+test("family snapshots accept every bank family and reject unknown, ungraded and impossible counts", () => {
+  const validate = family_outcomes => validateHistoryEvent({ version: 1, id: "e", run_id: "worksheet:w", session_id: "board",
+    device_id: "worksheets", occurred_at: store.now(), kind: "worksheet_settled",
+    data: { worksheet_id: "w", mode: "review", questions: 4, attempted: 3, correct: 2, percent: 50, family_outcomes } });
+  const good = { correct: 1, incorrect: 1 };
+  for (const family of [...QUESTIONS, ...WARM_UPS]) assert.ok(validate({ [family.family_id]: good }));
+  for (const value of [null, [], { unknown: good }, { "queue-total": good, doubling: good }]) assert.throws(() => validate(value));
+  for (const counts of [null, [], {}, { correct: 0, incorrect: 0 }, { ...good, extra: 1 }, { ...good, incorrect: -1 },
+    { ...good, correct: 0.5 }, { ...good, correct: 3 }, { ...good, incorrect: 2 }]) assert.throws(() => validate({ doubling: counts }));
+});
+
+test("confirming Q2 cannot clear its incorrect sibling on the same review", async () => {
+  await finish(sheetOf("learn-miss", "queue-total").worksheet, 0);
+  const sheet = (await review("learn-retry")).body.worksheet;
+  assert.equal(sheet.items.length, 2);
+  const { id, submission } = await finish(sheet, 0);
+  const result = await confirm(id, "q2", 2, { text: keysOf(id).q2.accepted[0][0] }, submission);
+  assert.equal(status(result, "q2"), "correct");
+  assert.equal(status(result, "q1"), "incorrect");
+  const book = await mistakes();
+  assert.deepEqual([book.open_count, book.cleared_count, book.open[0].last_missed_item_id], [1, 0, "q1"]);
+  assert.deepEqual(mistakeAwards(), []);
+  assert.ok(!Object.keys(awards()).some(id => id.startsWith("mistake-")));
+});
+
+test("same-millisecond papers follow creation order, including a later edit of 199 to 198", async () => {
+  store.now = () => "2026-06-01T00:00:00.000Z";
+  const sources = [];
+  for (let i = 0; i < 8; i++) {
+    const source = sheetOf("learn-same-" + i, "queue-total");
+    sources.push(await finish(source.worksheet, 0));
+    const sheet = (await review("learn-perfect-" + i)).body.worksheet;
+    await finish(sheet, sheet.items.length);
+    assert.equal((await mistakes()).cleared_count, 1);
+    assert.equal(mistakeAwards().length, 2);
+  }
+  store.now = () => "2026-06-09T00:00:00.000Z";
+  const { id, submission } = sources.at(-1);
+  const result = await confirm(id, "q1", 2, { text: "198" }, submission);
+  assert.equal(status(result, "q1"), "incorrect");
+  assert.deepEqual(await mistakes(), { profile_id: "alice", open_count: 0, cleared_count: 1, open: [] });
+  assert.equal((await review("learn-empty")).status, 409);
+});
+
+test("a revised old review cannot earn zero from a later ordinary practice paper", async () => {
+  await finish(sheetOf("learn-both", "queue-total", "interval-circle").worksheet, 0);
+  const sheet = (await review("learn-partial", { question_count: 1 })).body.worksheet;
+  const { id, submission } = await finish(sheet, 0);
+  const other = keysOf(id).q1.family_id === "queue-total" ? "interval-circle" : "queue-total";
+  await finish(sheetOf("learn-ordinary", other).worksheet, 1);
+  const through = store.upperBound("alice");
+  assert.equal((await confirm(id, "q1", 2, { text: keysOf(id).q1.accepted[0][0] }, submission)).status, 200);
+  assert.equal((await mistakes()).open_count, 0);
+  assert.deepEqual(mistakeAwards(through), []);
+  assert.deepEqual(mistakeAwards().map(a => a.achievement_id), ["mistake-first-clear"]);
+  assert.equal(awards()["mistake-zero"], undefined);
+  // Reconstruct old settlements from their own scores even with stale legacy balances.
+  store.db.exec(`UPDATE events SET body=json_remove(body,'$.data.family_outcomes');
+    UPDATE events SET body=json_set(body,'$.data.cleared_mistakes',json('[]'),'$.data.remaining_open_mistakes',0)
+    WHERE json_extract(body,'$.data.mode')='review'`);
+  assert.deepEqual(mistakeAwards(through), []);
+  assert.deepEqual(mistakeAwards().map(a => a.achievement_id), ["mistake-first-clear"]);
+});
+
+test("run deletion removes a source from both book and review only for its owner", async () => {
+  const { id } = await finish(sheetOf("learn-delete", "queue-total").worksheet, 0);
+  store.deleteRun("bob", `worksheet:${id}`);
+  assert.equal((await mistakes()).open_count, 1);
+  store.deleteRun("alice", `worksheet:${id}`);
+  assert.deepEqual(await mistakes(), { profile_id: "alice", open_count: 0, cleared_count: 0, open: [] });
+  assert.equal((await review("learn-deleted")).body.code, "no_open_mistakes");
+});
+
+for (const source of ["pending", "drill"]) for (const state of ["leased", "completed"]) {
+  test(`deleting a ${source} source withdraws all-clear and invalidates a ${state} later-week comment`, async () => {
+    store.now = () => "2026-05-20T12:00:00.000Z";
+    const original = sheetOf("learn-evidence", "queue-total", "interval-circle");
+    let deleted;
+    if (source === "pending") {
+      await submit(original.id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+      await read(original.id, [{ item_id: "q1", status: "read", text: "199", confidence: "high" }]);
+      assert.equal(settledEvents().length, 0);
+      deleted = original.id;
+    } else {
+      await finish(original.worksheet, 0);
+      const practice = (await drill("learn-drill-evidence", original.id, "q1")).body.worksheet;
+      await finish(practice, practice.items.length);
+      deleted = practice.worksheet_id;
+    }
+    assert.equal((await mistakes()).open_count, 1);
+    store.now = () => "2026-06-02T12:00:00.000Z";
+    const sheet = (await review("learn-last")).body.worksheet;
+    await finish(sheet, sheet.items.length);
+    const zero = mistakeAwards().find(a => a.achievement_id === "mistake-zero");
+    const runId = `worksheet:${deleted}`;
+    assert.deepEqual(new Set(zero.run_ids), new Set([`worksheet:${original.id}`, runId, `worksheet:${sheet.worksheet_id}`]));
+    const report = () => queryWeeklyReport(store, "alice", { weekStart: "2026-06-01" });
+    const before = report();
+    assert.ok(awards()["mistake-zero"]);
+    store.now = () => "2026-06-08T12:00:00.000Z";
+    const comments = new ReportCommentStore(store);
+    const [task] = comments.claim("alice", 0).tasks;
+    assert.ok(JSON.parse(store.db.prepare("SELECT run_ids FROM report_comment_jobs WHERE id=?").get(task.id).run_ids).includes(runId));
+    const execution = { session_id: "learn-report-0123456789abcdef0123456789abcdef#peer-report-1", turn_id: "11111111-2222-3333-4444-555555555555" };
+    assert.ok(comments.execution("alice", task.id, task.lease_id, execution).recorded);
+    const complete = () => comments.complete("alice", task.id, task.lease_id, { schema: 1, input_sha256: task.input.input_sha256, comment: "这周又完成了一份练习卷。" });
+    if (state === "completed") assert.ok(complete().recorded);
+    if (state === "leased") store.deleteRun("alice", runId);
+    else store.deleteSession("alice", source === "pending" ? "learn-evidence" : "learn-drill-evidence");
+    assert.equal(comments.job("alice", task.id), null);
+    assert.equal(complete().recorded, false);
+    assert.notEqual(report().report_sha256, before.report_sha256);
+    assert.ok(!report().achievements.some(a => a.achievement_id === "mistake-zero"));
+    assert.equal(awards()["mistake-zero"], undefined);
+  });
+}
+
+test("a source settling after its review retains its paper position and the earlier cursor's pending evidence", async () => {
+  store.now = () => "2026-06-02T09:00:00.000Z";
+  const { id } = sheetOf("learn-late", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  const wrong = item_id => ({ item_id, status: "read", text: "199", confidence: "high" });
+  await read(id, [wrong("q1")]);
+  const sheet = (await review("learn-early")).body.worksheet;
+  await finish(sheet, sheet.items.length);
+  const through = store.upperBound("alice");
+  const initial = mistakeAwards(through);
+  assert.deepEqual(initial.map(a => a.achievement_id), ["mistake-first-clear", "mistake-zero"]);
+  assert.deepEqual(initial[1].run_ids, [`worksheet:${id}`, `worksheet:${sheet.worksheet_id}`]);
+  await read(id, [wrong("q2")]);
+  assert.deepEqual((await mistakes()).open.map(row => row.family_id), ["interval-circle"]);
+  assert.deepEqual(mistakeAwards().map(a => a.achievement_id), ["mistake-first-clear"]);
+  assert.deepEqual(mistakeAwards(through), initial);
 });

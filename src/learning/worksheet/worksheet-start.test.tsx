@@ -45,6 +45,32 @@ describe("starting a worksheet", () => {
     expect(onStart).toHaveBeenCalledOnce();
   });
 
+  it("closes a stale panel on a same-token profile switch and ignores a click before notification", async () => {
+    localStorage.setItem("selected_profile", "alice");
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    await open();
+    fireEvent.click(screen.getByText("思维进阶"));
+    localStorage.setItem("selected_profile", "bob");
+    fireEvent.click(screen.getByTestId("worksheet-start"));
+    expect(onStart).not.toHaveBeenCalled();
+    expect(rememberedChoice("alice", profile).style).toBe("foundation");
+    act(() => { window.dispatchEvent(new Event("octos:identity-changed")); });
+    expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+  });
+
+  it("discards a profile answer after a same-token profile switch", async () => {
+    localStorage.setItem("selected_profile", "alice");
+    let answer!: (value: LearnerProfileFields) => void;
+    ask.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+    render(<Bar onStart={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("worksheet-start-button"));
+    await waitFor(() => expect(ask).toHaveBeenCalledOnce());
+    localStorage.setItem("selected_profile", "bob");
+    await act(async () => answer(profile));
+    expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+  });
+
   it("starts from the profile's style and mixed topics, and remembers the next choice for this account only", async () => {
     const onStart = vi.fn();
     render(<Bar onStart={onStart} />);

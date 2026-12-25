@@ -2,6 +2,7 @@ import { ACHIEVEMENT_BY_ID, DEFAULT_TITLE, MID_AUTUMN, SPRING_FESTIVAL, TITLES, 
 import { learningSnapshot, lightsStar, localDay, mapTopics } from "./map-progress.mjs";
 import { topicCatalog, topicStructure } from "./topic-catalog.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
+import { latestWorksheets, pendingMistakes } from "./worksheet-facts.mjs";
 import { WORKSHEET_HIGH_SCORE, WORKSHEET_TOPICS } from "./worksheet-request.mjs";
 
 // Achievements are decided by these rules over recorded facts, never by a
@@ -190,31 +191,6 @@ function worksheetAwards(all, { award, reach, progress, day }) {
   }
   reach("worksheet-all-topics", firstCorrect.sort(byTime), WORKSHEET_TOPICS.length);
 
-  // Count each family once across papers, re-openings and score revisions.
-  // The recorded balance belongs to that grading, even if the book changes.
-  const sources = new Map(completed.map(event => [event.data.worksheet_id, event]));
-  const cleared = new Map();
-  let firstClear, zero;
-  for (const event of settlements) {
-    const gains = [];
-    for (const { family_id, source_worksheet_id } of event.data.cleared_mistakes ?? []) {
-      const source = source_worksheet_id === null ? event : sources.get(source_worksheet_id);
-      if (!source) continue; // The missed paper was deleted.
-      gains.push(source);
-      if (!cleared.has(family_id)) cleared.set(family_id, [source, event]);
-    }
-    if (event.data.mode !== "review" || !gains.length) continue;
-    firstClear ??= [gains[0], event];
-    if (event.data.remaining_open_mistakes === 0) zero ??= [...gains, event];
-  }
-  if (firstClear) award("mistake-first-clear", firstClear.at(-1), { evidence: firstClear });
-  if (zero) award("mistake-zero", zero.at(-1), { evidence: zero });
-  const five = "mistake-five-cleared", target = ACHIEVEMENT_BY_ID.get(five).target;
-  if (cleared.size >= target) {
-    const evidence = [...cleared.values()].slice(0, target).flat();
-    award(five, evidence.at(-1), { evidence });
-  } else progress.set(five, { current: cleared.size, target });
-
   const perfects = settlements.filter(perfect);
   award("worksheet-perfect", perfects[0]);
   accumulate("worksheet-perfect-3", data => data.percent === 100 ? 1 : 0);
@@ -233,10 +209,63 @@ function worksheetAwards(all, { award, reach, progress, day }) {
   return completed;
 }
 
+// Sequence chooses the revision. Creation order chooses where that paper
+// acts on the book. Event-only histories retain first-settlement order.
+function mistakeAwards(events, pending, award, progress) {
+  const settlements = events.filter(event => event.kind === "worksheet_settled")
+    .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+  const papers = latestWorksheets(settlements);
+  for (const source of pending) {
+    if (!papers.has(source.data.worksheet_id)) papers.set(source.data.worksheet_id, source);
+  }
+  // A missing local paper keeps its first settlement slot. Sort only the
+  // stored papers into the remaining slots, even in a mixed history.
+  const ordered = [...papers.values()];
+  const stored = ordered.filter(event => event.created_at)
+    .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.paper_row - b.paper_row);
+  let next = 0;
+  for (let i = 0; i < ordered.length; i++) {
+    if (ordered[i].created_at) ordered[i] = stored[next++];
+  }
+  const open = new Map(), cleared = new Set(), evidence = new Set();
+  const five = "mistake-five-cleared", target = ACHIEVEMENT_BY_ID.get(five).target;
+  let firstClear = false, zero = false;
+  for (const event of ordered) {
+    const before = cleared.size;
+    let gained = false;
+    for (const [family, counts] of Object.entries(event.data.family_outcomes ?? {})) {
+      if (counts.incorrect) {
+        if (!open.has(family)) open.set(family, []);
+        open.get(family).push(event);
+      } else if (counts.correct && open.has(family)) {
+        for (const source of open.get(family)) evidence.add(source);
+        open.delete(family);
+        cleared.add(family);
+        gained = true;
+      }
+    }
+    if (!gained) continue;
+    // Keep the entire chain, including earlier drills that brought down the
+    // balance. Each award captures its own prefix before replay continues.
+    evidence.add(event);
+    if (before < target && cleared.size >= target) award(five, event, { evidence: [...evidence] });
+    if (event.data.mode !== "review") continue;
+    if (!firstClear) {
+      award("mistake-first-clear", event, { evidence: [...evidence] });
+      firstClear = true;
+    }
+    if (!zero && !open.size) {
+      award("mistake-zero", event, { evidence: [...evidence] });
+      zero = true;
+    }
+  }
+  if (cleared.size < target) progress.set(five, { current: cleared.size, target });
+}
+
 /** Every account-wide rule over all recorded events and the lit map.
  * Returns the awards (with the event that met each rule) and progress
  * toward counted ones. Pure: the caller supplies events, map and teachers. */
-export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcOffsetMinutes = 0 }) {
+export function accountAwards({ events, pending = [], factsByTopic, topics, teacherOfRun, utcOffsetMinutes = 0 }) {
   const awards = [], progress = new Map();
   const award = (id, event, { scope = "", partner, evidence = partner ? [partner, event] : [event] } = {}) => {
     if (event) awards.push({ achievement_id: id, scope, event, run_ids: contributingRuns(evidence), partner: partner?.id });
@@ -327,6 +356,7 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   award("your-turn", taughtEvents.find(event => event.data.practice_tasks > 0));
 
   const worksheetCompletions = worksheetAwards(all, { award, reach, progress, day });
+  mistakeAwards(events, pending, award, progress);
 
   // Practice, one task per run and task id.
   const tasks = new Map();
@@ -528,7 +558,8 @@ export function projectAchievements(store, owner, { through, analysis_through, u
   }
   const teacherOfRun = run => teachers.get(run) ?? null;
   for (const paper of snapshot.worksheets) events.push(paper);
-  const { awards, progress, worksheetCompletions } = accountAwards({ events, factsByTopic, topics, teacherOfRun, utcOffsetMinutes });
+  const pending = pendingMistakes(store, owner, snapshot.worksheets.at(-1));
+  const { awards, progress, worksheetCompletions } = accountAwards({ events, pending, factsByTopic, topics, teacherOfRun, utcOffsetMinutes });
   awards.push(...qualifyingAwards(factsByTopic, utcOffsetMinutes));
   // A worksheet names the teacher who marked it; everything else belongs to the teacher of its lesson.
   for (const award of awards) {

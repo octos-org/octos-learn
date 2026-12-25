@@ -38,6 +38,47 @@ function course(value) {
   if (value.kind === "course-pack" && value.sha256 === undefined) fail("CoursePack digest required");
 }
 
+// Stable wire identifiers only. The shared device validator must never import
+// the service's question generators or answer keys.
+const familyIds = new Set(`
+interval-path-length interval-flag-count interval-circle interval-saw-time interval-stairs interval-saw-rest
+interval-two-sides interval-fold-and-cut interval-tree-and-lamp interval-stairs-with-rest
+interval-square-two-rings queue-total queue-between queue-from-back overlap-either overlap-both
+queue-around-shape overlap-three-boards overlap-neither queue-crossing queue-rect-grid queue-between-crossed
+overlap-three-unequal equal-give equal-before sum-and-difference sum-and-times equal-three hidden-difference
+transfer-sum-times three-in-steps equalizing-buy-and-give equalizing-three-baskets-reverse
+equalizing-age-times-later pattern-steps pattern-growing-steps pattern-cycle-shape pattern-cycle-count
+pattern-weekday pattern-two-rows pattern-staircase pattern-cycle-sum calendar-first-day pattern-growing-beads
+pattern-interleaved-two pattern-snake-grid balance-times balance-chain symbol-pair backwards-number
+backwards-half symbol-equal balance-take-away backwards-two-days symbol-ring substitution-three-chain
+substitution-excess-deficit backwards-half-two-steps make-a-hundred almost-round divide-boats divide-share
+digit-riddle misread-addend wheels-count handshakes-left heads-and-legs magic-cross remainder-both-ways
+truth-and-lies reasoning-pigeonhole-socks reasoning-magic-square reasoning-cube-stairs
+reasoning-round-robin-matches reasoning-four-rank-clues clock-strikes trees-between-houses circle-of-friends
+ahead-and-behind square-formation joined-boards still-two-more ages-later new-books sum-of-two-before
+two-patterns-at-once stick-triangles doubling half-the-pond three-stars bus-stop heaviest one-true-label
+who-likes-what snail-in-the-well folded-rope equal-groups chickens-and-rabbits rope-folded-twice lamp-to-lamp
+rectangle-formation passing-around ages-by-times count-the-twos squares-in-a-square empty-bottles
+river-crossing light-coin same-colour-balls warm-up-add warm-up-subtract warm-up-times warm-up-divide
+warm-up-times-then-add warm-up-subtract-times warm-up-divide-then-add
+`.trim().split(/\s+/u));
+
+function validateFamilyOutcomes(data) {
+  const outcomes = data.family_outcomes;
+  if (!object(outcomes) || ![Object.prototype, null].includes(Object.getPrototypeOf(outcomes))) fail("Invalid family outcomes");
+  let right = 0, wrong = 0;
+  for (const [family, counts] of Object.entries(outcomes)) {
+    if (!familyIds.has(family)) fail("Unknown worksheet family");
+    fields(counts, ["correct", "incorrect"], ["correct", "incorrect"]);
+    integer(counts.correct, "family correct");
+    integer(counts.incorrect, "family incorrect");
+    if (!counts.correct && !counts.incorrect) fail("Empty family outcome");
+    right += counts.correct;
+    wrong += counts.incorrect;
+  }
+  if (right > data.correct || wrong > (data.attempted ?? data.questions) - data.correct) fail("Invalid family counts");
+}
+
 export function validateHistoryEvent(candidate) {
   fields(candidate, ["version", "id", "kind", "occurred_at", "device_id", "session_id", "question_id", "run_id", "log_id", "course", "data"],
     ["version", "id", "kind", "occurred_at", "device_id", "session_id", "run_id", "data"]);
@@ -136,15 +177,21 @@ export function validateHistoryEvent(candidate) {
       // Recorded by the worksheet service when every question of a sheet is settled, and again when a reading put
       // right makes the score better; one run per sheet.
       fields(d, ["worksheet_id", "mode", "percent", "correct", "questions", "tower_floor", "teacher_id",
-        "cleared_mistakes", "remaining_open_mistakes", "style", "attempted", "topic_results", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
+        "family_outcomes", "cleared_mistakes", "remaining_open_mistakes", "style", "attempted", "topic_results", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
       id(d.worksheet_id, "worksheet id");
       if (e.run_id !== `worksheet:${d.worksheet_id}`) fail("A worksheet is its own run");
       choice(d.mode, "worksheet mode", ["regular", ...WORKSHEET_MODES]);
       integer(d.correct, "correct"); integer(d.questions, "questions");
       if (!d.questions || d.correct > d.questions || d.percent !== scoreOf(d.correct, d.questions)) fail("Invalid worksheet score");
+      if (d.family_outcomes !== undefined) validateFamilyOutcomes(d);
       if (d.mode === "review") {
-        integer(d.remaining_open_mistakes, "remaining mistakes");
-        if (d.questions > 10 || d.warm_up_perfect || d.style !== undefined || d.cleared_mistakes === undefined) fail("Invalid review");
+        if (d.questions > 10 || d.warm_up_perfect || d.style !== undefined) fail("Invalid review");
+        // Older reviews recorded a balance and sources. Accept them for history,
+        // but replay always uses the individual paper's outcomes.
+        if (d.family_outcomes === undefined || d.remaining_open_mistakes !== undefined || d.cleared_mistakes !== undefined) {
+          integer(d.remaining_open_mistakes, "remaining mistakes");
+          if (d.cleared_mistakes === undefined) fail("Missing review gains");
+        }
       } else if (d.remaining_open_mistakes !== undefined) fail("Unexpected review balance");
       if (d.cleared_mistakes !== undefined) {
         if (!Array.isArray(d.cleared_mistakes) || d.cleared_mistakes.length > d.correct) fail("Invalid mistake count");

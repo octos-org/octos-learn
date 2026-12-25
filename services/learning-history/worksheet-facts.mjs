@@ -17,19 +17,24 @@ function taxonomyTopic(row) {
 
 /** Only a marked answer is practice. Blank boxes still count in the paper's score denominator. */
 export function worksheetCounts(results) {
-  const topic_results = {};
+  const topic_results = {}, family_outcomes = {};
   let attempted = 0;
   for (const row of results) {
     const { status } = row;
     if (status !== "correct" && status !== "incorrect") continue;
     attempted++;
+    const family = answerKey(row)?.family_id;
+    if (families.has(family) && !row.ambiguousFamily) {
+      const outcome = family_outcomes[family] ??= { correct: 0, incorrect: 0 };
+      outcome[status]++;
+    }
     const id = taxonomyTopic(row);
     if (!topicCatalog().has(id)) continue;
     const counts = topic_results[id] ??= { attempted: 0, correct: 0 };
     counts.attempted++;
     if (status === "correct") counts.correct++;
   }
-  return { attempted, topic_results };
+  return { attempted, topic_results, family_outcomes };
 }
 
 // Before snapshots were embedded, a misread was the only change possible after
@@ -61,8 +66,8 @@ function historicalCounts(rows, { data, occurred_at }) {
   remaining -= restrictCorrect(groups.get(null) ?? [], remaining);
   const incorrect = results.filter(row => row.status === "incorrect").length;
   const attempted = Math.max(data.attempted ?? 0, data.correct + incorrect);
-  if (remaining < 0 || attempted > data.questions) return { attempted: Math.min(attempted, data.questions), topic_results: {} };
-  return { attempted, topic_results: worksheetCounts(results).topic_results };
+  if (remaining < 0 || attempted > data.questions) return { attempted: Math.min(attempted, data.questions), topic_results: {}, family_outcomes: {} };
+  return { ...worksheetCounts(results), attempted };
 }
 
 // Later corrections were already undone by timestamp. Among simultaneous
@@ -75,6 +80,9 @@ function restrictCorrect(rows, limit) {
   const boundary = corrections[excess - 1]?.updated_at;
   if (boundary && boundary === corrections[excess]?.updated_at) {
     const tied = corrections.filter(row => row.updated_at === boundary);
+    if (new Set(tied.map(row => answerKey(row)?.family_id)).size > 1) {
+      for (const row of tied) row.ambiguousFamily = true;
+    }
     if (new Set(tied.map(taxonomyTopic)).size > 1) {
       for (const row of tied) row.key_json = null;
     }
@@ -90,9 +98,11 @@ export function worksheetHistory(store, owner, through) {
   const legacy = store.db.prepare(`SELECT r.status,r.updated_at,r.corrected_misread,k.key_json FROM worksheet_results r
     JOIN worksheets w USING(owner,worksheet_id) LEFT JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
     WHERE r.owner=? AND r.worksheet_id=? ORDER BY r.updated_at DESC`);
-  const events = store.db.prepare("SELECT seq,body FROM events WHERE owner=? AND seq<=? AND kind='worksheet_settled' ORDER BY seq").all(owner, through);
+  const events = store.db.prepare(`SELECT e.seq,e.body,w.created_at,w.rowid AS paper_row
+    FROM events e LEFT JOIN worksheets w ON w.owner=e.owner AND w.worksheet_id=substr(e.run_id,length('worksheet:')+1)
+    WHERE e.owner=? AND e.seq<=? AND e.kind='worksheet_settled' ORDER BY e.seq`).all(owner, through);
   const rows = new Map(), history = [];
-  for (const { seq, body } of events) {
+  for (const { seq, body, created_at, paper_row } of events) {
     let event;
     try { event = validateHistoryEvent(JSON.parse(body)); }
     catch (error) {
@@ -101,14 +111,50 @@ export function worksheetHistory(store, owner, through) {
     }
     if (event.kind !== "worksheet_settled") continue;
     const { data } = event;
-    if (!data.topic_results) {
+    const legacyFamilies = !data.family_outcomes;
+    if (!data.topic_results || legacyFamilies) {
       if (!rows.has(data.worksheet_id)) rows.set(data.worksheet_id, legacy.all(owner, data.worksheet_id));
-      Object.assign(data, historicalCounts(rows.get(data.worksheet_id), event));
+      const facts = historicalCounts(rows.get(data.worksheet_id), event);
+      if (!data.topic_results) {
+        data.topic_results = facts.topic_results;
+        data.attempted = facts.attempted;
+      }
+      data.family_outcomes ??= facts.family_outcomes;
     }
     data.attempted ??= data.questions;
-    history.push({ seq, ...event });
+    history.push({ seq, created_at, paper_row, legacyFamilies, ...event });
   }
   return history;
+}
+
+/** At the last settlement in this snapshot, some sources may still have
+ * ungraded siblings. They can supply misses but never earn a completion. */
+export function pendingMistakes(store, owner, last) {
+  if (!last) return [];
+  const rows = last.legacyFamilies
+    ? store.db.prepare(`SELECT w.worksheet_id,w.created_at,w.rowid AS paper_row,k.key_json
+        FROM worksheets w JOIN worksheet_results r USING(owner,worksheet_id)
+        JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
+        WHERE w.owner=? AND w.created_at<=? AND (r.status='incorrect' AND r.updated_at<=?
+          OR r.corrected_misread=1 AND r.updated_at>?)
+          AND NOT EXISTS(SELECT 1 FROM events e WHERE e.owner=w.owner AND e.run_id='worksheet:' || w.worksheet_id
+            AND e.kind='worksheet_settled' AND e.seq<=?)
+          AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=w.owner AND d.run_id='worksheet:' || w.worksheet_id)`)
+      .all(owner, last.occurred_at, last.occurred_at, last.occurred_at, last.seq)
+    : store.db.prepare(`SELECT w.worksheet_id,w.created_at,w.rowid AS paper_row,p.family_id
+        FROM worksheet_pending_misses p JOIN worksheets w USING(owner,worksheet_id)
+        WHERE p.owner=? AND p.seq=?`).all(owner, last.seq);
+  const sources = new Map();
+  for (const row of rows) {
+    const family = row.family_id ?? answerKey(row)?.family_id;
+    if (!families.has(family)) continue;
+    const { worksheet_id, created_at, paper_row } = row;
+    if (!sources.has(worksheet_id)) sources.set(worksheet_id, {
+      created_at, paper_row, run_id: `worksheet:${worksheet_id}`, data: { worksheet_id, family_outcomes: {} },
+    });
+    sources.get(worksheet_id).data.family_outcomes[family] = { correct: 0, incorrect: 1 };
+  }
+  return [...sources.values()];
 }
 
 /** Select a whole revision before grouping questions by topic. */

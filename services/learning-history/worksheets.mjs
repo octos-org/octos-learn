@@ -56,8 +56,17 @@ export function createWorksheetSchema(db) {
       lesson_turn_id TEXT, updated_at TEXT NOT NULL,
       PRIMARY KEY(owner,worksheet_id,item_id)
     );
-    CREATE INDEX IF NOT EXISTS worksheet_graded_order ON worksheet_results(owner,updated_at,worksheet_id,item_id)
-      WHERE status IN ('incorrect','correct');
+    CREATE INDEX IF NOT EXISTS worksheet_paper_order ON worksheets(owner,created_at);
+    CREATE INDEX IF NOT EXISTS worksheet_pending ON worksheet_results(owner,worksheet_id)
+      WHERE status IN ('pending','unclear','service_error');
+    CREATE TABLE IF NOT EXISTS worksheet_pending_misses(
+      owner TEXT NOT NULL, seq INTEGER NOT NULL REFERENCES events(seq) ON DELETE CASCADE,
+      worksheet_id TEXT NOT NULL, family_id TEXT NOT NULL,
+      PRIMARY KEY(owner,seq,worksheet_id,family_id),
+      FOREIGN KEY(owner,worksheet_id) REFERENCES worksheets(owner,worksheet_id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS pending_misses_event ON worksheet_pending_misses(seq);
+    CREATE INDEX IF NOT EXISTS pending_misses_source ON worksheet_pending_misses(owner,worksheet_id);
   `);
   // Added after the first version of these tables.
   const add = (table, column, type) => {
@@ -74,11 +83,13 @@ export function createWorksheetSchema(db) {
 
 /** Called inside the caller's transaction when a board is deleted. */
 export function deleteSessionWorksheets(db, owner, sessionId) {
-  for (const { worksheet_id } of db.prepare("SELECT worksheet_id FROM worksheets WHERE owner=? AND session_id=?").all(owner, sessionId)) {
+  const sheets = db.prepare("SELECT worksheet_id,created_at FROM worksheets WHERE owner=? AND session_id=?").all(owner, sessionId);
+  for (const { worksheet_id } of sheets) {
     for (const table of ["worksheet_results", "worksheet_submissions", "worksheet_answer_keys", "worksheets"]) {
       db.prepare(`DELETE FROM ${table} WHERE owner=? AND worksheet_id=?`).run(owner, worksheet_id);
     }
   }
+  return sheets.map(sheet => ({ run_id: runOf(sheet.worksheet_id), first_at: sheet.created_at }));
 }
 
 /** The learning record's run of a worksheet: one for each. */
@@ -107,38 +118,50 @@ function optionalObject(json) {
   catch { return {}; }
 }
 
-// The current result replaces a misread. Replaying rows also handles deleted
-// boards and older sheets without a second, independently mutable ledger.
-function mistakeLedger(db, owner, until = null) {
-  const rows = db.prepare(`SELECT r.worksheet_id,r.item_id,r.status,r.source,r.updated_at,k.key_json,w.session_id
-    FROM worksheet_results r JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
-    JOIN worksheet_submissions s USING(owner,worksheet_id) JOIN worksheets w USING(owner,worksheet_id)
-    WHERE r.owner=? AND r.status IN ('incorrect','correct') AND (? IS NULL OR r.updated_at<=?)
-    ORDER BY r.updated_at,r.worksheet_id,r.item_id`).iterate(owner, until, until);
-  const families = new Map();
-  for (const { worksheet_id, item_id, status, source, updated_at, key_json, session_id } of rows) {
-    const key = optionalObject(key_json), family = reviewFamily(key.family_id);
-    if (!family) continue;
-    const { family_id } = family, prior = families.get(family_id);
-    if (status === "incorrect") {
+// Grade each family once per paper. A corrected reading replaces its own
+// result without changing the paper's position, even for simultaneous papers.
+function mistakeLedger(db, owner) {
+  const rows = db.prepare(`SELECT w.worksheet_id,w.session_id,r.item_id,r.status,r.updated_at,k.key_json
+    FROM worksheets w JOIN worksheet_submissions s USING(owner,worksheet_id)
+    JOIN worksheet_results r USING(owner,worksheet_id) JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
+    WHERE w.owner=? AND r.status IN ('incorrect','correct')
+      AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=w.owner AND d.run_id='worksheet:' || w.worksheet_id)
+    ORDER BY w.created_at,w.rowid,r.item_id`).iterate(owner);
+  const families = new Map(), paper = new Map();
+  const apply = () => {
+    for (const [family_id, { family, misses, sample }] of paper) {
+      const prior = families.get(family_id);
+      if (!misses) {
+        if (prior) prior.cleared = true;
+        continue;
+      }
+      const { key, row } = sample;
+      // Keep the book newest first by paper, independent of correction time.
+      families.delete(family_id);
       families.set(family_id, {
         family_id, topic: family.topic, taxonomy_topic_id: key.taxonomy_topic_id ?? family.taxonomy_topic_id,
-        level: key.level ?? family.level, section_id: key.section_id ?? "main", missed_count: (prior?.missed_count ?? 0) + 1,
-        last_missed_at: updated_at, last_missed_worksheet_id: worksheet_id, last_missed_item_id: item_id,
-        last_missed_instance_id: key.instance_id, session_id, clearedBy: null,
+        level: key.level ?? family.level, section_id: key.section_id ?? "main", missed_count: (prior?.missed_count ?? 0) + misses,
+        last_missed_at: row.updated_at, last_missed_worksheet_id: row.worksheet_id, last_missed_item_id: row.item_id,
+        last_missed_instance_id: key.instance_id, session_id: row.session_id,
       });
-    } else if (prior && !prior.clearedBy && (worksheet_id !== prior.last_missed_worksheet_id
-      || (source === "learner" && updated_at > prior.last_missed_at))) {
-      prior.clearedBy = worksheet_id;
     }
+    paper.clear();
+  };
+  let current;
+  for (const row of rows) {
+    if (current !== row.worksheet_id) { apply(); current = row.worksheet_id; }
+    const key = optionalObject(row.key_json), family = reviewFamily(key.family_id);
+    if (!family) continue;
+    const outcome = paper.get(family.family_id) ?? { family, misses: 0 };
+    if (row.status === "incorrect") {
+      outcome.misses++;
+      outcome.sample = { key, row };
+    }
+    paper.set(family.family_id, outcome);
   }
-  const open = [], cleared = [];
-  for (const { clearedBy, ...entry } of families.values()) {
-    if (clearedBy) cleared.push({ family_id: entry.family_id, source_worksheet_id: entry.last_missed_worksheet_id, clearedBy });
-    else open.push(entry);
-  }
-  open.sort((a, b) => b.last_missed_at.localeCompare(a.last_missed_at) || b.missed_count - a.missed_count || a.family_id.localeCompare(b.family_id));
-  return { open, cleared };
+  apply();
+  const open = [...families.values()].filter(entry => !entry.cleared).reverse();
+  return { open, cleared_count: families.size - open.length };
 }
 
 function settlementFacts(db, owner, { worksheet_id, request_json, created_at }) {
@@ -155,34 +178,15 @@ function settlementFacts(db, owner, { worksheet_id, request_json, created_at }) 
       AND (e.question_id IS NULL OR e.question_id=turn.question_id)
       AND (e.kind='beat_completed' OR (e.kind='narration_ended' AND json_extract(e.body,'$.data.reason')='ended'))
       AND json_extract(e.body,'$.occurred_at') < ? LIMIT 1`).get(owner, source_worksheet_id, source_lesson_turn_id, created_at));
-  const mistakeFacts = until => {
-    const { open, cleared } = mistakeLedger(db, owner, until);
-    const gains = [];
-    for (const { family_id, source_worksheet_id, clearedBy } of cleared) {
-      if (clearedBy !== worksheet_id) continue;
-      // An individual result can be graded before the rest of its paper.
-      // In that case this settlement alone attests to the clear. Never wait
-      // for a future source event to decide an earlier report.
-      const pending = db.prepare(`SELECT 1 FROM worksheet_results WHERE owner=? AND worksheet_id=?
-        AND status IN ('pending','unclear','service_error') LIMIT 1`).get(owner, source_worksheet_id);
-      gains.push({ family_id, source_worksheet_id: pending ? null : source_worksheet_id });
-    }
-    return { gains, remaining: open.length };
-  };
-  return { results, request, explained, mistakeFacts };
+  return { results, request, explained };
 }
 
-function settledEvent({ worksheet_id, session_id, public_json }, { results, request, explained, mistakeFacts }, teacher) {
+function settledEvent({ worksheet_id, session_id, public_json }, { results, request, explained }, teacher) {
   const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
   const score = settledScore(items, results);
   if (!score) return null;
   const details = { learner_corrections: 0, ...worksheetCounts(results) };
   const occurred_at = results.map(answer => answer.updated_at).sort().at(-1);
-  if (mode === "review" || score.correct) {
-    const { gains, remaining } = mistakeFacts(occurred_at);
-    if (gains.length || mode === "review") details.cleared_mistakes = gains;
-    if (mode === "review") details.remaining_open_mistakes = remaining;
-  }
   if (WORKSHEET_STYLES.includes(request.style)) details.style = request.style;
   if (mode === "drill") details.source_explained = explained;
   const topics = {}, warmUps = [];
@@ -204,6 +208,27 @@ function settledEvent({ worksheet_id, session_id, public_json }, { results, requ
     data: { worksheet_id, mode, ...score, ...details, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
   });
 }
+
+// A submitted paper can already supply misses before its last reading is
+// resolved. Freeze those sources alongside the settlement, without creating
+// a completion for an unfinished paper or leaking a later grade into a cursor.
+function appendSettlement(store, owner, event) {
+  const { status, seq } = store.appendOne(owner, event);
+  if (status !== "accepted") return;
+  const pending = store.db.prepare(`WITH unfinished AS (
+      SELECT DISTINCT owner,worksheet_id FROM worksheet_results WHERE owner=? AND status IN ('pending','unclear','service_error')
+    )
+    SELECT r.worksheet_id,k.key_json FROM unfinished JOIN worksheet_results r USING(owner,worksheet_id)
+    JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
+    WHERE r.status='incorrect'
+      AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=r.owner AND d.run_id='worksheet:' || r.worksheet_id)`);
+  const insert = store.db.prepare("INSERT OR IGNORE INTO worksheet_pending_misses VALUES(?,?,?,?)");
+  for (const row of pending.all(owner)) {
+    const family = reviewFamily(optionalObject(row.key_json).family_id);
+    if (family) insert.run(owner, seq, row.worksheet_id, family.family_id);
+  }
+}
+
 /**
  * Records that every question of a worksheet is settled. Called inside the caller's transaction after any change; the
  * same score is recorded once, and a better one after a correction beside it.
@@ -212,7 +237,7 @@ function recordSettled(store, owner, worksheetId) {
   const sheet = store.db.prepare("SELECT worksheet_id,session_id,public_json,request_json,created_at FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
   const event = settledEvent(sheet, settlementFacts(store.db, owner, sheet), store.teacherChoice(owner)?.teacher_id);
   if (!event || store.db.prepare("SELECT 1 FROM receipts WHERE owner=? AND event_id=?").get(owner, event.id)) return;
-  store.appendOne(owner, event);
+  appendSettlement(store, owner, event);
 }
 /**
  * Worksheets marked before they were recorded count as well. Called once when the store opens. A damaged one is left
@@ -221,7 +246,7 @@ function recordSettled(store, owner, worksheetId) {
  */
 export function recordEarlierWorksheets(store) {
   const rows = store.db.prepare(`SELECT s.owner, w.worksheet_id, w.session_id, w.public_json, w.request_json, w.created_at FROM worksheet_submissions s JOIN worksheets w ON w.owner=s.owner AND w.worksheet_id=s.worksheet_id
-    WHERE NOT EXISTS(SELECT 1 FROM receipts r WHERE r.owner=s.owner AND r.run_id='worksheet:' || s.worksheet_id) ORDER BY s.submitted_at`).all();
+    WHERE NOT EXISTS(SELECT 1 FROM receipts r WHERE r.owner=s.owner AND r.run_id='worksheet:' || s.worksheet_id) ORDER BY w.created_at,w.rowid`).all();
   if (!rows.length) return;
   store.db.exec("BEGIN IMMEDIATE");
   try {
@@ -229,7 +254,7 @@ export function recordEarlierWorksheets(store) {
       const facts = settlementFacts(store.db, owner, sheet);
       let event = null;
       try { event = settledEvent(sheet, facts); } catch { /* Damaged: left out. */ }
-      if (event) store.appendOne(owner, event);
+      if (event) appendSettlement(store, owner, event);
     }
     store.db.exec("COMMIT");
   }
@@ -287,15 +312,16 @@ export class WorksheetStore {
       FROM worksheet_answer_keys k JOIN worksheets w ON w.owner=k.owner AND w.worksheet_id=k.worksheet_id
       LEFT JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
       WHERE k.owner=? AND (? IS NULL OR w.created_at>?)
+        AND NOT EXISTS(SELECT 1 FROM deleted_runs d WHERE d.owner=w.owner AND d.run_id='worksheet:' || w.worksheet_id)
         AND CASE WHEN json_valid(k.key_json) THEN json_extract(k.key_json,'$.family_id') IS NOT NULL END
       ORDER BY w.created_at DESC, w.rowid DESC LIMIT ?`).all(owner, since, since, since ? -1 : 5000);
   }
 
   mistakes(owner) {
-    const { open, cleared } = mistakeLedger(this.db, owner);
+    const { open, cleared_count } = mistakeLedger(this.db, owner);
     const lookup = this.db.prepare("SELECT public_json FROM worksheets WHERE owner=? AND worksheet_id=?");
     const sheets = new Map();
-    return { open_count: open.length, cleared_count: cleared.length, open: open.map(({ last_missed_instance_id: _private, ...entry }) => {
+    return { open_count: open.length, cleared_count, open: open.map(({ last_missed_instance_id: _private, ...entry }) => {
       const id = entry.last_missed_worksheet_id;
       if (!sheets.has(id)) sheets.set(id, optionalObject(lookup.get(owner, id)?.public_json).items);
       const items = sheets.get(id);

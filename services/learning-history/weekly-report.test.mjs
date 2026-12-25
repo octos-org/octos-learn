@@ -279,11 +279,12 @@ test("a review correction earns mistake medals in its own week without revising 
   try {
     const review = (when, correct) => {
       const event = paper("review", when, correct);
-      Object.assign(event.data, { mode: "review", remaining_open_mistakes: 1 - correct,
-        cleared_mistakes: correct ? [{ family_id: "queue-total", source_worksheet_id: "miss" }] : [] });
+      Object.assign(event.data, { mode: "review", family_outcomes: { "queue-total": { correct, incorrect: 1 - correct } } });
       return event;
     };
-    const { through } = store.append("alice", [paper("miss", "2026-06-02T08:00:00.000Z", 0), review("2026-06-03T08:00:00.000Z", 0)]);
+    const miss = paper("miss", "2026-06-02T08:00:00.000Z", 0);
+    miss.data.family_outcomes = { "queue-total": { correct: 0, incorrect: 1 } };
+    const { through } = store.append("alice", [miss, review("2026-06-03T08:00:00.000Z", 0)]);
     const before = report(store, "2026-06-01");
     store.append("alice", [review("2026-06-09T08:00:00.000Z", 1)]);
     assert.equal(report(store, "2026-06-01").report_sha256, before.report_sha256);

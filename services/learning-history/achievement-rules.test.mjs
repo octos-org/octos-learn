@@ -388,18 +388,24 @@ test("a recorded comeback keeps its pair through corrections but loses it on del
 });
 
 test("mistake awards count distinct families across modes, never repeated clears, revisions or empty reviews", () => {
-  const gain = family_id => ({ family_id, source_worksheet_id: "0" });
-  const review = { mode: "review", remaining_open_mistakes: 0, cleared_mistakes: [] };
-  const events = [sheet(0, 0), sheet(1, 4, { cleared_mistakes: ["a","b","c","d"].map(gain) }), sheet(2, 0, review)];
+  const pass = { correct: 1, incorrect: 0 }, miss = { correct: 0, incorrect: 1 };
+  const events = [
+    sheet(0, 0, { family_outcomes: { a: miss, b: miss, c: miss, d: miss, e: miss } }),
+    sheet(1, 4, { mode: "drill", family_outcomes: { a: pass, b: pass, c: pass, d: pass } }),
+    sheet(2, 0, { mode: "review", family_outcomes: { a: miss } }),
+  ];
   const initial = run(events);
   assert.deepEqual(initial.progress.get("mistake-five-cleared"), { current: 4, target: 5 });
   assert.ok(!initial.awards.some(a => a.achievement_id.startsWith("mistake-")));
-  const first = sheet(3, 1, { ...review, remaining_open_mistakes: 1, cleared_mistakes: [gain("a")] });
+  const first = sheet(3, 1, { mode: "review", family_outcomes: { a: pass, e: miss } });
   events.push(first);
   assert.equal(earned(run(events)).get("mistake-first-clear"), first.id);
   assert.equal(earned(run(events)).has("mistake-zero"), false);
-  const last = sheet(4, 2, { ...review, cleared_mistakes: [gain("a"), gain("e")] }, "3");
-  const got = earned(run([...events, last]));
-  assert.equal(got.get("mistake-first-clear"), first.id);
-  for (const id of ["mistake-five-cleared", "mistake-zero"]) assert.equal(got.get(id), last.id);
+  const last = sheet(4, 2, { mode: "review", family_outcomes: { a: pass, e: pass } }, "3");
+  const result = run([...events, last]);
+  for (const id of ["mistake-first-clear", "mistake-five-cleared", "mistake-zero"]) {
+    const medal = result.awards.find(a => a.achievement_id === id);
+    assert.equal(medal.event.id, last.id);
+    assert.deepEqual(medal.run_ids, events.map(e => e.run_id));
+  }
 });

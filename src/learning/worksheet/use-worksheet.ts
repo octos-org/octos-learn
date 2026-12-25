@@ -189,10 +189,11 @@ const mayHaveWorksheet = (record?: LearningSessionRecord | null) =>
  * the unfinished answers. On a board not known here to have one, the service is asked once, in the background: it may
  * have been started on another device. A new board, and any board while the prototype is off, asks nothing.
  */
-export function useWorksheet({ sessionId, request, onStarted, connect = openWorksheetApi, transcriber: suppliedTranscriber }: {
+export function useWorksheet({ sessionId, request, initialItem, onStarted, connect = openWorksheetApi, transcriber: suppliedTranscriber }: {
   sessionId: string;
   /** The worksheet to put on this board. The same object for as long as the board is open. */
   request?: WorksheetRequest;
+  initialItem?: string;
   /** The board now holds a worksheet and must be kept. */
   onStarted?: () => void;
   /** Opens the service for the account signed in with this login. */
@@ -262,7 +263,9 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       // profile's draft or results, retry its lookup, or issue any writes.
       const selected = profile === null || api.owner === profile;
       const draft = selected ? loadWorksheetDraft(api.owner, sessionId) : null;
-      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: draft.active_item_id ?? draft.worksheet.items[0]?.item_id, startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
+      const selectedItem = (sheet: Worksheet, previous?: string) =>
+        [initialItem, previous].find(id => sheet.items.some(item => item.item_id === id)) ?? sheet.items[0]?.item_id;
+      if (draft) update({ owner: api.owner, worksheet: draft.worksheet, choices: draft.choices, activeItemId: selectedItem(draft.worksheet, draft.active_item_id), startedElsewhere: Boolean(draft.started_elsewhere), corrections: draft.corrected ?? {} });
       let state = await loadSession(api, sessionId, () => selected && live());
       if (!live()) return;
       if (!selected) { update({ phase: "none" }); return; }
@@ -278,7 +281,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
         return;
       }
       update((current) => ({ owner: api.owner, worksheet: sheet,
-        activeItemId: sheet.items.some((item) => item.item_id === current.activeItemId) ? current.activeItemId : sheet.items[0]?.item_id }));
+        activeItemId: selectedItem(sheet, current.activeItemId) }));
       onStartedRef.current?.();
       if (state.submission) { applySubmission(session, sheet, state.submission); return; }
       const waiting = await worksheetOutbox.load(api.owner, sheet).catch(() => undefined);
@@ -296,7 +299,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       update((current) => current.worksheet || discovery === "listed" ? { phase: "restoring", problem: "open" } : { phase: "none" });
     }).finally(() => update({ opening: false }));
     return () => { open = false; };
-  }, [attempt, connect, wanted, sessionId, token, profile, transcriber, discovery]);
+  }, [attempt, connect, wanted, initialItem, sessionId, token, profile, transcriber, discovery]);
 
   /** The open session, if it is the one these values came from. */
   const session = useCallback(() => {
