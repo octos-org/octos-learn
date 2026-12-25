@@ -27,7 +27,7 @@ const shortLabel = (item: WorksheetItem) => /\d+$/u.exec(item.label)?.[0] ?? ite
 /** Between the choices of a question. */
 const CHOICE_GAP = 8;
 
-/** The one line under a question that is wrong or was not read for sure; a right one needs none. */
+/** A correct answer needs only the lesson button. */
 function ResultLine({ item, result, setEdits, controller, lesson, explainDisabled, onExplain, onViewLesson, onDrill }: {
   setEdits: ReturnType<typeof usePageWindow>["setEdits"];
   item: WorksheetItem; result: WorksheetItemResult; controller: WorksheetController;
@@ -54,7 +54,7 @@ function ResultLine({ item, result, setEdits, controller, lesson, explainDisable
     <button type="button" data-testid={`worksheet-explain-${item.item_id}`} disabled={!lesson && explainDisabled} onClick={lesson ? onViewLesson : onExplain}>
       <Lightbulb size={14} aria-hidden="true" />{lesson ? tr("看讲解") : tr("讲解这道题")}</button>
   );
-  if (result.status === "correct") return lesson ? <div className="learning-worksheet-line" style={placeIn(item.result_bbox!, item.item_bbox)}><span />{explain}</div> : null;
+  if (result.status === "correct") return <div className="learning-worksheet-line" style={placeIn(item.result_bbox!, item.item_bbox)}><span />{explain}</div>;
   const { x, y, width } = item.scratch_bbox ?? item.item_bbox;
   return (<>
     <div className="learning-worksheet-line" data-status={result.status} data-testid={`worksheet-result-${item.item_id}`} style={placeIn(item.result_bbox!, item.item_bbox)}>

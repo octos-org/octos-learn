@@ -32,7 +32,7 @@ export interface WhiteboardQuestionRecord {
     y: number;
   };
   /** The worksheet question this lesson was asked to explain. */
-  worksheet?: { worksheetId: string; itemId: string };
+  worksheet?: { worksheetId: string; itemId: string; hasScratchImage?: boolean };
 }
 
 const STORAGE_PREFIX = "octos-learning-questions:v1:";
@@ -108,6 +108,7 @@ function validQuestion(
   }
   if (question.worksheet !== undefined) {
     const link = question.worksheet as Record<string, unknown> | null;
+    if (link?.hasScratchImage !== undefined && typeof link.hasScratchImage !== "boolean") return false;
     if (typeof link?.worksheetId !== "string" || typeof link.itemId !== "string") return false;
   }
   if (question.origin === "selection") {

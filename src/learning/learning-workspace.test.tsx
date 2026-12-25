@@ -1,4 +1,7 @@
 import { setLocale, tr } from "@/i18n";
+import { worksheetCanvas } from "../test/worksheet-canvas";
+import * as worksheetApi from "./worksheet/worksheet-api";
+import { inkFixture, submittedFixture } from "./worksheet/worksheet-fixture";
 import { renderLearning } from "../test/render-learning";
 import {
   act,
@@ -1707,6 +1710,92 @@ describe("LearningWorkspace", () => {
     const taught = Object.keys(localStorage).find((key) => key.startsWith("octos-learn-lesson-teachers:v1:") && key.endsWith(":learn-background"));
     expect(Object.values(JSON.parse(localStorage.getItem(taught!)!))).toEqual(["alan"]);
     expect(params.learner_background).toContain("“什么是斜率”：提问 2 次");
+  });
+
+  describe("worksheet explanations", () => {
+    const selection = "learning.lesson.generate-from-selection";
+    const sessionId = "learn-sheet";
+
+    afterEach(() => {
+      Reflect.deleteProperty(SVGElement.prototype, "getBBox");
+      vi.mocked(uploadFiles).mockReset();
+    });
+
+    async function openSheet({ status = "incorrect", scratch = true, available = true }:
+      { status?: "correct" | "incorrect"; scratch?: boolean; available?: boolean } = {}) {
+      const state = submittedFixture([{ item_id: "a", status: "correct" },
+        { item_id: "b", status, recognized_text: status === "correct" ? "42" : "43" }]);
+      if (scratch) state.submission!.ink.strokes.push(...inkFixture(["s2", "b", "scratch"]).strokes);
+      const linkLesson = vi.fn(async () => state);
+      vi.spyOn(worksheetApi, "openWorksheetApi").mockResolvedValue({
+        owner: "learner", forSession: async () => state, linkLesson,
+      } as unknown as worksheetApi.WorksheetApi);
+      sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext
+        .filter(({ id }) => available || id !== selection)
+        .map(({ id }) => ({ id, input_schema: { properties: { current_lesson: {}, plugins: { items: { enum: ["math", "physics"] } } } } })));
+      vi.mocked(uploadFiles).mockReset().mockResolvedValue(["uploads/work.png"]);
+      const view = await renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()}
+        worksheetRequest={{ pack_id: "prototype-three" }} />);
+      const button = await screen.findByTestId("worksheet-explain-b");
+      return { ...worksheetCanvas(), button, linkLesson, unmount: view.unmount };
+    }
+
+    it.each(["incorrect", "correct"] as const)("sends the %s answer and scratch work in one math lesson and shows the badge", async (status) => {
+      const { button, context, linkLesson } = await openSheet({ status });
+      fireEvent.click(button);
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce());
+      expect(context.fillText.mock.calls.map(([label]) => label)).toEqual(["草稿区", "作答区"]);
+      expect(uploadFiles).toHaveBeenCalledOnce();
+      expect(uploadFiles).toHaveBeenCalledWith([expect.objectContaining({ type: "image/png" })], "upload",
+        expect.objectContaining({ profileId: "learner" }));
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith(sessionId, selection, expect.objectContaining({
+        request_source: "ink_selection", paths: ["uploads/work.png"], plugins: ["math"],
+        learner_request: "请讲解练习第 2 题：50 − 8",
+        current_lesson: expect.stringContaining(status === "incorrect" ? "具体哪一步" : "验算"),
+        client_timing: expect.objectContaining({ media_upload_started_at_epoch_ms: expect.any(Number), media_upload_completed_at_epoch_ms: expect.any(Number) }),
+      }));
+      expect(await screen.findByText("已附草稿过程")).toBeTruthy();
+      const [question] = loadWhiteboardQuestions(sessionId);
+      expect(question.worksheet).toEqual({ worksheetId: "sheet-1", itemId: "b", hasScratchImage: true });
+      expect(linkLesson).toHaveBeenCalledWith("sheet-1", "sub-1", "b", question.id);
+    });
+
+    it.each(["no scratch", "no selection action", "render error", "upload error", "missing path"])("uses one plain math request for %s", async (reason) => {
+      const { button, encode } = await openSheet({ scratch: reason !== "no scratch", available: reason !== "no selection action" });
+      if (reason === "render error") encode.mockImplementationOnce((done) => done(null));
+      if (reason === "upload error") vi.mocked(uploadFiles).mockRejectedValueOnce(new Error("offline"));
+      if (reason === "missing path") vi.mocked(uploadFiles).mockResolvedValueOnce([]);
+      fireEvent.click(button);
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce());
+      const attempted = reason === "upload error" || reason === "missing path";
+      expect(encode).toHaveBeenCalledTimes(attempted || reason === "render error" ? 1 : 0);
+      expect(uploadFiles).toHaveBeenCalledTimes(attempted ? 1 : 0);
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith(sessionId, "learning.lesson.generate", expect.objectContaining({
+        request_source: "self_contained", plugins: ["math"], current_lesson: expect.stringContaining("学生的答案：43"),
+      }));
+      const params = (sessionFilesMock.invokeSkillAction.mock.calls as unknown[][])[0][2] as Record<string, unknown>;
+      expect(params).not.toHaveProperty("paths");
+      expect(params.current_lesson).not.toMatch(/附图|草稿/);
+      await waitFor(() => expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "answered" }]));
+      expect(screen.queryByText("已附草稿过程")).toBeNull();
+      expect(loadWhiteboardQuestions(sessionId)[0].worksheet?.hasScratchImage).toBeUndefined();
+    });
+
+    it("ignores repeated presses and a late upload after the worksheet closes", async () => {
+      const { button, unmount, linkLesson } = await openSheet();
+      let finish!: (paths: string[]) => void;
+      vi.mocked(uploadFiles).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+      act(() => { button.click(); button.click(); });
+      await waitFor(() => expect(uploadFiles).toHaveBeenCalledOnce());
+      expect(screen.getByText("正在准备讲解…")).toBeTruthy();
+      const signal = vi.mocked(uploadFiles).mock.calls[0][2]?.signal;
+      unmount();
+      expect(signal?.aborted).toBe(true);
+      await act(async () => finish(["uploads/late.png"]));
+      expect(sessionFilesMock.invokeSkillAction).not.toHaveBeenCalled();
+      expect(loadWhiteboardQuestions(sessionId)).toEqual([]);
+      expect(linkLesson).not.toHaveBeenCalled();
+    });
   });
 
   describe("what a question about the learner's ink sends", () => {
