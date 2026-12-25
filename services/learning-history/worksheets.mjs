@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError, validateHistoryEvent } from "./event-contract.mjs";
+import { recentCutoff } from "./worksheet-bank/questions.mjs";
+import { reviewFamily } from "./worksheet-bank/review.mjs";
 import { worksheetCounts } from "./worksheet-facts.mjs";
 import { checkNumericAnswer } from "./numeric-answer.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
@@ -7,6 +9,9 @@ import { WORKSHEET_HIGH_SCORE, WORKSHEET_STYLES, WORKSHEET_TOPICS, isFloor, isMo
 
 /** The request does not fit what is already stored: a second submission, or one identifier used for two contents. */
 export class WorksheetConflict extends Error {}
+export class EmptyReview extends WorksheetConflict {
+  constructor() { super("No open mistakes to review"); }
+}
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const LANGUAGES = ["zh-CN", "en-US"];
@@ -51,6 +56,8 @@ export function createWorksheetSchema(db) {
       lesson_turn_id TEXT, updated_at TEXT NOT NULL,
       PRIMARY KEY(owner,worksheet_id,item_id)
     );
+    CREATE INDEX IF NOT EXISTS worksheet_graded_order ON worksheet_results(owner,updated_at,worksheet_id,item_id)
+      WHERE status IN ('incorrect','correct');
   `);
   // Added after the first version of these tables.
   const add = (table, column, type) => {
@@ -100,6 +107,40 @@ function optionalObject(json) {
   catch { return {}; }
 }
 
+// The current result replaces a misread. Replaying rows also handles deleted
+// boards and older sheets without a second, independently mutable ledger.
+function mistakeLedger(db, owner, until = null) {
+  const rows = db.prepare(`SELECT r.worksheet_id,r.item_id,r.status,r.source,r.updated_at,k.key_json,w.session_id
+    FROM worksheet_results r JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
+    JOIN worksheet_submissions s USING(owner,worksheet_id) JOIN worksheets w USING(owner,worksheet_id)
+    WHERE r.owner=? AND r.status IN ('incorrect','correct') AND (? IS NULL OR r.updated_at<=?)
+    ORDER BY r.updated_at,r.worksheet_id,r.item_id`).iterate(owner, until, until);
+  const families = new Map();
+  for (const { worksheet_id, item_id, status, source, updated_at, key_json, session_id } of rows) {
+    const key = optionalObject(key_json), family = reviewFamily(key.family_id);
+    if (!family) continue;
+    const { family_id } = family, prior = families.get(family_id);
+    if (status === "incorrect") {
+      families.set(family_id, {
+        family_id, topic: family.topic, taxonomy_topic_id: key.taxonomy_topic_id ?? family.taxonomy_topic_id,
+        level: key.level ?? family.level, section_id: key.section_id ?? "main", missed_count: (prior?.missed_count ?? 0) + 1,
+        last_missed_at: updated_at, last_missed_worksheet_id: worksheet_id, last_missed_item_id: item_id,
+        last_missed_instance_id: key.instance_id, session_id, clearedBy: null,
+      });
+    } else if (prior && !prior.clearedBy && (worksheet_id !== prior.last_missed_worksheet_id
+      || (source === "learner" && updated_at > prior.last_missed_at))) {
+      prior.clearedBy = worksheet_id;
+    }
+  }
+  const open = [], cleared = [];
+  for (const { clearedBy, ...entry } of families.values()) {
+    if (clearedBy) cleared.push({ family_id: entry.family_id, source_worksheet_id: entry.last_missed_worksheet_id, clearedBy });
+    else open.push(entry);
+  }
+  open.sort((a, b) => b.last_missed_at.localeCompare(a.last_missed_at) || b.missed_count - a.missed_count || a.family_id.localeCompare(b.family_id));
+  return { open, cleared };
+}
+
 function settlementFacts(db, owner, { worksheet_id, request_json, created_at }) {
   const results = db.prepare(`SELECT r.item_id,r.status,r.corrected_misread,r.updated_at,k.key_json FROM worksheet_results r
     LEFT JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
@@ -114,14 +155,34 @@ function settlementFacts(db, owner, { worksheet_id, request_json, created_at }) 
       AND (e.question_id IS NULL OR e.question_id=turn.question_id)
       AND (e.kind='beat_completed' OR (e.kind='narration_ended' AND json_extract(e.body,'$.data.reason')='ended'))
       AND json_extract(e.body,'$.occurred_at') < ? LIMIT 1`).get(owner, source_worksheet_id, source_lesson_turn_id, created_at));
-  return { results, request, explained };
+  const mistakeFacts = until => {
+    const { open, cleared } = mistakeLedger(db, owner, until);
+    const gains = [];
+    for (const { family_id, source_worksheet_id, clearedBy } of cleared) {
+      if (clearedBy !== worksheet_id) continue;
+      // An individual result can be graded before the rest of its paper.
+      // In that case this settlement alone attests to the clear. Never wait
+      // for a future source event to decide an earlier report.
+      const pending = db.prepare(`SELECT 1 FROM worksheet_results WHERE owner=? AND worksheet_id=?
+        AND status IN ('pending','unclear','service_error') LIMIT 1`).get(owner, source_worksheet_id);
+      gains.push({ family_id, source_worksheet_id: pending ? null : source_worksheet_id });
+    }
+    return { gains, remaining: open.length };
+  };
+  return { results, request, explained, mistakeFacts };
 }
 
-function settledEvent({ worksheet_id, session_id, public_json }, { results, request, explained }, teacher) {
+function settledEvent({ worksheet_id, session_id, public_json }, { results, request, explained, mistakeFacts }, teacher) {
   const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
   const score = settledScore(items, results);
   if (!score) return null;
   const details = { learner_corrections: 0, ...worksheetCounts(results) };
+  const occurred_at = results.map(answer => answer.updated_at).sort().at(-1);
+  if (mode === "review" || score.correct) {
+    const { gains, remaining } = mistakeFacts(occurred_at);
+    if (gains.length || mode === "review") details.cleared_mistakes = gains;
+    if (mode === "review") details.remaining_open_mistakes = remaining;
+  }
   if (WORKSHEET_STYLES.includes(request.style)) details.style = request.style;
   if (mode === "drill") details.source_explained = explained;
   const topics = {}, warmUps = [];
@@ -139,7 +200,7 @@ function settledEvent({ worksheet_id, session_id, public_json }, { results, requ
   if (knownTopics) details.topic_correct = topics;
   if (knownSections) details.warm_up_perfect = warmUps.length > 0 && warmUps.every(status => status === "correct");
   return validateHistoryEvent({
-    version: 1, id: `${runOf(worksheet_id)}:${score.percent}`, kind: "worksheet_settled", occurred_at: results.map(answer => answer.updated_at).sort().at(-1), device_id: "worksheets", session_id, run_id: runOf(worksheet_id),
+    version: 1, id: `${runOf(worksheet_id)}:${score.percent}`, kind: "worksheet_settled", occurred_at, device_id: "worksheets", session_id, run_id: runOf(worksheet_id),
     data: { worksheet_id, mode, ...score, ...details, ...(tower_floor === undefined ? {} : { tower_floor }), ...(teacher ? { teacher_id: teacher } : {}) },
   });
 }
@@ -221,11 +282,26 @@ export class WorksheetStore {
   }
 
   /** This learner's questions so far, newest first: what was asked, and how it went. */
-  history(owner) {
+  history(owner, since = null) {
     return this.db.prepare(`SELECT json_extract(k.key_json,'$.family_id') AS family_id, json_extract(k.key_json,'$.instance_id') AS instance_id, w.created_at, r.status
       FROM worksheet_answer_keys k JOIN worksheets w ON w.owner=k.owner AND w.worksheet_id=k.worksheet_id
       LEFT JOIN worksheet_results r ON r.owner=k.owner AND r.worksheet_id=k.worksheet_id AND r.item_id=k.item_id
-      WHERE k.owner=? AND json_extract(k.key_json,'$.family_id') IS NOT NULL ORDER BY w.created_at DESC, w.rowid DESC LIMIT 5000`).all(owner);
+      WHERE k.owner=? AND (? IS NULL OR w.created_at>?)
+        AND CASE WHEN json_valid(k.key_json) THEN json_extract(k.key_json,'$.family_id') IS NOT NULL END
+      ORDER BY w.created_at DESC, w.rowid DESC LIMIT ?`).all(owner, since, since, since ? -1 : 5000);
+  }
+
+  mistakes(owner) {
+    const { open, cleared } = mistakeLedger(this.db, owner);
+    const lookup = this.db.prepare("SELECT public_json FROM worksheets WHERE owner=? AND worksheet_id=?");
+    const sheets = new Map();
+    return { open_count: open.length, cleared_count: cleared.length, open: open.map(({ last_missed_instance_id: _private, ...entry }) => {
+      const id = entry.last_missed_worksheet_id;
+      if (!sheets.has(id)) sheets.set(id, optionalObject(lookup.get(owner, id)?.public_json).items);
+      const items = sheets.get(id);
+      const sample = Array.isArray(items) && items.find(item => item?.item_id === entry.last_missed_item_id);
+      return { ...entry, sample_prompt: sample?.prompt ?? "" };
+    }) };
   }
 
   /** The highest floor of the tower this learner has cleared, 0 before the first. */
@@ -260,10 +336,15 @@ export class WorksheetStore {
     return this.transaction(() => {
       if (this.db.prepare("SELECT 1 FROM deleted_sessions WHERE owner=? AND session_id=?").get(owner, sessionId)) throw new WorksheetConflict("This board was deleted");
       const worksheetId = randomUUID(), createdAt = this.store.now(), focus = body.mode === "drill" ? this.focus(owner, body) : undefined;
-      const sheet = composeSheet(request, { profile: this.store.learnerProfile(owner), history: this.history(owner), now: Date.parse(createdAt), random: this.random, ...(focus ? { focus } : {}) }) ?? invalid("Unknown worksheet");
+      const open = body.mode === "review" ? mistakeLedger(this.db, owner).open : undefined;
+      const now = Date.parse(createdAt);
+      // A review needs every instance from this week, even for a long history.
+      const history = this.history(owner, open ? new Date(recentCutoff(now)).toISOString() : null);
+      const sheet = composeSheet(request, { open, profile: this.store.learnerProfile(owner), history, now, random: this.random, focus }) ?? invalid("Unknown worksheet");
       const existing = this.forSession(owner, sessionId);
       // Also practice on a question that was put right since.
       if (existing.worksheet) return existing;
+      if (body.mode === "review" && !sheet.questions.length) throw new EmptyReview();
       if (focus && !focus.wrong) invalid("There is nothing to practise on a question that was right");
       if (body.mode === "tower" && body.tower_floor > this.towerCleared(owner) + 1) invalid("This floor is not open yet");
       const worksheet = publicWorksheet(sheet, { worksheetId, sessionId, createdAt });
@@ -469,6 +550,7 @@ export class WorksheetStore {
   /** One worksheet request: `path` is what follows /worksheets. Returns undefined for an address it does not serve. */
   serve(owner, method, path, search, body) {
     const query = [...search.keys()];
+    if (method === "GET" && path.length === 1 && path[0] === "mistakes" && !query.length) return this.mistakes(owner);
     if (method === "GET" && path.length === 0 && query.length === 1 && query[0] === "session_id") return this.forSession(owner, search.get("session_id"));
     if (method === "GET" && path.length === 0 && !query.length) return this.boards(owner);
     if (method !== "POST" || query.length) return undefined;

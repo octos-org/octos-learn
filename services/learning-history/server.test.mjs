@@ -193,7 +193,7 @@ test("learning map and achievements are per account, start empty, and validate t
   const map = await (await call("/map?utc_offset_minutes=480")).json();
   assert.deepEqual([map.profile_id, map.rules_version, map.utc_offset_minutes, map.topics], ["alice", "map-states-v1", 480, []]);
   const achievements = await (await call("/achievements")).json();
-  assert.deepEqual([achievements.rules_version, achievements.achievements.map(item => item.achievement_id)], ["achievements-v4", ["first-question"]]);
+  assert.deepEqual([achievements.rules_version, achievements.achievements.map(item => item.achievement_id)], ["achievements-v5", ["first-question"]]);
   assert.equal((await call("/map?utc_offset_minutes=900")).status, 400);
   assert.equal((await call("/map?utc_offset_minutes=8.5")).status, 400);
   assert.equal((await call("/map?owner=bob")).status, 400);
@@ -305,4 +305,10 @@ test("map and report HTTP snapshots expose settled worksheet facts only to the o
   assert.deepEqual((await evidence("")).map(row => row.event.id), ["worksheet:w:100"]);
   assert.deepEqual((await evidence("?through=" + through)).map(row => row.event.id), ["worksheet:w:0"]);
   assert.deepEqual(await evidence("?after=" + (through + 1)), []);
+});
+
+test("the mistake book requires authentication and the worksheet feature gate", async () => {
+  const path = "/worksheets/mistakes";
+  assert.equal((await fetch(base + "/api/learn/history" + path)).status, 401);
+  assert.equal((await call(path, "GET", undefined, { "x-learning-owner": "alice" })).status, 404);
 });

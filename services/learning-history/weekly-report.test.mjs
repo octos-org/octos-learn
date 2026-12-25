@@ -273,3 +273,23 @@ test("equal-time prerequisites use upload order and repair a legacy teaching awa
     assert.equal(reverse.evidence_event_id, lesson.id);
   } finally { store.close(); }
 });
+
+test("a review correction earns mistake medals in its own week without revising a closed report", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const review = (when, correct) => {
+      const event = paper("review", when, correct);
+      Object.assign(event.data, { mode: "review", remaining_open_mistakes: 1 - correct,
+        cleared_mistakes: correct ? [{ family_id: "queue-total", source_worksheet_id: "miss" }] : [] });
+      return event;
+    };
+    const { through } = store.append("alice", [paper("miss", "2026-06-02T08:00:00.000Z", 0), review("2026-06-03T08:00:00.000Z", 0)]);
+    const before = report(store, "2026-06-01");
+    store.append("alice", [review("2026-06-09T08:00:00.000Z", 1)]);
+    assert.equal(report(store, "2026-06-01").report_sha256, before.report_sha256);
+    const week = report(store, "2026-06-08");
+    assert.equal(week.activity.worksheets, 0);
+    assert.deepEqual(week.achievements.map(a => a.achievement_id).filter(id => id.startsWith("mistake-")), ["mistake-first-clear", "mistake-zero"]);
+    assert.deepEqual(queryWeeklyReport(store, "alice", { weekStart: "2026-06-08", through }).achievements, []);
+  } finally { store.close(); }
+});

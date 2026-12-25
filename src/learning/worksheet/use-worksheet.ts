@@ -3,7 +3,7 @@ import { getSelectedProfileId, getToken } from "@/api/client";
 import { getLocale } from "@/i18n";
 import { getLearningSession, onLearningSessionAdopted, sessionStoreKey, type LearningSessionRecord } from "../learning-session-store";
 import { useSelectedProfile, useSignedInToken } from "../history/use-signed-in-token";
-import { isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
+import { NoOpenMistakes, isWorksheetRefusal, openWorksheetApi, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { answerCrops, planComposite, renderComposite } from "./worksheet-composite";
 import { answerParts, isWrittenItem, mergeSubmission, type Worksheet, type WorksheetInk, type WorksheetSubmission, type WorksheetSubmissionRequest } from "./worksheet-contract";
 import { partsPutRight, type WorksheetCorrections } from "./worksheet-corrections";
@@ -13,7 +13,7 @@ import { coachReader } from "./worksheet-reader";
 import { failedTranscription, parseTranscription, ReaderUnavailable, transcriptionRequest, unreadItems, type WorksheetTranscriber } from "./worksheet-transcription";
 
 /** `submit`: it may or may not have arrived. `refused`, `too_large`: it was not taken, and can be changed and handed in again. */
-export type WorksheetProblem = "open" | "submit" | "refused" | "too_large" | "read" | "confirm";
+export type WorksheetProblem = "empty_review" | "open" | "submit" | "refused" | "too_large" | "read" | "confirm";
 
 export interface WorksheetController {
   /** The account the worksheet is of, once known. */
@@ -287,8 +287,12 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       if (waiting) await send(session, sheet, waiting);
       else update({ phase: "answering" });
       // On a board not known to have a worksheet, not being able to ask is no problem of the learner's.
-    })().catch(() => {
+    })().catch((error: unknown) => {
       if (!live()) return;
+      if (error instanceof NoOpenMistakes) {
+        update({ phase: "restoring", problem: "empty_review" });
+        return;
+      }
       update((current) => current.worksheet || discovery === "listed" ? { phase: "restoring", problem: "open" } : { phase: "none" });
     }).finally(() => update({ opening: false }));
     return () => { open = false; };
@@ -313,6 +317,10 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   }, [choices, phase, session, worksheet]);
 
   const retry = useCallback(async (itemId?: string) => {
+    if (view.problem === "empty_review") {
+      setView(blankView(false));
+      return;
+    }
     if (phase === "restoring") {
       setView((current) => ({ ...current, problem: null, opening: true }));
       setAttempt((current) => current + 1);
@@ -324,7 +332,7 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
       const waiting = open.waiting ?? await worksheetOutbox.load(open.api.owner, worksheet).catch(() => undefined);
       if (waiting && open.live()) await send(open, worksheet, waiting);
     } else if (submission) await read(open, worksheet, submission, itemId ? [itemId] : unreadItems(submission.results), Boolean(itemId));
-  }, [phase, session, submission, worksheet]);
+  }, [phase, session, submission, worksheet, view.problem]);
 
   const confirm = useCallback(async (itemId: string, texts: readonly string[]) => {
     const open = session();

@@ -13,12 +13,12 @@ const day = (d, hour = 8) => `${d}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const run = (events, extra = {}) => accountAwards({ events, factsByTopic: new Map(), topics: [], teacherOfRun: () => null, ...extra });
 const earned = result => new Map(result.awards.map(award => [`${award.achievement_id}${award.scope ? `@${award.scope}` : ""}`, award.event.id]));
 
-test("the catalog has 116 achievements in 10 categories, unique titles, and no mastery claims", () => {
-  assert.equal(ACHIEVEMENTS.length, 116);
-  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 116);
-  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 32, 14, 10]);
-  assert.equal(TITLES.length, 47);
-  assert.equal(new Set(TITLES.map(title => title.name)).size, 47);
+test("the catalog has 119 achievements in 10 categories, unique titles, and no mastery claims", () => {
+  assert.equal(ACHIEVEMENTS.length, 119);
+  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 119);
+  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 35, 14, 10]);
+  assert.equal(TITLES.length, 48);
+  assert.equal(new Set(TITLES.map(title => title.name)).size, 48);
   for (const item of ACHIEVEMENTS) {
     assert.ok(["b", "s", "g", "x"].includes(item.rarity), item.id);
     assert.ok(item.flavor?.trim(), item.id);
@@ -385,4 +385,21 @@ test("a recorded comeback keeps its pair through corrections but loses it on del
     store.deleteSession("owner", low.session_id);
     assert.equal(read(), undefined);
   } finally { store.close(); }
+});
+
+test("mistake awards count distinct families across modes, never repeated clears, revisions or empty reviews", () => {
+  const gain = family_id => ({ family_id, source_worksheet_id: "0" });
+  const review = { mode: "review", remaining_open_mistakes: 0, cleared_mistakes: [] };
+  const events = [sheet(0, 0), sheet(1, 4, { cleared_mistakes: ["a","b","c","d"].map(gain) }), sheet(2, 0, review)];
+  const initial = run(events);
+  assert.deepEqual(initial.progress.get("mistake-five-cleared"), { current: 4, target: 5 });
+  assert.ok(!initial.awards.some(a => a.achievement_id.startsWith("mistake-")));
+  const first = sheet(3, 1, { ...review, remaining_open_mistakes: 1, cleared_mistakes: [gain("a")] });
+  events.push(first);
+  assert.equal(earned(run(events)).get("mistake-first-clear"), first.id);
+  assert.equal(earned(run(events)).has("mistake-zero"), false);
+  const last = sheet(4, 2, { ...review, cleared_mistakes: [gain("a"), gain("e")] }, "3");
+  const got = earned(run([...events, last]));
+  assert.equal(got.get("mistake-first-clear"), first.id);
+  for (const id of ["mistake-five-cleared", "mistake-zero"]) assert.equal(got.get(id), last.id);
 });

@@ -1,29 +1,20 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ClipboardPenLine, RotateCw } from "lucide-react";
-import { getToken } from "@/api/client";
+import { useEffect, useId, useRef, useState } from "react";
+import { RotateCw } from "lucide-react";
 import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { QUESTION_COUNT, WARM_UP_COUNT, WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS } from "../../../services/learning-history/worksheet-request.mjs";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
-import { useAwardTransition } from "../academy/use-award-transition";
-import { openHistoryApi } from "../history/history-api";
-import { useSignedInToken } from "../history/use-signed-in-token";
 import { countsProblem, styleLabel } from "../learner-profile/learner-profile-labels";
-import { useLearnerProfilePrompt } from "../learner-profile/use-learner-profile-prompt";
-import { rememberChoice, rememberedChoice } from "./worksheet-choice";
 import { countOf, type QuizChoice, type SpecialSheet } from "./worksheet-entry";
+import { useMistakeBook, worksheetTopicLabel } from "./use-mistake-book";
 import "./worksheet-start.css";
-
-const topicLabel = (id: QuizChoice["topic"]): string => ({
-  mixed: tr("综合"), intervals: tr("间隔与植树"), queues: tr("排队与重叠"), equalizing: tr("移多补少"),
-  patterns: tr("找规律"), substitution: tr("代换与倒推"), reasoning: tr("巧算与推理"),
-})[id];
 
 /** The questions there are now are for one grade; anyone else is told so instead of finding out from the questions. */
 const writtenFor = (profile: LearnerProfileFields | null) => !profile || (profile.region_curriculum === "cn_mainland" && profile.grade_term.startsWith("primary_2"));
 
-function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; profile: LearnerProfileFields | null; onStart: (choice: QuizChoice) => void; onClose: () => void }) {
+export function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; profile: LearnerProfileFields | null; onStart: (choice: QuizChoice | SpecialSheet) => void; onClose: () => void }) {
   useLocale();
+  const { data: book } = useMistakeBook();
   const [choice, setChoice] = useState(first);
   const [counts, setCounts] = useState({ warmup_count: String(first.warmup_count), question_count: String(first.question_count) });
   const [checked, setChecked] = useState(false);
@@ -62,9 +53,15 @@ function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; p
     <dialog ref={dialog} className="worksheet-start" aria-labelledby={titleId} data-testid="worksheet-start-panel" data-oll-ink-input="ignore"
       onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section>
-        <header><h2 id={titleId}>{tr("出张试卷")}</h2></header>
+        <header>
+          <h2 id={titleId}>{tr("出张试卷")}</h2>
+          {book && book.open_count > 0 && <button type="button" className="worksheet-review-start" disabled={starting}
+            onClick={() => { setStarting(true); onStart({ mode: "review" }); }}>
+            <RotateCw size={17} aria-hidden="true" />{tr("错题回炉卷（待消 {{v0}} 类错题）", { v0: book.open_count })}
+          </button>}
+        </header>
         {group(tr("题目风格"), "style", WORKSHEET_STYLES, styleLabel)}
-        {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], topicLabel)}
+        {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], worksheetTopicLabel)}
         <div className="worksheet-start-counts">
           {count("warmup_count", tr("热身题（{{v0}}–{{v1}}）", { v0: WARM_UP_COUNT.min, v1: WARM_UP_COUNT.max }), warmUps !== undefined, "worksheet-start-warm-ups")}
           {count("question_count", tr("正卷题（{{v0}}–{{v1}}）", { v0: QUESTION_COUNT.min, v1: QUESTION_COUNT.max }), questions !== undefined, "worksheet-start-questions")}
@@ -87,45 +84,3 @@ export interface WorksheetAgain { start: () => void; busy: boolean;
 export const AgainButton = ({ again, testId }: { again: WorksheetAgain; testId: string }) => (
   <button type="button" className="worksheet-again" data-testid={testId} disabled={again.busy} onClick={again.start}><RotateCw size={18} aria-hidden="true" /><span role="status">{again.failed ? tr("没连上，再点一次") : tr("再来一套练习")}</span></button>
 );
-
-/**
- * The way into a new worksheet: a button for the bar over the composer, and what it opens. A learner without a profile
- * is asked for it first and goes straight on, also after skipping it. Everything open closes when another account signs
- * in, and nothing starts any more once the learner has left the page.
- */
-export function useWorksheetStart(onStart: ((sheet: QuizChoice | SpecialSheet) => void) | undefined): { button: ReactNode; panel: ReactNode; again: WorksheetAgain | undefined } {
-  const { ask, dialog } = useLearnerProfilePrompt();
-  const token = useSignedInToken();
-  const [asking, setAsking] = useState(false);
-  const [open, setOpen] = useState<{ token: string; owner: string | null; profile: LearnerProfileFields | null; first: QuizChoice } | null>(null);
-  const [failed, setFailed] = useState(false);
-  const begin = useAwardTransition();
-  const start = useCallback(async (again: boolean) => {
-    const asked = getToken();
-    if (!asked || asking) return;
-    const transition = begin();
-    const still = () => transition.active() && getToken() === asked;
-    setAsking(true);
-    setFailed(false);
-    try {
-      const api = await openHistoryApi(asked).catch(() => null);
-      if (!still()) return;
-      // Without the account its last choice is not known, and nothing on the screen would say that another one was made.
-      if (again && !api) { setFailed(true); return; }
-      const answer = await ask(api);
-      if (!still()) return;
-      // Dismissing the form is no wish for a worksheet. The panel comes with a choice of its own, so it still opens.
-      if (again && answer === undefined) return;
-      const owner = api?.owner ?? null, profile = answer ?? null, first = rememberedChoice(owner, profile);
-      if (again) onStart?.(first); else setOpen({ token: asked, owner, profile, first });
-    } finally { transition.finish(); setAsking(false); }
-  }, [ask, asking, begin, onStart]);
-  if (!onStart) return { button: null, panel: null, again: undefined };
-  return {
-    button: <button type="button" className="worksheet-start-button" data-testid="worksheet-start-button" data-air-command="start-worksheet" disabled={asking} onClick={() => void start(false)}>
-      <ClipboardPenLine size={16} aria-hidden="true" />{tr("出张试卷")}</button>,
-    panel: <>{dialog}{open && open.token === token ? <StartPanel first={open.first} profile={open.profile} onClose={() => setOpen(null)}
-      onStart={(choice) => { rememberChoice(open.owner, open.profile, choice); onStart(choice); }} /> : null}</>,
-    again: { start: () => void start(true), busy: asking, failed },
-  };
-}

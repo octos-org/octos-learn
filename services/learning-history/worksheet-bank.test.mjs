@@ -812,3 +812,53 @@ test("the bank is named, and thousands of questions were checked", () => {
   assert.equal(total, 15805);
   assert.equal(new Set(QUESTIONS.flatMap(instances).map(instance => instance.instance_id)).size, total);
 });
+
+test("each fixed original has fresh review versions with independently checked answers", async () => {
+  const { reviewFamily, pickReview } = await import("./worksheet-bank/review.mjs");
+  const cuts = ([layers, n]) => range(1, layers).flatMap(() => range(1, n)).length + 1;
+  const solvers = {
+    ...SOLVERS,
+    "same-colour-balls": ([each, need]) => {
+      const counts = range(0, each);
+      const short = counts.flatMap(a => counts.flatMap(b => counts.filter(c => Math.max(a, b, c) < need).map(c => a + b + c)));
+      return Math.max(...short) + 1;
+    },
+    "folded-rope": cuts, "rope-folded-twice": cuts,
+    heaviest: (_, prompt) => {
+      const names = prompt.match(/小[鹿熊羊]/gu);
+      return only([...new Set(names)].filter(n => !prompt.includes(n + "比")), prompt);
+    },
+    "one-true-label": (_, prompt) => {
+      const [a,b,,c] = prompt.match(/[白绿紫]盒/gu);
+      return only(["白盒","绿盒","紫盒"].filter(box => [box === a,box !== b,box !== c].filter(Boolean).length === 1), prompt);
+    },
+    "who-likes-what": (_, prompt) => {
+      const [x,y,z] = prompt.match(/游泳|滑冰|跑步/gu);
+      const games = ["游泳","滑冰","跑步"];
+      return only(games.flatMap(a => games.flatMap(b => games.filter(c => a !== x && a !== y && b !== z && new Set([a,b,c]).size === 3))), prompt);
+    },
+  };
+  for (const original of CURATED) {
+    const id = original.family_id, family = reviewFamily(id);
+    const all = instances(family).map(instance => build(family, instance));
+    assert.ok(all.length >= 5, id);
+    assert.equal(new Set([original.make({}).prompt, ...all.map(q => q.prompt)]).size, all.length + 1, id);
+    for (const q of all) {
+      const numbers = printed(q.prompt);
+      if (SEVERAL[id]) assert.deepEqual(q.accepted, SEVERAL[id](numbers).map(n => [String(n)]));
+      else {
+        const answer = solvers[id](numbers, q.prompt);
+        if (q.options) {
+          assert.equal(q.answer, answer, q.prompt);
+          assert.equal(new Set(q.options).size, q.options.length);
+          assert.ok(q.options.includes(answer), q.prompt);
+        } else assert.deepEqual(q.accepted, [[answer].flat().map(String)], q.prompt);
+      }
+      checkEquations(q.explanation);
+      for (const answer of q.options ? [q.answer] : q.accepted.flat()) assert.ok(q.explanation.includes(answer), q.prompt);
+    }
+    const open = [{ family_id: id, last_missed_instance_id: all[0].instance_id }];
+    const picked = pickReview({ open, size: 4, now: NOW, history: remember(all, NOW), random: chance(1) });
+    assert.equal(new Set([all[0], ...picked].map(q => q.instance_id)).size, 3);
+  }
+});

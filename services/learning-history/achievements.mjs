@@ -11,7 +11,7 @@ import { WORKSHEET_HIGH_SCORE, WORKSHEET_TOPICS } from "./worksheet-request.mjs"
 // rule. An award whose evidence was deleted is withdrawn and the rule is
 // evaluated again on what remains. Awards stay when only the counting basis
 // changes later (for example a withdrawn course mapping).
-export const ACHIEVEMENT_RULES_VERSION = "achievements-v4";
+export const ACHIEVEMENT_RULES_VERSION = "achievements-v5";
 export const REGULAR_GUEST_DAYS = 3;
 export const REUNION_GAP_DAYS = 14;
 const DAY_MS = 86_400_000;
@@ -189,6 +189,31 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     if (first) firstCorrect.push(first);
   }
   reach("worksheet-all-topics", firstCorrect.sort(byTime), WORKSHEET_TOPICS.length);
+
+  // Count each family once across papers, re-openings and score revisions.
+  // The recorded balance belongs to that grading, even if the book changes.
+  const sources = new Map(completed.map(event => [event.data.worksheet_id, event]));
+  const cleared = new Map();
+  let firstClear, zero;
+  for (const event of settlements) {
+    const gains = [];
+    for (const { family_id, source_worksheet_id } of event.data.cleared_mistakes ?? []) {
+      const source = source_worksheet_id === null ? event : sources.get(source_worksheet_id);
+      if (!source) continue; // The missed paper was deleted.
+      gains.push(source);
+      if (!cleared.has(family_id)) cleared.set(family_id, [source, event]);
+    }
+    if (event.data.mode !== "review" || !gains.length) continue;
+    firstClear ??= [gains[0], event];
+    if (event.data.remaining_open_mistakes === 0) zero ??= [...gains, event];
+  }
+  if (firstClear) award("mistake-first-clear", firstClear.at(-1), { evidence: firstClear });
+  if (zero) award("mistake-zero", zero.at(-1), { evidence: zero });
+  const five = "mistake-five-cleared", target = ACHIEVEMENT_BY_ID.get(five).target;
+  if (cleared.size >= target) {
+    const evidence = [...cleared.values()].slice(0, target).flat();
+    award(five, evidence.at(-1), { evidence });
+  } else progress.set(five, { current: cleared.size, target });
 
   const perfects = settlements.filter(perfect);
   award("worksheet-perfect", perfects[0]);

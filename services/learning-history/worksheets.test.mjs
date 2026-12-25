@@ -1013,3 +1013,136 @@ test("a missing correct legacy row cannot erase an observed incorrect attempt", 
   assert.deepEqual([activity.worksheet_items, activity.worksheet_correct], [2, 1]);
   assert.deepEqual(topics.map(t => [t.topic_id, t.state_after]), [[questions[1].taxonomy_topic_id, "practising"]]);
 });
+
+const review = (session, change = {}) => special(session, { mode: "review", ...change });
+const mistakes = async (who = "alice") => (await call("/mistakes", "GET", undefined, who)).body;
+
+test("the book is owner scoped and ignores blanks, pending readings, misreads and unknown families", async () => {
+  const empty = { profile_id: "alice", open_count: 0, cleared_count: 0, open: [] };
+  const { id, questions } = sheetOf("learn-read", "interval-circle", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  assert.deepEqual(await mistakes(), empty);
+  await read(id, [{ item_id: "q1", status: "read", text: "199", confidence: "high" }, { item_id: "q2", status: "unclear" }]);
+  assert.equal((await mistakes()).open_count, 1);
+  await confirm(id, "q1", 2, { text: questions[0].accepted[0][0] });
+  assert.deepEqual(await mistakes(), empty);
+  await confirm(id, "q2", 2, { text: "199" });
+  const { open } = await mistakes();
+  assert.deepEqual(open, [{ family_id: "queue-total", topic: "queues", level: questions[1].level, taxonomy_topic_id: questions[1].taxonomy_topic_id,
+    section_id: "main", missed_count: 1, last_missed_at: settledEvents()[0].occurred_at, last_missed_worksheet_id: id,
+    last_missed_item_id: "q2", session_id: "learn-read", sample_prompt: questions[1].prompt }]);
+  assert.deepEqual(await mistakes("bob"), { ...empty, profile_id: "bob" });
+  assert.equal((await special("other", { mode: "review" }, "bob")).status, 409);
+  store.db.prepare("UPDATE worksheet_answer_keys SET key_json=? WHERE item_id='q2'").run('{"family_id":"retired"}');
+  assert.deepEqual(await mistakes(), empty);
+});
+
+test("fresh review questions stay in the missed families, including warm-ups, with no warm-up section", async () => {
+  const none = await review("learn-review");
+  assert.deepEqual([none.status, none.body], [409, { error: "No open mistakes to review", code: "no_open_mistakes" }]);
+  const original = (await quiz("learn-original", { warmup_count: 1, question_count: 1 })).body.worksheet;
+  await finish(original, 0);
+  const book = await mistakes();
+  assert.equal(book.open_count, 2);
+  assert.deepEqual(book.open.map(row => row.section_id).sort(), ["main", "warm_up"]);
+  const used = new Set(Object.values(keysOf(original.worksheet_id)).map(key => key.instance_id));
+  const made = (await review("learn-review")).body.worksheet;
+  for (const sheet of [made, (await review("learn-more")).body.worksheet]) {
+    assert.deepEqual([sheet.title, sheet.mode, sheet.sections, sheet.items.length], ["错题回炉卷", "review", undefined, 4]);
+    const keys = sheet.items.map(item => keysOf(sheet.worksheet_id)[item.item_id]);
+    assert.deepEqual(keys.map(key => key.family_id), [...book.open, ...book.open].map(entry => entry.family_id));
+    for (const key of keys) {
+      assert.ok(!used.has(key.instance_id), key.instance_id);
+      used.add(key.instance_id);
+      assert.equal(key.section_id, "main");
+    }
+    assert.doesNotMatch(JSON.stringify(sheet), /instance_id|family_id|accepted|explanation/u);
+  }
+  for (const bad of [{ warmup_count: 1 }, { style: "thinking" }, { question_count: "1" }, { question_count: 1.1 }, { tower_floor: 1 }]) {
+    assert.equal((await review("learn-invalid", bad)).status, 400);
+  }
+  await finish(made, 4);
+  assert.deepEqual(await mistakes(), { profile_id: "alice", open_count: 0, cleared_count: 2, open: [] });
+  assert.equal((await review("learn-review")).body.worksheet.worksheet_id, made.worksheet_id);
+  assert.equal((await review("learn-done")).status, 409);
+  const event = settledEvents().at(-1);
+  assert.deepEqual([event.data.mode, event.data.cleared_mistakes.length, event.data.remaining_open_mistakes], ["review", 2, 0]);
+  assert.ok(awards()["mistake-first-clear"]);
+  assert.equal(awards()["mistake-zero"].evidence_event_id, event.id);
+  store.deleteSession("alice", "learn-review");
+  assert.deepEqual(await mistakes(), book);
+  assert.equal(awards()["mistake-zero"], undefined);
+});
+
+test("a family reopens, counts all misses and clears only on a later paper, including ordinary practice", async () => {
+  let clock = Date.parse("2026-12-01T00:00:00Z");
+  store.now = () => new Date(clock++).toISOString();
+  const grade = (session, n, ...names) => finish(sheetOf(session, ...names).worksheet, n);
+  await grade("learn-a", 0, "queue-total", "queue-total", "clock-strikes");
+  assert.deepEqual((await mistakes()).open.map(entry => [entry.family_id, entry.missed_count]), [["clock-strikes", 1], ["queue-total", 2]]);
+  await grade("learn-b", 1, "queue-total");
+  assert.equal((await mistakes()).cleared_count, 1);
+  assert.equal(awards()["mistake-first-clear"], undefined);
+  const one = (await review("learn-single")).body.worksheet;
+  assert.equal(new Set(one.items.map(item => item.prompt)).size, 2);
+  await finish(one, 1);
+  assert.equal((await mistakes()).open[0].missed_count, 2);
+  assert.equal(awards()["mistake-zero"], undefined);
+  await grade("learn-c", 0, "queue-total");
+  assert.deepEqual((await mistakes()).open.map(entry => entry.missed_count), [3, 2]);
+  assert.equal((await mistakes()).cleared_count, 0);
+  await grade("learn-d", 2, "queue-total", "clock-strikes");
+  assert.equal((await mistakes()).cleared_count, 2);
+  assert.equal(awards()["mistake-zero"], undefined);
+});
+
+test("review limits the first pass to ten families and the default to six", async () => {
+  const names = QUESTIONS.slice(0, 12).map(f => f.family_id);
+  await finish(sheetOf("learn-many", ...names).worksheet, 0);
+  const { open } = await mistakes();
+  for (const [request, length] of [[{}, 6], [{ question_count: 0 }, 1], [{ question_count: 30 }, 10]]) {
+    const sheet = (await review("learn-count-" + length, request)).body.worksheet;
+    const keys = keysOf(sheet.worksheet_id);
+    assert.deepEqual(sheet.items.map(item => keys[item.item_id].family_id), open.slice(0, length).map(entry => entry.family_id));
+  }
+});
+
+test("settlement rejects malformed, duplicate and impossible mistake facts", () => {
+  const gain = { family_id: "queue-total", source_worksheet_id: "original" };
+  const event = data => validateHistoryEvent({ version: 1, id: "worksheet:w:100", run_id: "worksheet:w", session_id: "learn-w",
+    device_id: "worksheets", occurred_at: store.now(), kind: "worksheet_settled",
+    data: { worksheet_id: "w", mode: "review", questions: 2, correct: 2, percent: 100, cleared_mistakes: [gain], remaining_open_mistakes: 0, ...data } });
+  assert.ok(event({}));
+  for (const cleared_mistakes of [null, {}, [gain,gain], [{...gain, answer: "3"}], [{}], [{ ...gain, family_id: [] }], [gain, {...gain, family_id:"b"}, {...gain, family_id:"c"}]]) {
+    assert.throws(() => event({ cleared_mistakes }));
+  }
+  for (const data of [{ mode: "regular" }, { warm_up_perfect: true }, { remaining_open_mistakes: -1 }, { remaining_open_mistakes: 0.1 }]) assert.throws(() => event(data));
+});
+
+test("a graded item can earn a clear while another item on the original is still pending", async () => {
+  const { id } = sheetOf("learn-pending", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, [{ item_id: "q1", status: "read", text: "199", confidence: "high" }]);
+  assert.equal(settledEvents().length, 0);
+  const sheet = (await review("learn-clear-pending")).body.worksheet;
+  await finish(sheet, sheet.items.length);
+  assert.equal((await mistakes()).open_count, 0);
+  assert.equal(awards()["mistake-zero"].evidence_event_id, settledEvents()[0].id);
+});
+
+test("correcting the review reading clears its source once and preserves the first score's snapshot", async () => {
+  const source = sheetOf("learn-source", "queue-total");
+  await finish(source.worksheet, 0);
+  const sheet = (await review("learn-corrected", { question_count: 1 })).body.worksheet;
+  const { id, submission } = await finish(sheet, 0);
+  assert.equal((await mistakes()).open[0].missed_count, 2);
+  const before = settledEvents().at(-1).data;
+  assert.deepEqual([before.remaining_open_mistakes, before.cleared_mistakes], [1, []]);
+  const fix = () => confirm(id, "q1", 2, { text: keysOf(id).q1.accepted[0][0] }, submission);
+  await fix();
+  await fix();
+  assert.deepEqual(settledEvents().slice(1).map(e => [e.data.remaining_open_mistakes, e.data.cleared_mistakes.length]), [[1, 0], [0, 1]]);
+  assert.equal((await mistakes()).cleared_count, 1);
+  assert.ok(awards()["mistake-zero"].new);
+  assert.equal(awards()["mistake-zero"].new, false);
+});

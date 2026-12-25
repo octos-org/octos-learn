@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWorksheet } from "./use-worksheet";
 import { useClimb } from "./worksheet-onward";
 import { awardsHeld } from "../academy/award-events";
-import { WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
+import { NoOpenMistakes, WorksheetRequestError, type WorksheetApi } from "./worksheet-api";
 import { inkFixture, submittedFixture, worksheetFixture } from "./worksheet-fixture";
 import { adoptLearningSession, createProvisionalLearningSession, deleteLearningSession, listWorksheetSessions, promoteLearningSession, sessionStoreKey } from "../learning-session-store";
 import { flushLearningDocumentWrites, learningDocument } from "../learning-document-store";
@@ -47,6 +47,19 @@ const held = <T,>() => { let release!: (value: T) => void; const answer = new Pr
 describe("useWorksheet", () => {
   afterEach(() => { cleanup(); vi.useRealTimers(); });
   beforeEach(() => { localStorage.clear(); renderComposite.mockClear(); vi.stubGlobal("indexedDB", new IDBFactory()); reading.read.mockClear(); });
+
+  it("can dismiss an empty review when another device has already cleared the book", async () => {
+    const { api } = service();
+    api.create.mockRejectedValueOnce(new NoOpenMistakes());
+    const request: WorksheetRequest = { pack_id: "cn-g2-spring-math", mode: "review" };
+    const connect = async () => api;
+    const { result } = renderHook(() => useWorksheet({ sessionId: "learn-review", request, connect, transcriber: reading }));
+    await waitFor(() => expect(result.current.problem).toBe("empty_review"));
+    await act(async () => result.current.retry());
+    expect(result.current.phase).toBe("none");
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(reading.read).not.toHaveBeenCalled();
+  });
 
   const towerProgress = (tower_cleared: number, tower_revision: number) => {
     const state = submittedFixture([{ item_id: "a", status: "correct" }, { item_id: "b", status: "correct" }]);

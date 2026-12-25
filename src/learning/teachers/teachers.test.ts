@@ -182,7 +182,7 @@ it('gives every teacher a line for each titled award and each rarity, in their o
   const titled = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => entry.title).map((entry) => entry.id).sort();
   // Every worksheet award has words of its own, with a title or without.
   const named = [...ACHIEVEMENT_BY_ID.values()].filter((entry) => WORKSHEET_ACHIEVEMENT_IDS.has(entry.id) && !entry.title).map((entry) => entry.id).sort();
-  expect(named).toHaveLength(7);
+  expect(named).toHaveLength(9);
   for (const teacher of TEACHERS) {
     expect(Object.keys(teacher.awards.titled ?? {}).sort()).toEqual(titled);
     expect(Object.keys(teacher.awards.named).sort()).toEqual(named);
@@ -245,4 +245,14 @@ it('formats cached background in the language of the lesson that reads it', asyn
   expect(english).not.toContain('【Octos 长期记忆】');
   expect(english).toContain('偏好看图');
   expect(cache.current('alice')).toContain('【Octos 长期记忆】');
+});
+
+it('celebrates each mistake award in both languages with three distinct teacher lines', () => {
+  for (const locale of ['zh-CN', 'en-US'] as const) {
+    const lines = withLocale(locale, () => TEACHERS.map(({ awards }) => [
+      awards.named['mistake-first-clear'], awards.named['mistake-five-cleared'], awards.titled['mistake-zero'],
+    ]).flat());
+    expect(new Set(lines).size).toBe(9);
+    for (const line of lines) expect(/\p{Script=Han}/u.test(line)).toBe(locale === 'zh-CN');
+  }
 });

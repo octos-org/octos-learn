@@ -3,7 +3,7 @@ import type { InkDocumentRecord, InkRuntime } from "octos-lesson-language/ink-ru
 import { isPaged, mergeSubmission, unansweredItems, worksheetPercent, worksheetRegionAt, worksheetScores, type Worksheet, type WorksheetItem } from "./worksheet-contract";
 import { answerCrops, planComposite } from "./worksheet-composite";
 import { markBoardDeleted } from "../deleted-boards";
-import { WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
+import { NoOpenMistakes, WorksheetAccountChanged, WorksheetApi, isWorksheetRefusal } from "./worksheet-api";
 import { hasWorksheetDraft, loadWorksheetDraft, removeWorksheetDraft, saveWorksheetDraft } from "./worksheet-draft";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref } from "./worksheet-entry";
 import { footerBox, hasNext, isCentred, itemLift, itemsOnPage, itemView, leadsTo, nextStripView, pageInView, pageOfItem, resultCovers, seenThrough, sheetHeight, shownSheet, stripView } from "./worksheet-geometry";
@@ -41,13 +41,13 @@ describe("worksheet entry", () => {
     const counts = "question_count=5&warmup_count=3";
     for (const bad of [`${counts}&style=olympiad&topic=mixed`, `${counts}&style=thinking&topic=toString`, "style=thinking&topic=mixed", ...["question_count=0&warmup_count=3", "question_count=21&warmup_count=3", "question_count=5&warmup_count=21", "question_count=5&warmup_count=-1", "question_count=5&warmup_count=", "question_count=1e1&warmup_count=3"].map((some) => `${some}&style=thinking&topic=mixed`)]) expect(requestedWorksheet(`?worksheet=quiz&${bad}`), bad).toBeUndefined();
     const drill = { mode: "drill", source_worksheet_id: "sheet-1", source_item_id: "w2" } as const, tower = { mode: "tower", tower_floor: 12 } as const;
-    for (const sheet of [drill, tower]) {
+    for (const sheet of [drill, tower, { mode: "review" } as const, { mode: "review", question_count: 3 } as const]) {
       const url = new URL(worksheetHref(sheet), "http://learn.test");
       expect(requestedWorksheet(url.search)).toEqual({ pack_id: "cn-g2-spring-math", ...sheet });
       // Taken out of the address once the board is there.
       expect([...url.searchParams.keys()].filter((name) => !(WORKSHEET_PARAMETERS as readonly string[]).includes(name))).toEqual([]);
     }
-    for (const bad of ["drill&source=sheet-1", "drill&item=q1", "drill&source=a b&item=q1", "tower", "tower&floor=0", "tower&floor=1.5", "tower&floor=-1", "tower&floor=1e3", "tower&floor=99999999999999999999"]) expect(requestedWorksheet(`?worksheet=${bad}`), bad).toBeUndefined();
+    for (const bad of ["review&question_count=1.5", "drill&source=sheet-1", "drill&item=q1", "drill&source=a b&item=q1", "tower", "tower&floor=0", "tower&floor=1.5", "tower&floor=-1", "tower&floor=1e3", "tower&floor=99999999999999999999"]) expect(requestedWorksheet(`?worksheet=${bad}`), bad).toBeUndefined();
     vi.stubEnv("DEV", false);
     expect(requestedWorksheet("?worksheet=prototype")).toBeUndefined();
     vi.stubEnv("VITE_ENABLE_WORKSHEET_PROTOTYPE", "true");
@@ -99,6 +99,17 @@ describe("worksheet service", () => {
     await api.submit("w", { submission_id: "s", choices: {}, ink: inkFixture() });
     for (const [, init] of fetcher.mock.calls) expect(init.headers).toMatchObject({ Authorization: "Bearer token-a", "X-Learning-Owner": "alice" });
     await expect(open(async () => Response.json({ profile_id: "bob", worksheet: null, submission: null })).api.forSession("learn-sheet")).rejects.toBeInstanceOf(WorksheetAccountChanged);
+  });
+  it("loads only this account's mistakes and distinguishes an empty review from other conflicts", async () => {
+    const { api, fetcher } = open(async () => Response.json({ profile_id: "alice", open_count: 0, cleared_count: 1, open: [] }));
+    expect((await api.mistakes()).cleared_count).toBe(1);
+    expect(fetcher).toHaveBeenCalledWith(expect.stringMatching(/worksheets\/mistakes$/), expect.objectContaining({
+      method: "GET", headers: { Authorization: "Bearer token-a", "X-Learning-Owner": "alice" },
+    }));
+    const review = (code: string) => open(async () => Response.json({ code }, { status: 409 })).api
+      .create("learn-review", { pack_id: "cn-g2-spring-math", mode: "review" }, "zh-CN");
+    await expect(review("no_open_mistakes")).rejects.toBeInstanceOf(NoOpenMistakes);
+    await expect(review("other")).rejects.toMatchObject({ status: 409 });
   });
   it("sends nothing, and uses no late answer, once another account is signed in", async () => {
     let arrive!: (response: Response) => void;

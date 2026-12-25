@@ -1,6 +1,7 @@
 // Worksheet content, private to this service. A worksheet sent to the page is built field by field from here
 // (`publicWorksheet`), so an answer cannot reach it by being added to a question later.
 import { DRILL_COUNT, QUESTION_COUNT, WARM_UP_COUNT, isCount, isFloor, WORKSHEET_TOPICS, isMode } from "./worksheet-request.mjs";
+import { pickReview } from "./worksheet-bank/review.mjs";
 import { BANK_ID, BANK_VERSION, MIXED, STYLES, TOPICS, pickAlike, pickFloor, pickQuestions, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/index.mjs";
 
 /**
@@ -128,7 +129,12 @@ function drill({ source_worksheet_id, source_item_id, ...rest }, { focus, ...con
 /** One floor of the tower. */
 const tower = ({ tower_floor, ...rest }, { focus: _focus, ...context }) => Object.keys(rest).length || !isFloor(tower_floor) ? null
   : { title: `爬塔 · 第 ${tower_floor} 层`, questions: pickFloor({ floor: tower_floor, ...context }), about: { mode: "tower", tower_floor } };
-const MODES = { drill, tower };
+function review({ question_count, ...rest }, { open = [], ...context }) {
+  if (Object.keys(rest).length || (question_count !== undefined && !Number.isSafeInteger(question_count))) return null;
+  const size = Math.max(1, Math.min(10, question_count ?? Math.min(Math.max(open.length, 4), 6)));
+  return { title: "错题回炉卷", questions: pickReview({ open, size, ...context }), cards: true, about: { mode: "review" } };
+}
+const MODES = { drill, tower, review };
 
 /** The bank is written in Chinese, so its sheets are, whatever the language of the page. */
 const CN_G2_SPRING = {

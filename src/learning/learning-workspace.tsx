@@ -179,7 +179,7 @@ import { componentScoresSupport, componentSignalFields, componentSignalTrace, re
 import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
 import { useWorksheet } from "./worksheet/use-worksheet";
-import { useWorksheetStart } from "./worksheet/worksheet-start";
+import { useWorksheetStart } from "./worksheet/use-worksheet-start";
 import type { QuizChoice, SpecialSheet, WorksheetRequest } from "./worksheet/worksheet-entry";
 import { SELECTION_LESSON_ACTION, scratchActionUnavailable, worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
 import { isPaged } from "./worksheet/worksheet-contract";
@@ -4371,7 +4371,8 @@ export function LearningWorkspace({
       {/* No board occlusion: it is gone when the worksheet comes, and the camera must not make room for it. */}
       {!worksheet.worksheet && worksheet.phase === "restoring" ? (
         <div className="learning-worksheet-opening" data-testid="worksheet-opening" data-oll-ink-input="ignore" role={worksheet.problem ? "alert" : "status"}>
-          {worksheet.problem ? <>{worksheetRequest ? tr("暂时出不了试卷，请检查网络。") : tr("暂时打不开这份练习，写过的都还在。")}<button type="button" onClick={() => void worksheet.retry()}>{tr("重试")}</button></> : worksheetRequest ? tr("正在出卷…") : tr("正在打开练习…")}
+          {worksheet.problem === "empty_review" ? <>{tr("没有待消的错题了！")}<button type="button" onClick={() => void worksheet.retry()}>{tr("知道了")}</button></>
+            : worksheet.problem ? <>{worksheetRequest ? tr("暂时出不了试卷，请检查网络。") : tr("暂时打不开这份练习，写过的都还在。")}<button type="button" onClick={() => void worksheet.retry()}>{tr("重试")}</button></> : worksheetRequest ? tr("正在出卷…") : tr("正在打开练习…")}
         </div>
       ) : null}
 

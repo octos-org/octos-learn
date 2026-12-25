@@ -1,6 +1,6 @@
 /** How an answer is judged. Kept with every question, so that a result can be told apart from one judged by later rules. */
 export const RUBRIC_VERSION = "1";
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+export const recentCutoff = now => now - 7 * 24 * 60 * 60 * 1000;
 
 export const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 /** Every combination of the listed values that `keep` accepts. */
@@ -35,7 +35,7 @@ export function build(family, { params, instance_id }) {
  * families, with its family, the question asked longest ago that is not `taken` already.
  */
 export function lately(history, now) {
-  const recent = now - WEEK, lastAsked = new Map(), left = new Map();
+  const recent = recentCutoff(now), lastAsked = new Map(), left = new Map();
   for (const { instance_id, created_at } of history) lastAsked.set(instance_id, Math.max(Date.parse(created_at), lastAsked.get(instance_id) ?? 0));
   const at = ({ instance_id }) => lastAsked.get(instance_id) ?? 0;
   return {

@@ -171,3 +171,24 @@ test("a ring requires both five distinct days and a lit star, with one revision 
     assert.deepEqual([award.earned_at, award.evidence_event_id], [later.occurred_at, later.id]);
   } finally { store.close(); }
 });
+
+test("mistake medals use only the grading at the requested cursor and retain both boards as evidence", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const original = sheet("miss", at(5, 1), slope, 0), review = sheet("review", at(5, 2), slope, 1);
+    Object.assign(review.data, { mode: "review", teacher_id: "alan", remaining_open_mistakes: 0,
+      cleared_mistakes: [{ family_id: "queue-total", source_worksheet_id: "miss" }] });
+    const { through } = store.append("alice", [original]);
+    store.append("alice", [review]);
+    const project = through => projectAchievements(store, "alice", { through }).awards.filter(a => a.achievement_id.startsWith("mistake-"));
+    assert.deepEqual(project(through), []);
+    assert.deepEqual(project().map(a => a.achievement_id), ["mistake-first-clear", "mistake-zero"]);
+    for (const award of project()) {
+      assert.equal(award.teacher_id, "alan");
+      assert.deepEqual(award.run_ids, [original.run_id, review.run_id]);
+    }
+    evaluateAchievements(store, "alice");
+    store.deleteSession("alice", original.session_id);
+    assert.ok(!evaluateAchievements(store, "alice").achievements.some(a => a.achievement_id.startsWith("mistake-")));
+  } finally { store.close(); }
+});

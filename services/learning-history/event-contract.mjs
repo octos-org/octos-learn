@@ -136,12 +136,27 @@ export function validateHistoryEvent(candidate) {
       // Recorded by the worksheet service when every question of a sheet is settled, and again when a reading put
       // right makes the score better; one run per sheet.
       fields(d, ["worksheet_id", "mode", "percent", "correct", "questions", "tower_floor", "teacher_id",
-        "style", "attempted", "topic_results", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
+        "cleared_mistakes", "remaining_open_mistakes", "style", "attempted", "topic_results", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
       id(d.worksheet_id, "worksheet id");
       if (e.run_id !== `worksheet:${d.worksheet_id}`) fail("A worksheet is its own run");
       choice(d.mode, "worksheet mode", ["regular", ...WORKSHEET_MODES]);
       integer(d.correct, "correct"); integer(d.questions, "questions");
       if (!d.questions || d.correct > d.questions || d.percent !== scoreOf(d.correct, d.questions)) fail("Invalid worksheet score");
+      if (d.mode === "review") {
+        integer(d.remaining_open_mistakes, "remaining mistakes");
+        if (d.questions > 10 || d.warm_up_perfect || d.style !== undefined || d.cleared_mistakes === undefined) fail("Invalid review");
+      } else if (d.remaining_open_mistakes !== undefined) fail("Unexpected review balance");
+      if (d.cleared_mistakes !== undefined) {
+        if (!Array.isArray(d.cleared_mistakes) || d.cleared_mistakes.length > d.correct) fail("Invalid mistake count");
+        const seen = new Set();
+        for (const entry of d.cleared_mistakes) {
+          fields(entry, ["family_id", "source_worksheet_id"], ["family_id", "source_worksheet_id"]);
+          id(entry.family_id, "mistake family");
+          if (entry.source_worksheet_id !== null) id(entry.source_worksheet_id, "missed worksheet");
+          if (seen.has(entry.family_id)) fail("Duplicate mistake family");
+          seen.add(entry.family_id);
+        }
+      }
       if (d.attempted !== undefined) {
         integer(d.attempted, "attempted");
         if (d.attempted < d.correct || d.attempted > d.questions) fail("Invalid worksheet attempts");
