@@ -153,6 +153,7 @@ import {
   loadWhiteboardQuestions,
   parseLessonPlugins,
   saveWhiteboardQuestions,
+  tryLoadWhiteboardQuestions,
   type WhiteboardQuestionRecord,
   type WhiteboardQuestionStatus,
 } from "./whiteboard-questions";
@@ -394,16 +395,26 @@ type QuestionSettlement = Pick<WhiteboardQuestionRecord, "error" | "errorCode" |
   status: "answered" | "failed";
 };
 const questionSettlementListeners = new Set<(sessionId: string, turnId: string, patch: QuestionSettlement, jobId?: string) => void>();
-function settleQuestion(sessionId: string, turnId: string, patch: QuestionSettlement, jobId?: string) {
-  const questions = loadWhiteboardQuestions(sessionId);
-  const question = questions.find((candidate) => candidate.id === turnId);
-  let saved = true;
-  if (question?.status === "pending") {
+function persistQuestionSettlement(sessionId: string, turnId: string, patch: QuestionSettlement): boolean {
+  try {
+    const storage = window.localStorage;
+    const questions = tryLoadWhiteboardQuestions(sessionId, storage);
+    if (!questions) return false;
+    const question = questions.find((candidate) => candidate.id === turnId);
+    if (question?.status !== "pending") return true;
     Object.assign(question, patch);
-    saved = saveWhiteboardQuestions(sessionId, questions);
+    return saveWhiteboardQuestions(sessionId, questions, storage);
+  } catch {
+    // Access to window.localStorage itself can be denied.
+    return false;
   }
+}
+
+function settleQuestion(sessionId: string, turnId: string, patch: QuestionSettlement, jobId?: string) {
+  const saved = persistQuestionSettlement(sessionId, turnId, patch);
   for (const notify of questionSettlementListeners) notify(sessionId, turnId, patch, jobId);
   if (jobId && saved) removePendingLessonJob(sessionId, jobId);
+  return saved;
 }
 
 function removePendingLessonJob(sessionId: string, jobId: string) {

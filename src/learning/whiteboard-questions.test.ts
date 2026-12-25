@@ -3,6 +3,7 @@ import {
   hasSavedWhiteboardQuestion,
   loadWhiteboardQuestions,
   saveWhiteboardQuestions,
+  tryLoadWhiteboardQuestions,
   whiteboardQuestionsStorageKey,
   type WhiteboardQuestionRecord,
 } from "./whiteboard-questions";
@@ -10,6 +11,21 @@ import { isRecoverableStorageLocked } from "./recoverable-storage";
 
 describe("whiteboard questions", () => {
   beforeEach(() => localStorage.clear());
+
+  it("distinguishes a missing or empty board from unreadable question records", () => {
+    const sessionId = "learn-question-read";
+    const key = whiteboardQuestionsStorageKey(sessionId);
+    expect(tryLoadWhiteboardQuestions(sessionId)).toEqual([]);
+    localStorage.setItem(key, "[]");
+    expect(tryLoadWhiteboardQuestions(sessionId)).toEqual([]);
+    const malformed = { id: "turn-1", sessionId, text: "42", origin: "composer", createdAt: "2026-12-01", status: ["pending"] };
+    for (const raw of ["{", "[{}]", JSON.stringify([malformed])]) {
+      localStorage.setItem(key, raw);
+      expect(tryLoadWhiteboardQuestions(sessionId)).toBeNull();
+      expect(loadWhiteboardQuestions(sessionId)).toEqual([]);
+      expect(localStorage.getItem(key)).toBe(raw);
+    }
+  });
 
   it("preserves the learner's exact question, source and state", () => {
     const sessionId = "learn-question-store";

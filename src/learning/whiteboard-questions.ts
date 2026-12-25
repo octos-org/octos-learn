@@ -77,9 +77,9 @@ function validQuestion(
     || question.sessionId !== sessionId
     || typeof question.text !== "string"
     || question.text.length === 0
-    || !["composer", "selection"].includes(String(question.origin))
+    || (question.origin !== "composer" && question.origin !== "selection")
     || typeof question.createdAt !== "string"
-    || !["pending", "answered", "failed"].includes(String(question.status))
+    || (question.status !== "pending" && question.status !== "answered" && question.status !== "failed")
   ) return false;
   if (question.errorCode !== undefined && typeof question.errorCode !== "string") return false;
   if (question.lessonPlugins !== undefined && !parseLessonPlugins(question.lessonPlugins)) return false;
@@ -132,10 +132,18 @@ export function loadWhiteboardQuestions(
   sessionId: string,
   storage: Storage = localStorage,
 ): WhiteboardQuestionRecord[] {
-  return loadRecoverableJson({
+  return tryLoadWhiteboardQuestions(sessionId, storage) ?? [];
+}
+
+/** A missing key is an empty board. An unreadable board cannot confirm that a question is gone. */
+export function tryLoadWhiteboardQuestions(
+  sessionId: string,
+  storage: Storage = localStorage,
+): WhiteboardQuestionRecord[] | null {
+  return loadRecoverableJson<WhiteboardQuestionRecord[] | null>({
     storage,
     key: whiteboardQuestionsStorageKey(sessionId),
-    fallback: () => [],
+    fallback: (reason) => reason === "missing" ? [] : null,
     decode: (parsed) => {
       if (!Array.isArray(parsed)
         || parsed.some((value) => !validQuestion(value, sessionId))) {

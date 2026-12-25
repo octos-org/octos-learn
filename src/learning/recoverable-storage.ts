@@ -8,10 +8,12 @@ export interface RecoverableStorageLock {
   reason: "invalid-json" | "invalid-shape";
 }
 
+type FallbackReason = "missing" | "unreadable";
+
 interface LoadRecoverableJsonOptions<T> {
   storage: Storage;
   key: string;
-  fallback: () => T;
+  fallback: (reason: FallbackReason) => T;
   decode: (value: unknown) => T;
 }
 
@@ -73,19 +75,19 @@ export function isRecoverableStorageLocked(
 function readRecoverableRaw(
   storage: Storage,
   key: string,
-): { raw: string; parsed: unknown } | null {
+): { parsed: unknown } | { reason: FallbackReason } {
   let raw: string | null;
   try {
     raw = storage.getItem(key);
   } catch {
-    return null;
+    return { reason: "unreadable" };
   }
-  if (raw === null) return null;
+  if (raw === null) return { reason: "missing" };
   try {
-    return { raw, parsed: JSON.parse(raw) };
+    return { parsed: JSON.parse(raw) };
   } catch {
     lockRecoverableStorage(storage, key, "invalid-json");
-    return { raw, parsed: undefined };
+    return { reason: "unreadable" };
   }
 }
 
@@ -96,15 +98,14 @@ export function loadRecoverableJson<T>({
   decode,
 }: LoadRecoverableJsonOptions<T>): T {
   const source = readRecoverableRaw(storage, key);
-  if (!source) return fallback();
-  if (source.parsed === undefined) return fallback();
+  if ("reason" in source) return fallback(source.reason);
   try {
     const value = decode(source.parsed);
     clearRecoverableStorageLock(storage, key);
     return value;
   } catch {
     lockRecoverableStorage(storage, key, "invalid-shape");
-    return fallback();
+    return fallback("unreadable");
   }
 }
 
@@ -117,15 +118,14 @@ export async function loadRecoverableJsonAsync<T>({
   decode: (value: unknown) => Promise<T>;
 }): Promise<T> {
   const source = readRecoverableRaw(storage, key);
-  if (!source) return fallback();
-  if (source.parsed === undefined) return fallback();
+  if ("reason" in source) return fallback(source.reason);
   try {
     const value = await decode(source.parsed);
     clearRecoverableStorageLock(storage, key);
     return value;
   } catch {
     lockRecoverableStorage(storage, key, "invalid-shape");
-    return fallback();
+    return fallback("unreadable");
   }
 }
 

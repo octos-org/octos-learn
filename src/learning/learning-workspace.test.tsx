@@ -32,7 +32,7 @@ import { LearningWorkspace } from "./learning-workspace";
 import { saveSelectionEnhancementState, selectionSnapshotToPngFile } from "./selection-enhancements";
 import { BridgeTimeoutError } from "@/runtime/ui-protocol-bridge";
 import { SelectionRequestState } from "./selection-request-state";
-import { loadWhiteboardQuestions, saveWhiteboardQuestions } from "./whiteboard-questions";
+import { loadWhiteboardQuestions, saveWhiteboardQuestions, whiteboardQuestionsStorageKey } from "./whiteboard-questions";
 import * as admissionFastGate from "./admission-fast-gate";
 import { LearnTraceRecorder } from "./learn-trace";
 import { parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
@@ -1936,7 +1936,7 @@ describe("LearningWorkspace", () => {
       expect(screen.queryByText(unavailable)).toBeNull();
     });
 
-    it.each(["before reopen", "after reopen", "write failure"])("recovers a failed job when the board closes during the session file lookup (%s)", async (timing) => {
+    it.each(["before reopen", "after reopen", "read failure", "write failure"])("recovers a failed job when the board closes during the session file lookup (%s)", async (timing) => {
       const { button, unmount } = await openSheet();
       const job = { job_id: "worksheet-job", session_id: sessionId, action_id: selection, status: "queued" };
       sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: selection, ok: true, jobs: [job] });
@@ -1953,12 +1953,20 @@ describe("LearningWorkspace", () => {
       expect(localStorage.getItem(key)).toContain(job.job_id);
       const reopen = () => renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()} />);
       if (timing === "after reopen") await reopen();
-      if (timing === "write failure") {
+      if (timing === "read failure") {
+        const getItem = Storage.prototype.getItem;
+        const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
+          if (key !== whiteboardQuestionsStorageKey(sessionId)) return getItem.call(this, key);
+          read.mockRestore();
+          throw new Error("storage temporarily unavailable");
+        });
+      } else if (timing === "write failure") {
         vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("storage full"); });
       }
       await act(async () => finish([]));
-      if (timing === "write failure") {
+      if (timing === "read failure" || timing === "write failure") {
         expect(localStorage.getItem(key)).toContain(job.job_id);
+        expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ id: question.id, status: "pending" }]);
         sessionFilesMock.listSkillActionJobs.mockResolvedValueOnce([{ ...job, status: "failed" }]);
       }
       if (timing !== "after reopen") await reopen();
