@@ -102,18 +102,18 @@ function measurePaths(groups: WorksheetInkPath[][]): (WhiteboardRect | null)[] {
   } finally { svg.remove(); }
 }
 
-/** Only the requested written question. Keep scratch and answer ink separate even where the strokes overlap. */
+/** Only the requested question. Keep scratch and answer ink separate even where the strokes overlap. */
 export function planScratchDiagnosis(worksheet: Worksheet, ink: WorksheetInk, itemId: string,
   measure?: (paths: WorksheetInkPath[]) => WhiteboardRect | null): WorksheetComposite | null {
   const item = worksheet.items.find((candidate) => candidate.item_id === itemId);
-  if (!item || !isWrittenItem(item)) return null;
+  if (!item?.scratch_bbox) return null;
   const scratch = ink.strokes.filter((stroke) => stroke.item_id === itemId && stroke.region === "scratch");
   if (!scratch.length) return null;
   const panels: WorksheetCrop[] = [
     { item_id: itemId, label: tr("草稿区"), source: item.scratch_bbox, strokes: scratch, dividers: [] },
   ];
   const answer = ink.strokes.filter((stroke) => stroke.item_id === itemId && stroke.region === "answer");
-  if (answer.length && item.answer_bbox) {
+  if (answer.length && isWrittenItem(item)) {
     panels.push({ item_id: itemId, label: tr("作答区"), source: item.answer_bbox, strokes: answer, dividers: rowDividers(item) });
   }
   const crops = growCrops(panels, measure);

@@ -2,6 +2,19 @@ import { tr } from "@/i18n";
 import { clip } from "../clip-text";
 import { answerLine, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
 
+export const SELECTION_LESSON_ACTION = "learning.lesson.generate-from-selection";
+
+/** Octos rejects these during action lookup or binding, before any job can start.
+ * The bridge preserves the RPC prefix in the translated error message. */
+export function scratchActionUnavailable(error: Error): boolean {
+  const message = error.message.replace(/^rpc-error\[-32602\] /u, "");
+  const action = `skill action '${SELECTION_LESSON_ACTION}' is `;
+  return message === action + "not available in this session"
+    || message === action + "no longer bound to its declaring plugin tool"
+    || message.startsWith(action + "bound to unavailable tool '")
+    || error.message === "rpc-error[-32004] method not supported by this server: skill/action/invoke";
+}
+
 /** What a question is called in a sentence: 第 3 题, or by its label when that is more than a number. */
 export const questionName = (item: WorksheetItem): string => /^\d+$/u.test(item.label) ? tr("第 {{v0}} 题", { v0: item.label }) : `“${item.label}”`;
 /** The request as the learner would say it, shown on the board as their question. It never carries an answer. */

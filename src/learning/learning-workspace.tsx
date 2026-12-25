@@ -179,7 +179,7 @@ import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLess
 import { useWorksheet } from "./worksheet/use-worksheet";
 import { useWorksheetStart } from "./worksheet/worksheet-start";
 import type { QuizChoice, SpecialSheet, WorksheetRequest } from "./worksheet/worksheet-entry";
-import { worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
+import { SELECTION_LESSON_ACTION, scratchActionUnavailable, worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
 import { isPaged } from "./worksheet/worksheet-contract";
 import { renderScratchDiagnosis } from "./worksheet/worksheet-composite";
 import type { WorksheetLessonState } from "./worksheet/worksheet-layer";
@@ -386,6 +386,18 @@ function useWorksheetFocus() {
     return true;
   }, []);
   return { worksheetFocus, autoPlayHeld, enterWorksheet, leaveWorksheet };
+}
+
+// A board may close and reopen while its lesson invocation is still in flight.
+const worksheetFailureListeners = new Set<(sessionId: string, turnId: string) => void>();
+function failWorksheetQuestion(sessionId: string, turnId: string) {
+  const questions = loadWhiteboardQuestions(sessionId);
+  const question = questions.find((candidate) => candidate.id === turnId);
+  if (question?.status === "pending") {
+    question.status = "failed";
+    saveWhiteboardQuestions(sessionId, questions);
+  }
+  for (const notify of worksheetFailureListeners) notify(sessionId, turnId);
 }
 
 /** Use the worksheet reader's upload budget. A timeout still leaves the text lesson available. */
@@ -776,6 +788,7 @@ export function LearningWorkspace({
       | "imagePath"
       | "imageProfileId"
       | "source"
+      | "worksheet"
     >>,
   ) => {
     setWhiteboardQuestions((current) => {
@@ -791,6 +804,7 @@ export function LearningWorkspace({
           && updated.lessonPlugins === question.lessonPlugins
           && updated.imagePath === question.imagePath
           && updated.imageProfileId === question.imageProfileId
+          && updated.worksheet === question.worksheet
           && updated.source?.sourceId === question.source?.sourceId
           && updated.source?.bounds.x === question.source?.bounds.x
           && updated.source?.bounds.y === question.source?.bounds.y
@@ -1317,6 +1331,7 @@ export function LearningWorkspace({
   // Prefetch learner background only while the classroom is idle, so it is
   // never on the path between submitting a question and the first lesson.
   const lessonContextFields = useRef(new Map<string, Set<LessonContextField>>());
+  const scratchLessonSupported = useRef(false);
   // Subject plugins each lesson action declares (subject plan P2), and each
   // turn's Jev subject answer until its lesson request is sent.
   const subjectPluginFields = useRef(new Map<string, string[]>());
@@ -1340,10 +1355,13 @@ export function LearningWorkspace({
       void Promise.resolve()
         .then(() => Promise.all([listSkillActions(sessionId, "learning.composer"), listSkillActions(sessionId, "learning.selection")]))
         .then((lists) => { if (!cancelled && read === latest) {
-          lessonContextFields.current = lessonContextSupport(lists.flat());
-          subjectPluginFields.current = subjectPluginSupport(lists.flat());
-          componentScoresActions.current = componentScoresSupport(lists.flat());
-          languageAwareActions.current = new Set(lists.flat().filter(action => "language" in ((action.input_schema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {})).map(action => action.id));
+          const actions = lists.flat();
+          lessonContextFields.current = lessonContextSupport(actions);
+          scratchLessonSupported.current = lessonContextFields.current.get(SELECTION_LESSON_ACTION)?.has("current_lesson") === true
+            && !actions.some(action => action.id === SELECTION_LESSON_ACTION && action.available === false);
+          subjectPluginFields.current = subjectPluginSupport(actions);
+          componentScoresActions.current = componentScoresSupport(actions);
+          languageAwareActions.current = new Set(actions.filter(action => "language" in ((action.input_schema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {})).map(action => action.id));
         } })
         .catch(() => { /* keep the last known support; unknown means fields are not sent */ });
     };
@@ -1407,8 +1425,7 @@ export function LearningWorkspace({
     lessonLanguage: Locale = getLocale(),
     // The context built when a thinking question's card was pressed.
     lessonContext?: string,
-    // The subject, when the page knows it for certain: nothing then has to guess it from the words.
-    subject?: "math",
+    worksheetLesson?: { subject: "math" },
   ) => {
     // The teacher is fixed when the question is submitted; switching later
     // does not change a lesson already being generated.
@@ -1416,7 +1433,7 @@ export function LearningWorkspace({
     const actionId = visualContext?.kind === "camera"
       ? "learning.lesson.generate-from-camera"
       : visualContext?.kind === "ink_selection"
-        ? "learning.lesson.generate-from-selection"
+        ? SELECTION_LESSON_ACTION
         : "learning.lesson.generate";
     const contextFields = lessonContextFields.current.get(actionId);
     // Context follows the course language captured at submission, not an
@@ -1426,11 +1443,14 @@ export function LearningWorkspace({
       currentLessonText: contextFields?.has("current_lesson") && !visualContext?.handwritingOnly ? lessonContext ?? followUpLesson(undefined, visualContext?.nodeIds) : undefined,
       teacherProfileText: contextFields?.has("teacher_profile") ? teacherProfile(lessonTeacher) : undefined,
     }));
-    // Name the teacher in the record only when the lesson received its settings.
-    recordHistoryRoute(turnId, "direct-action", visualContext ? [visualContext.mediaPath] : [],
-      contextFields?.has("teacher_profile") ? lessonTeacher : undefined);
-    // Narration uses this teacher's voice only for lessons in this teacher's style.
-    if (contextFields?.has("teacher_profile")) rememberLessonTeacher(turnId, lessonTeacher.id);
+    // A scratch attachment can still be refused. Record only the route actually used for this turn.
+    const scratch = worksheetLesson && visualContext?.kind === "ink_selection";
+    const recordRoute = () => {
+      recordHistoryRoute(turnId, "direct-action", visualContext ? [visualContext.mediaPath] : [],
+        contextFields?.has("teacher_profile") ? lessonTeacher : undefined);
+      if (contextFields?.has("teacher_profile")) rememberLessonTeacher(turnId, lessonTeacher.id);
+    };
+    if (!scratch) recordRoute();
     setPendingLessonTeacher(contextFields?.has("teacher_profile") ? lessonTeacher : null);
     setTextTurnPending(true);
     const requestSource = visualContext?.kind ?? "self_contained";
@@ -1439,7 +1459,7 @@ export function LearningWorkspace({
     // Only the learner's handwriting: the lesson's subject stays behind with the lesson.
     const subjectPlugins = subjectPluginFields.current.get(actionId);
     const subjectSignal = subjectPlugins
-      ? subject ? resolveSubjectSignal(undefined, [subject], subjectPlugins)
+      ? worksheetLesson ? resolveSubjectSignal(undefined, [worksheetLesson.subject], subjectPlugins)
         : resolveSubjectSignal({ answer: subjectAnswers.current.get(turnId) }, visualContext?.handwritingOnly ? [] : boardLessonPlugins(), subjectPlugins)
       : undefined;
     subjectAnswers.current.delete(turnId);
@@ -1486,7 +1506,13 @@ export function LearningWorkspace({
             },
           } : {}),
         },
-      );
+      ).catch((error: unknown) => {
+        // Only an explicit rejection of the invocation can permit a second dispatch.
+        if (scratch && error instanceof Error && scratchActionUnavailable(error)) return error;
+        throw error;
+      });
+      if (invocation instanceof Error) return invocation;
+      if (scratch) recordRoute();
       const failedResult = (invocation.results ?? [])
         .find((result) => !result.success);
       if (!invocation.ok || failedResult) {
@@ -1537,7 +1563,8 @@ export function LearningWorkspace({
       });
       throw cause;
     } finally {
-      setTextTurnPending(false);
+      // Worksheet launches own the pending flag across preparation and any text fallback.
+      if (!worksheetLesson) setTextTurnPending(false);
     }
   }, [setTextTurnPending, handleTurnComplete, learnTrace, sessionId, setWhiteboardQuestionStatus, recordHistoryRoute, rememberLessonTeacher, learnerBackground, teacher, followUpLesson, boardLessonPlugins]);
   const handleVoiceTurnError = useCallback((turnId: string, error: Error) => {
@@ -3617,6 +3644,15 @@ export function LearningWorkspace({
   }, [sendText]);
 
   // An upload is local to this submission. Only link a persistent board question once it can actually launch.
+  const latestWorksheet = useRef(worksheet);
+  useLayoutEffect(() => { latestWorksheet.current = worksheet; }, [worksheet]);
+  useLayoutEffect(() => {
+    const fail = (board: string, turnId: string) => {
+      if (board === sessionId) setWhiteboardQuestionStatus(turnId, "failed");
+    };
+    worksheetFailureListeners.add(fail);
+    return () => { worksheetFailureListeners.delete(fail); };
+  }, [sessionId, setWhiteboardQuestionStatus]);
   const worksheetLaunch = useRef<AbortController | null>(null);
   const [preparingItem, setPreparingItem] = useState<string | null>(null);
   useLayoutEffect(() => () => {
@@ -3631,26 +3667,22 @@ export function LearningWorkspace({
   // nothing judges it first, and what the learner answered goes as lesson context, not in the question shown.
   const explainWorksheetItem = useCallback(async (itemId: string) => {
     const { worksheet: sheet, frozenInk, owner } = worksheet;
-    const item = sheet?.items.find((candidate) => candidate.item_id === itemId);
-    const result = worksheet.submission?.results.find((candidate) => candidate.item_id === itemId);
-    if (!item || !result || !sheet || worksheetLaunch.current || textTurnPending || ollGenerationSessionId === sessionId) return;
+    if (!sheet || !worksheet.submission?.results.some((result) => result.item_id === itemId)
+      || worksheetLaunch.current || textTurnPending || ollGenerationSessionId === sessionId) return;
     if (aiUnavailable) { setSendError(aiUnavailableMessage); return; }
     unlockAudio();
     setSendError(null);
     setSendErrorCode(undefined);
     const language = getLocale();
     const clientTiming: LearningClientTiming = { submitted_at_epoch_ms: Date.now() };
-    const turnId = crypto.randomUUID();
-    const text = worksheetLessonRequest(item);
     const launch = new AbortController();
+    const token = getToken();
+    const live = () => worksheetLaunch.current === launch && token === getToken() && [null, owner].includes(getSelectedProfileId());
     worksheetLaunch.current = launch;
     worksheet.activate(itemId);
     try {
-      const supportsImage = () => lessonContextFields.current.get("learning.lesson.generate-from-selection")?.has("current_lesson");
       let mediaPath: string | undefined;
-      if (frozenInk && supportsImage()) {
-        const token = getToken();
-        const live = () => worksheetLaunch.current === launch && token === getToken() && [null, owner].includes(getSelectedProfileId());
+      if (frozenInk && scratchLessonSupported.current) {
         try {
           const snapshot = renderScratchDiagnosis(sheet, frozenInk, itemId);
           if (snapshot) {
@@ -3658,30 +3690,48 @@ export function LearningWorkspace({
             setTextTurnPending(true);
             const file = await snapshot;
             if (!live()) return;
-            const path = await uploadWorksheetSnapshot(file, owner, launch, clientTiming);
-            if (supportsImage()) mediaPath = path;
+            if (scratchLessonSupported.current) mediaPath = await uploadWorksheetSnapshot(file, owner, launch, clientTiming);
           }
         } catch {
           // A drawing or upload failure still leaves the original text lesson available.
         }
-        if (!live()) return;
       }
-      const visual = mediaPath ? { kind: "ink_selection" as const, mediaPath } : undefined;
-      const context = withLocale(language, () => worksheetLessonContext(item, result, worksheet.choices, { hasScratchImage: Boolean(visual) }));
+      if (!live()) return;
+      // The submitted ink is frozen, but a correction can change the answer and grade during upload.
+      const latest = latestWorksheet.current;
+      const submission = latest.latestSubmission();
+      if (!submission || submission.submission_id !== worksheet.submission.submission_id) return;
+      const item = latest.worksheet?.items.find((candidate) => candidate.item_id === itemId);
+      const result = submission.results.find((candidate) => candidate.item_id === itemId);
+      if (!item || !result) return;
+      const turnId = crypto.randomUUID();
+      const text = withLocale(language, () => worksheetLessonRequest(item));
+      const visual = mediaPath && scratchLessonSupported.current ? { kind: "ink_selection" as const, mediaPath } : undefined;
+      const context = (hasScratchImage: boolean) => withLocale(language, () => worksheetLessonContext(item, result, submission.choices, { hasScratchImage }));
+      const link = { worksheetId: sheet.worksheet_id, itemId };
       addWhiteboardQuestion({
         id: turnId, sessionId, text, origin: "composer", createdAt: new Date().toISOString(), status: "pending",
-        worksheet: { worksheetId: sheet.worksheet_id, itemId, ...(visual && { hasScratchImage: true }) },
+        worksheet: visual ? { ...link, hasScratchImage: true } : link,
       });
-      if (controlledOllLesson) setLessonToOpen(turnId);
-      onLearnerInput?.(text);
-      await startDirectLessonGeneration(turnId, text, "text", visual, clientTiming, language, context, "math");
-    } catch (cause) {
-      if (worksheetLaunch.current !== launch) return;
-      recordFailedRequest(historyRecorder, turnId);
-      setWhiteboardQuestionStatus(turnId, "failed");
-      setLessonToOpen(null);
-      setSendErrorCode(cause instanceof LessonModelError ? cause.code : undefined);
-      setSendError(cause instanceof Error ? cause.message : tr("发送失败"));
+      try {
+        if (controlledOllLesson) setLessonToOpen(turnId);
+        onLearnerInput?.(text);
+        const rejected = await startDirectLessonGeneration(turnId, text, "text", visual, clientTiming, language, context(Boolean(visual)), { subject: "math" });
+        if (rejected) {
+          if (!live()) throw rejected;
+          scratchLessonSupported.current = false;
+          updateWhiteboardQuestion(turnId, { worksheet: link });
+          await startDirectLessonGeneration(turnId, text, "text", undefined, clientTiming, language, context(false), { subject: "math" });
+        }
+      } catch (cause) {
+        // The turn now belongs to the original board, even if the learner has left it.
+        failWorksheetQuestion(sessionId, turnId);
+        recordFailedRequest(historyRecorder, turnId);
+        if (!live()) return;
+        setLessonToOpen(null);
+        setSendErrorCode(cause instanceof LessonModelError ? cause.code : undefined);
+        setSendError(cause instanceof Error ? cause.message : tr("发送失败"));
+      }
     } finally {
       if (worksheetLaunch.current === launch) {
         worksheetLaunch.current = null;
@@ -3689,7 +3739,7 @@ export function LearningWorkspace({
         setTextTurnPending(false);
       }
     }
-  }, [addWhiteboardQuestion, aiUnavailable, aiUnavailableMessage, controlledOllLesson, historyRecorder, ollGenerationSessionId, onLearnerInput, sessionId, setSendError, setSendErrorCode, setWhiteboardQuestionStatus, startDirectLessonGeneration, textTurnPending, worksheet]);
+  }, [addWhiteboardQuestion, aiUnavailable, aiUnavailableMessage, controlledOllLesson, historyRecorder, ollGenerationSessionId, onLearnerInput, sessionId, setSendError, setSendErrorCode, updateWhiteboardQuestion, startDirectLessonGeneration, textTurnPending, worksheet]);
   // The lesson that explains each question: the board's latest question for it, else the one the service remembers.
   const worksheetLessonTurns = useMemo(() => {
     const turns: Record<string, { turnId: string; pending: boolean }> = {};

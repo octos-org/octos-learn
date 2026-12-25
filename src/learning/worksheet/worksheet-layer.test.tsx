@@ -13,7 +13,7 @@ import { WorksheetView } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
   owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {}, opening: false, refresh: async () => null,
-  confirmingItems: [], choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
+  confirmingItems: [], choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), latestSubmission: () => change.submission ?? null, ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
   const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn(), onSheet: vi.fn() };

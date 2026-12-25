@@ -1,7 +1,7 @@
 import { setLocale, tr } from "@/i18n";
 import { worksheetCanvas } from "../test/worksheet-canvas";
 import * as worksheetApi from "./worksheet/worksheet-api";
-import { inkFixture, submittedFixture } from "./worksheet/worksheet-fixture";
+import { inkFixture, pagedFixture, submittedFixture } from "./worksheet/worksheet-fixture";
 import { renderLearning } from "../test/render-learning";
 import {
   act,
@@ -42,7 +42,7 @@ const historyRecordingMock = vi.hoisted(() => {
   const record = vi.fn(), stage = vi.fn();
   return { enabled: false, record, stage, recorder: { record, stage }, setClassroomBusy: vi.fn() };
 });
-import { getSelectedProfileId, setToken } from "@/api/client";
+import { getSelectedProfileId, setSelectedProfileId, setToken } from "@/api/client";
 import { awardsHeld } from "./academy/award-events";
 import { getTeacher, teacherReactions } from "./teachers/teachers";
 
@@ -1721,23 +1721,31 @@ describe("LearningWorkspace", () => {
       vi.mocked(uploadFiles).mockReset();
     });
 
-    async function openSheet({ status = "incorrect", scratch = true, available = true }:
-      { status?: "correct" | "incorrect"; scratch?: boolean; available?: boolean } = {}) {
-      const state = submittedFixture([{ item_id: "a", status: "correct" },
-        { item_id: "b", status, recognized_text: status === "correct" ? "42" : "43" }]);
-      if (scratch) state.submission!.ink.strokes.push(...inkFixture(["s2", "b", "scratch"]).strokes);
+    async function openSheet({ status = "incorrect", scratch = true, selectionSupport = "enabled", choice = false }:
+      { status?: "correct" | "incorrect"; scratch?: boolean; selectionSupport?: "enabled" | "missing" | "disabled"; choice?: boolean } = {}) {
+      const state = choice ? submittedFixture([{ item_id: "w1", status: "incorrect", source: "recognition", recognized_text: "55" },
+        { item_id: "w2", status: "correct" }, { item_id: "q1", status, source: "choice" }, { item_id: "q2", status: "correct" }])
+        : submittedFixture([{ item_id: "a", status: "correct" },
+        { item_id: "b", status, source: "recognition", recognized_text: status === "correct" ? "42" : "43" }]);
+      if (choice) {
+        state.worksheet = pagedFixture();
+        state.submission!.choices = { q1: "x" };
+        state.submission!.ink = inkFixture(["s1", "w1", "answer"], ["s2", "q1", "scratch"]);
+      } else if (scratch) state.submission!.ink.strokes.push(...inkFixture(["s2", "b", "scratch"]).strokes);
       const linkLesson = vi.fn(async () => state);
+      const confirm = vi.fn();
       vi.spyOn(worksheetApi, "openWorksheetApi").mockResolvedValue({
-        owner: "learner", forSession: async () => state, linkLesson,
+        owner: "learner", forSession: async () => state, linkLesson, confirm,
       } as unknown as worksheetApi.WorksheetApi);
       sessionFilesMock.listSkillActions.mockResolvedValue(lessonActionsWithContext
-        .filter(({ id }) => available || id !== selection)
-        .map(({ id }) => ({ id, input_schema: { properties: { current_lesson: {}, plugins: { items: { enum: ["math", "physics"] } } } } })));
+        .filter(({ id }) => selectionSupport !== "missing" || id !== selection)
+        .map(({ id }) => ({ id, ...(id === selection && selectionSupport === "disabled" && { available: false }),
+          input_schema: { properties: { current_lesson: {}, plugins: { items: { enum: ["math", "physics"] } } } } })));
       vi.mocked(uploadFiles).mockReset().mockResolvedValue(["uploads/work.png"]);
       const view = await renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()}
         worksheetRequest={{ pack_id: "prototype-three" }} />);
-      const button = await screen.findByTestId("worksheet-explain-b");
-      return { ...worksheetCanvas(), button, linkLesson, unmount: view.unmount };
+      const button = await screen.findByTestId(choice ? "worksheet-explain-q1" : "worksheet-explain-b");
+      return { ...worksheetCanvas(), button, linkLesson, confirm, state, unmount: view.unmount };
     }
 
     it.each(["incorrect", "correct"] as const)("sends the %s answer and scratch work in one math lesson and shows the badge", async (status) => {
@@ -1760,8 +1768,9 @@ describe("LearningWorkspace", () => {
       expect(linkLesson).toHaveBeenCalledWith("sheet-1", "sub-1", "b", question.id);
     });
 
-    it.each(["no scratch", "no selection action", "render error", "upload error", "missing path"])("uses one plain math request for %s", async (reason) => {
-      const { button, encode } = await openSheet({ scratch: reason !== "no scratch", available: reason !== "no selection action" });
+    it.each(["no scratch", "no selection action", "disabled action", "render error", "upload error", "missing path"])("uses one plain math request for %s", async (reason) => {
+      const { button, encode } = await openSheet({ scratch: reason !== "no scratch",
+        selectionSupport: reason === "disabled action" ? "disabled" : reason === "no selection action" ? "missing" : "enabled" });
       if (reason === "render error") encode.mockImplementationOnce((done) => done(null));
       if (reason === "upload error") vi.mocked(uploadFiles).mockRejectedValueOnce(new Error("offline"));
       if (reason === "missing path") vi.mocked(uploadFiles).mockResolvedValueOnce([]);
@@ -1779,6 +1788,133 @@ describe("LearningWorkspace", () => {
       await waitFor(() => expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "answered" }]));
       expect(screen.queryByText("已附草稿过程")).toBeNull();
       expect(loadWhiteboardQuestions(sessionId)[0].worksheet?.hasScratchImage).toBeUndefined();
+    });
+
+    const unavailable = `rpc-error[-32602] skill action '${selection}' is not available in this session`;
+
+    it("reuses one card and turn for a definitive pre-acceptance rejection and removes the scratch badge", async () => {
+      historyRecordingMock.enabled = true;
+      const { button, linkLesson } = await openSheet();
+      sessionFilesMock.invokeSkillAction.mockRejectedValueOnce(new Error(unavailable));
+      fireEvent.click(button);
+      await waitFor(() => expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "answered" }]));
+      const [question] = loadWhiteboardQuestions(sessionId);
+      expect(question.worksheet?.hasScratchImage).toBeUndefined();
+      expect(screen.queryByText("已附草稿过程")).toBeNull();
+      expect(linkLesson).toHaveBeenCalledOnce();
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(2);
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenNthCalledWith(1, sessionId, selection, expect.objectContaining({ turn_id: question.id }));
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenNthCalledWith(2, sessionId, "learning.lesson.generate", expect.objectContaining({
+        turn_id: question.id, request_source: "self_contained", plugins: ["math"], current_lesson: expect.not.stringMatching(/附图|草稿/),
+      }));
+      expect(historyRecordingMock.record).toHaveBeenCalledWith(expect.objectContaining({ kind: "question_routed", data: expect.objectContaining({ media: [] }) }));
+      expect(historyRecordingMock.record).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "request_failed" }));
+    });
+
+    it.each(["lost response", "accepted"])("never retries a selection with an uncertain or accepted outcome (%s)", async (outcome) => {
+      const { button } = await openSheet();
+      if (outcome === "lost response") sessionFilesMock.invokeSkillAction.mockRejectedValueOnce(new Error("timeout"));
+      else sessionFilesMock.getSessionFiles.mockRejectedValueOnce(new Error(unavailable));
+      fireEvent.click(button);
+      await waitFor(() => expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "failed" }]));
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
+    });
+
+    it("attaches just the paged choice's scratch panel and reads the latest choice even at the same revision", async () => {
+      const { button, confirm, state, context } = await openSheet({ choice: true });
+      let finish!: (paths: string[]) => void;
+      vi.mocked(uploadFiles).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      fireEvent.click(button);
+      await waitFor(() => expect(uploadFiles).toHaveBeenCalledOnce());
+      expect(context.fillText.mock.calls.map(([label]) => label)).toEqual(["草稿区"]);
+      const submission = state.submission!;
+      confirm.mockResolvedValueOnce({ ...state, submission: { ...submission, choices: { q1: "y" },
+        results: [{ item_id: "w1", status: "correct", recognized_text: "56", source: "learner", revision: 2 }, ...submission.results.slice(1)] } });
+      fireEvent.click(screen.getByTestId("worksheet-misread-w1"));
+      const form = screen.getByTestId("worksheet-confirm-w1");
+      fireEvent.change(within(form).getByRole("textbox"), { target: { value: "56" } });
+      fireEvent.submit(form);
+      await screen.findByTestId("worksheet-corrected-w1-0");
+      await act(async () => finish(["uploads/work.png"]));
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith(sessionId, selection, expect.objectContaining({
+        paths: ["uploads/work.png"], current_lesson: expect.stringContaining("学生的答案：9"),
+      }));
+    });
+
+    it.each(["corrected", "removed"])("rechecks the result when it is %s during upload", async (change) => {
+      const { button, confirm } = await openSheet();
+      let finish!: (paths: string[]) => void;
+      vi.mocked(uploadFiles).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+      fireEvent.click(button);
+      await waitFor(() => expect(uploadFiles).toHaveBeenCalledOnce());
+      const updated = submittedFixture([{ item_id: "a", status: "correct" },
+        { item_id: "b", status: "correct", recognized_text: "42", source: "learner", revision: 2 }]);
+      if (change === "removed") updated.submission!.results.pop();
+      confirm.mockResolvedValueOnce(updated);
+      fireEvent.click(screen.getByTestId("worksheet-misread-b"));
+      const form = screen.getByTestId("worksheet-confirm-b");
+      fireEvent.change(within(form).getByRole("textbox"), { target: { value: "42" } });
+      expect(loadWhiteboardQuestions(sessionId)).toEqual([]);
+      // The reply and upload can settle in the same React batch.
+      await act(async () => {
+        fireEvent.submit(form);
+        finish(["uploads/work.png"]);
+      });
+      if (change === "removed") {
+        expect(sessionFilesMock.invokeSkillAction).not.toHaveBeenCalled();
+        expect(loadWhiteboardQuestions(sessionId)).toEqual([]);
+        return;
+      }
+      expect(screen.getByTestId("worksheet-corrected-b-0")).toBeTruthy();
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith(sessionId, selection, expect.objectContaining({
+        current_lesson: expect.stringMatching(/学生的答案：42\n批改结果：正确。\n.*验算/),
+      }));
+    });
+
+    it.each(["profile change", "board closed"])("settles a persisted question after a late rejection on %s", async (change) => {
+      historyRecordingMock.enabled = true;
+      const { button, unmount } = await openSheet();
+      let reject!: (error: Error) => void;
+      sessionFilesMock.invokeSkillAction.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+      fireEvent.click(button);
+      await waitFor(() => expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "pending" }]));
+      const [question] = loadWhiteboardQuestions(sessionId);
+      if (change === "profile change") act(() => setSelectedProfileId("other"));
+      else unmount();
+      const other = { ...question, sessionId: "other-board" };
+      saveWhiteboardQuestions(other.sessionId, [other]);
+      await act(async () => reject(new Error(unavailable)));
+      expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ id: question.id, status: "failed" }]);
+      expect(loadWhiteboardQuestions(other.sessionId)).toEqual([other]);
+      expect(historyRecordingMock.record).toHaveBeenCalledWith(expect.objectContaining({ kind: "request_failed", questionId: question.id }));
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
+      expect(screen.queryByText(unavailable)).toBeNull();
+    });
+
+    it("keeps the next profile's request busy when the old worksheet invocation fails", async () => {
+      const { button } = await openSheet();
+      let reject!: (error: Error) => void;
+      let accept!: () => void;
+      sessionFilesMock.invokeSkillAction
+        .mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }))
+        .mockImplementationOnce(() => new Promise((resolve) => {
+          accept = () => resolve({ action_id: "learning.lesson.generate", ok: true, results: [] });
+        }));
+      fireEvent.click(button);
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce());
+      act(() => setSelectedProfileId("other"));
+      const input = await screen.findByLabelText<HTMLTextAreaElement>(tr("输入学习问题"));
+      fireEvent.change(input, { target: { value: "请讲解单位圆" } });
+      fireEvent.submit(input.closest("form")!);
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(2));
+      await act(async () => reject(new Error("old request failed")));
+      expect(screen.queryByText("old request failed")).toBeNull();
+      expect(input.disabled).toBe(true);
+      expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "failed" }, { status: "pending" }]);
+      await act(async () => accept());
+      expect(input.disabled).toBe(false);
+      expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "failed" }, { status: "answered" }]);
     });
 
     it("ignores repeated presses and a late upload after the worksheet closes", async () => {

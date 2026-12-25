@@ -13,11 +13,19 @@ describe("worksheet scratch diagnosis", () => {
     vi.restoreAllMocks();
   });
 
-  it("does no measurement or rendering for answer-only ink, another item or a choice with scratch ink", () => {
-    const sheet = pagedFixture(), ink = inkFixture(["1", "w1", "answer"], ["2", "q1", "scratch"]);
+  it("does no measurement or rendering for answer-only ink, another item or a choice without a scratch box", () => {
+    const sheet = worksheetFixture(), ink = inkFixture(["1", "b", "answer"], ["2", "a", "scratch"]);
     const create = vi.spyOn(document, "createElementNS");
-    for (const id of ["w1", "q1", "missing"]) expect(renderScratchDiagnosis(sheet, ink, id)).toBeNull();
+    for (const id of ["b", "a", "missing"]) expect(renderScratchDiagnosis(sheet, ink, id)).toBeNull();
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("renders only the scratch panel for a paged choice, even with stray answer ink", async () => {
+    const { context } = worksheetCanvas();
+    const ink = inkFixture(["1", "q1", "scratch"], ["2", "q1", "answer"], ["3", "q2", "scratch"]);
+    expect(await renderScratchDiagnosis(pagedFixture(), ink, "q1")).toBeInstanceOf(File);
+    expect(context.fillText.mock.calls.map(([label]) => label)).toEqual(["草稿区"]);
+    expect(context.stroke.mock.calls.filter(([path]) => path)).toHaveLength(1);
   });
 
   it("keeps all and only this item's scratch strokes when its answer is empty", () => {
