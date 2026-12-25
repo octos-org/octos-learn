@@ -16,6 +16,8 @@ import {
   INK_SELECTION_FORMAT,
   INK_SELECTION_FORMAT_VERSION,
   inkSvgChecksum,
+  createInkDocumentRecord,
+  type InkDocumentStore,
   type InkSelectionSnapshot,
 } from "octos-lesson-language/ink-runtime";
 import type {
@@ -29,6 +31,8 @@ import {
   buildDegradedVisualRetryContext,
   buildDegradedVisualRetryPrompt,
 } from "./degraded-visual-retry";
+import * as documents from "./learning-document-store";
+import { ollPlaybackStorageKey } from "./oll/oll-playback-storage";
 import * as boardRuntime from "./oll/oll-lesson-runtime";
 import { LearningWorkspace } from "./learning-workspace";
 import { saveSelectionEnhancementState, selectionSnapshotToPngFile } from "./selection-enhancements";
@@ -37,6 +41,8 @@ import { SelectionRequestState } from "./selection-request-state";
 import { loadWhiteboardQuestions, saveWhiteboardQuestions, whiteboardQuestionsStorageKey } from "./whiteboard-questions";
 import * as admissionFastGate from "./admission-fast-gate";
 import { LearnTraceRecorder } from "./learn-trace";
+import type { CanonicalEvent } from "octos-lesson-language";
+import { compilePlaybackOperations } from "octos-lesson-language/player";
 import { parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
 import mathTwoPointsSource from "./oll/fixtures/math-two-points.canonical.jsonl?raw";
 
@@ -3732,6 +3738,77 @@ describe("LearningWorkspace", () => {
         }),
       );
     });
+  });
+
+  it.each([
+    { strict: false, mode: "live" }, { strict: true, mode: "live" },
+    { strict: false, mode: "review" }, { strict: true, mode: "review" },
+  ] as const)("recovers pending ink on a completed $mode checkpoint (StrictMode=$strict)", async ({ strict, mode }) => {
+    const actual = await vi.importActual<typeof documents>("./learning-document-store");
+    const playback = vi.spyOn(documents, "createIndexedPlaybackStore").mockImplementation(actual.createIndexedPlaybackStore);
+    const saved = vi.spyOn(documents, "hasStoredInk").mockImplementation(actual.hasStoredInk);
+    const sessionId = `completed-${mode}-${strict}`;
+    const key = ollPlaybackStorageKey(sessionId, "math-two-points");
+    const base = `octos-learning-ink:v1:${sessionId}`;
+    const target = base + ":replay:2";
+    const original = await createInkDocumentRecord({
+      documentId: `learning-session:${sessionId}:student-ink`, documentVersion: 1, editorVersion: "1",
+      svg: '<svg><path d="M0 0L1 1"/></svg>',
+    });
+    const defaultMount = inkRuntimeMock.mountInkRuntime.getMockImplementation()!;
+    let reloaded = false;
+    const imports = vi.fn();
+    inkRuntimeMock.mountInkRuntime.mockImplementation((options: {
+      store: InkDocumentStore; storageKey: string; documentId: string;
+    }) => ({
+      ...defaultMount(options),
+      async mergeSavedDocument(source: string) {
+        imports(source, options.storageKey);
+        // Reload after the final playback commit, before the import can save.
+        if (!reloaded) return new Promise(() => {});
+        const record = await options.store.load(source);
+        if (record) await options.store.save(options.storageKey, { ...record, document_id: options.documentId });
+      },
+    }));
+    const open = (playbackMode: "live" | "review") => renderLearning(
+      <LearningWorkspace sessionId={sessionId} playbackMode={playbackMode} ollFixture="math-two-points" onBack={vi.fn()} />,
+      { reactStrictMode: strict },
+    );
+    try {
+      await documents.initializeLearningDocuments();
+      await documents.indexedInkStore.save(base, original);
+      const first = await open("review");
+      const replay = await screen.findByRole("button", { name: tr("重新播放 OLL 课程") });
+      await waitFor(() => expect(screen.getByText(tr("课程完成"))).toBeTruthy());
+      fireEvent.click(replay);
+      fireEvent.click(replay);
+      expect(imports).not.toHaveBeenCalled();
+      const next = screen.getByRole("button", { name: tr("下一 OLL Beat") }) as HTMLButtonElement;
+      for (let i = 0; i < 30 && !next.disabled; i++) fireEvent.click(next);
+      await waitFor(() => expect(imports).toHaveBeenCalledWith(base, target));
+      await documents.flushLearningDocumentWrites();
+      // The classroom stays open for follow-ups, so completion is the
+      // final operation cursor, even when the incremental player says waiting.
+      const checkpoint = await documents.learningDocument.load<{ cursor: number; canonical_events: CanonicalEvent[] }>(key);
+      expect(checkpoint!.cursor).toBe(compilePlaybackOperations(checkpoint!.canonical_events, { allowIncomplete: true }).length);
+      expect(next.disabled).toBe(true);
+      expect(documents.storedInkReplay(sessionId)).toMatchObject({ run: 2, pending: [0] });
+      expect(await documents.indexedInkStore.load(target)).toBeNull();
+      first.unmount();
+      await documents.flushLearningDocumentWrites();
+      localStorage.clear();
+      reloaded = true;
+      imports.mockClear();
+      await open(mode);
+      await waitFor(() => expect(documents.storedInkReplay(sessionId)?.pending).toEqual([]));
+      expect(imports.mock.calls).toEqual([[base, target]]);
+      expect(await documents.indexedInkStore.load(target)).toMatchObject({ svg: original.svg });
+      expect(localStorage.getItem(`octos-learning-ink-merge-source:v2:${sessionId}`)).toBeNull();
+      expect(screen.queryByText(/等待恢复笔迹/)).toBeNull();
+    } finally {
+      playback.mockRestore();
+      saved.mockRestore();
+    }
   });
 
   it("restores earlier ink into the current document after replay completes", async () => {

@@ -576,7 +576,7 @@ export function LearningWorkspace({
   const [plainReplySpoken, setPlainReplySpoken] = useState(false);
   const [pausedLessonSource, setPausedLessonSource] = useState<string | null>(null);
   const [inkReplay] = useState(() => createInkReplay(sessionId));
-  const [inkPlayback, setInkPlayback] = useState(inkReplay.snapshot);
+  const [inkPlayback, setInkPlayback] = useState(() => ({ ...inkReplay.snapshot(), recovered: true }));
   const { target: inkSessionId, source: inkMergeSourceSessionId } = inkPlayback;
   // An explicit seek that keeps the playback course (the next Beat, viewing a Step or Beat): the board's camera
   // follows the lesson again (North Star M1b). Replays and played Steps or Beats do so through `playbackCourseTarget`.
@@ -1875,7 +1875,7 @@ export function LearningWorkspace({
     voiceConversationOptions,
   );
   const beginFreshInkPlayback = useCallback(() => {
-    setInkPlayback(inkReplay.begin());
+    setInkPlayback({ ...inkReplay.begin(), recovered: false });
   }, [inkReplay]);
   const markPlaybackCourse = useCallback((stepId?: string) => {
     const topic = (stepId
@@ -4126,6 +4126,8 @@ export function LearningWorkspace({
           onInkSaveHandlerChange={onInkSaveHandlerChange}
           onCourseRendered={handleCourseRendered}
           inkMergeSourceSessionId={inkMergeSourceSessionId ?? undefined}
+          inkStore={inkReplay.store}
+          recoveringInk={inkPlayback.recovered}
           mergeInkSources={inkReplay.mergeSources}
           onInkMergeComplete={handleInkMergeComplete}
           onBoardWritingReady={setBoardWritingReady}

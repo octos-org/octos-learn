@@ -285,6 +285,10 @@ function installAdvance(session: BrowserLessonSession, advance: BrowserLessonSes
   return () => { session.advance = original; };
 }
 
+// Session-local operation IDs can repeat after reconstruction. Only opaque
+// handles cross the board boundary, including on a delayed pointer release.
+let nextVariableHandle = 0;
+
 export function useOllLessonRuntime({
   source,
   storageKey,
@@ -524,7 +528,7 @@ export function useOllLessonRuntime({
   }, [session, capture]);
   // A seek discards OLL's pending variable operations synchronously. Stop
   // producers before that happens, including frames queued by the board.
-  const variableOperations = useRef(new Set<string>());
+  const variableOperations = useRef(new Map<string, string>());
   const beforeSeek = useRef(new Set<() => void>());
   const onBeforeSeek = useCallback((cancel: () => void) => {
     beforeSeek.current.add(cancel);
@@ -535,7 +539,14 @@ export function useOllLessonRuntime({
     variableOperations.current.clear();
     beforeSeek.current.forEach(cancel => cancel());
   }, []);
-  useLayoutEffect(() => cancelVariableInput, [session, cancelVariableInput]);
+  const variableSession = useRef<BrowserLessonSession | null>(null);
+  useLayoutEffect(() => {
+    variableSession.current = session;
+    return () => {
+      variableSession.current = null;
+      cancelVariableInput();
+    };
+  }, [session, cancelVariableInput]);
   const restart = useCallback(() => {
     if (!session) return;
     cancelVariableInput();
@@ -614,23 +625,26 @@ export function useOllLessonRuntime({
     value: number,
     event: StudentVariableInputEvent,
   ): string | void => {
-    if (!session) return;
-    if (session.failure) return;
+    if (!session || session !== variableSession.current || session.failure) return;
     try {
       if (event.phase === "start") {
         const id = session.beginStudentVariableOperation(alias, {
           control: event.control,
           input: event.input,
         });
-        if (id) variableOperations.current.add(id);
-        return id;
+        if (!id) return;
+        const handle = String(++nextVariableHandle);
+        variableOperations.current.set(handle, id);
+        return handle;
       }
-      if (!event.operation_id || !variableOperations.current.has(event.operation_id)) return;
+      if (!event.operation_id) return;
+      const id = variableOperations.current.get(event.operation_id);
+      if (!id) return;
       if (event.phase === "update") {
-        session.updateStudentVariableOperation(event.operation_id, value);
+        session.updateStudentVariableOperation(id, value);
       } else {
         variableOperations.current.delete(event.operation_id);
-        session.commitStudentVariableOperation(event.operation_id, value);
+        session.commitStudentVariableOperation(id, value);
       }
     } catch (error) {
       session.reportFailure("input", error);

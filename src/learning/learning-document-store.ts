@@ -7,7 +7,12 @@ import { belongsToDeletedBoard } from './deleted-boards';
 export const LEARNING_DATABASE_NAME = 'octos-learning-documents';
 const DOCUMENTS = 'documents';
 const inkKeys = new Set<string>();
-const pending = new Map<string, unknown>();
+const REPLAY_PREFIX = 'octos-learning-ink-replay:v1:';
+export type InkReplayState = { sessionId: string; run: number; pending: number[] };
+const replays = new Map<string, InkReplayState>();
+type ReplayCommit = { state: InkReplayState; destination?: { key: string; record: InkDocumentRecord } };
+type DocumentWrite = { value: unknown; replay?: ReplayCommit };
+const pending = new Map<string, DocumentWrite>();
 const failures = new Map<string, unknown>();
 const inkCommitWaiters = new Map<string, Set<() => void>>();
 const listeners = new Set<() => void>();
@@ -56,7 +61,15 @@ async function transact<T>(mode: IDBTransactionMode, operation: (store: IDBObjec
   const db = await openLearningDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(DOCUMENTS, mode);
-    const request = operation(tx.objectStore(DOCUMENTS));
+    let request: IDBRequest<T>;
+    try {
+      request = operation(tx.objectStore(DOCUMENTS));
+    } catch (error) {
+      // A synchronous put failure must also roll back earlier requests.
+      tx.abort();
+      reject(error);
+      return;
+    }
     // Request success is not durability: only the transaction commit counts.
     tx.oncomplete = () => resolve(request.result);
     tx.onabort = () => reject(tx.error ?? new Error(tr("本地保存事务已中止")));
@@ -68,6 +81,13 @@ export function initializeLearningDocuments(): Promise<void> {
   if (initialization) return initialization;
   initialization = (async () => {
     const keys = await transact('readonly', store => store.getAllKeys());
+    // Only read the small replay headers. SVGs stay on disk until opened.
+    const headers: InkReplayState[] = await transact('readonly', store =>
+      store.getAll(IDBKeyRange.bound(REPLAY_PREFIX, REPLAY_PREFIX + '\uffff')));
+    replays.clear();
+    for (const header of headers) {
+      if (!isDeletedBoardKey(REPLAY_PREFIX + header.sessionId)) replays.set(header.sessionId, header);
+    }
     inkKeys.clear();
     // Left by a deletion that could not finish, or by another page that had the board open. They stay unlisted should this
     // fail too: it must not keep the other documents from opening.
@@ -82,7 +102,8 @@ export function initializeLearningDocuments(): Promise<void> {
   return initialization;
 }
 
-const isDeletedBoardKey = (key: IDBValidKey) => typeof key === 'string' && belongsToDeletedBoard(key);
+const isDeletedBoardKey = (key: IDBValidKey) => typeof key === 'string'
+  && belongsToDeletedBoard(key.startsWith(REPLAY_PREFIX) ? 'octos-learning-ink:v1:' + key.slice(REPLAY_PREFIX.length) : key);
 /** Waiting submissions from before they named their account and board; nothing reads them. */
 const isPrototypeSubmission = (key: IDBValidKey) => typeof key === 'string' && key.startsWith('octos-learning-worksheet-submission:v1:');
 async function removeDeletedBoardDocuments(): Promise<void> {
@@ -103,6 +124,7 @@ async function removeDeletedBoardDocuments(): Promise<void> {
 export function purgeDeletedBoardDocuments(): Promise<void> {
   const work = queue.then(async () => {
     await removeDeletedBoardDocuments();
+    for (const id of replays.keys()) if (isDeletedBoardKey(REPLAY_PREFIX + id)) replays.delete(id);
     for (const key of [...pending.keys(), ...failures.keys(), ...inkKeys]) {
       if (!isDeletedBoardKey(key)) continue;
       pending.delete(key); failures.delete(key); inkKeys.delete(key);
@@ -124,15 +146,16 @@ async function read<T>(key: string): Promise<T | undefined> {
   await queue;
   return transact('readonly', store => store.get(key)) as Promise<T | undefined>;
 }
-function write(key: string, value: unknown): Promise<void> {
-  const snapshot = value === undefined ? undefined : structuredClone(value);
+function write(key: string, value: unknown, replay?: ReplayCommit): Promise<void> {
+  const snapshot = structuredClone({ value, replay });
   pending.set(key, snapshot);
   const work = queue.then(async () => {
     try {
       // A board deleted meanwhile, here or in another page, is not written back.
-      const removed = snapshot === undefined || isDeletedBoardKey(key);
+      const removed = snapshot.value === undefined || isDeletedBoardKey(key);
       if (removed) await transact('readwrite', store => store.delete(key));
-      else await transact('readwrite', store => store.put(snapshot, key));
+      else if (snapshot.replay) await commitReplay(key, snapshot.replay);
+      else await transact('readwrite', store => store.put(snapshot.value, key));
       if (key.startsWith('octos-learning-ink:v1:')) {
         if (removed) inkKeys.delete(key); else inkKeys.add(key);
       }
@@ -167,7 +190,7 @@ export async function flushLearningDocumentWrites(): Promise<void> {
 
 export async function retryLearningDocumentWrites(): Promise<void> {
   await queue;
-  await Promise.all([...pending].map(([key, value]) => write(key, value)));
+  await Promise.all([...pending].map(([key, snapshot]) => write(key, snapshot.value, snapshot.replay)));
 }
 
 /** A document of the page's own. Saving resolves once it is committed; `undefined` removes it. */
@@ -176,19 +199,54 @@ export const learningDocument = {
   save: (key: string, value: unknown): Promise<void> => write(key, value),
 };
 
-export const indexedInkStore: InkDocumentStore = {
-  async load(key) { return await read<InkDocumentRecord>(key) ?? null; },
-  save: (key, record) => new Promise<void>(resolve => {
-    // Keep the Runtime's save transaction pending on a disk failure. Retrying
-    // commits that same document and resumes its merge exactly once, without
-    // importing the old SVG again or claiming the ink has already been saved.
+// Keep the caller waiting through a failed transaction. Retry commits the
+// same snapshot, including any merge receipt, without importing SVG again.
+function writeInk(key: string, value: unknown, replay?: ReplayCommit): Promise<void> {
+  return new Promise<void>(resolve => {
     const waiters = inkCommitWaiters.get(key) ?? new Set<() => void>();
     waiters.add(resolve);
     inkCommitWaiters.set(key, waiters);
-    void write(key, record).catch(() => undefined);
-  }),
+    void write(key, value, replay).catch(() => undefined);
+  });
+}
+
+export const indexedInkStore: InkDocumentStore = {
+  async load(key) { return await read<InkDocumentRecord>(key) ?? null; },
+  save: (key, record) => writeInk(key, record),
   remove: key => write(key, undefined),
 };
+
+export function storedInkReplay(sessionId: string) {
+  return replays.get(sessionId);
+}
+
+export function saveInkReplay(state: InkReplayState, destination?: ReplayCommit['destination']) {
+  return writeInk(REPLAY_PREFIX + state.sessionId, state, { state, destination });
+}
+
+async function commitReplay(key: string, { state, destination }: ReplayCommit) {
+  const obsolete: string[] = [];
+  // A cumulative receipt is issued only after all outgoing editors drained.
+  // Match exact document keys so worksheets and unrelated boards survive.
+  if (!state.pending.length) {
+    const base = 'octos-learning-ink:v1:' + state.sessionId;
+    const prefix = base + ':replay:';
+    for (const candidate of inkKeys) {
+      const suffix = candidate.slice(prefix.length);
+      if (candidate === base || (candidate.startsWith(prefix) && /^\d+$/u.test(suffix) && Number(suffix) < state.run)) {
+        obsolete.push(candidate);
+      }
+    }
+  }
+  await transact('readwrite', store => {
+    if (destination) store.put(destination.record, destination.key);
+    for (const old of obsolete) store.delete(old);
+    return store.put(state, key);
+  });
+  replays.set(state.sessionId, state);
+  if (destination) inkKeys.add(destination.key);
+  for (const old of obsolete) inkKeys.delete(old);
+}
 
 // OLL's playback contract is synchronous. Hydrate only this session's three
 // records before constructing the player; subsequent writes commit asynchronously.

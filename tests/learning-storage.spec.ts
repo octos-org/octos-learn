@@ -101,3 +101,47 @@ test('interrupted replay restores original and intermediate ink exactly once aft
   await expect(status).toContainText('2 项笔迹');
   await expect(status).toContainText('已保存');
 });
+
+test('a completed replay reopens with pending ink when the receipt failed and localStorage is full', async ({ page }) => {
+  await openCourse(page);
+  await draw(page);
+  const status = page.locator('.learning-ink-status');
+  await expect(status).toContainText('已保存');
+  const id = new URL(page.url()).searchParams.get('course-instance');
+  expect(id).toBeTruthy();
+  const base = `octos-learning-ink:v1:${id}`;
+  const header = `octos-learning-ink-replay:v1:${id}`;
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('octos-learning-ink-')) throw new DOMException('full', 'QuotaExceededError');
+      set.call(this, key, value);
+    };
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (String(key).startsWith('octos-learning-ink-replay:') && !value.pending.length) {
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      return put.call(this, value, key!);
+    };
+  });
+  const replay = page.getByRole('button', { name: '重新播放 OLL 课程', exact: true });
+  await replay.click();
+  await replay.click();
+  await page.getByRole('button', { name: '暂停 OLL 课程', exact: true }).click();
+  await finishCourse(page);
+  await expect(page.getByRole('alert')).toContainText('本地保存失败');
+  await expect(status).toContainText('等待恢复笔迹');
+  expect(await readLearningDocument(page, header)).toMatchObject({ run: 2, pending: [0] });
+  expect(await readLearningDocument(page, base)).toBeTruthy();
+  await page.reload();
+  await expect(status).toContainText('1 项笔迹');
+  await expect(status).toContainText('已保存');
+  expect(await readLearningDocument(page, header)).toMatchObject({ run: 2, pending: [] });
+  expect(await readLearningDocument(page, base)).toBeNull();
+  expect(await readLearningDocument(page, base + ':replay:1')).toBeNull();
+  expect(await readLearningDocument(page, base + ':replay:2')).toBeTruthy();
+  await page.reload();
+  await expect(status).toContainText('1 项笔迹');
+  await expect(status).toContainText('已保存');
+});

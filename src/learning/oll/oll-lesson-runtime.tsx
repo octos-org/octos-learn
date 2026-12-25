@@ -827,6 +827,8 @@ export function LearningWhiteboard({
   portableCourseRegion,
   inkSessionId,
   inkMergeSourceSessionId,
+  inkStore = indexedInkStore,
+  recoveringInk = false,
   mergeInkSources,
   onInkMergeComplete,
   loadingState,
@@ -891,6 +893,8 @@ export function LearningWhiteboard({
   };
   inkSessionId?: string;
   inkMergeSourceSessionId?: string;
+  inkStore?: typeof indexedInkStore;
+  recoveringInk?: boolean;
   mergeInkSources?: MergeInkSources;
   onInkMergeComplete?: (
     sourceSessionId: string,
@@ -1116,10 +1120,12 @@ export function LearningWhiteboard({
   const selectionSourceCheckVersionRef = useRef<number | null>(null);
   const selectionClassificationRequestRef = useRef(0);
   const unsubscribeInkRef = useRef<(() => void) | null>(null);
+  const cancelBoardDrag = useRef<(() => void) | null>(null);
   const sliderOperationsRef = useRef(new Map<string, {
     input: StudentInputMethod;
     value: number;
     operationId?: string;
+    pointerId?: number;
   }>());
   const cancelledSliders = useRef(new Set<string>());
   const pendingSliderUpdatesRef = useRef(new Map<string, number>());
@@ -2549,6 +2555,7 @@ export function LearningWhiteboard({
     alias: string,
     value: number,
     input: StudentInputMethod,
+    pointerId?: number,
   ) => {
     cancelledSliders.current.delete(alias);
     if (sliderOperationsRef.current.has(alias)) return;
@@ -2558,6 +2565,7 @@ export function LearningWhiteboard({
       input,
     });
     sliderOperationsRef.current.set(alias, {
+      pointerId,
       input,
       value,
       ...(typeof operationId === "string" ? { operationId } : {}),
@@ -2601,10 +2609,10 @@ export function LearningWhiteboard({
     alias: string,
     value: number,
     trackWidth = 0,
+    pointerId?: number,
   ) => {
-    cancelledSliders.current.delete(alias);
     const active = sliderOperationsRef.current.get(alias);
-    if (!active) return;
+    if (!active || (pointerId !== undefined && active.pointerId !== pointerId)) return;
     const pendingValue = pendingSliderUpdatesRef.current.get(alias)
       ?? active.value
       ?? value;
@@ -2662,15 +2670,23 @@ export function LearningWhiteboard({
     pendingBoardVariableUpdatesRef.current.clear();
   }, []);
   const onBeforeSeek = runtime?.onBeforeSeek;
-  useLayoutEffect(() => onBeforeSeek?.(() => {
+  const cancelVariableGesture = useCallback(() => {
     cancelVariableFrames();
+    cancelBoardDrag.current?.();
     const active = sliderOperationsRef.current;
     if (!active.size) return;
     // A still-held pointer can send change events until release.
     active.forEach((_, alias) => cancelledSliders.current.add(alias));
     active.clear();
     setDraggedSliderValues({});
-  }), [cancelVariableFrames, onBeforeSeek]);
+  }, [cancelVariableFrames]);
+  useLayoutEffect(() => {
+    const unsubscribe = onBeforeSeek?.(cancelVariableGesture);
+    return () => {
+      unsubscribe?.();
+      cancelVariableGesture();
+    };
+  }, [cancelVariableGesture, onBeforeSeek]);
 
   useLayoutEffect(() => {
     runtimeRef.current = runtime ?? null;
@@ -3277,7 +3293,6 @@ export function LearningWhiteboard({
     zoneHost.setAttribute("aria-hidden", "true");
     const unmountZoneLayer = mounted.view.mountWorldLayer(zoneHost, { behind: true });
     setZoneLayer(zoneHost);
-    const sliderOperations = sliderOperationsRef.current;
     inkActivityReportedRef.current = false;
     setInkAvailable(false);
     setInkSupportsColors(false);
@@ -3291,6 +3306,7 @@ export function LearningWhiteboard({
     let active = true;
     let ink: LearningInkRuntime | null = null;
     let inkDestroyed = false;
+    let cancelInitialRead: (() => void) | undefined;
     // Register before the editor so a synthetic stroke ends before its camera
     // transform updates. No old screen point crosses a view change.
     let previousHandwritingCamera: CameraSnapshot["camera"] | undefined;
@@ -3308,6 +3324,13 @@ export function LearningWhiteboard({
       handwritingInputRef.current?.pause("tool");
       inkDestroyed = true;
       const previous = ink;
+      // Strict Mode replaces the first editor before its read returns. OLL
+      // drains reads during destroy, so abandon only a pristine initial load.
+      // A failed load skips export and cannot overwrite the stored document.
+      if (cancelInitialRead && previous.state.saved && previous.state.content_revision === 0 && inkInput(previous).idle) {
+        cancelInitialRead();
+      }
+      cancelInitialRead = undefined;
       ink = null;
       worksheetTrackerRef.current?.destroy();
       worksheetTrackerRef.current = null;
@@ -3347,11 +3370,22 @@ export function LearningWhiteboard({
         return beside ? inkZonesBeside(beside, camera, bounds) : null;
       };
       inkCameraGate = createInkCameraGate(mounted.view);
+      const storageKey = mountedSheet ? mountedSheet.key : `octos-learning-ink:v1:${session}`;
+      const store = sheet ? worksheetInkStore(indexedInkStore, ledger) : inkStore;
       const current = ink = mountInkRuntime({
         board: inkCameraGate.editorBoard,
         viewport,
-        storageKey: mountedSheet ? mountedSheet.key : `octos-learning-ink:v1:${session}`,
-        store: sheet ? worksheetInkStore(indexedInkStore, ledger) : indexedInkStore,
+        storageKey,
+        store: {
+          ...store,
+          load(key) {
+            if (key !== storageKey) return store.load(key);
+            return new Promise((resolve, reject) => {
+              cancelInitialRead = () => reject(new DOMException("Editor closed", "AbortError"));
+              Promise.resolve(store.load(key)).then(resolve, reject);
+            });
+          },
+        },
         documentId: sheet ? worksheetInkDocumentId(sheet) : `learning-session:${session}:student-ink`,
         locale: getLocale(),
         inkZones,
@@ -3432,6 +3466,7 @@ export function LearningWhiteboard({
       void current.ready.then(
         () => {
           if (!isCurrent() || inkDestroyed) return;
+          cancelInitialRead = undefined;
           restoredInkRef.current = current;
           // The subscription can observe both the empty editor and the
           // restored SVG while `ready` is pending. Treat the final restored
@@ -3454,7 +3489,7 @@ export function LearningWhiteboard({
     };
     try {
       mounted.view.setViewportInsets(learningBoardInsets(viewport));
-      mounted.view.setVariableInputHandler((alias, value, event) => {
+      const variableInput: Parameters<typeof mounted.view.setVariableInputHandler>[0] = (alias, value, event) => {
         if (event.phase === "start") {
           return runtimeRef.current?.handleStudentVariableInput(alias, value, event);
         }
@@ -3492,7 +3527,14 @@ export function LearningWhiteboard({
           ),
           event,
         );
-      });
+      };
+      mounted.view.setVariableInputHandler(variableInput);
+      cancelBoardDrag.current = () => {
+        // Detaching ends the view's drag with a synthetic commit. Discard it.
+        mounted.view.setVariableInputHandler(() => undefined);
+        mounted.view.setVariableInputHandler(undefined);
+        mounted.view.setVariableInputHandler(variableInput);
+      };
       mounted.view.setScene3dInputHandler((nodeId, view, event) => {
         const result = runtimeRef.current?.handleStudentScene3dInput(
           nodeId,
@@ -3552,21 +3594,13 @@ export function LearningWhiteboard({
       setWorksheetLayer(null);
       unmountWorksheetLayer();
       mountedRef.current = null;
-      cancelVariableFrames();
-      for (const [alias, operation] of sliderOperations) {
-        runtimeRef.current?.handleStudentVariableInput(alias, operation.value, {
-          phase: "commit",
-          control: "slider",
-          input: operation.input,
-          ...(operation.operationId ? { operation_id: operation.operationId } : {}),
-        });
-      }
-      sliderOperations.clear();
+      cancelVariableGesture();
+      cancelBoardDrag.current = null;
       destroyInk();
       androidCoursePreview?.destroy();
       mounted.destroy();
     };
-  }, [cancelVariableFrames, closing, flushBoardVariableUpdates, handwritingInputRef]);
+  }, [cancelVariableGesture, closing, flushBoardVariableUpdates, handwritingInputRef, inkStore]);
 
   // Replay owns a fresh editor and undo stack, but keeps the board, its
   // camera and measured cards. Change both document inputs atomically.
@@ -3649,16 +3683,15 @@ export function LearningWhiteboard({
       observedReplay.current = null;
       return;
     }
-    // A restored lesson is already settled before the learner presses Replay.
-    // Do not interpret that initial state as this replay having finished. Only
-    // arm restoration after the Runtime has actually entered playback (or an
-    // equivalent unsettled transition) for this source document.
-    if (runtime?.playing || runtime?.deliverySettled === false) {
+    // A recovered checkpoint may already be final. Only a fresh Replay
+    // needs a transition out of the preceding lesson's settled state.
+    if (recoveringInk || runtime?.playing || runtime?.deliverySettled === false) {
       observedReplay.current = { source: inkMergeSourceSessionId, target: inkSessionId };
     }
   }, [
     inkMergeSourceSessionId,
     inkSessionId,
+    recoveringInk,
     runtime?.deliverySettled,
     runtime?.playing,
   ]);
@@ -3680,7 +3713,7 @@ export function LearningWhiteboard({
     if (inkMergeAttemptRef.current === mergeKey) return;
     inkMergeAttemptRef.current = mergeKey;
     // The outgoing document may still be flushing its final stroke.
-    void Promise.all(closing).then(async () => {
+    const restoration = Promise.all(closing).then(async () => {
       if (inkRuntimeRef.current !== ink) return;
       const merge = async (source: string) => {
         await ink.mergeSavedDocument(
@@ -3704,6 +3737,11 @@ export function LearningWhiteboard({
         // Keep the merge source pending on failure; never mark it recovered.
       },
     );
+    // The editor can finish closing before its import receipt commits.
+    if (mergeInkSources) {
+      closing.add(restoration);
+      void restoration.finally(() => closing.delete(restoration));
+    }
   }, [
     closing,
     inkAvailable,
@@ -5012,6 +5050,7 @@ export function LearningWhiteboard({
                                     control.alias,
                                     control.value,
                                     studentInputMethod(event.pointerType),
+                                    event.pointerId,
                                   );
                                 }}
                                 onKeyDown={(event) => {
@@ -5037,6 +5076,7 @@ export function LearningWhiteboard({
                                     control.alias,
                                     Number(event.currentTarget.value),
                                     event.currentTarget.getBoundingClientRect().width,
+                                    event.pointerId,
                                   );
                                 }}
                                 onPointerCancel={(event) => {
@@ -5044,6 +5084,7 @@ export function LearningWhiteboard({
                                     control.alias,
                                     Number(event.currentTarget.value),
                                     event.currentTarget.getBoundingClientRect().width,
+                                    event.pointerId,
                                   );
                                 }}
                                 onKeyUp={(event) => {

@@ -325,6 +325,7 @@ describe("worksheet ink", () => {
       if (action === "down") from.set(pointerId, `M${x},${y}`);
       if (action === "up") { committed.push(`n${pointerId}`); add(`n${pointerId}`, String(pointerId), `${from.get(pointerId)}L${x},${y}`); }
     } });
+    const nativeHandler = (window as Window & { __octosNativeInkBatch?: unknown }).__octosNativeInkBatch;
     const onAnswered = vi.fn(), onActiveItem = vi.fn();
     const tracker = trackWorksheetInk({ ink: runtime as unknown as InkRuntime, view: { viewportToBoard: (point) => point }, viewport, worksheet, ledger, onAnswered, onActiveItem });
     cleanups.push(() => tracker.destroy());
@@ -344,7 +345,7 @@ describe("worksheet ink", () => {
       pieces.forEach(([id, d]) => { const group = document.createElementNS("http://www.w3.org/2000/svg", "g"); group.innerHTML = `<path d="${d}" fill="none" stroke="#000" stroke-width="3"></path>`; strokes.set(id, group); changed.add(id); });
       changes();
     };
-    return { cut, restored, broken, tracker, ledger, runtime, add, erase, send, onAnswered, onActiveItem, committed, cancel };
+    return { nativeHandler, cut, restored, broken, tracker, ledger, runtime, add, erase, send, onAnswered, onActiveItem, committed, cancel };
   }
 
   it("keeps the box a stroke started in, wherever it ends", async () => {
@@ -420,6 +421,14 @@ describe("worksheet ink", () => {
     probe.erase("s1");
     expect(probe.runtime.getVectorInkUpdate()).toMatchObject({ kind: "delta", upsert: [{ id: "s9" }], remove_ids: ["s1"] });
     expect(probe.runtime.getVectorInkUpdate()).toMatchObject({ kind: "delta", upsert: [], remove_ids: [] });
+  });
+  it("preserves the runtime's native callback identity during tracking and teardown", () => {
+    const probe = setup(true);
+    const host = window as Window & { __octosNativeInkBatch?: unknown };
+    expect(probe.nativeHandler).toBeTypeOf("function");
+    expect(host.__octosNativeInkBatch).toBe(probe.nativeHandler);
+    probe.tracker.destroy();
+    expect(host.__octosNativeInkBatch).toBe(probe.nativeHandler);
   });
   it("owns the APK's native strokes the same way, and leaves one outside every box to the runtime", () => {
     const probe = setup(true);

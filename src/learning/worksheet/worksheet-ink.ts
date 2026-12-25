@@ -62,11 +62,7 @@ export function inkZonesBeside(worksheet: Worksheet, camera: BoardCamera, board:
   ].filter(hasRoom);
 }
 
-interface NativeBatch { action?: string; pointerId?: number; points?: { x: number; y: number }[] }
-type NativeWindow = Window & {
-  OctosNativeInk?: object;
-  __octosNativeInkBatch?: (batch: NativeBatch) => void;
-};
+type NativeWindow = Window & { OctosNativeInk?: object };
 /** Of several strokes erased together, the one a piece was left of: a piece keeps most points of its stroke's outline. */
 function strokeOfPiece(piece: SVGGElement, erased: { owner: WorksheetInkOwner; element: SVGGElement }[]): WorksheetInkOwner | undefined {
   const points = (element: SVGGElement) => [...element.querySelectorAll("path")].flatMap((path) => (path.getAttribute("d") ?? "").match(/-?[\d.]+[ ,]-?[\d.]+/gu) ?? []);
@@ -110,11 +106,6 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
 }): WorksheetInkTracker {
   const hostWindow = viewport.ownerDocument.defaultView as NativeWindow;
   const starts = new Map<number, WorksheetInkOwner>();
-  /**
-   * The stroke the APK draws now. It draws one at a time, so the next one ends this, also when the runtime had it taken
-   * back: of that nothing is told here.
-   */
-  let nativeStroke: { id: number; owner: WorksheetInkOwner | null } | null = null;
   const strokes = new Map<string, Mirrored>();
   const answerCounts = new Map<string, number>();
   const countAnswer = (id: string, delta: number) => {
@@ -145,8 +136,8 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
   };
 
   /**
-   * The box a stroke of the APK begins in, by where it lies on the board: its messages can come long after the touch,
-   * when the board has moved, and it is added only once the page's own event of the touch has come too.
+   * Read the native path in board coordinates, even if the camera has moved since the touch.
+   * OLL checks callback identity for native ownership, so leave its batch handler untouched.
    */
   const nativeStart = (element: SVGGElement): WorksheetInkOwner | null => {
     if (!hostWindow.OctosNativeInk) return null;
@@ -235,29 +226,6 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
   hostWindow.addEventListener("pointerup", onPointerEnd, true);
   hostWindow.addEventListener("pointercancel", onPointerEnd, true);
 
-  const nativeBatch = hostWindow.__octosNativeInkBatch;
-  const trackedBatch = (batch: NativeBatch) => {
-    const pointerId = Number(batch?.pointerId);
-    if (batch?.action === "down") nativeStroke = null;
-    if (batch?.action === "down" && mode === "draw") {
-      const first = batch.points?.[0];
-      const target = first ? viewport.ownerDocument.elementFromPoint(first.x, first.y) : null;
-      if (first && target && !target.closest('[data-oll-ink-input="ignore"],[contenteditable="true"],a,button,input,select,textarea')) {
-        const owner = ownerAt(first.x, first.y);
-        // Outside the boxes only an older APK draws; the runtime has it take the line back.
-        // Not yet the question in hand: the runtime may find that the touch was the board's.
-        nativeStroke = { id: pointerId, owner };
-      }
-    } else if (batch?.action === "up") {
-      ended = nativeStroke?.id === pointerId ? nativeStroke.owner : null;
-      nativeStroke = null;
-    }
-    // The runtime drops a stroke the APK cancelled: it is neither shown nor handed in.
-    else if (batch?.action === "cancel" && nativeStroke?.id === pointerId) nativeStroke = null;
-    nativeBatch?.(batch);
-  };
-  if (nativeBatch) hostWindow.__octosNativeInkBatch = trackedBatch;
-
   return {
     async freeze() {
       await ink.ready;
@@ -282,7 +250,6 @@ export function trackWorksheetInk({ ink, view, viewport, worksheet, ledger, onAc
       hostWindow.removeEventListener("pointerdown", onPointerDown, true);
       hostWindow.removeEventListener("pointerup", onPointerEnd, true);
       hostWindow.removeEventListener("pointercancel", onPointerEnd, true);
-      if (nativeBatch && hostWindow.__octosNativeInkBatch === trackedBatch) hostWindow.__octosNativeInkBatch = nativeBatch;
     },
   };
 }

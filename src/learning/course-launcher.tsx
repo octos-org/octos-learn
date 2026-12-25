@@ -2,7 +2,7 @@ import { tr, translateStatus } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { queueWhiteboardDeletion } from "./history/history-api";
 import { useLearningHistoryRecorder } from "./history/use-learning-history";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -364,6 +364,16 @@ export function CourseLauncher() {
   // Boards and course lessons to pick up; course previews are not lessons.
   const { sessions, refresh: refreshWhiteboards } = useSavedSessions(Boolean(token));
   const [visibleBoards, setVisibleBoards] = useState(BOARD_PAGE_SIZE);
+  const boardGrid = useRef<HTMLDivElement>(null);
+  const focusNextBoard = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = focusNextBoard.current;
+    if (index === null) return;
+    focusNextBoard.current = null;
+    const button = boardGrid.current?.children[index]?.querySelector<HTMLButtonElement>(".course-launcher-session-open");
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView?.({ block: "nearest" });
+  }, [visibleBoards]);
   const whiteboards = sessions.filter((session) => !session.source);
   const [installed, setInstalled] = useState<InstalledCoursePack[]>([]);
   const [installedThumbnails, setInstalledThumbnails] = useState<Map<string, string>>(
@@ -427,7 +437,7 @@ export function CourseLauncher() {
               </div>
               <Link to="/records" className="course-launcher-history-link">{tr("全部学习记录") + " "}<ArrowRight size={16} /></Link>
             </div>
-            <div className="course-launcher-session-grid">
+            <div className="course-launcher-session-grid" ref={boardGrid}>
               {whiteboards.slice(0, visibleBoards).map((session) => (
                 <WhiteboardSessionCard
                   key={session.id}
@@ -440,7 +450,11 @@ export function CourseLauncher() {
               ))}
             </div>
             {visibleBoards < whiteboards.length && (
-              <button type="button" className="course-launcher-history-link" onClick={() => setVisibleBoards(count => count + BOARD_PAGE_SIZE)}>
+              <button type="button" className="course-launcher-history-link" onClick={event => {
+                const next = visibleBoards + BOARD_PAGE_SIZE;
+                if (event.detail === 0 || next >= whiteboards.length) focusNextBoard.current = visibleBoards;
+                setVisibleBoards(next);
+              }}>
                 {tr("显示更多白板")}
               </button>
             )}
