@@ -22,8 +22,8 @@ const STATE_NAMES = { explored: "已探索", practising: "正在练习", "did-it
 const TOPIC_NAMES = JSON.parse(readFileSync(new URL("../../src/learning/map/topic-names-zh.json", import.meta.url), "utf8")).names;
 const ENGLISH_NAMES = JSON.parse(readFileSync(new URL("../../src/learning/map/topic-names-en.json", import.meta.url), "utf8")).names;
 const ENGLISH_MESSAGES = JSON.parse(readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8"));
-const FORBIDDEN_ENGLISH = /\b(?:master(?:ed|y)?|improv(?:ed|ement)|forget(?:ting)?|lazy|stupid|rankings?|scores?|exams?|tests?)\b/i;
-const FORBIDDEN = /掌握|学会|会了|精通|进步|提高|提升|退步|变好|更好|更强|忘|落后|偷懒|笨|排名|分数|考试|测验|应该多|太少/;
+const FORBIDDEN_ENGLISH = /\b(?:master(?:ed|y)?|improv(?:ed|ement)|forget(?:ting)?|lazy|stupid|rankings?|scores?|scored|accuracy|grades?|exams?|tests?)\b/i;
+const FORBIDDEN = /掌握|学会|会了|精通|进步|提高|提升|退步|变好|更好|更强|忘|落后|偷懒|笨|排名|分数|正确率|得分|满分|\d\s*(?:分(?!钟)|[%％])|考试|测验|应该多|太少/;
 
 /** The report facts a comment may use, with the learner-facing Chinese names. */
 export function buildCommentInput(report, teacherId, language = "zh-CN") {
@@ -33,16 +33,16 @@ export function buildCommentInput(report, teacherId, language = "zh-CN") {
     ...(english ? { language: "en-US" } : {}),
     teacher: label(TEACHER_NAMES[teacherId]), week: english ? `Week beginning ${report.week_start}` : `${report.week_start}起的一周`,
     activity: { 学习天数: report.activity.days.length, 课数: report.activity.runs, 播放讲解段数: report.activity.played_beats,
-      练习次数: report.activity.task_attempts, 不用提示达到练习要求次数: report.activity.unassisted_successes, 提问数: report.activity.questions },
+      练习次数: report.activity.task_attempts, 完成练习卷份数: report.activity.worksheets ?? 0, 不用提示达到练习要求次数: report.activity.unassisted_successes, 提问数: report.activity.questions },
     topics: report.topics.map(topic => ({ name: (english ? ENGLISH_NAMES : TOPIC_NAMES)[topic.topic_id] ?? topic.name, before: topic.state_before ? label(STATE_NAMES[topic.state_before]) : english ? "No records" : "暂无记录",
-      after: label(STATE_NAMES[topic.state_after]) })),
+      ...(topic.worksheet_attempts ? { [english ? "worksheet_practice" : "练习卷作答"]: true } : {}), after: label(STATE_NAMES[topic.state_after]) })),
     // Every catalog achievement by its current name; an id the catalog no
     // longer knows is passed as itself, never as a missing value.
     achievements: report.achievements.map(item => label(ACHIEVEMENT_BY_ID.get(item.achievement_id)?.name ?? item.achievement_id)),
   };
   if (english) {
     const a = facts.activity;
-    facts.activity = { days_studied: a.学习天数, lessons: a.课数, explanations_played: a.播放讲解段数, practice_attempts: a.练习次数, unassisted_successes: a.不用提示达到练习要求次数, questions: a.提问数 };
+    facts.activity = { days_studied: a.学习天数, lessons: a.课数, explanations_played: a.播放讲解段数, practice_attempts: a.练习次数, worksheets_completed: a.完成练习卷份数, unassisted_successes: a.不用提示达到练习要求次数, questions: a.提问数 };
   }
   return { input_sha256: analysisHash({ version: REPORT_COMMENT_VERSION, report_sha256: report.report_sha256, teacher_id: teacherId, facts }), ...facts };
 }
@@ -80,9 +80,9 @@ export function deleteReportComments(db, owner, runId) {
 
 function weekRunIds(store, owner, report) {
   const startMs = Date.parse(`${report.week_start}T00:00:00.000Z`) - report.utc_offset_minutes * 60_000;
-  return store.db.prepare(`SELECT DISTINCT run_id FROM events WHERE owner=? AND kind IN ('beat_completed','task_attempt','question_submitted')
-    AND json_extract(body,'$.occurred_at')>=? AND json_extract(body,'$.occurred_at')<? ORDER BY run_id`)
-    .all(owner, new Date(startMs).toISOString(), new Date(startMs + 7 * 86_400_000).toISOString()).map(row => row.run_id);
+  return store.db.prepare(`SELECT DISTINCT run_id FROM events WHERE owner=? AND seq<=? AND kind IN ('beat_completed','task_attempt','question_submitted','worksheet_settled')
+    AND occurred_at>=? AND occurred_at<? ORDER BY run_id`)
+    .all(owner, report.through, new Date(startMs).toISOString(), new Date(startMs + 7 * 86_400_000).toISOString()).map(row => row.run_id);
 }
 
 export class ReportCommentStore {
@@ -120,7 +120,7 @@ export class ReportCommentStore {
         const teacherId = this.history.teacherChoice(owner)?.teacher_id ?? "alan";
         const lastWeek = new Date(Date.parse(`${weekStartOf(localDay(new Date(now).toISOString(), utcOffsetMinutes))}T00:00:00.000Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
         const report = queryWeeklyReport(this.history, owner, { weekStart: lastWeek, utcOffsetMinutes }, this.mappings);
-        if (!TEACHER_NAMES[teacherId] || !report.activity.runs || this.quotaUsed(owner) >= REPORT_COMMENT_DAILY_LIMIT) {
+        if (!TEACHER_NAMES[teacherId] || (!report.activity.runs && !report.activity.worksheets) || this.quotaUsed(owner) >= REPORT_COMMENT_DAILY_LIMIT) {
           this.db.exec("COMMIT"); return { tasks: [], ...(this.quotaUsed(owner) >= REPORT_COMMENT_DAILY_LIMIT ? { reason: "daily-task-limit" } : {}) };
         }
         const input = buildCommentInput(report, teacherId, language);

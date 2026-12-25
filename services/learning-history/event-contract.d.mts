@@ -1,6 +1,9 @@
 import type { WorksheetStyle, WorksheetTopic } from "./worksheet-request.mjs";
 
+type WorksheetTopicResults = Record<string, { attempted: number; correct: number }>;
 export interface WorksheetSettlementDetails {
+  attempted?: number;
+  topic_results?: WorksheetTopicResults;
   style?: WorksheetStyle;
   topic_correct?: Partial<Record<WorksheetTopic, number>>;
   warm_up_perfect?: boolean;
@@ -13,7 +16,7 @@ export type HistoryKind = "question_submitted" | "question_routed" | "answer_del
 export interface HistoryEvent {
   version: 1; id: string; kind: HistoryKind; occurred_at: string; device_id: string; session_id: string;
   question_id?: string; run_id: string; log_id?: string; course?: HistoryCourse;
-  data: Record<string, string | number | string[] | boolean | Partial<Record<WorksheetTopic, number>>> & WorksheetSettlementDetails;
+  data: Record<string, string | number | string[] | boolean | WorksheetTopicResults | Partial<Record<WorksheetTopic, number>>> & WorksheetSettlementDetails;
 }
 export const HISTORY_VERSION: 1;
 export const SERVICE_KINDS: readonly HistoryKind[];

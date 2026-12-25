@@ -2,6 +2,7 @@ import { generatedPlaybackCoverage } from "./generated-playback.mjs";
 import { historyCourseKey } from "./event-contract.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 import { queryAutomaticTopic, automaticTopicsForRun } from "./automatic-topic-query.mjs";
+import { latestWorksheets, worksheetHistory } from "./worksheet-facts.mjs";
 import { topicCatalog } from "./topic-catalog.mjs";
 
 export const COUNTING_RULE = "observed-beats-and-task-operations-v1";
@@ -42,13 +43,23 @@ export function queryTopic(store, owner, topicId, options = {}, mappings = TOPIC
       AND (${conditions.map(item => `(${item.sql})`).join(" OR ")}) ORDER BY seq LIMIT ?`)
       .all(owner, options.after ?? 0, range.through, range.from, range.until, ...conditions.flatMap(item => item.args), (options.limit ?? 50) + 1);
   }
-  const page = events.slice(0, options.limit ?? 50);
+  // The star inspector links to this evidence page. Internal map queries
+  // already read all worksheets once and only need the course rows here.
+  const rows = events.map(row => ({ seq: row.seq, event: JSON.parse(row.body) }));
+  if (options.includeWorksheets && topicCatalog().has(topicId)) {
+    const history = worksheetHistory(store, owner, range.through);
+    for (const { seq, ...event } of latestWorksheets(history, range.until).values()) {
+      if (seq > (options.after ?? 0) && event.occurred_at >= range.from && event.data.topic_results[topicId]) rows.push({ seq, event });
+    }
+    rows.sort((a, b) => a.seq - b.seq);
+  }
+  const page = rows.slice(0, options.limit ?? 50);
   const automatic = queryAutomaticTopic(store, owner, topicId, { ...options, ...range });
   return { topic_id: topicId, counting_rule: COUNTING_RULE, ...range,
     status: !candidates.length ? "unmapped" : active.length ? "available" : "pending-review",
     question_association: automatic.coverage.analyzed_questions ? "from-associated-records" : "not-recorded", objectives, automatic,
-    events: page.map(row => ({ seq: row.seq, event: JSON.parse(row.body) })),
-    next_after: events.length > page.length ? page.at(-1).seq : null };
+    events: page,
+    next_after: rows.length > page.length ? page.at(-1).seq : null };
 }
 
 export function queryRunCoverage(store, owner, runId, options = {}, mappings = TOPIC_MAPPINGS) {

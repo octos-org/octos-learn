@@ -122,3 +122,25 @@ test("English comments follow the selected language and switching languages neve
     assert.equal(comments.quotaUsed("alice"), 1);
   } finally { store.close(); }
 });
+
+test("a worksheet-only week can receive a comment without exposing scores or answer data, and deletion clears the job", () => {
+  const store = open();
+  try {
+    store.append("alice", [{ version: 1, id: "worksheet:w:50", run_id: "worksheet:w", session_id: "board",
+      device_id: "worksheets", occurred_at: "2026-10-12T01:00:00.000Z", kind: "worksheet_settled",
+      data: { worksheet_id: "w", mode: "regular", correct: 1, questions: 2, percent: 50,
+        topic_results: { mt_WBdHkc2HTf: { attempted: 2, correct: 1 } } } }]);
+    const comments = new ReportCommentStore(store);
+    const [{ input }] = comments.claim("alice", 0).tasks;
+    assert.deepEqual([input.activity.课数, input.activity.完成练习卷份数, input.topics[0].练习卷作答], [0, 1, true]);
+    const english = buildCommentInput(queryWeeklyReport(store, "alice", { weekStart: "2026-10-12" }), "alan", "en-US");
+    assert.equal(english.activity.worksheets_completed, 1);
+    assert.equal(english.topics[0].worksheet_practice, true);
+    assert.doesNotMatch(JSON.stringify([input, english]), /worksheet_correct|percent|topic_results|分数|正确率|worksheet:w/);
+    for (const comment of ["练习卷的分数提高了！", "练习卷上得了 1 分。", "这次练习卷拿了满分！"]) {
+      assert.throws(() => validateReportComment(input, { input_sha256: input.input_sha256, schema: 1, comment }), /claims more/);
+    }
+    store.deleteRun("alice", "worksheet:w");
+    assert.equal(store.db.prepare("SELECT count(*) n FROM report_comment_jobs").get().n, 0);
+  } finally { store.close(); }
+});

@@ -1,16 +1,17 @@
 import { queryTopic } from "./topic-query.mjs";
 import { topicCatalog, TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
+import { latestWorksheets, worksheetHistory } from "./worksheet-facts.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 // Map states come only from recorded facts already associated with a topic:
-// an approved course mapping or an active automatic analysis result. Playback
+// a course mapping, an active analysis result or a settled worksheet. Playback
 // can only reach "explored"; an attempt reaches "practising"; a program-checked
 // success without any opened hint reaches "did-it". Nothing here is mastery.
 export const MAP_RULES_VERSION = "map-states-v1";
 export const MAP_STATE_RANK = { explored: 1, practising: 2, "did-it": 3 };
 const ALL = 1_000_000;
 
-function candidateTopics(store, owner, through, mappings) {
+function candidateTopics(store, owner, through, mappings, worksheets) {
   const mapped = mappings.filter(map => map.status === "approved").flatMap(map => map.objectives.map(objective => objective.topic_id));
   const automatic = store.db.prepare(`WITH ranked AS (
     SELECT r.seq,ROW_NUMBER() OVER(PARTITION BY r.source_event_id ORDER BY j.revision DESC,r.seq DESC) AS position
@@ -18,7 +19,9 @@ function candidateTopics(store, owner, through, mappings) {
     WHERE r.owner=? AND j.source_seq<=? AND j.rules_version=? AND j.taxonomy_sha256=?)
     SELECT DISTINCT l.topic_id FROM ranked r JOIN topic_analysis_links l ON l.owner=? AND l.result_seq=r.seq WHERE r.position=1`)
     .all(owner, through, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, owner).map(row => row.topic_id);
-  return [...new Set([...mapped, ...automatic])].filter(id => topicCatalog().has(id)).sort();
+  const courses = new Set([...mapped, ...automatic]);
+  const ids = [...new Set([...courses, ...worksheets.keys()])].filter(id => topicCatalog().has(id)).sort();
+  return { ids, courses };
 }
 
 /** The learner's local calendar day of a fact; the client supplies its offset. */
@@ -38,6 +41,7 @@ export function topicState(facts) {
   let state = null;
   const raise = next => { if (!state || MAP_STATE_RANK[next] > MAP_STATE_RANK[state]) state = next; };
   for (const event of facts) {
+    if (event.kind === "worksheet_settled" && event.data.attempted) raise(event.data.correct ? "did-it" : "practising");
     if (event.kind === "beat_completed") raise("explored");
     if (event.kind === "task_attempt") {
       raise("practising");
@@ -49,6 +53,8 @@ export function topicState(facts) {
 
 export function summarizeFacts(facts, utcOffsetMinutes = 0) {
   const learning = facts.filter(event => event.kind === "beat_completed" || event.kind === "task_attempt");
+  const worksheets = facts.filter(event => event.kind === "worksheet_settled");
+  const times = [...learning, ...worksheets].map(event => event.occurred_at).sort();
   const attempts = facts.filter(event => event.kind === "task_attempt");
   const successes = attempts.filter(event => event.data.result === "succeeded");
   return {
@@ -57,9 +63,12 @@ export function summarizeFacts(facts, utcOffsetMinutes = 0) {
     task_attempts: attempts.length,
     unassisted_successes: successes.filter(event => event.data.hints_used === 0).length,
     assisted_successes: successes.filter(event => event.data.hints_used > 0).length,
-    days: [...new Set(learning.map(event => localDay(event.occurred_at, utcOffsetMinutes)))].sort(),
-    first_at: learning[0]?.occurred_at ?? null,
-    last_at: learning.at(-1)?.occurred_at ?? null,
+    worksheets: worksheets.length,
+    worksheet_attempts: worksheets.reduce((sum, event) => sum + event.data.attempted, 0),
+    worksheet_correct: worksheets.reduce((sum, event) => sum + event.data.correct, 0),
+    days: [...new Set(times.map(time => localDay(time, utcOffsetMinutes)))],
+    first_at: times[0] ?? null,
+    last_at: times.at(-1) ?? null,
   };
 }
 
@@ -80,20 +89,43 @@ export function taughtTopics(store, owner, through) {
   });
 }
 
-export function queryLearningMap(store, owner, { through, utcOffsetMinutes = 0 } = {}, mappings = TOPIC_MAPPINGS) {
-  const upper = Math.min(through ?? store.upperBound(owner), store.upperBound(owner));
-  store.checkSnapshot(owner, upper);
+/** The reports need each revision at its own time. Project each paper onto
+ * its individual topics here so a correct answer never lights another star. */
+export function learningSnapshot(store, owner, through, mappings) {
+  const upper = store.upperBound(owner);
+  through = Math.min(through ?? upper, upper);
+  store.checkSnapshot(owner, through);
+  const worksheets = worksheetHistory(store, owner, through), byTopic = new Map();
   const catalog = topicCatalog();
+  for (const event of worksheets) {
+    for (const [id, counts] of Object.entries(event.data.topic_results)) {
+      if (!catalog.has(id)) continue;
+      if (!byTopic.has(id)) byTopic.set(id, []);
+      byTopic.get(id).push({ ...event, data: { worksheet_id: event.data.worksheet_id, ...counts } });
+    }
+  }
   const topics = [];
-  for (const topicId of candidateTopics(store, owner, upper, mappings)) {
-    const facts = topicFacts(store, owner, topicId, upper, mappings);
+  const { ids, courses } = candidateTopics(store, owner, through, mappings, byTopic);
+  for (const topic_id of ids) {
+    const [{ subject, domain, name }] = catalog.read([topic_id]);
+    const course = courses.has(topic_id) ? topicFacts(store, owner, topic_id, through, mappings)
+      .filter(event => event.kind === "beat_completed" || event.kind === "task_attempt") : [];
+    topics.push({ topic_id, subject, domain, name, course, papers: byTopic.get(topic_id) ?? [] });
+  }
+  return { through, worksheets, topics };
+}
+
+export function queryLearningMap(store, owner, { through, utcOffsetMinutes = 0 } = {}, mappings = TOPIC_MAPPINGS) {
+  const snapshot = learningSnapshot(store, owner, through, mappings);
+  const upper = snapshot.through, topics = [];
+  const latest = latestWorksheets(snapshot.worksheets);
+  for (const { course, papers, ...topic } of snapshot.topics) {
+    const facts = [...course, ...papers.filter(event => latest.get(event.data.worksheet_id).id === event.id)];
     const state = topicState(facts);
-    if (!state) continue;
-    const [topic] = catalog.read([topicId]);
-    topics.push({ topic_id: topicId, subject: topic.subject, domain: topic.domain, name: topic.name, state, evidence: summarizeFacts(facts, utcOffsetMinutes) });
+    if (state) topics.push({ ...topic, state, evidence: summarizeFacts(facts, utcOffsetMinutes) });
   }
   return { rules_version: MAP_RULES_VERSION, taxonomy: { commit: TOPIC_TAXONOMY.commit, catalog_sha256: TOPIC_TAXONOMY.catalog_sha256 },
     through: upper, utc_offset_minutes: utcOffsetMinutes,
-    meaning: "explored = played associated teaching; practising = attempted an associated task; did-it = met a task's program check without hints. taught = the learner saved a lesson they taught on the topic. None of these is mastery.",
+    meaning: "explored = played associated teaching; practising = attempted a task or a question on a settled worksheet; did-it = met a task's program check without hints or answered a worksheet question correctly. taught = the learner saved a lesson they taught on the topic. None of these is mastery.",
     topics, taught: taughtTopics(store, owner, upper) };
 }

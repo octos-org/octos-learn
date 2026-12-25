@@ -41,6 +41,7 @@ export function querySuggestions(store, owner, { utcOffsetMinutes = 0 } = {}, ma
   for (const topic of map.topics) {
     const last = topicFacts(store, owner, topic.topic_id, map.through, mappings).filter(learning)
       .sort((a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id.localeCompare(b.id)).at(-1);
+    if (!last) continue; // A worksheet-only star has no lesson to resume.
     const base = { topic: { topic_id: topic.topic_id, name: topic.name, subject: topic.subject, domain: topic.domain, state: topic.state, last_at: last.occurred_at },
       resume: { session_id: last.session_id, run_id: last.run_id } };
     const unvisited = (edges, pick) => edges.filter(edge => edge.strength === "hard" && !recorded.has(pick(edge)) && catalog.read([pick(edge)])[0].subject === topic.subject);

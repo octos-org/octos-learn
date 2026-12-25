@@ -11,9 +11,10 @@ import { topicLabel } from '../map/taxonomy-labels';
 const isWorksheetRun = (run: LearningRunSummary) => run.run_id.startsWith("worksheet:");
 const runTitle = (run: LearningRunSummary) => run.question_preview || run.course?.id || (isWorksheetRun(run) ? tr("练习卷") : tr("课程学习"));
 
-function EventDetail({ event }: { event: HistoryEvent }) {
+function EventDetail({ event, topicId }: { event: HistoryEvent; topicId?: string }) {
   useLocale();
   const d = event.data;
+  const practice = topicId && d.topic_results?.[topicId];
   const title: Record<string, string> = { question_submitted: tr("学生提问"), answer_delivered: tr("老师交付的文字"), course_delivered: tr("课程交付"), request_failed: tr("一次请求执行未完成"),
     run_started: tr("开始学习"), playback_position: tr("浏览与播放位置"), beat_completed: tr("片段实际播放完成"), narration_ended: tr("旁白结束"), task_attempt: tr("一次作答"), task_hint: tr("查看提示"), worksheet_settled: tr("练习卷批改完成") };
   const reasons: Record<string, string> = { ended: tr("正常播完"), disabled: tr("关闭语音"), failed: tr("语音失败"), cancelled: tr("已取消"), play: tr("播放推进"), view: tr("查看"), seek: tr("跳转"), skip: tr("手动跳过"), restore: tr("恢复位置") };
@@ -28,7 +29,8 @@ function EventDetail({ event }: { event: HistoryEvent }) {
     {event.kind === 'playback_position' && <p>{reasons[String(d.reason)]} {tr("· 位置") + " "}{String(d.cursor)}{tr("；不能据此推断此前内容全部学过。")}</p>}
     {event.kind === 'task_attempt' && <p>{String(d.task_id)}：{d.result === 'succeeded' ? tr("达到本题程序条件") : tr("未达到本题程序条件")} {tr("· 已用提示") + " "}{String(d.hints_used)} {tr("次")}</p>}
     {event.kind === 'task_hint' && <p>{String(d.task_id)} {tr("· 第") + " "}{String(d.hint_index)} {tr("条提示")}</p>}
-    {event.kind === 'worksheet_settled' && <p>{typeof d.tower_floor === 'number' ? tr("爬塔 · 第 {{v0}} 层", { v0: d.tower_floor }) + " · " : d.mode === 'drill' ? tr("更多此类练习") + " · " : ""}{tr("{{v0}} 分，答对 {{v1}} / {{v2}} 题", { v0: Number(d.percent), v1: Number(d.correct), v2: Number(d.questions) })}</p>}
+    {practice && <p>{tr("做过 {{v0}} 题（对 {{v1}} 题）", { v0: practice.attempted, v1: practice.correct })}</p>}
+    {event.kind === 'worksheet_settled' && !practice && <p>{typeof d.tower_floor === 'number' ? tr("爬塔 · 第 {{v0}} 层", { v0: d.tower_floor }) + " · " : d.mode === 'drill' ? tr("更多此类练习") + " · " : ""}{tr("{{v0}} 分，答对 {{v1}} / {{v2}} 题", { v0: Number(d.percent), v1: Number(d.correct), v2: Number(d.questions) })}</p>}
     <details><summary>{tr("查看原始依据编号")}</summary><p>{tr("记录：")}{event.id}<br />{tr("学习：")}{event.run_id}{event.log_id && <><br />{tr("日志：")}{event.log_id}</>}</p></details>
   </article>;
 }
@@ -63,7 +65,7 @@ export function TopicEvidence({ api, topicId, through }: { api: HistoryApi; topi
   return <section aria-label={tr("知识点原始依据")}>
     <p>{tr("这里仅统计有来源依据的部分内容，不代表整个知识点已掌握。人工确认的课程对应与模型分析分别列出。")}</p>
     {topic.objectives.map(objective => <p key={`${objective.mapping_id}:${objective.objective_key}`}>{objective.title}：{objective.counts ? tr("在 {{v0}} 遍学习中播放过，作答 {{v1}} 次", { v0: objective.counts.played_runs, v1: objective.counts.task_attempts }) : tr("对应表待审核")}</p>)}
-    {topic.events.map(row => <EventDetail key={row.seq} event={row.event} />)}
+    {topic.events.map(row => <EventDetail key={row.seq} topicId={topicId} event={row.event} />)}
     {topic.next_after != null && <button disabled={busy} onClick={() => void inspect(topic.next_after!)}>{tr("继续查看知识点依据")}</button>}
     {topic.automatic && <section aria-label={tr("自动归属的学习记录")}>
       <p>{tr("在已对应的记录中：提问") + " "}{topic.automatic.counts.question_count ?? tr("尚不能确定")} {tr("次 · 在") + " "}{topic.automatic.counts.played_runs ?? tr("尚不能确定")} {tr("遍学习中播放过 · 播放") + " "}{topic.automatic.counts.played_beats ?? tr("尚不能确定")} {tr("个不同内容片段。")}</p>

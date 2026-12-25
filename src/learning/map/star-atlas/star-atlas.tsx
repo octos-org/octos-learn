@@ -230,6 +230,10 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: 
           <dt>{tr("听过的讲解")}</dt><dd>{topic.evidence.played_beats} {tr("段")}</dd>
           <dt>{tr("练习作答")}</dt><dd>{topic.evidence.task_attempts} {tr("次")}</dd>
           <dt>{tr("不看提示做对")}</dt><dd>{topic.evidence.unassisted_successes} {tr("次")}</dd>
+          {(topic.evidence.worksheet_attempts ?? 0) > 0 && <>
+            <dt>{tr("练习卷")}</dt>
+            <dd>{tr("做过 {{v0}} 题（对 {{v1}} 题）", { v0: topic.evidence.worksheet_attempts, v1: topic.evidence.worksheet_correct ?? 0 })}</dd>
+          </>}
           <dt>{tr("学过的日子")}</dt><dd>{topic.evidence.days.length} {tr("天")}</dd>
         </>}
         {taughtHere && <><dt>{tr("讲过的课")}</dt><dd>{taughtHere.lessons} {tr("节")}</dd></>}

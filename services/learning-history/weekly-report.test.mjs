@@ -31,7 +31,7 @@ test("a week reports what happened and which states changed, with the fact behin
       attempt("a2", "r3", "2026-10-15T02:00:00.000Z", 0), beat("b2", "r3", "2026-10-15T02:10:00.000Z")]);
     evaluateAchievements(store, "alice", { utcOffsetMinutes: 480 }, approved);
     const week = report(store, "2026-10-12");
-    assert.deepEqual(week.activity, { days: ["2026-10-13", "2026-10-15"], runs: 2, played_beats: 1, task_attempts: 2, unassisted_successes: 1, questions: 1 });
+    assert.deepEqual(week.activity, { days: ["2026-10-13", "2026-10-15"], runs: 2, played_beats: 1, task_attempts: 2, unassisted_successes: 1, questions: 1, worksheets: 0, worksheet_items: 0, worksheet_correct: 0 });
     assert.deepEqual(week.topics.map(topic => [topic.topic_id, topic.state_before, topic.state_after, topic.change?.evidence_event_id]),
       [[slope, "explored", "did-it", "a2"]]);
     // Third local learning day on the topic (10-08, 10-13, 10-15).
@@ -80,7 +80,7 @@ test("a month reports the same facts over the local calendar month, with days pe
     evaluateAchievements(store, "alice", { utcOffsetMinutes: 480 }, approved);
     const month = queryMonthlyReport(store, "alice", { month: "2026-10", utcOffsetMinutes: 480 }, approved);
     assert.equal(month.rules_version, "report-month-v1");
-    assert.deepEqual(month.activity, { days: ["2026-10-08", "2026-10-13", "2026-10-15"], runs: 3, played_beats: 1, task_attempts: 2, unassisted_successes: 1, questions: 1 });
+    assert.deepEqual(month.activity, { days: ["2026-10-08", "2026-10-13", "2026-10-15"], runs: 3, played_beats: 1, task_attempts: 2, unassisted_successes: 1, questions: 1, worksheets: 0, worksheet_items: 0, worksheet_correct: 0 });
     assert.deepEqual(month.weeks, [{ week_start: "2026-10-05", days: 1 }, { week_start: "2026-10-12", days: 2 }]);
     assert.deepEqual(month.topics.map(topic => [topic.state_before, topic.state_after, topic.change?.evidence_event_id]), [["explored", "did-it", "a2"]]);
     assert.equal(month.first_month, "2026-09");
@@ -90,3 +90,78 @@ test("a month reports the same facts over the local calendar month, with days pe
   } finally { store.close(); }
 });
 
+
+const paper = (id, when, correct) => ({
+  version: 1, id: `worksheet:${id}:${correct * 25}`, kind: "worksheet_settled", occurred_at: when,
+  device_id: "worksheets", session_id: id, run_id: `worksheet:${id}`,
+  data: { worksheet_id: id, mode: "regular", questions: 4, attempted: 3, correct, percent: correct * 25,
+    topic_results: { [slope]: { attempted: 2, correct }, mt_yTWxkzzoOZ: { attempted: 1, correct: 0 } } },
+});
+
+test("worksheet-only weeks and months use local days, actual answers, and the first event to raise each topic", () => {
+  const store = new HistoryStore(":memory:");
+  const week = through => queryWeeklyReport(store, "alice", { weekStart: "2026-10-12", utcOffsetMinutes: 480, through }, approved);
+  const month = through => queryMonthlyReport(store, "alice", { month: "2026-10", utcOffsetMinutes: 480, through }, approved);
+  try {
+    const original = paper("p", "2026-10-11T16:00:00.000Z", 0), corrected = paper("p", "2026-10-13T08:00:00.000Z", 1);
+    const { through } = store.append("alice", [original]);
+    const priorWeek = week(), priorMonth = month();
+    assert.equal(priorWeek.first_week, "2026-10-12");
+    assert.equal(priorMonth.first_month, "2026-10");
+    assert.equal(priorWeek.topics[0].state_after, "practising");
+    assert.equal(week(0).first_week, null);
+    assert.equal(month(0).first_month, null);
+    store.append("alice", [corrected, paper("p", "2026-10-14T12:00:00.000Z", 2),
+      paper("other", "2026-10-15T01:00:00.000Z", 0), paper("next", "2026-10-18T16:00:00.000Z", 1)]);
+    assert.deepEqual(week(through), priorWeek);
+    assert.deepEqual(month(through), priorMonth);
+    const current = week();
+    assert.notEqual(current.report_sha256, priorWeek.report_sha256);
+    assert.equal(week().report_sha256, current.report_sha256);
+    assert.deepEqual(current.activity, { days: ["2026-10-12", "2026-10-15"], runs: 0, played_beats: 0, task_attempts: 0,
+      questions: 0, unassisted_successes: 0, worksheets: 2, worksheet_items: 6, worksheet_correct: 2 });
+    assert.deepEqual(current.topics.map(t => [t.topic_id, t.state_before, t.state_after, t.worksheet_attempts, t.worksheet_correct, t.change]),
+      [[slope, null, "did-it", 4, 2, { evidence_event_id: corrected.id, occurred_at: corrected.occurred_at, kind: "worksheet_settled" }],
+        ["mt_yTWxkzzoOZ", null, "practising", 2, 0, { evidence_event_id: original.id, occurred_at: original.occurred_at, kind: "worksheet_settled" }]]);
+    const october = month();
+    assert.deepEqual(october.weeks, [{ week_start: "2026-10-12", days: 2 }, { week_start: "2026-10-19", days: 1 }]);
+    assert.deepEqual([october.activity.worksheets, october.activity.worksheet_items, october.activity.worksheet_correct], [3, 9, 3]);
+    assert.equal(october.topics[0].change.evidence_event_id, corrected.id);
+  } finally { store.close(); }
+});
+
+test("a correction across both boundaries raises the prior state without repeating work or changing closed reports", () => {
+  const store = new HistoryStore(":memory:");
+  const week = (weekStart, through) => queryWeeklyReport(store, "alice", { weekStart, through }, approved);
+  const month = (month, through) => queryMonthlyReport(store, "alice", { month, through }, approved);
+  try {
+    store.append("alice", [beat("beat", "course", "2026-05-22T00:00:00.000Z"), paper("w", "2026-05-31T23:59:59.999Z", 0)]);
+    const may = month("2026-05"), sunday = week("2026-05-25"), through = may.through;
+    assert.equal(sunday.topics[0].state_before, "explored");
+    assert.equal(sunday.topics[0].change.kind, "worksheet_settled");
+    const correction = paper("w", "2026-06-01T00:00:00.000Z", 1);
+    store.append("alice", [correction]);
+    assert.equal(week("2026-05-25").report_sha256, sunday.report_sha256);
+    assert.equal(month("2026-05").report_sha256, may.report_sha256);
+    assert.deepEqual(month("2026-06", through).topics, []);
+    assert.deepEqual(week("2026-06-01", through).topics, []);
+    for (const later of [month("2026-06"), week("2026-06-01")]) {
+      const { activity: a, topics } = later;
+      assert.deepEqual([a.days, a.worksheets, a.worksheet_items, a.worksheet_correct], [[], 0, 0, 0]);
+      assert.deepEqual(topics.map(t => [t.topic_id, t.state_before, t.state_after, t.change.evidence_event_id, t.worksheet_attempts, t.worksheet_correct]),
+        [[slope, "practising", "did-it", correction.id, 0, 0]]);
+    }
+    store.append("alice", [attempt("failed", "again", "2026-06-08T10:00:00.000Z", 0, "failed")]);
+    const [topic] = week("2026-06-08").topics;
+    assert.deepEqual([topic.state_before, topic.state_after, topic.change], ["did-it", "did-it", null]);
+  } finally { store.close(); }
+});
+
+test("zero worksheet fields preserve the previous report digest and its existing comment", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    store.append("alice", [beat("b", "r", "2026-10-13T02:00:00.000Z")]);
+    const week = queryWeeklyReport(store, "alice", { weekStart: "2026-10-12" }, []);
+    assert.equal(week.report_sha256, "1f45174fddf5f6aaad0f74fdea4bb3f98453f29cbcc382cc4ca31a2a6c316942");
+  } finally { store.close(); }
+});
