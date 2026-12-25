@@ -182,6 +182,7 @@ type LearningInkRuntime = InkRuntime & {
 
 // Match OLL's short delivery window for out-of-order native and DOM events.
 const NATIVE_INK_DELIVERY_GRACE_MS = 150;
+const ignoredUnmatchedPresses = new WeakSet<object>();
 
 // The pinned ink runtime does not include live gestures in state.saved. Only
 // take the fast path when all of its input queues are known to be idle.
@@ -194,19 +195,16 @@ function inkInput(ink: LearningInkRuntime) {
     nativeInkBridge?: unknown;
     nativeInkUnheard?: readonly unknown[];
     nativeInkPresses?: {
-      down?: ReadonlyMap<number, { ink: boolean }>;
-      presses?: readonly { ink: boolean; at: number }[];
+      presses?: readonly { ink: boolean }[];
     };
   };
-  const { down, presses } = input.nativeInkPresses ?? {};
+  const presses = input.nativeInkPresses?.presses;
+  // OLL can recover a missed pointer-up while its press history still lists it as down.
   const active = Boolean(input.activePointers?.size || input.nativeInkPointers?.size
-    || input.nativeDomPointers?.size || (down?.size && [...down.values()].some(press => press.ink)));
-  // Android draws one contact at a time. After lift(), an ignored second
-  // finger looks like a primary awaiting delivery. Use the press timestamp
-  // so retrying Home never restarts the grace period.
-  const now = performance.now();
-  const buffered = active || Boolean(presses?.some(press => press.ink
-    && press.at <= now && now - press.at < NATIVE_INK_DELIVERY_GRACE_MS));
+    || input.nativeDomPointers?.size);
+  const unmatchedPresses = (presses ?? []).filter(press => press.ink && !ignoredUnmatchedPresses.has(press));
+  const unmatched = unmatchedPresses.length > 0;
+  const buffered = active || unmatched;
   return {
     // Native-first batches can remain in the matching history after commit.
     // Force a snapshot, but don't wait for an event that may never come.
@@ -214,6 +212,7 @@ function inkInput(ink: LearningInkRuntime) {
       && "selectionDrag" in input && !input.selectionDrag
       && input.activePointers?.size === 0 && input.nativeInkPointers?.size === 0 && input.nativeDomPointers?.size === 0,
     active,
+    unmatchedPresses,
     buffered,
   };
 }
@@ -2209,12 +2208,23 @@ export function LearningWhiteboard({
         // its snapshot. Save again after the last batch has been committed.
         if (current !== restoredInkRef.current) continue;
         if (buffered || inkInput(current).buffered) {
-          const deadline = performance.now() + 2000;
+          const activeDeadline = performance.now() + 2000;
+          let unmatchedDeadline: number | null = null;
           while (current === restoredInkRef.current) {
             const input = inkInput(current);
             if (!input.buffered) break;
-            // A lost pointer-up must leave the learner able to retry.
-            if (input.active && performance.now() >= deadline) throw new Error("Ink input still active");
+            if (input.active) {
+              unmatchedDeadline = null;
+              if (performance.now() >= activeDeadline) throw new Error("Ink input still active");
+            } else {
+              // A lifted press may be a delayed stroke or an ignored second finger.
+              // Give it one delivery window from exit, regardless of how long it was held.
+              unmatchedDeadline ??= performance.now() + NATIVE_INK_DELIVERY_GRACE_MS;
+              if (performance.now() >= unmatchedDeadline) {
+                for (const press of input.unmatchedPresses) ignoredUnmatchedPresses.add(press);
+                break;
+              }
+            }
             await afterPaint();
           }
           if (current === restoredInkRef.current) await current.saveNow();

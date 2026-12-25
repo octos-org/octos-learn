@@ -2255,7 +2255,7 @@ describe("OLL lesson Runtime integration", () => {
     expect(left).toHaveBeenCalledOnce();
   });
 
-  async function nativeInkExit() {
+  async function nativeInkExit({ withWritingZone = false } = {}) {
     // Keep OLL's DOM listeners, press matching and native stroke commit. Stub
     // the canvas editor and record which commits each exit snapshot includes.
     vi.stubGlobal("OctosNativeInk", { configure: vi.fn(), acknowledge: vi.fn() });
@@ -2277,7 +2277,9 @@ describe("OLL lesson Runtime integration", () => {
     vi.spyOn(prototype, "restoreSavedDocument").mockResolvedValue();
     const snapshots: number[] = [];
     mountInkRuntimeMock.mockImplementation(options => {
-      const ink = InkRuntime.mount(options);
+      const ink = InkRuntime.mount(withWritingZone ? {
+        ...options, inkZones: () => [{ left: 0, top: 0, right: 1200, bottom: 800 }],
+      } : options);
       vi.spyOn(ink, "saveNow").mockImplementation(async () => {
         snapshots.push(dispatch.mock.calls.length);
         return null;
@@ -2292,22 +2294,23 @@ describe("OLL lesson Runtime integration", () => {
     const clock = { now: 1000 };
     vi.spyOn(performance, "now").mockImplementation(() => clock.now);
     vi.spyOn(paint, "afterPaint").mockImplementation(async () => { clock.now += 16; });
-    const touch = (type: "pointerdown" | "pointerup", pointerId: number) => {
-      const event = new MouseEvent(type, { clientX: 100 * pointerId, clientY: 100 });
+    const touch = (type: "pointerdown" | "pointerup", pointerId: number, isPrimary = pointerId === 1) => {
+      const event = new MouseEvent(type, { clientX: isPrimary ? 100 : 200, clientY: 100 });
       Object.defineProperty(event, "timeStamp", { value: clock.now });
-      viewport.dispatchEvent(Object.assign(event, { pointerId, pointerType: "touch", isPrimary: pointerId === 1 }));
+      viewport.dispatchEvent(Object.assign(event, { pointerId, pointerType: "touch", isPrimary }));
     };
     const native = (action: "down" | "up") => {
       (window as unknown as { __octosNativeInkBatch(batch: unknown): void }).__octosNativeInkBatch({
         action, pointerId: 1, points: [{ x: action === "down" ? 100 : 120, y: 100 }],
       });
     };
-    return { ink, touch, native, clock, snapshots, exit: register.mock.lastCall![0] as () => Promise<void> };
+    return { ink, touch, native, clock, dispatch, snapshots, exit: register.mock.lastCall![0] as () => Promise<void> };
   }
 
-  it("saves a delayed native stroke delivered after the primary finger lifts and exit takes its first snapshot", async () => {
+  it.each([200, 0])("saves a native stroke delivered 48 ms after a %i ms primary press lifts", async duration => {
     const { touch, native, clock, snapshots, exit } = await nativeInkExit();
     touch("pointerdown", 1);
+    clock.now += duration;
     touch("pointerup", 1);
     const start = clock.now;
     vi.mocked(paint.afterPaint).mockImplementation(async () => {
@@ -2317,6 +2320,28 @@ describe("OLL lesson Runtime integration", () => {
     });
     await exit();
     expect(snapshots).toEqual([0, 1]);
+    expect(clock.now - start).toBe(64);
+  });
+
+  it("lets Home exit twice without waiting once a new primary stroke recovers a missed DOM pointer-up", async () => {
+    const { ink, touch, native, clock, dispatch, exit } = await nativeInkExit({ withWritingZone: true });
+    touch("pointerdown", 1);
+    native("down");
+    native("up");
+    // The next primary contact clears OLL's live DOM pointer but not its press history.
+    touch("pointerdown", 2, true);
+    native("down");
+    touch("pointerup", 2, true);
+    native("up");
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(ink.nativeInkPresses.down.get(1)).toMatchObject({ ink: true });
+    expect(ink.nativeInkPresses.presses).toEqual([]);
+    expect(ink.nativeDomPointers.size).toBe(0);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const start = clock.now;
+      await expect(exit()).resolves.toBeUndefined();
+      expect(clock.now - start).toBeLessThanOrEqual(16);
+    }
   });
 
   it.each([0, 500])("lets Home exit twice %i ms after Android ignores a second finger during a native stroke", async age => {
@@ -2334,14 +2359,22 @@ describe("OLL lesson Runtime integration", () => {
     clock.now += age;
     const start = clock.now;
     await expect(exit()).resolves.toBeUndefined();
-    // At most the remaining delivery grace rounded up to a frame. Stale
-    // contacts and retries only need the normal paint before saving.
-    expect(clock.now - start).toBeLessThanOrEqual(age === 0 ? 160 : 16);
+    // One paint before saving, then the full delivery grace rounded up to a frame.
+    expect(clock.now - start).toBe(16 + Math.ceil(150 / 16) * 16);
     expect(snapshots.at(-1)).toBe(1);
     const retry = clock.now;
     await expect(exit()).resolves.toBeUndefined();
     expect(clock.now - retry).toBeLessThanOrEqual(16);
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("rejects Home after two seconds if the native pointer is still held down", async () => {
+    const { touch, native, clock, exit } = await nativeInkExit();
+    touch("pointerdown", 1);
+    native("down");
+    const start = clock.now;
+    await expect(exit()).rejects.toThrow("Ink input still active");
+    expect(clock.now - start).toBe(16 + 2000);
   });
 
   it("mounts writing as a persistent whiteboard capability", async () => {
