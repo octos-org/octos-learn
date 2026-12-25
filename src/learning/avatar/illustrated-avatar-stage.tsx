@@ -21,10 +21,15 @@ export function IllustratedAvatarStage({ frame, active, characterId='star-fox', 
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const character=paintedCharacter(characterId);
   useEffect(() => { callbacks.current = { frame, active, idleMotion, localPose, fpsLimit, onMetrics, onError }; wake.current?.(); }, [frame, active, idleMotion, localPose, fpsLimit, onMetrics, onError]);
+  // Keep the last painted frame visible while a replacement rig loads.
+  useEffect(() => {
+    const element = canvas.current;
+    if (element) return () => releaseCanvas(element);
+  }, []);
   useEffect(() => {
     const element = canvas.current; if (!element) return;
     const ctx = element.getContext("2d");
-    if (!ctx) { callbacks.current.onError?.(); return () => releaseCanvas(element); }
+    if (!ctx) { callbacks.current.onError?.(); return; }
     let disposed = false, ready = false, failed = false, handle = 0, last = 0, idleAt = 0, lastReport = 0, count = 0;
     // Do not keep temporary image readback buffers alive for the lifetime of the rig.
     const buffers: WeakRef<HTMLCanvasElement>[] = [];
@@ -92,7 +97,6 @@ export function IllustratedAvatarStage({ frame, active, characterId='star-fox', 
         const buffer = ref.deref();
         if (buffer) releaseCanvas(buffer);
       }
-      releaseCanvas(element);
       for (const { image } of images) {
         image.onload = null; image.onerror = null; image.removeAttribute("src");
       }

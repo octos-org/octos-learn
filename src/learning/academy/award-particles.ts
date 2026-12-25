@@ -77,14 +77,38 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const g = canvas.getContext("2d");
   if (!g) return () => releaseCanvas(canvas);
   const { glow, dust: dustCount, level } = AWARD_TIERS[rarity];
-  const dpr = effectDpr();
+  let dpr = 1;
+  const points = level >= 3 ? 10 : level >= 2 ? 7 : 0;
+  let constellation: { x: number; y: number }[] = [];
+  let settledAt: number | null = null;
+  const drawConstellation = (t: number) => {
+    const upto = Math.min(1, (t - 1.3) / 1.1) * constellation.length;
+    g.globalAlpha = 0.85; g.strokeStyle = glow; g.lineWidth = 1.4 * dpr; g.beginPath();
+    constellation.forEach((s, i) => { if (i < upto) { if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); } });
+    g.stroke();
+    g.fillStyle = "#fff";
+    constellation.forEach((s, i) => { if (i < upto && visible(canvas, s.x, s.y, 6 * dpr)) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); drawStar(g, s.x, s.y, 6 * dpr, t); } });
+  };
   // Everything gathers to and bursts from the medal's centre, wherever the
   // layout put it (centred on a wide screen, near the top on a phone).
   let centre = { x: 0, y: 0 };
   const fit = () => {
+    dpr = effectDpr();
     canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
     const box = medal?.getBoundingClientRect();
     centre = box && box.width ? { x: (box.left + box.width / 2) * dpr, y: (box.top + box.height / 2) * dpr } : { x: canvas.width / 2, y: canvas.height * 0.42 };
+    // The arch narrows with the screen and stays above the medal's caption.
+    const reach = Math.min(1, window.innerWidth / 760) * dpr;
+    constellation = Array.from({ length: points }, (_, i) => {
+      const angle = Math.PI * (1.04 + (0.92 * i) / (points - 1)), radius = (230 + (i % 2) * 60) * reach;
+      return { x: centre.x + Math.cos(angle) * radius, y: centre.y + Math.sin(angle) * radius * 0.8 };
+    });
+    if (settledAt !== null) {
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      drawConstellation(settledAt);
+      g.restore();
+    }
   };
   fit();
   window.addEventListener("resize", fit);
@@ -101,14 +125,6 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const shards = level >= 1 ? Array.from({ length: 14 + level * 10 }, () => {
     const angle = random() * TAU;
     return { dx: Math.cos(angle), dy: Math.sin(angle), speed: (10 + random() * 18) * dpr, len: (20 + random() * 60) * dpr };
-  }) : [];
-  const points = level >= 3 ? 10 : 7;
-  // The constellation arches over the medal so its lines never cross the
-  // name and condition below it; it narrows with the screen.
-  const reach = Math.min(1, window.innerWidth / 760) * dpr;
-  const constellation = level >= 2 ? Array.from({ length: points }, (_, i) => {
-    const angle = Math.PI * (1.04 + (0.92 * i) / (points - 1)), radius = (230 + (i % 2) * 60) * reach;
-    return { x: cx() + Math.cos(angle) * radius, y: cy() + Math.sin(angle) * radius * 0.8 };
   }) : [];
   const confetti = level >= 3 ? confettiFor(canvas, 90, dpr, STARLIGHT) : [];
 
@@ -147,16 +163,9 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
         g.beginPath(); g.moveTo(x, y); g.lineTo(x - s.dx * s.len, y - s.dy * s.len); g.stroke();
       }
     }
-    if (constellation.length && t > 1.3) {
-      const upto = Math.min(1, (t - 1.3) / 1.1) * constellation.length;
-      g.globalAlpha = 0.85; g.strokeStyle = glow; g.lineWidth = 1.4 * dpr; g.beginPath();
-      constellation.forEach((s, i) => { if (i < upto) { if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); } });
-      g.stroke();
-      g.fillStyle = "#fff";
-      constellation.forEach((s, i) => { if (i < upto && visible(canvas, s.x, s.y, 6 * dpr)) { g.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + i); drawStar(g, s.x, s.y, 6 * dpr, t); } });
-    }
+    if (constellation.length && t > 1.3) drawConstellation(t);
     g.globalCompositeOperation = "source-over";
-    if (t > 1.2) for (const c of confetti) {
+    if (t > 1.2 && t < 8) for (const c of confetti) {
       fall(c, t, dpr, (t - last) * 60);
       if (!visible(canvas, c.x, c.y, c.s)) continue;
       g.globalAlpha = 0.9; g.fillStyle = c.c; drawStar(g, c.x, c.y, c.s, c.rot);
@@ -164,7 +173,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
     last = Math.max(t, last);
     g.globalAlpha = 1;
     if (t < 8) raf = requestAnimationFrame(frame);
-    else window.removeEventListener("resize", fit);
+    else settledAt = t;
   };
   raf = requestAnimationFrame(frame);
   return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", fit); releaseCanvas(canvas); };

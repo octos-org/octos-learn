@@ -188,10 +188,11 @@ export function paintAtlas(ctx: CanvasRenderingContext2D, atlas: Atlas, s: Paint
     const topic = s.lit.get(i), [x, y] = toScreen(s, atlas.stars[i].x, atlas.stars[i].y);
     const strong = topic?.state === "did-it", text = topicLabel(atlas.stars[i].id, topic?.name ?? atlas.stars[i].id);
     const ly = y + (strong ? 16 : 9) * Math.min(1.8, Math.max(0.6, s.view.k)), size = strong ? 15 : 13, half = text.length * size / 2 + 4;
-    if (x + half < -6 || x - half > w + 6 || ly + size < -6 || ly > h + 6) return;
     const box = [x - half, ly, x + half, ly + size + 4];
     if (placed.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) return;
     placed.push(box);
+    // Offscreen labels still block lower-priority labels at the viewport edge.
+    if (x + half < -6 || x - half > w + 6 || ly + size < -6 || ly > h + 6) return;
     ctx.font = `${size}px ${FONT_BODY}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillStyle = strong ? "rgba(246,220,155,0.95)" : topic ? "rgba(233,228,212,0.88)" : "rgba(165,169,194,0.85)";
     ctx.shadowColor = "rgba(7,11,28,0.9)"; ctx.shadowBlur = 6; ctx.fillText(text, x, ly); ctx.shadowBlur = 0;

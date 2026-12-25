@@ -85,6 +85,51 @@ it("caps Android at DPR 1, waits for ignition after flight, and releases a pendi
   expect(frames.size).toBe(0);
 });
 
+it("restores the DPR transform and repaints an idle atlas only while mounted", () => {
+  delete document.documentElement.dataset.runtimePlatform;
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  const { container, unmount } = render(atlas());
+  const canvas = container.querySelector("canvas")!;
+  const initial = tick();
+  expect(frames.size).toBe(0);
+  transform.mockClear();
+  fireEvent(canvas, new Event("contextrestored"));
+  expect(transform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+  expect(tick().view).toEqual(initial.view);
+  expect(frames.size).toBe(0);
+  unmount();
+  fireEvent(canvas, new Event("contextrestored"));
+  expect(transform).toHaveBeenCalledTimes(1);
+  expect(frames.size).toBe(0);
+});
+
+it("keeps a visible label when a one-pixel pan moves its indirect blocker offscreen", async () => {
+  const { paintAtlas: paint } = await vi.importActual<typeof import("./paint-atlas")>("./paint-atlas");
+  const fillText = vi.fn();
+  const noop = () => {};
+  const ctx = {
+    createRadialGradient: () => ({ addColorStop: noop }), fillRect: noop, fillText,
+    beginPath: noop, arc: noop, fill: noop, stroke: noop,
+  } as unknown as CanvasRenderingContext2D;
+  // Each label extends 17px either side. AA blocks BB, which would otherwise hide CC.
+  const chart = buildAtlas({ rings: [], domains: ["Algebra"], edges: [],
+    topics: [["AA", 0, 0, -23, 0], ["BB", 0, 0, 0, 0], ["CC", 0, 0, 24, 0]] });
+  const labels = (pan: number) => {
+    fillText.mockClear();
+    paint(ctx, chart, {
+      view: { x: -50 + pan, y: 0, k: 1 }, width: 100, height: 100, time: 0, reduceMotion: true,
+      selected: 0, hover: 1, lit: new Map([[2, { ...topics[0], topic_id: "CC", name: "CC" }]]),
+      near: new Set(), unveil: false, igniteFrom: null,
+    });
+    return fillText.mock.calls.map(([text]) => text);
+  };
+  expect(labels(0)).toContain("CC");
+  const panned = labels(-1);
+  expect(panned).toContain("CC");
+  expect(panned).not.toContain("AA");
+  expect(panned).not.toContain("BB");
+});
+
 it("wakes for hover, selection, pan, wheel, pinch, resize and updated topics, then sleeps", () => {
   const { container, rerender } = render(atlas(topics.slice(0, 1)));
   const canvas = container.querySelector("canvas")!;

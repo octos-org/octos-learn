@@ -92,6 +92,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: 
     scheduleDraw.current = schedule;
     resize();
     const observer = new ResizeObserver(resize); observer.observe(canvas);
+    canvas.addEventListener("contextrestored", resize);
     document.addEventListener("visibilitychange", visibility);
     // Opening: the whole sky, then the camera settles on the learner's stars as they ignite.
     const all = fitView(atlas, [], state.width, state.height, 60);
@@ -102,6 +103,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: 
       scheduleDraw.current = () => {};
       cancel();
       observer.disconnect();
+      canvas.removeEventListener("contextrestored", resize);
       document.removeEventListener("visibilitychange", visibility);
       releaseCanvas(canvas);
     };
