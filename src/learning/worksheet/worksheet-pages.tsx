@@ -5,6 +5,7 @@ import { partitionInk, usePageWindow } from "./worksheet-window";
 import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
 import { answerLine, isSettled, isWrittenItem, recognizedTexts, worksheetPercent, type PagedWorksheet, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
+import { WorksheetPagePrompt } from "./worksheet-diagram";
 import { rowDividers } from "./worksheet-composite";
 import { itemsOnPage, placeIn } from "./worksheet-geometry";
 import { questionName } from "./worksheet-lesson";
@@ -19,8 +20,6 @@ import type { WorksheetHandIn } from "./use-hand-in";
 import type { WorksheetController } from "./use-worksheet";
 import type { WorksheetLessonState, WorksheetViewProps } from "./worksheet-layer";
 
-/** Prompts longer than this are set smaller, to stay in the five lines there are. */
-const LONG_PROMPT = 50;
 /** On a page of its own part a question needs only its number: "热身 3" is 3. */
 const shortLabel = (item: WorksheetItem) => /\d+$/u.exec(item.label)?.[0] ?? item.label;
 
@@ -93,7 +92,7 @@ function Question({ item, result, controller, answering, pen, show, corrected, c
   const { width } = item.item_bbox;
   return (
     <article className={width > 600 ? "is-wide" : width < 400 ? "is-narrow" : undefined} data-testid={`worksheet-item-${item.item_id}`} aria-label={item.label} data-active={controller.activeItemId === item.item_id ? "" : undefined}>
-      <div className={`learning-worksheet-prompt${item.prompt.length > LONG_PROMPT ? " is-long" : ""}`} style={placeIn(item.prompt_bbox!, item.item_bbox)}><b>{shortLabel(item)}</b><span>{item.prompt}</span></div>
+      <WorksheetPagePrompt item={item} label={shortLabel(item)} />
       {isWrittenItem(item) ? (
         <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>
           {item.blanks ? item.blanks.map((blank, index) => <small key={blank} style={{ left: `calc(${index * 100 / item.blanks!.length}% + 8px)` }}>{blank}</small>) : <small>{tr("答案")}</small>}

@@ -253,7 +253,7 @@ test("a full mark: the marks, then the confetti, and only then the medals, once"
   await expect(ceremony(page)).toHaveCount(0);
 
   await page.goto("/achievements");
-  await expect(page.getByRole("img", { name: "已点亮 2 / 116 枚" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "已点亮 2 / 117 枚" })).toBeVisible();
   const part = page.getByRole("region", { name: "练习卷" });
   await part.scrollIntoViewIfNeeded();
   await expect(part.getByRole("button", { name: "初次交卷，已获得" })).toBeVisible();

@@ -49,7 +49,7 @@ const status = (response, itemId) => response.body.submission.results.find(resul
 const count = table => store.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
 
 const SHEET = ["mode", "source_worksheet_id", "focus_family_id", "focus_topic", "tower_floor", "format", "version", "worksheet_id", "session_id", "pack_id", "pack_version", "language", "title", "created_at", "frame", "header", "footer", "pages", "overview", "sections", "items"];
-const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "choices", "answer_format", "blanks", "item_bbox", "prompt_bbox", "choices_bbox", "answer_bbox", "scratch_bbox", "result_bbox"];
+const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "diagram", "choices", "answer_format", "blanks", "item_bbox", "prompt_bbox", "choices_bbox", "answer_bbox", "scratch_bbox", "result_bbox"];
 const RESULT = ["item_id", "status", "source", "recognized_text", "recognized_texts", "confidence", "lesson_turn_id", "revision", "explanation"];
 /**
  * A worksheet has the fields that are meant for the page and no other, down to its boxes, which are only measures. What
@@ -318,7 +318,7 @@ test("a quiz has five questions from the bank, says nothing of their answers, an
 
 test("a quiz of one topic keeps to it; a request it cannot be made from is refused", async () => {
   for (const topic of Object.keys(TOPICS)) {
-    const { worksheet } = (await quiz(`learn-${topic}`, { topic, style: "foundation" })).body;
+    const { worksheet } = (await quiz(`learn-${topic}`, { topic, style: "foundation", diagrams: true })).body;
     assert.equal(worksheet.title, `${TOPICS[topic]}小测`);
     assert.ok(Object.values(keysOf(worksheet.worksheet_id)).every(key => key.topic === topic));
   }
@@ -522,6 +522,61 @@ const special = (session_id, body, who = "alice") => call("", "POST", { session_
 const drill = (session_id, source_worksheet_id, source_item_id, change = {}, who) => special(session_id, { mode: "drill", source_worksheet_id, source_item_id, ...change }, who);
 const tower = (session_id, tower_floor, change = {}, who) => special(session_id, { mode: "tower", tower_floor, ...change }, who);
 const settledEvents = (who = "alice") => store.db.prepare("SELECT body FROM events WHERE owner=? AND kind='worksheet_settled' ORDER BY seq").all(who).map(row => JSON.parse(row.body));
+
+test("only clients that opt into diagrams get them on quizzes, tower floors and drills", async () => {
+  // A missed level-3 diagram is eligible for every style and the first floor, even on another device.
+  const { id, worksheet } = sheetOf("missed-diagram", "geo-count-triangles-fan");
+  await finish(worksheet, 0);
+  for (const capability of [{}, { diagrams: false }, { diagrams: true }]) {
+    const enabled = capability.diagrams === true, suffix = String(capability.diagrams);
+    const check = response => {
+      assert.equal(response.status, 200, response.text);
+      const sheet = response.body.worksheet;
+      assert.equal(sheet.items.some(item => "diagram" in item), enabled);
+      assert.equal(Object.values(keysOf(sheet.worksheet_id)).some(key => key.topic === "geometry"), enabled);
+    };
+    for (const style of ["foundation", "thinking", "challenge"]) {
+      check(await quiz(`mixed-${style}-${suffix}`, { ...capability, style, question_count: 20, warmup_count: 3 }));
+    }
+    check(await tower(`tower-${suffix}`, 1, capability));
+    check(await drill(`drill-${suffix}`, id, "q1", capability));
+    const geometry = await quiz(`geometry-${suffix}`, { ...capability, topic: "geometry" });
+    assert.equal(geometry.status, enabled ? 200 : 400);
+    if (enabled) assert.ok(geometry.body.worksheet.items.every(item => item.diagram));
+  }
+  for (const diagrams of [null, 1, "true", []]) assert.equal((await quiz("bad-flag", { diagrams })).status, 400);
+  assert.deepEqual((await call("?session_id=missed-diagram")).body.worksheet, worksheet);
+  const old = (await quiz("same-board")).body.worksheet;
+  assert.deepEqual((await quiz("same-board", { diagrams: true })).body.worksheet, old);
+});
+
+test("geometry answers accept centimetres and square centimetres only in the requested dimension", async () => {
+  const { id } = sheetOf("metric-units", ...Array(4).fill("geo-perimeter-stair"), ...Array(4).fill("geo-grid-area-composite"),
+    "geo-perimeter-joined-squares", "geo-perimeter-cut-strips");
+  const answers = ["26cm", "26厘米", "26cm²", "26cm2", "6cm²", "6cm2", "6平方厘米", "6cm", "12cm", "46cm"];
+  const items = answers.map((text, index) => ({ item_id: `q${index + 1}`, text, confidence: "high", status: "read" }));
+  await submit(id, { ink: ink(...items.map(({ item_id }) => stroke(item_id, item_id))) });
+  const graded = await read(id, items);
+  for (const { item_id, text } of items) assert.equal(status(graded, item_id), ["q3", "q4", "q8"].includes(item_id) ? "unclear" : "correct", text);
+});
+
+test("geometry survives storage, grading, topic reporting and a drill on the missed diagram", async () => {
+  const { worksheet, id, questions } = sheetOf("geometry-sheet", ...QUESTIONS.filter(f => f.topic === "geometry").map(f => f.family_id));
+  assertPublic(worksheet);
+  const saved = (await call("?session_id=geometry-sheet")).body.worksheet;
+  assert.deepEqual(saved.items.map(item => item.diagram), questions.map(q => q.diagram));
+  const { results } = await finish(saved, 13);
+  assert.equal(results.length, 14);
+  for (const result of results) assert.equal(result.status, result.item_id === "q14" ? "incorrect" : "correct");
+  const [{ data }] = settledEvents();
+  assert.deepEqual(data.topic_correct, { geometry: 13 });
+  assert.equal(Object.values(data.topic_results).reduce((sum, result) => sum + result.attempted, 0), 14);
+  assert.ok(data.topic_results.mt_IL86kadLSS.correct);
+  const practice = (await drill("geometry-repeat", id, "q14", { diagrams: true })).body.worksheet;
+  assert.equal(practice.focus_topic, "geometry");
+  assert.ok(practice.items.every(item => item.diagram));
+  assert.notEqual(practice.items[0].prompt, saved.items[13].prompt);
+});
 
 test("practice on a wrong question: one retry and three other families of its topic, and what it is for is kept", async () => {
   const { id, questions } = sheetOf("learn-source", "interval-two-sides", "interval-circle", "same-colour-balls");

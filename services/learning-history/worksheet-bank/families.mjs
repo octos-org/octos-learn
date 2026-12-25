@@ -9,6 +9,7 @@
 // `unit`: what a learner may write after the number.
 
 import * as challenge from "./challenge.mjs";
+import { GEOMETRY } from "./geometry.mjs";
 import * as olympiad from "./olympiad.mjs";
 import { grid, range } from "./questions.mjs";
 
@@ -411,4 +412,5 @@ export const FAMILIES = [
   ...inTopic("patterns", PATTERNS, challenge.PATTERNS, olympiad.PATTERNS),
   ...inTopic("substitution", SUBSTITUTION, challenge.SUBSTITUTION, olympiad.SUBSTITUTION),
   ...inTopic("reasoning", REASONING, challenge.REASONING, olympiad.REASONING),
+  ...inTopic("geometry", GEOMETRY),
 ];

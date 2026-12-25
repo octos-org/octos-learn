@@ -179,7 +179,7 @@ import { componentScoresSupport, componentSignalFields, componentSignalTrace, re
 import type { ChoiceAnswer } from "@/api/typesafe-client";
 import { buildCurrentLessonContext, buildFollowUpLessonContext, type CurrentLessonSources, type ReflectionFocus } from "./current-lesson-context";
 import { useWorksheet } from "./worksheet/use-worksheet";
-import { useWorksheetStart } from "./worksheet/worksheet-start";
+import { useWorksheetStart } from "./worksheet/use-worksheet-start";
 import type { QuizChoice, SpecialSheet, WorksheetRequest } from "./worksheet/worksheet-entry";
 import { SELECTION_LESSON_ACTION, scratchActionUnavailable, worksheetLessonContext, worksheetLessonRequest } from "./worksheet/worksheet-lesson";
 import { isPaged } from "./worksheet/worksheet-contract";

@@ -24,6 +24,7 @@ export function build(family, { params, instance_id }) {
   return {
     family_id: family.family_id, instance_id, params, topic: family.topic, level: family.level, taxonomy_topic_id: family.taxonomy_topic_id, rubric_version: RUBRIC_VERSION,
     kind: made.options ? "choice" : family.kind, prompt: made.prompt, explanation: made.explanation, ...(made.unit ? { unit: made.unit } : {}),
+    ...(made.diagram ? { diagram: made.diagram } : {}),
     ...(made.options ? { options: made.options, answer: made.answer }
       : made.row ? { answer_format: "row", blanks: made.blanks, ...(made.units ? { units: made.units } : {}), accepted: [made.row.map(String)] }
         : { answer_format: "number", accepted: (made.accepted ?? [made.answer]).map(answer => [String(answer)]) }),

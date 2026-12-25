@@ -55,8 +55,8 @@ export class WorksheetApi {
   /** The boards of this account that hold a worksheet, newest first. */
   boards() { return this.request<{ boards: { session_id: string; title: string; created_at: string }[] }>(""); }
   forSession(sessionId: string) { return this.request<WorksheetState>(`?session_id=${encodeURIComponent(sessionId)}`); }
-  create(sessionId: string, request: WorksheetRequest, language: string) {
-    return this.request<WorksheetState>("", { session_id: sessionId, language, ...request });
+  create(sessionId: string, request: WorksheetRequest & { diagrams?: boolean }, language: string) {
+    return this.request<WorksheetState>("", { session_id: sessionId, language, diagrams: true, ...request });
   }
   submit(worksheetId: string, submission: WorksheetSubmissionRequest) {
     return this.request<WorksheetState>(`/${encodeURIComponent(worksheetId)}/submissions`, submission);

@@ -1,6 +1,6 @@
 // Worksheet content, private to this service. A worksheet sent to the page is built field by field from here
 // (`publicWorksheet`), so an answer cannot reach it by being added to a question later.
-import { DRILL_COUNT, QUESTION_COUNT, WARM_UP_COUNT, isCount, isFloor, WORKSHEET_TOPICS, isMode } from "./worksheet-request.mjs";
+import { DRILL_COUNT, QUESTION_COUNT, WARM_UP_COUNT, isCount, isFloor, WORKSHEET_TOPICS, isWorksheetDiagram, isMode } from "./worksheet-request.mjs";
 import { BANK_ID, BANK_VERSION, MIXED, STYLES, TOPICS, pickAlike, pickFloor, pickQuestions, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/index.mjs";
 
 /**
@@ -16,7 +16,7 @@ const box = (x, y, width, height) => ({ x, y, width, height });
 
 const textWidth = text => [...text].reduce((sum, character) => sum + (character.charCodeAt(0) < 256 ? .58 : 1), 0);
 /** A question for a card: one number to write, and a prompt of one line. */
-const fitsCard = question => question.kind !== "choice" && !question.blanks && textWidth(question.prompt) <= 9;
+const fitsCard = question => question.kind !== "choice" && !question.blanks && !question.diagram && textWidth(question.prompt) <= 9;
 
 /** One of two or three questions side by side: the prompt, the boxes under it, and a line for the result. */
 function card(x, y, width) {
@@ -152,10 +152,12 @@ const writtenFor = (pack, profile) => pack.stages.some(stage => stage.region_cur
  * pack written for the learner's own stage, else from the pack the sheet is made from; when neither has any, or only
  * in another language, the sheet begins with its questions.
  */
-export function composeSheet({ pack_id, warmup_count = 0, ...request }, { profile = null, ...context }, packs = PACKS) {
+export function composeSheet({ pack_id, warmup_count = 0, diagrams, ...request }, { profile = null, ...context }, packs = PACKS) {
   const pack = packs.find(candidate => candidate.pack_id === pack_id);
   if (!pack || !isCount(WARM_UP_COUNT, warmup_count) || request.mode !== undefined && warmup_count > 0) return null;
-  const made = pack.compose(request, context);
+  if (diagrams !== undefined && typeof diagrams !== "boolean") return null;
+  if (request.topic === "geometry" && diagrams !== true) return null;
+  const made = pack.compose(request, { ...context, diagrams: diagrams === true });
   if (!made) return null;
   const from = warmup_count > 0 && [...packs.filter(candidate => writtenFor(candidate, profile)), pack].find(candidate => candidate.warmUps && candidate.language === made.language);
   return { pack_id, pack_version: pack.pack_version, ...made, warm_ups: from ? from.warmUps({ ...context, count: warmup_count }).map(question => ({ ...question, pack_id: from.pack_id })) : [] };
@@ -171,6 +173,11 @@ function sectionsOf({ language, questions, warm_ups = [], cards = false }) {
 }
 const choiceId = index => String.fromCharCode(97 + index);
 
+function publicDiagram(diagram) {
+  if (!isWorksheetDiagram(diagram)) throw new TypeError("Invalid worksheet diagram");
+  return diagram;
+}
+
 /** Everything the page may know about a worksheet. Each field is named here on purpose. */
 export function publicWorksheet(sheet, { worksheetId, sessionId, createdAt }) {
   const sections = sectionsOf(sheet), { pages, overview, frame, header, footer, placed } = layout(sections), divided = sections.length > 1;
@@ -184,6 +191,7 @@ export function publicWorksheet(sheet, { worksheetId, sessionId, createdAt }) {
     ...(divided ? { sections: sections.map(({ section_id, title }, at) => ({ section_id, title, bbox: placed[at].heading })) } : {}),
     items: sections.flatMap(({ section_id, questions, item }, at) => questions.map((question, index) => ({
       ...item(index), ...(divided ? { section_id } : {}), kind: question.kind, prompt: question.prompt,
+      ...(question.diagram ? { diagram: publicDiagram(question.diagram) } : {}),
       ...(question.kind === "choice" ? { choices: question.options.map((text, option) => ({ choice_id: choiceId(option), text })) }
         : { answer_format: question.answer_format, ...(question.blanks ? { blanks: question.blanks } : {}) }),
       ...placed[at].boxes[index],
@@ -193,6 +201,6 @@ export function publicWorksheet(sheet, { worksheetId, sessionId, createdAt }) {
 
 /** What stays here: the answer, how it is judged, the explanation, and which question of which pack it was. */
 export const answerKeys = sheet => sectionsOf(sheet).flatMap(({ section_id, questions, item }) => questions.map((question, index) => {
-  const { kind, prompt: _prompt, options, answer, ...key } = question;
+  const { kind, prompt: _prompt, diagram: _diagram, options, answer, ...key } = question;
   return { item_id: item(index).item_id, key: { ...key, section_id, kind, ...(kind === "choice" ? { choice_id: choiceId(options.indexOf(answer)) } : {}) } };
 }));

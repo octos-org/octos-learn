@@ -135,6 +135,36 @@ describe("a worksheet of pages", () => {
   const right = (...ids: string[]) => ids.map((item_id) => ({ item_id, status: "correct" as const }));
   const line = (id: string) => screen.queryByTestId(`worksheet-result-${id}`);
 
+  it("never prints a malformed numeric diagram as part of the prompt", () => {
+    for (const worksheet of [pagedFixture(), worksheetFixture()]) {
+      const item = worksheet.items.at(-1)!;
+      Object.assign(item, { diagram: 0 });
+      const { unmount } = show("ready", { worksheet }, { page: worksheet.pages ? 1 : 0 });
+      const prompt = screen.getByTestId(`worksheet-item-${item.item_id}`).querySelector(".learning-worksheet-prompt")!;
+      expect(prompt.textContent).toBe(item.label + item.prompt);
+      expect(prompt.classList.contains("has-diagram")).toBe(false);
+      unmount();
+    }
+  });
+
+  it("keeps diagrams inside the prompt and out of writing areas on both kinds of sheet", () => {
+    for (const worksheet of [pagedFixture(), worksheetFixture()]) {
+      const item = worksheet.items.at(-1)!;
+      item.diagram = { kind: "clock", hour: 7, minute: 40 };
+      const { unmount } = show("ready", { worksheet }, { page: worksheet.pages ? 1 : 0 });
+      const article = screen.getByTestId(`worksheet-item-${item.item_id}`);
+      const prompt = article.querySelector<HTMLElement>(".learning-worksheet-prompt")!;
+      expect(prompt.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 120 120");
+      expect(article.querySelector(".learning-worksheet-box svg")).toBeNull();
+      expect(document.querySelectorAll(".learning-worksheet-diagram")).toHaveLength(1);
+      if (worksheet.pages) {
+        expect(prompt.classList.contains("has-diagram")).toBe(true);
+        expect([prompt.style.width, prompt.style.height]).toEqual(["322px", "146px"]);
+      }
+      unmount();
+    }
+  });
+
   it("is turned from its bar, and handed in on the last page, after a warning when something is open", () => {
     const first = answering();
     expect(screen.getByTestId("worksheet-page").textContent).toBe("第 1 / 3 页");

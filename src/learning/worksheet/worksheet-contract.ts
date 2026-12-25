@@ -7,6 +7,20 @@ import type { WhiteboardRect } from "../whiteboard-placement";
  */
 export type WorksheetRegion = "answer" | "scratch";
 
+/** Only givens. Labels, colours, coordinates and SVG elements are chosen by the renderer. */
+export type WorksheetDiagramData =
+  | { kind: "segments"; gaps: number[] }
+  | { kind: "triangles_fan"; rays: number; bars: number }
+  // Shaded cells use zero-based row-major indices.
+  | { kind: "grid"; rows: number; cols: number; shaded?: number[]; axis?: "vertical" }
+  // Row and column increase towards the viewer from the back corner.
+  | { kind: "unit_cubes"; heights: number[][] }
+  | ({ kind: "rectilinear_perimeter"; width: number; height: number }
+    & ({ steps: number; cuts?: never } | { cuts: number; steps?: never }))
+  | { kind: "joined_squares"; count: number; side: number }
+  | { kind: "clock"; hour: number; minute: number }
+  | { kind: "matchsticks"; shape: "triangles" | "squares" };
+
 interface WorksheetItemBase {
   item_id: string;
   /** As printed beside the question: "3", or "热身 1". */
@@ -14,6 +28,7 @@ interface WorksheetItemBase {
   /** The part of the worksheet it is in, when that is divided. */
   section_id?: string;
   prompt: string;
+  diagram?: WorksheetDiagramData;
   /** A short question, one of two side by side. No room is kept for its result: see `shownSheet`. */
   compact?: true;
   item_bbox: WhiteboardRect;

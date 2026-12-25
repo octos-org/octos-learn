@@ -7,17 +7,109 @@ import { ALIKE, CURATED } from "./worksheet-bank/curated.mjs";
 import * as olympiad from "./worksheet-bank/olympiad.mjs";
 import { FAMILIES } from "./worksheet-bank/families.mjs";
 import { WARM_UPS, pickWarmUps, pickWarmUpsAlike } from "./worksheet-bank/warm-ups.mjs";
-import { WORKSHEET_TOPICS } from "./worksheet-request.mjs";
+import { answerKeys, publicWorksheet } from "./worksheet-packs.mjs";
+import { worksheetCounts } from "./worksheet-facts.mjs";
+import { WORKSHEET_TOPICS, isWorksheetDiagram } from "./worksheet-request.mjs";
 
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, index) => from + index);
 const only = (list, what) => { assert.equal(list.length, 1, `${what}: ${JSON.stringify(list)}`); return list[0]; };
 const count = (to, keep) => range(1, to).filter(keep).length;
+
+// Geometry solvers see only what is printed, including the public diagram. Never inspect private params.
+function gridBoxes({ rows, cols }, squares) {
+  let total = 0;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    for (let b = y + 1; b <= rows; b++) for (let r = x + 1; r <= cols; r++) {
+      if (!squares || b - y === r - x) total++;
+    }
+  }
+  return total;
+}
+
+function cubeCount({ heights }) {
+  let cubes = 0;
+  for (const row of heights) for (const column of row) cubes += column;
+  return cubes;
+}
+
+// Build the figures edge by edge. Two neighbouring tiles either share one match or hide both copies of a side.
+function edges(n, triangles, outsideOnly = false) {
+  const sticks = new Set();
+  for (let i = 0; i < n; i++) {
+    const vertices = triangles ? [i, i + 1, i + 2] : [2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2];
+    vertices.forEach((a, j) => {
+      const b = vertices[(j + 1) % vertices.length], key = [Math.min(a, b), Math.max(a, b)].join(",");
+      if (outsideOnly && sticks.has(key)) sticks.delete(key);
+      else sticks.add(key);
+    });
+  }
+  return sticks.size;
+}
+
+const geometrySolvers = {
+  "geo-count-segments": (_, __, { gaps }) => {
+    let segments = 0;
+    for (let i = 0; i < gaps.length; i++) for (let j = i + 1; j <= gaps.length; j++) segments++;
+    return segments;
+  },
+  "geo-count-triangles-fan": (_, __, { rays, bars }) => {
+    // List every triple of intersections, counting only triples joined on three different lines.
+    const vertices = [range(0, rays - 1)];
+    for (let bar = 0; bar <= bars; bar++) for (let ray = 0; ray < rays; ray++) vertices.push([ray, rays + bar]);
+    const common = (a, b) => a.find(line => b.includes(line));
+    let triangles = 0;
+    vertices.forEach((a, i) => vertices.slice(i + 1).forEach((b, j) => {
+      for (const c of vertices.slice(i + j + 2)) {
+        const sides = new Set([common(a, b), common(b, c), common(a, c)]);
+        if (sides.size === 3 && !sides.has(undefined)) triangles++;
+      }
+    }));
+    return triangles;
+  },
+  "geo-count-rectangles-grid": (_, __, d) => gridBoxes(d, false),
+  "geo-count-squares-grid": (_, __, d) => gridBoxes(d, true),
+  "geo-count-cubes-stair": (_, __, d) => cubeCount(d),
+  "geo-count-cubes-corner": (_, __, d) => cubeCount(d),
+  "geo-perimeter-stair": (_, __, { width, height, steps }) => {
+    // Walk each tread and riser in units of 1/steps cm, then the two long sides.
+    let walk = 0;
+    for (let i = 0; i < steps; i++) { walk += width; walk += height; }
+    return walk / steps + width + height;
+  },
+  "geo-perimeter-joined-squares": (_, __, d) => edges(d.count, false, true) * d.side,
+  "geo-perimeter-cut-strips": (_, __, { width, height, cuts }) => {
+    // Measure each separate strip in units of 1/(cuts + 1) cm to keep all lengths exact.
+    const scale = cuts + 1;
+    let total = 0;
+    for (let i = 0; i < scale; i++) total += width + height * scale + width + height * scale;
+    return total / scale;
+  },
+  "geo-clock-elapsed": ([minutes], _, { hour, minute }) => {
+    for (let i = 0; i < minutes; i++) {
+      minute++;
+      if (minute === 60) { minute = 0; hour = hour === 12 ? 1 : hour + 1; }
+    }
+    return [hour, minute];
+  },
+  "geo-symmetry-grid": (_, __, { cols, shaded, axis }) => {
+    assert.equal(axis, "vertical");
+    const folded = new Set(shaded);
+    for (const i of shaded) folded.add(Math.floor(i / cols) * cols + cols - 1 - i % cols);
+    return folded.size - shaded.length;
+  },
+  "geo-grid-area-composite": (_, __, { shaded }) => new Set(shaded).size,
+  "geo-matchstick-triangles": ([n], _, d) => { assert.equal(d.shape, "triangles"); return edges(n, true); },
+  "geo-matchstick-squares": ([n], _, d) => { assert.equal(d.shape, "squares"); return edges(n, false); },
+};
+
+const printedQuestion = ({ prompt, diagram }) => diagram ? JSON.stringify([prompt, diagram]) : prompt;
 
 /**
  * Each family worked out again from the numbers printed in its prompt, in the order they are printed, by acting the
  * story out or by trying every possible answer. Nothing here uses the bank's own numbers or its formulas.
  */
 const SOLVERS = {
+  ...geometrySolvers,
   // Walk from tree to tree.
   "interval-path-length": ([trees, gap]) => { let at = 0; for (let tree = 1; tree < trees; tree += 1) at += gap; return at; },
   // Put a flag down at the start and at every step until the end.
@@ -368,8 +460,8 @@ const olympiadRows = {
 };
 
 test("the bank has the agreed size, and every question names its place", () => {
-  assert.equal(BANK_VERSION, "1.4.0");
-  assert.equal(FAMILIES.length, 75);
+  assert.equal(BANK_VERSION, "1.5.0");
+  assert.equal(FAMILIES.length, 89);
   assert.equal(olympiadIds.size, 20);
   for (const [name, families] of Object.entries(olympiad)) {
     const ids = FAMILIES.filter(family => family.topic === name.toLowerCase()).map(family => family.family_id);
@@ -401,12 +493,14 @@ for (const family of QUESTIONS) {
     if (FAMILIES.includes(family)) assert.ok(all.length >= 28, `only ${all.length} questions`);
     for (const instance of all) {
       const question = build(family, instance), { prompt, explanation } = question, where = `${instance.instance_id}: ${prompt}`;
-      prompts.add(prompt);
+      assert.equal(Boolean(question.diagram), family.topic === "geometry" || Boolean(family.diagram), where);
+      prompts.add(printedQuestion(question));
+      if (family.family_id === "geo-clock-elapsed") assert.deepEqual(question.blanks, ["时", "分"]);
       if (olympiadIds.has(family.family_id)) assert.deepEqual(question.blanks, olympiadRows[family.family_id], where);
       const numbers = printed(prompt);
       if (SEVERAL[family.family_id]) assert.deepEqual(question.accepted, SEVERAL[family.family_id](numbers).map(answer => [String(answer)]), where);
       else {
-        const solved = SOLVERS[family.family_id](numbers, prompt);
+        const solved = SOLVERS[family.family_id](numbers, prompt, question.diagram);
         if (question.kind === "choice") {
           assert.equal(question.answer, solved, where);
           assert.equal(question.options.filter(option => option === solved).length, 1, where);
@@ -415,7 +509,12 @@ for (const family of QUESTIONS) {
       }
       for (const answers of question.accepted ?? []) {
         assert.equal(answers.length, question.blanks?.length ?? 1, where);
-        for (const answer of answers) { const { form, value } = parseNumericAnswer(answer); assert.equal(form, "integer", where); assert.ok(value >= 1 && value <= 200, where); }
+        answers.forEach((answer, i) => {
+          const { form, value } = parseNumericAnswer(answer);
+          const zero = family.family_id === "geo-symmetry-grid" || (family.family_id === "geo-clock-elapsed" && i === 1);
+          assert.equal(form, "integer", where);
+          assert.ok(value >= (zero ? 0 : 1) && value <= 200, where);
+        });
       }
       // What the learner is told: short, true, and it does name the answer.
       const equations = checkEquations(explanation);
@@ -426,7 +525,7 @@ for (const family of QUESTIONS) {
       for (const answer of question.answer ? [question.answer] : question.accepted.flat()) assert.ok(explanation.includes(answer), `${where} / ${explanation}`);
       assert.ok(prompt.length <= (olympiadIds.has(family.family_id) ? 85 : 110) && !/undefined|NaN|\s{2}/u.test(prompt + explanation), where);
     }
-    assert.equal(prompts.size, all.length, "different numbers, different prompts");
+    assert.equal(prompts.size, all.length, "different inputs, different printed questions");
     total += all.length;
   });
 }
@@ -445,7 +544,7 @@ const distinctFamilies = (style, families, size) => {
 
 test("a sheet of five maximizes family variety, has at most two choices, and goes from plain to hard", () => {
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const seed of range(1, 40)) {
-    const sheet = pickQuestions({ size: 5, style, topic, now: NOW, random: chance(seed) });
+    const sheet = pickQuestions({ diagrams: true, size: 5, style, topic, now: NOW, random: chance(seed) });
     assert.equal(sheet.length, 5);
     assert.equal(new Set(sheet.map(question => question.family_id)).size, distinctFamilies(style, asks(style, topic), 5));
     assert.deepEqual(sheet.map(question => question.level), sheet.map(question => question.level).sort());
@@ -464,7 +563,7 @@ test("each style keeps to its levels, and only foundation has plain sums", () =>
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const size of [1, 4, 5, 8, 20]) for (const seed of range(1, 12)) {
     // Also with every plain sum answered wrong before: that is no reason to bring one into a sheet of puzzles.
     const sums = remember(FAMILIES.filter(family => family.kind === "calculation").map(family => build(family, instances(family)[seed])), NOW - 9 * DAY, "incorrect");
-    for (const question of pickQuestions({ size, style, topic, history: seed % 2 ? sums : [], now: NOW, random: chance(seed) })) {
+    for (const question of pickQuestions({ diagrams: true, size, style, topic, history: seed % 2 ? sums : [], now: NOW, random: chance(seed) })) {
       assert.ok(WITHIN[style].includes(question.level), `${style} ${question.family_id}`);
       if (style === "foundation") { if (question.kind === "calculation") seen.add(question.family_id); continue; }
       assert.notEqual(question.kind, "calculation", question.family_id);
@@ -481,7 +580,7 @@ test("each style keeps to its levels, and only foundation has plain sums", () =>
 test("challenge sheets scale the level mix across every topic and keep it when reviewing mistakes", () => {
   const missed = remember(FAMILIES.filter(family => family.level === 3).map(family => build(family, instances(family)[0])), NOW, "incorrect");
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const seed of range(1, 20)) for (const size of [5, 10]) {
-    const sheet = pickQuestions({ style: "challenge", topic, size, history: seed % 2 ? missed : [], now: NOW, random: chance(seed) });
+    const sheet = pickQuestions({ diagrams: true, style: "challenge", topic, size, history: seed % 2 ? missed : [], now: NOW, random: chance(seed) });
     assert.equal(sheet.map(question => question.level).join(""), size === 5 ? "34455" : "3344445555", topic);
     assert.equal(new Set(sheet.map(question => question.instance_id)).size, size);
     assert.ok(topic === MIXED || sheet.every(question => question.topic === topic));
@@ -490,12 +589,74 @@ test("challenge sheets scale the level mix across every topic and keep it when r
 
 const everyInstance = families => families.flatMap(family => instances(family).map(instance => build(family, instance)));
 
+const geometryKinds = {
+  "geo-count-segments": "segments", "geo-count-triangles-fan": "triangles_fan",
+  "geo-count-rectangles-grid": "grid", "geo-count-squares-grid": "grid",
+  "geo-count-cubes-stair": "unit_cubes", "geo-count-cubes-corner": "unit_cubes",
+  "geo-perimeter-stair": "rectilinear_perimeter", "geo-perimeter-joined-squares": "joined_squares",
+  "geo-perimeter-cut-strips": "rectilinear_perimeter", "geo-clock-elapsed": "clock",
+  "geo-symmetry-grid": "grid", "geo-grid-area-composite": "grid",
+  "geo-matchstick-triangles": "matchsticks", "geo-matchstick-squares": "matchsticks",
+};
+
+test("every geometry instance has bounded public JSON, taxonomy evidence and a clear 960×540 writing row", () => {
+  const families = QUESTIONS.filter(family => family.topic === "geometry");
+  assert.equal(families.length, 14);
+  assert.deepEqual(new Set(families.map(f => f.level)), new Set([1, 2, 3, 4, 5]));
+  const catalog = topicCatalog();
+  const all = everyInstance(families);
+  assert.equal(all.length, 1059);
+  assert.ok(!all.some(q => q.family_id === "geo-count-squares-grid" && q.params.rows === 3 && q.params.cols === 3));
+  for (const id of ["geo-count-triangles-fan", "geo-count-rectangles-grid", "geo-count-squares-grid"]) {
+    assert.equal(families.find(f => f.family_id === id).taxonomy_topic_id, "mt_gu0NPDvlhY");
+  }
+  for (let start = 0; start < all.length; start += 20) {
+    const sheet = { questions: all.slice(start, start + 20), cards: true }, keys = answerKeys(sheet);
+    const { items, pages } = publicWorksheet(sheet, {});
+    items.forEach((item, i) => {
+      const { family_id, instance_id, diagram, taxonomy_topic_id } = sheet.questions[i], { key } = keys[i];
+      assert.equal(diagram.kind, geometryKinds[family_id], instance_id);
+      assert.deepEqual(JSON.parse(JSON.stringify(item.diagram)), diagram);
+      assert.ok(isWorksheetDiagram(item.diagram), instance_id);
+      assert.ok(!("diagram" in key) && !("accepted" in item) && !("params" in item) && !("explanation" in item));
+      assert.ok(catalog.has(taxonomy_topic_id));
+      assert.deepEqual(worksheetCounts([{ key_json: JSON.stringify(key), status: "correct" }]).topic_results,
+        { [taxonomy_topic_id]: { attempted: 1, correct: 1 } });
+      const { item_bbox: row, prompt_bbox: prompt, answer_bbox, scratch_bbox, result_bbox } = item;
+      const page = pages[Math.floor(i / 2)].bbox;
+      assert.deepEqual([page.width, page.height, row.height, prompt.width, prompt.height], [960, 540, 193, 322, 146]);
+      assert.ok(row.y >= page.y + 88 && row.y + row.height <= page.y + 484 && row.x >= 0 && row.x + row.width <= 960);
+      const parts = [prompt, answer_bbox, scratch_bbox, result_bbox];
+      parts.forEach((a, at) => {
+        assert.ok(a.x >= row.x && a.y >= row.y && a.x + a.width <= row.x + row.width && a.y + a.height <= row.y + row.height);
+        for (const b of parts.slice(at + 1)) assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x
+          || a.y + a.height <= b.y || b.y + b.height <= a.y, instance_id);
+      });
+      // Two 24px lines, a 3px gap, at least 95px for the diagram. Reserve 48px for number and gutter.
+      assert.ok(item.prompt.length <= 44 && item.prompt.length <= 2 * Math.floor((prompt.width - 48) / 19), instance_id);
+      assert.ok(prompt.height - 2 * 24 - 3 >= 95);
+    });
+  }
+});
+
+test("a diagram cannot carry markup, private answers or unbounded geometry into a worksheet", () => {
+  for (const diagram of ["<svg/>", { kind: "grid", rows: 3, cols: 4, accepted: [["5"]] }, { kind: "segments", gaps: [1, "2"] },
+    { kind: "triangles_fan", rays: 1e9, bars: 1 }, { kind: "grid", rows: 2, cols: 2, shaded: [4] },
+    { kind: "grid", rows: 2, cols: 2, axis: "vertical" }, { kind: "grid", rows: 2, cols: 2, axis: "vertical", shaded: [] },
+    { kind: "unit_cubes", heights: [[2], [1, 2]] }, { kind: "unit_cubes", heights: [[1.5]] },
+    { kind: "rectilinear_perimeter", width: 10, height: 6, steps: 2, cuts: 1 }, { kind: "clock", hour: 12, minute: 60 },
+    { kind: "matchsticks", shape: "circles" }, { kind: "joined_squares", count: -1, side: 4 }]) {
+    assert.equal(isWorksheetDiagram(diagram), false);
+    assert.throws(() => publicWorksheet({ questions: [{ prompt: "?", diagram }] }, {}), /Invalid worksheet diagram/u);
+  }
+});
+
 const floorLevels = floor => [[2, 3, 3, 4], [3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5]][floor - 1] ?? [4, 5, 5, 5];
 
 test("every floor of the tower has four puzzles of the agreed levels, new ones however long one climbs", () => {
   let history = [];
   for (const seed of range(1, 40)) for (const floor of [...range(1, 10), 60]) {
-    const now = NOW + seed * DAY / 2, sheet = pickFloor({ floor, history, now, random: chance(seed * 100 + floor) });
+    const now = NOW + seed * DAY / 2, sheet = pickFloor({ diagrams: true, floor, history, now, random: chance(seed * 100 + floor) });
     assert.deepEqual(sheet.map(question => question.level), floorLevels(floor), `floor ${floor}`);
     assert.equal(new Set(sheet.map(question => question.topic)).size, 4);
     assert.ok(sheet.every(question => question.kind !== "calculation") && sheet.filter(question => question.kind === "choice").length <= 1);
@@ -511,7 +672,7 @@ test("a floor keeps its levels when all of one were asked this week: what was as
     // One a second, the first of them longest ago; everything of the other levels is still to be asked.
     const all = everyInstance(QUESTIONS.filter(family => family.level === used && family.kind !== "calculation"));
     const history = all.flatMap((question, index) => remember([question], NOW - all.length * 1000 + index * 1000)).reverse();
-    const sheet = pickFloor({ floor, history, now: NOW, random: chance(seed) });
+    const sheet = pickFloor({ diagrams: true, floor, history, now: NOW, random: chance(seed) });
     assert.deepEqual(sheet.map(question => question.level), levels, `floor ${floor}, level ${used}`);
     assert.equal(new Set(sheet.map(question => question.instance_id)).size, 4);
     const oldest = new Set(all.filter(question => question.kind !== "choice").slice(0, 1).map(question => question.instance_id));
@@ -525,7 +686,7 @@ test("practice never asks the question it is for, however long ago that was and 
     // The family has few others left, or everything was asked this week and the question itself longest ago.
     const few = remember(everyInstance([focus]).slice(3), NOW), everything = remember(everyInstance(WARM_UPS.includes(focus) ? WARM_UPS : QUESTIONS.filter(family => family.topic === focus.topic)).filter(question => question.instance_id !== wrong.instance_id), NOW);
     for (const history of [long, [...few, ...long], [...everything, ...long]]) {
-      const drill = more({ family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW, random: chance(3) });
+      const drill = more({ diagrams: true, family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW, random: chance(3) });
       assert.equal(new Set(drill.map(question => question.instance_id)).size, 4, focus.family_id);
       assert.ok(drill.every(question => question.instance_id !== wrong.instance_id), focus.family_id);
       if (!WARM_UPS.includes(focus)) {
@@ -539,7 +700,7 @@ test("practice never asks the question it is for, however long ago that was and 
 test("drills start with one direct retry or its curated match, then use distinct families of the topic", () => {
   for (const focus of QUESTIONS) for (const seed of range(1, 4)) {
     const wrong = build(focus, instances(focus)[0]), history = remember([wrong], NOW, "incorrect"), what = `${focus.family_id} ${seed}`;
-    const drill = pickAlike({ family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW + 1000, random: chance(seed) });
+    const drill = pickAlike({ diagrams: true, family_id: focus.family_id, instance_id: wrong.instance_id, size: 4, history, now: NOW + 1000, random: chance(seed) });
     assert.equal(new Set(drill.map(question => question.instance_id)).size, 4, what);
     assert.ok(drill.every(question => question.instance_id !== wrong.instance_id && question.topic === focus.topic), what);
     const ids = drill.map(question => question.family_id);
@@ -617,7 +778,7 @@ test("one topic every day, three times a day: no question comes back within seve
     let history = [];
     for (const turn of range(0, 41)) {
       const now = NOW + turn * DAY / 3;
-      const sheet = pickQuestions({ size: 5, style: "thinking", topic, history, now, random: chance(turn + 1) });
+      const sheet = pickQuestions({ diagrams: true, size: 5, style: "thinking", topic, history, now, random: chance(turn + 1) });
       const week = new Set(history.filter(entry => Date.parse(entry.created_at) > now - 7 * DAY).map(entry => entry.instance_id));
       for (const question of sheet) assert.ok(!week.has(question.instance_id), `${topic} ${question.instance_id}`);
       history = [...remember(sheet, now), ...history];
@@ -658,7 +819,7 @@ test("a question of this week never comes back while there is another one left, 
   // Every fixed question of the bank was asked yesterday: only families with new numbers are left.
   const fixed = remember(everyInstance(QUESTIONS.filter(one)), NOW - DAY);
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) for (const size of [5, 10]) for (const seed of range(1, 20)) {
-    const sheet = pickQuestions({ size, style, topic, history: fixed, now: NOW, random: chance(seed) });
+    const sheet = pickQuestions({ diagrams: true, size, style, topic, history: fixed, now: NOW, random: chance(seed) });
     assert.ok(sheet.every(question => !week(fixed).has(question.instance_id)), `${topic} ${size}`);
     assert.equal(new Set(sheet.map(question => question.instance_id)).size, size);
     // The families that have new numbers left come first, then the same ones again: the topic is not left.
@@ -692,9 +853,9 @@ test("any topic week after week, using every available family within the level m
   for (const topic of [MIXED, ...Object.keys(TOPICS)]) for (const style of STYLES) {
     const families = asks(style, topic).length;
     for (const size of range(1, 20)) {
-      const sheet = pickQuestions({ size, style, topic, now: NOW, random: chance(size) }), what = `${topic} ${style} ${size}`;
+      const sheet = pickQuestions({ diagrams: true, size, style, topic, now: NOW, random: chance(size) }), what = `${topic} ${style} ${size}`;
       assert.equal(sheet.length, size, what);
-      assert.equal(new Set(sheet.map(question => question.prompt)).size, size, what);
+      assert.equal(new Set(sheet.map(printedQuestion)).size, size, what);
       assert.ok(topic === MIXED || sheet.every(question => question.topic === topic), what);
       const times = Object.values(Object.groupBy(sheet, question => question.family_id)).map(list => list.length);
       assert.equal(times.length, distinctFamilies(style, asks(style, topic), size), what);
@@ -704,7 +865,7 @@ test("any topic week after week, using every available family within the level m
     // The longest sheet every day of a week: nothing comes twice, and the topic is not left.
     let history = [];
     for (const day of range(0, 6)) {
-      const now = NOW + day * DAY, sheet = pickQuestions({ size: 20, style, topic, history, now, random: chance(day) }), asked = new Set(history.map(entry => entry.instance_id));
+      const now = NOW + day * DAY, sheet = pickQuestions({ diagrams: true, size: 20, style, topic, history, now, random: chance(day) }), asked = new Set(history.map(entry => entry.instance_id));
       assert.ok(sheet.length === 20 && sheet.every(question => !asked.has(question.instance_id) && (topic === MIXED || question.topic === topic)), `${topic} day ${day}`);
       history = [...remember(sheet, now), ...history];
     }
@@ -809,6 +970,6 @@ test("a sheet warms up with adding or subtracting, the tables, and two steps, an
 
 test("the bank is named, and thousands of questions were checked", () => {
   assert.equal(BANK_ID, "cn-g2-spring-math");
-  assert.equal(total, 15805);
+  assert.equal(total, 16864);
   assert.equal(new Set(QUESTIONS.flatMap(instances).map(instance => instance.instance_id)).size, total);
 });

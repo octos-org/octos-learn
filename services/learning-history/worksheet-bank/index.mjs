@@ -7,9 +7,9 @@ export { build, instanceId, instances };
 
 /** The question bank for Grade 2, spring term, mainland China. Private to this service: the page gets built questions only. */
 export const BANK_ID = WORKSHEET_BANK_ID;
-export const BANK_VERSION = "1.4.0";
+export const BANK_VERSION = "1.5.0";
 export const TOPICS = Object.freeze({
-  intervals: "间隔与植树", queues: "排队与重叠", equalizing: "移多补少", patterns: "找规律", substitution: "代换与倒推", reasoning: "巧算与推理",
+  intervals: "间隔与植树", queues: "排队与重叠", equalizing: "移多补少", patterns: "找规律", substitution: "代换与倒推", reasoning: "巧算与推理", geometry: "图形与空间",
 });
 export const MIXED = WORKSHEET_MIXED;
 export const QUESTIONS = Object.freeze([...FAMILIES, ...CURATED]);
@@ -27,7 +27,10 @@ const PLANS = {
 /** The floors of the tower, from the first. Every floor above the last one here is like it. */
 const FLOORS = [[2, 3, 3, 4], [3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5], [4, 5, 5, 5]];
 const isSum = family => family.kind === "calculation";
-const asks = ({ lowest, highest, sums }) => QUESTIONS.filter(family => family.level >= lowest && family.level <= highest && (sums || !isSum(family)));
+// Limit the entire pool, including retries, other topics and the oldest available questions.
+const textOnly = QUESTIONS.filter(family => family.topic !== "geometry" && !family.diagram);
+const available = diagrams => diagrams === true ? QUESTIONS : textOnly;
+const asks = ({ lowest, highest, sums }, diagrams) => available(diagrams).filter(family => family.level >= lowest && family.level <= highest && (sums || !isSum(family)));
 export const STYLES = WORKSHEET_STYLES;
 /** Writing is the point of a sheet: at most this share of it is choices. */
 const CHOICES = .4;
@@ -55,7 +58,7 @@ export function pickFloor({ floor, ...rest }) {
   return pick({ plan: { exact: true, levels, lowest: Math.min(...levels), highest: Math.max(...levels) }, size: levels.length, topic: MIXED, ...rest });
 }
 
-function pick({ plan, size, topic, history = [], now = Date.now(), random = Math.random }) {
+function pick({ plan, size, topic, diagrams, history = [], now = Date.now(), random = Math.random }) {
   const { recent, fresh, oldest } = lately(history, now);
   const often = new Map(), missed = [], judged = new Set();
   for (const entry of history) {
@@ -78,7 +81,7 @@ function pick({ plan, size, topic, history = [], now = Date.now(), random = Math
   const taken = ({ instance_id }) => picked.some(entry => entry.question.instance_id === instance_id);
   const left = family => uses(family) ? fresh(family).filter(instance => !taken(instance)) : fresh(family);
   const choices = () => picked.filter(entry => entry.question.kind === "choice").length;
-  const asked = asks(plan), chosen = topic === MIXED ? asked : asked.filter(family => family.topic === topic);
+  const asked = asks(plan, diagrams), chosen = topic === MIXED ? asked : asked.filter(family => family.topic === topic);
 
   const matchLevel = plan.exact || plan === PLANS.challenge;
   for (const familyId of missed) {
@@ -118,17 +121,15 @@ function pick({ plan, size, topic, history = [], now = Date.now(), random = Math
   return picked.map((entry, index) => ({ ...entry, index })).sort((a, b) => a.family.level - b.family.level || a.index - b.index).map(entry => entry.question);
 }
 
-/** The family a stored question is of, among the questions proper. */
-const familyOf = familyId => QUESTIONS.find(family => family.family_id === familyId);
-
 /** One direct retry, then a different family per question while possible. Never show the original instance. */
-export function pickAlike({ family_id, instance_id: wrong, size, history = [], now = Date.now(), random = Math.random }) {
-  const focus = familyOf(family_id);
+export function pickAlike({ family_id, instance_id: wrong, size, diagrams, history = [], now = Date.now(), random = Math.random }) {
+  const families = available(diagrams);
+  const focus = families.find(family => family.family_id === family_id);
   if (!focus) return null;
   const { fresh, oldest } = lately(history, now);
-  const alike = familyOf(ALIKE[family_id]);
-  const siblings = QUESTIONS.filter(family => family !== focus && family.topic === focus.topic && (!isSum(family) || isSum(focus)));
-  const cost = family => family === alike ? -1 : Math.abs(family.level - focus.level) + (family.level < focus.level ? .25 : 0) + random();
+  const alike = ALIKE[family_id];
+  const siblings = families.filter(family => family !== focus && family.topic === focus.topic && (!isSum(family) || isSum(focus)));
+  const cost = family => family.family_id === alike ? -1 : Math.abs(family.level - focus.level) + (family.level < focus.level ? .25 : 0) + random();
   const scores = new Map(siblings.map(family => [family, cost(family)]));
   const order = [focus, ...siblings.sort((a, b) => scores.get(a) - scores.get(b))];
   const picked = [], used = new Set([wrong]);

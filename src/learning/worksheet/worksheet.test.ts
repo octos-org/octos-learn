@@ -93,6 +93,23 @@ describe("worksheet service", () => {
     const fetcher = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => answer());
     return { fetcher, api: new WorksheetApi({ owner: "alice", token: "token-a" }, fetcher as unknown as typeof fetch) };
   };
+  it("advertises diagram support on every kind of new worksheet and leaves reopening unchanged", async () => {
+    const { api, fetcher } = open(async () => Response.json({ profile_id: "alice", worksheet: null, submission: null }));
+    for (const choice of [
+      { style: "thinking", topic: "mixed", question_count: 5, warmup_count: 3 },
+      { style: "challenge", topic: "geometry", question_count: 5, warmup_count: 0 },
+      { mode: "tower", tower_floor: 1 },
+      { mode: "drill", source_worksheet_id: "source", source_item_id: "q1" },
+    ] as const) {
+      const request = { pack_id: "cn-g2-spring-math", ...choice } as const;
+      await api.create("learn-sheet", request, "zh-CN");
+      expect(JSON.parse(String(fetcher.mock.lastCall![1].body))).toEqual({ session_id: "learn-sheet", language: "zh-CN", ...request, diagrams: true });
+    }
+    await api.forSession("learn-sheet");
+    const [url, init] = fetcher.mock.lastCall!;
+    expect(url.endsWith("?session_id=learn-sheet")).toBe(true);
+    expect(init.body).toBeUndefined();
+  });
   it("names its account in every request and takes answers of that account only", async () => {
     const { api, fetcher } = open(async () => Response.json({ profile_id: "alice", worksheet: null, submission: null }));
     await api.forSession("learn-sheet");
@@ -232,6 +249,13 @@ describe("worksheet composite", () => {
 });
 
 describe("worksheet lesson request", () => {
+  it("gives the lesson the diagram without the solution or a bitmap", () => {
+    const item: WorksheetItem = { ...sheet.items[1]!, prompt: "再过15分钟，钟面是几时几分？", diagram: { kind: "clock", hour: 11, minute: 55 } };
+    const context = worksheetLessonContext(item, { item_id: "b", status: "unanswered", revision: 1, explanation: "12时10分" }, {});
+    expect(context).toContain("钟面显示11时55分");
+    expect(context).not.toContain("12时10分");
+  });
+
   it("shows the question asked and tells the lesson what the learner answered", () => {
     const [choice, written] = sheet.items;
     expect(worksheetLessonRequest(written!)).toBe("请讲解练习第 2 题：50 − 8");

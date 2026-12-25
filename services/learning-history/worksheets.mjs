@@ -252,7 +252,7 @@ export class WorksheetStore {
 
   /** The board's worksheet, created once: asking again returns the same one. */
   create(owner, body) {
-    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "warmup_count", "mode", "source_worksheet_id", "source_item_id", "tower_floor"], "Invalid worksheet request");
+    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "diagrams", "warmup_count", "mode", "source_worksheet_id", "source_item_id", "tower_floor"], "Invalid worksheet request");
     const { session_id: _session, ...request } = body;
     const sessionId = id(body.session_id, "Invalid worksheet board");
     if (!LANGUAGES.includes(body.language)) invalid("Invalid worksheet language");
