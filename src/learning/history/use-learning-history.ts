@@ -1,7 +1,8 @@
 import { tr } from "@/i18n";
 import { historyRequestTimeout } from './request-timeout';
 import { finishSessionDeletions } from "./delete-session-copies";
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { registerPlaybackRecorder } from "../learning-document-store";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { getToken } from '../../api/client';
 import { API_BASE } from '../../lib/constants';
 import { DeviceHistoryQueue } from './device-queue';
@@ -177,6 +178,7 @@ export function useLearningHistoryRecorder(sessionId: string, enabled = true) {
     return value;
   }, [enabled, token]);
   const recorder = useMemo(() => coordinator?.recorder(sessionId), [coordinator, sessionId]);
+  useLayoutEffect(() => recorder && registerPlaybackRecorder(recorder), [recorder]);
   const status = useSyncExternalStore(coordinator?.subscribe ?? noSubscribe, coordinator?.getSnapshot ?? emptySnapshot);
   const localStatus = useSyncExternalStore(recorder?.subscribe ?? noSubscribe, recorder?.getSnapshot ?? (() => LOCAL_EMPTY));
   useEffect(() => {

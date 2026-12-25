@@ -180,6 +180,23 @@ type LearningInkRuntime = InkRuntime & {
   subscribeGeometry?: (listener: () => void) => () => void;
 };
 
+// The pinned ink runtime does not include live gestures in state.saved. Only
+// take the fast path when all of its input queues are known to be idle.
+function inkInput(ink: LearningInkRuntime) {
+  const input = ink as unknown as {
+    selectionDrag?: unknown;
+    activePointers?: ReadonlyMap<number, unknown>;
+    nativeInkPointers?: ReadonlyMap<number, unknown>;
+    nativeDomPointers?: ReadonlyMap<number, unknown>;
+  };
+  const buffered = Boolean(input.activePointers?.size || input.nativeInkPointers?.size || input.nativeDomPointers?.size);
+  return {
+    idle: !buffered && "selectionDrag" in input && !input.selectionDrag
+      && input.activePointers?.size === 0 && input.nativeInkPointers?.size === 0 && input.nativeDomPointers?.size === 0,
+    buffered,
+  };
+}
+
 interface PreparedSelectionContext {
   snapshot: InkSelectionSnapshot;
   candidates: BoardTargetCandidate[];
@@ -1059,7 +1076,8 @@ export function LearningWhiteboard({
   const inkReplayObservedSourceRef = useRef<string | null>(null);
   const inkActivityReportedRef = useRef(false);
   const onInkActivityRef = useRef(onInkActivity);
-  const onInkSaveHandlerChangeRef = useRef(onInkSaveHandlerChange);
+  const restoredInkRef = useRef<LearningInkRuntime | null>(null);
+  const closingInkRef = useRef(new Set<Promise<void>>());
   const onUpdateCourseRegionRef = useRef(onUpdateCourseRegion);
   const inkSelectionVersionRef = useRef({
     documentVersion: 0,
@@ -2145,8 +2163,42 @@ export function LearningWhiteboard({
     onInkActivityRef.current = onInkActivity;
   }, [onInkActivity]);
 
-  useEffect(() => {
-    onInkSaveHandlerChangeRef.current = onInkSaveHandlerChange;
+  useLayoutEffect(() => {
+    if (!onInkSaveHandlerChange) return;
+    const closing = closingInkRef.current;
+    onInkSaveHandlerChange(async () => {
+      handwritingInputRef.current?.pause("tool");
+      // Never export the empty editor during hydration. Re-read the active
+      // editor after every wait, including a worksheet or replay handoff.
+      for (;;) {
+        if (closing.size) {
+          await Promise.all(closing);
+          continue;
+        }
+        const current = restoredInkRef.current;
+        if (!current || (current.state?.saved && inkInput(current).idle)) return;
+        await afterPaint();
+        if (current !== restoredInkRef.current) continue;
+        const buffered = inkInput(current).buffered;
+        await current.saveNow();
+        // Native batches may not have reached the document when saveNow took
+        // its snapshot. Save again after the last batch has been committed.
+        if (current !== restoredInkRef.current) continue;
+        if (buffered || inkInput(current).buffered) {
+          const deadline = performance.now() + 2000;
+          while (current === restoredInkRef.current && inkInput(current).buffered) {
+            // A lost pointer-up must leave the learner able to retry.
+            if (performance.now() >= deadline) throw new Error("Ink input still active");
+            await afterPaint();
+          }
+          if (current === restoredInkRef.current) await current.saveNow();
+        }
+        // A new revision can land during the IndexedDB transaction.
+        if (current === restoredInkRef.current && !closing.size && current.state?.saved !== false
+          && !inkInput(current).buffered) return;
+      }
+    });
+    return () => onInkSaveHandlerChange(null);
   }, [onInkSaveHandlerChange]);
 
   useEffect(() => {
@@ -3185,8 +3237,8 @@ export function LearningWhiteboard({
 
     let destroyAndroidInkDensity: (() => void) | null = null;
     let inkCameraGate: InkCameraGate<typeof mounted.view> | null = null;
-    const destroyInk = (): Promise<void> | undefined => {
-      if (!ink || inkDestroyed) return undefined;
+    const destroyInk = () => {
+      if (!ink || inkDestroyed) return;
       handwritingInputRef.current?.pause("tool");
       inkDestroyed = true;
       worksheetTrackerRef.current?.destroy();
@@ -3203,18 +3255,21 @@ export function LearningWhiteboard({
       unsubscribeInkRef.current = null;
       if (inkRuntimeRef.current === ink) {
         inkRuntimeRef.current = null;
-        onInkSaveHandlerChangeRef.current?.(null);
+        restoredInkRef.current = null;
       }
       const destruction = ink.destroy();
+      const closing = closingInkRef.current;
+      closing.add(destruction);
+      void destruction.then(() => closing.delete(destruction), () => {
+        // A failed final save must still block exit.
+      });
       if (mountedInkSheetRef.current) worksheetInkClosing(mountedInkSheetRef.current.key, destruction);
-      return destruction;
     };
     const mountInk = () => {
       if (!inkSessionId) return;
       const mountedSheet = mountedInkSheetRef.current = worksheetInkSheetRef.current;
       const sheet = mountedSheet?.sheet;
       inkDestroyed = false;
-      let restored = false;
       const ledger: WorksheetInkLedger = new Map();
       // Where the pen writes. Off a worksheet, and with none on screen, that is anywhere.
       let editorSurfaceHidden = false;
@@ -3262,14 +3317,6 @@ export function LearningWhiteboard({
         editorSurfaceHidden && inkCameraPolicyRef.current.navigating,
       );
       inkRuntimeRef.current = current;
-      onInkSaveHandlerChangeRef.current?.(async () => {
-        handwritingInputRef.current?.pause("tool");
-        // Until the saved ink is back the editor is empty, and nothing can have been written: saving would erase it.
-        if (!restored || current.state?.saved) return;
-        // saveNow cancels the autosave timer but exports SVG synchronously.
-        await afterPaint();
-        if (isCurrent() && !inkDestroyed && !current.state?.saved) await current.saveNow();
-      });
       current.setPenWidth?.(inkPenWidthRef.current);
       current.setMode("navigate");
       setInkSupportsColors(
@@ -3316,8 +3363,8 @@ export function LearningWhiteboard({
       setInkRestoreFailed(false);
       void current.ready.then(
         () => {
-          restored = true;
-          if (!isCurrent()) return;
+          if (!isCurrent() || inkDestroyed) return;
+          restoredInkRef.current = current;
           // The subscription can observe both the empty editor and the
           // restored SVG while `ready` is pending. Treat the final restored
           // version as the baseline: hydration is not a learner erase.
@@ -3333,8 +3380,7 @@ export function LearningWhiteboard({
           setInkRestoreFailed(true);
           setInkSupportsColors(false);
           setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
-          const destruction = destroyInk();
-          if (destruction) void destruction.catch(() => undefined);
+          destroyInk();
         },
       );
     };
@@ -3391,8 +3437,7 @@ export function LearningWhiteboard({
       setInkAvailable(false);
       setInkSupportsColors(false);
       setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
-      const destruction = destroyInk();
-      if (destruction) void destruction.catch(() => undefined);
+      destroyInk();
     }
     // Ink subscribers read camera/layout first; switch graph layers afterwards.
     const mountCoursePreview = () => import.meta.env.MODE === "android"
@@ -3402,8 +3447,7 @@ export function LearningWhiteboard({
     // The worksheet's ink and the board's take turns on one mounted board, so the camera and the lessons stay. Only
     // one ink runtime exists at a time: the APK's native ink reports to a single one.
     remountInkRef.current = () => {
-      const destruction = destroyInk();
-      if (destruction) void destruction.catch(() => undefined);
+      destroyInk();
       androidCoursePreview?.destroy();
       setInkAvailable(false);
       setInkState(emptyInkState);
@@ -3411,8 +3455,7 @@ export function LearningWhiteboard({
       selectionSourceCheckVersionRef.current = null;
       try { mountInk(); } catch (cause) {
         setInkError(cause instanceof Error ? cause.message : tr("笔迹功能加载失败"));
-        const failed = destroyInk();
-        if (failed) void failed.catch(() => undefined);
+        destroyInk();
       }
       androidCoursePreview = mountCoursePreview();
     };
@@ -3453,10 +3496,9 @@ export function LearningWhiteboard({
         });
       }
       sliderOperations.clear();
-      const destruction = destroyInk();
+      destroyInk();
       androidCoursePreview?.destroy();
       mounted.destroy();
-      if (destruction) void destruction.catch(() => undefined);
     };
   }, [flushBoardVariableUpdates, inkSessionId, handwritingInputRef]);
 

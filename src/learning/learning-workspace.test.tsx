@@ -23,6 +23,7 @@ import type {
   VoiceConversationOptions,
 } from "@/home/voice/use-voice-conversation";
 import type { Thread } from "@/store/thread-store";
+import { unlockAudio } from "@/home/voice/audio-playback";
 import { uploadFiles } from "@/api/chat";
 import {
   buildDegradedVisualRetryContext,
@@ -2062,6 +2063,34 @@ describe("LearningWorkspace", () => {
       await act(async () => accept());
       expect(input.disabled).toBe(false);
       expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "failed" }, { status: "answered" }]);
+    });
+
+    it("releases the preparation lock even when audio cannot be unlocked", async () => {
+      const { button } = await openSheet({ scratch: false });
+      vi.mocked(unlockAudio).mockImplementationOnce(() => { throw new DOMException("Audio unavailable", "NotSupportedError"); });
+      fireEvent.click(button);
+      expect(screen.getByText("正在准备讲解…")).toBeTruthy();
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce());
+      await waitFor(() => expect(screen.queryByText("正在准备讲解…")).toBeNull());
+      expect(screen.getByLabelText<HTMLTextAreaElement>(tr("输入学习问题")).disabled).toBe(false);
+    });
+
+    it("keeps the worksheet in focus when the learner returns during scratch upload", async () => {
+      const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+      const latest = () => board.mock.calls.at(-1)![0];
+      const { button, linkLesson } = await openSheet();
+      let finish!: (paths: string[]) => void;
+      vi.mocked(uploadFiles).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+      fireEvent.click(button);
+      await waitFor(() => expect(uploadFiles).toHaveBeenCalledOnce());
+      fireEvent.click(screen.getByTestId("back-to-worksheet"));
+      const before = latest().followLessonRequest;
+      await act(async () => finish(["uploads/work.png"]));
+      await waitFor(() => expect(linkLesson).toHaveBeenCalledOnce());
+      expect(latest().worksheet?.focus.active).toBe(true);
+      expect(latest().worksheet?.shown).toBe(true);
+      expect(latest().followLessonRequest).toBe(before);
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
     });
 
     it("ignores repeated presses and a late upload after the worksheet closes", async () => {

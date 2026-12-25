@@ -582,6 +582,24 @@ describe("LearningPage", () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/"));
   });
 
+  it.each(["throw", "reject", "cancel"])("releases Home and the award hold after navigation %s", async outcome => {
+    window.history.replaceState({}, "", "/board?new-board=1");
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    if (outcome === "throw") navigateMock.mockImplementationOnce(() => { throw new Error("navigation failed"); });
+    if (outcome === "reject") navigateMock.mockRejectedValueOnce(new Error("navigation failed"));
+    render(<LearningPage />);
+    await waitFor(() => expect(learningWorkspaceMock.props?.onStartWorksheet).toBeTypeOf("function"));
+    const home = screen.getByRole<HTMLButtonElement>("button", { name: tr("返回首页") });
+    await act(async () => learningWorkspaceMock.props!.onStartWorksheet!({ mode: "tower", tower_floor: 1 }));
+    expect(navigateMock).toHaveBeenCalledOnce();
+    expect(awardsHeld()).toBe(false);
+    expect(home.disabled).toBe(false);
+    expect(alert).toHaveBeenCalledTimes(outcome === "cancel" ? 0 : 1);
+    fireEvent.click(home);
+    await waitFor(() => expect(navigateMock).toHaveBeenLastCalledWith("/"));
+    alert.mockRestore();
+  });
+
   it("flushes the current ink document before returning home", async () => {
     window.history.replaceState({}, "", "/learn?oll-fixture=geometry-v2");
     let finishSave: (() => void) | undefined;

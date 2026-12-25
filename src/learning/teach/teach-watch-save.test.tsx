@@ -9,7 +9,7 @@ const saving = vi.hoisted(() => ({
 }));
 vi.mock("@/api/client", () => ({ getToken: () => "token", getSelectedProfileId: () => "learner-1" }));
 vi.mock("@/byok/providers", async (original) => ({ ...(await original<object>()), availableService: () => true }));
-vi.mock("@/byok/services", () => ({ prepareClientServices: async () => undefined, getService: () => undefined }));
+vi.mock("@/byok/services", () => ({ subscribeServices: () => () => {}, prepareClientServices: async () => undefined, getService: () => undefined }));
 vi.mock("../academy/academy-header", () => ({ AcademyHeader: () => null }));
 vi.mock("../history/history-api", () => ({ openHistoryApi: async () => ({ achievements: saving.achievements }) }));
 vi.mock("../oll/oll-lesson-runtime", () => ({ LearningWhiteboard: () => null }));

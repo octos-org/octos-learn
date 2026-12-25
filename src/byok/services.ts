@@ -55,10 +55,24 @@ export function nativeByok(capability: Capability): Window["OctosNativeByok"] {
   return capability === "admission" ? undefined : window.OctosNativeByok;
 }
 export function hasServiceCredential(value: ClientService | undefined, capability: Capability): boolean {
+  if (nativeByok(capability) && needsNativeClear()) return false;
   return !!value && (!!value.key?.trim() || (!!value.has_credential && (!nativeByok(capability) || value.local_credential === true)));
 }
 function nativeResult(raw: string | undefined): void {
-  if (!raw || !JSON.parse(raw).ok) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
+  if (!raw || JSON.parse(raw)?.ok !== true) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
+}
+const nativeClearKey = "octos:byok-pending-native-clear";
+let pendingNativeClear = false;
+function needsNativeClear() {
+  try { return pendingNativeClear || localStorage.getItem(nativeClearKey) === "1"; }
+  catch { return true; }
+}
+function clearNativeCredentials(bridge: NonNullable<Window["OctosNativeByok"]>) {
+  pendingNativeClear = true;
+  try { localStorage.setItem(nativeClearKey, "1"); } catch { /* keep the in-memory guard */ }
+  nativeResult(bridge.clearCredentials?.());
+  localStorage.removeItem(nativeClearKey);
+  pendingNativeClear = false;
 }
 /** Best effort: delete the Jev copy an earlier app version may have kept on this
  * TV. Nothing reads it any more, so a failure is ignored, never blocks the
@@ -67,8 +81,11 @@ function removeStaleJevCopy(bridge: NonNullable<Window["OctosNativeByok"]>): voi
   try { bridge.removeCredential?.("admission"); } catch { /* see above */ }
 }
 function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata> {
+  const selected = getSelectedProfileId();
+  if (selected && result.profile_id !== selected) throw new DOMException("Profile changed", "AbortError");
   const bridge = window.OctosNativeByok;
   if (!bridge) return result;
+  if (needsNativeClear()) clearNativeCredentials(bridge);
   nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
   removeStaleJevCopy(bridge);
   // The TV keeps speech keys only: the native store is asked about speech, and
@@ -138,6 +155,7 @@ export function pendingClientServices(): Promise<void> | undefined { ensureIdent
 /** Login / settings lifecycle only. Never call from a per-utterance provider adapter. */
 export function prepareClientServices(force = false): Promise<void> {
   ensureIdentity();
+  if (loadState === "ready" && window.OctosNativeByok && needsNativeClear()) resetClientServices();
   if (!force && loadState === "ready") return Promise.resolve();
   if (pending) return pending;
   clearTimeout(retryTimer);
@@ -192,7 +210,11 @@ export async function getServiceForTest(capability: Capability, signal: AbortSig
   return getService(capability);
 }
 export async function listClientServices(): Promise<Envelope<ServiceMetadata>> {
+  ensureIdentity();
+  const owner = scope;
+  const version = generation;
   await prepareClientServices(true);
+  if (owner !== identity() || version !== generation) throw new DOMException("Canceled", "AbortError");
   return envelope;
 }
 export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string): Promise<ServiceMetadata | undefined> {
@@ -267,11 +289,16 @@ if (typeof window !== "undefined") {
   window.addEventListener("crew:token_cleared", resetClientServices);
   window.addEventListener("crew:explicit_logout", () => {
     resetClientServices();
-    try { nativeResult(window.OctosNativeByok?.clearCredentials?.()); } catch { /* surface on next preparation; never use a previous identity */ }
+    const bridge = window.OctosNativeByok;
+    if (bridge) {
+      try { clearNativeCredentials(bridge); } catch { /* Retry before the next native binding. */ }
+    }
   });
   window.addEventListener("octos:identity-changed", resetClientServices);
   window.addEventListener("storage", event => {
-    if (event.key === "octos:client-services-revision") {
+    if (event.key === nativeClearKey && event.newValue === "1") {
+      resetClientServices();
+    } else if (event.key === "octos:client-services-revision") {
       try {
         const value = JSON.parse(event.newValue ?? "null") as { capability?: Capability; profile_id?: string } | null;
         if (value?.profile_id !== getSelectedProfileId() || !value?.capability || !["asr", "tts", "admission"].includes(value.capability)) return;

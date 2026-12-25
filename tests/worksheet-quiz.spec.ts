@@ -222,6 +222,16 @@ test("the whole loop: written, read once in the background, marked, put right, a
   // Read with confidence, but wrongly: one press, the number, done.
   await turnTo(page, misread);
   await expect(line(misread)).toContainText("老师看到的是97");
+  await expect(item(page, misread)).toHaveClass(/is-wide/u);
+  await expect(line(misread).getByRole("button")).toHaveCount(4);
+  const layout = await line(misread).evaluate(element => {
+    const reading = element.querySelector("span")!;
+    return {
+      width: element.clientWidth, overflow: element.scrollWidth - element.clientWidth,
+      readable: reading.clientWidth >= 72 && reading.scrollWidth <= reading.clientWidth,
+    };
+  });
+  expect(layout).toEqual({ width: 322, overflow: 0, readable: true });
   await shot(page, "5-misread");
   await page.getByTestId(`worksheet-misread-${misread}`).click();
   await page.keyboard.type(right(misread)[0]!);
@@ -342,11 +352,16 @@ test("an upload that hangs ends in typing the answer; with another profile selec
   await expect(item(page, "w1")).toContainText("正在看你写的答案");
   await expect(page.getByTestId("worksheet-misread-w1")).toBeAttached({ timeout: 30_000 });
   expect([h.uploadedFor, h.readingJobs]).toEqual([["learner"], []]);
-  // The same login, another of its profiles.
+  // Switch just before the stale retry handler runs. A render after the
+  // profile change can legitimately remove the previous profile's sheet.
   h.holdUploads = false;
-  await page.evaluate(() => { localStorage.setItem("selected_profile", "sibling"); });
   await turnTo(page, "w1");
-  await item(page, "w1").getByRole("button", { name: "再看一次" }).click();
+  const retry = item(page, "w1").getByRole("button", { name: "再看一次" });
+  await retry.evaluate(button => {
+    button.addEventListener("click", () => localStorage.setItem("selected_profile", "sibling"), { once: true, capture: true });
+  });
+  await retry.click();
+  expect(await page.evaluate(() => localStorage.getItem("selected_profile"))).toBe("sibling");
   await page.waitForTimeout(1500);
   expect([h.uploadedFor, h.readingJobs]).toEqual([["learner"], []]);
 });

@@ -1,6 +1,7 @@
 import { tr } from "@/i18n";
 import type { InkDocumentRecord, InkDocumentStore } from 'octos-lesson-language/ink-runtime';
 import type { PlaybackStore } from 'octos-lesson-language/web-runtime';
+import type { LearningHistoryRecorder } from './history/recorder';
 import { belongsToDeletedBoard } from './deleted-boards';
 
 export const LEARNING_DATABASE_NAME = 'octos-learning-documents';
@@ -146,11 +147,22 @@ function write(key: string, value: unknown): Promise<void> {
   queue = work.catch(() => undefined);
   return work;
 }
+
+// Signed-in playback commits its documents and history events in one separate transaction.
+const playbackRecorders = new Set<LearningHistoryRecorder>();
+export function registerPlaybackRecorder(recorder: LearningHistoryRecorder) {
+  playbackRecorders.add(recorder);
+  return () => { playbackRecorders.delete(recorder); };
+}
+
 export async function flushLearningDocumentWrites(): Promise<void> {
-  if (!pending.size && !failures.size) return;
-  let current;
-  do { current = queue; await current; } while (current !== queue);
-  if (failures.size) throw new Error(errorMessage);
+  for (;;) {
+    const writes = [...playbackRecorders].filter(recorder => recorder.getSnapshot().pendingWrites > 0);
+    if (!writes.length && !pending.size && !failures.size) return;
+    const current = queue;
+    await Promise.all([current, ...writes.map(recorder => recorder.flush())]);
+    if (current === queue && failures.size) throw new Error(errorMessage);
+  }
 }
 
 export async function retryLearningDocumentWrites(): Promise<void> {

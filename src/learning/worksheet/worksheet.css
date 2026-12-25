@@ -149,7 +149,17 @@
 .learning-worksheet .is-narrow .learning-worksheet-line > button.worksheet-drill { min-width: 36px; }
 .learning-worksheet .worksheet-answer-toggle[aria-expanded="true"] { background: #d8f3e9; }
 .learning-worksheet .is-narrow .learning-worksheet-line > button[aria-busy] { flex: 0 1 auto; white-space: normal; }
-/* Keep accessible names on three-column cards while showing the icons. */
+/* The wide card reserves just 322 units below the prompt. Keep the answer
+   label and use the drill icon to leave room for the recognized number. */
+.is-wide > .learning-worksheet-line[data-status="incorrect"] { gap: 4px; padding-right: 2px; }
+.is-wide > .learning-worksheet-line[data-status="incorrect"] > span { min-width: 72px; }
+.learning-worksheet .is-wide > .learning-worksheet-line[data-status="incorrect"] > button { padding: 0 4px; font-size: 12px; }
+.learning-worksheet .is-wide > .learning-worksheet-line[data-status="incorrect"] > button[aria-busy] { flex: 0 1 auto; white-space: normal; }
+.learning-worksheet .is-wide > .learning-worksheet-line[data-status="incorrect"] > .worksheet-answer-toggle > svg { display: none; }
+.learning-worksheet .is-wide > .learning-worksheet-line[data-status="incorrect"] > .worksheet-drill { width: 36px; }
+.learning-worksheet .is-wide > .learning-worksheet-line[data-status="incorrect"] > .worksheet-drill > svg { display: block; }
+/* Keep accessible names when only the icons fit. */
+.is-wide > .learning-worksheet-line[data-status="incorrect"] > .worksheet-drill > span,
 .is-narrow .worksheet-drill > span,
 .is-narrow .worksheet-answer-toggle > span {
   position: absolute;

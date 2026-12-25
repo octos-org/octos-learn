@@ -788,11 +788,13 @@ export function LearningWorkspace({
   const [lessonToOpen, setLessonToOpen] = useState<string | null>(null);
   /** What going back to the worksheet interrupted. */
   const interruptedLessonRef = useRef<{ playing: boolean; turnId?: string }>({ playing: false });
+  const worksheetLaunch = useRef<{ controller: AbortController; autoOpen: boolean } | null>(null);
   const addWhiteboardQuestion = useCallback((
     question: WhiteboardQuestionRecord,
   ) => {
     // A question asked from the worksheet goes to its own lesson, past anything paused before it.
-    if (leaveWorksheet()) setLessonToOpen(question.id);
+    // Worksheet explanations already moved focus on the initial press, before any upload.
+    if (!question.worksheet && leaveWorksheet()) setLessonToOpen(question.id);
     recordHistoryQuestion(question.id, question.text, question.origin === "selection" ? "selection" : "text", question.createdAt);
     setWhiteboardQuestions((current) => {
       const next = [
@@ -2154,6 +2156,7 @@ export function LearningWorkspace({
   ]);
   // Back to the worksheet: the lesson and its voice stop, and one still being prepared will not start by itself.
   const returnToWorksheet = useCallback(() => {
+    if (worksheetLaunch.current) worksheetLaunch.current.autoOpen = false;
     if (enterWorksheet(!controlledOllLesson)) {
       const pending = whiteboardQuestions.filter((question) => isCourseWhiteboardQuestion(question) && question.status === "pending").at(-1);
       interruptedLessonRef.current = { playing: Boolean(controlledOllLesson?.playing), ...(controlledOllLesson && pending ? { turnId: pending.id } : {}) };
@@ -3704,11 +3707,10 @@ export function LearningWorkspace({
   // An upload is local to this submission. Only link a persistent board question once it can actually launch.
   const latestWorksheet = useRef(worksheet);
   useLayoutEffect(() => { latestWorksheet.current = worksheet; }, [worksheet]);
-  const worksheetLaunch = useRef<AbortController | null>(null);
   const [preparingItem, setPreparingItem] = useState<string | null>(null);
   useLayoutEffect(() => () => {
     if (!worksheetLaunch.current) return;
-    worksheetLaunch.current.abort();
+    worksheetLaunch.current.controller.abort();
     worksheetLaunch.current = null;
     setPreparingItem(null);
     setTextTurnPending(false);
@@ -3721,19 +3723,19 @@ export function LearningWorkspace({
     if (!sheet || !worksheet.submission?.results.some((result) => result.item_id === itemId)
       || worksheetLaunch.current || textTurnPending || ollGenerationSessionId === sessionId) return;
     if (aiUnavailable) { setSendError(aiUnavailableMessage); return; }
-    const launch = new AbortController();
+    const launch = { controller: new AbortController(), autoOpen: true };
     worksheetLaunch.current = launch;
     setPreparingItem(itemId);
     setTextTurnPending(true);
-    followWorksheetLesson();
-    unlockAudio();
-    setSendError(null);
-    setSendErrorCode(undefined);
-    const language = getLocale();
-    const clientTiming: LearningClientTiming = { submitted_at_epoch_ms: Date.now() };
-    const token = getToken();
-    const live = () => worksheetLaunch.current === launch && token === getToken() && [null, owner].includes(getSelectedProfileId());
     try {
+      followWorksheetLesson();
+      try { unlockAudio(); } catch { /* The lesson can still play with captions. */ }
+      setSendError(null);
+      setSendErrorCode(undefined);
+      const language = getLocale();
+      const clientTiming: LearningClientTiming = { submitted_at_epoch_ms: Date.now() };
+      const token = getToken();
+      const live = () => worksheetLaunch.current === launch && token === getToken() && [null, owner].includes(getSelectedProfileId());
       worksheet.activate(itemId);
       await afterPaint();
       if (!live()) return;
@@ -3744,7 +3746,7 @@ export function LearningWorkspace({
           if (snapshot) {
             const file = await snapshot;
             if (!live()) return;
-            if (scratchLessonSupported.current) mediaPath = await uploadWorksheetSnapshot(file, owner, launch, clientTiming);
+            if (scratchLessonSupported.current) mediaPath = await uploadWorksheetSnapshot(file, owner, launch.controller, clientTiming);
           }
         } catch {
           // A drawing or upload failure still leaves the original text lesson available.
@@ -3775,7 +3777,7 @@ export function LearningWorkspace({
         worksheet: visual ? { ...link, hasScratchImage: true } : link,
       });
       try {
-        setLessonToOpen(turnId);
+        if (launch.autoOpen) setLessonToOpen(turnId);
         onLearnerInput?.(text);
         const rejected = await startDirectLessonGeneration(turnId, text, "text", visual, clientTiming, language, context, { subject: "math" });
         if (rejected) {

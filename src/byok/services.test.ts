@@ -33,6 +33,28 @@ describe("owner-scoped metadata and local native keys", () => {
     const pending = prepareClientServices(); api.token = "bob"; resolve(configured()); await pending;
     expect(getService("tts")).toBeUndefined(); expect(bridge.bindScope).not.toHaveBeenCalled();
   });
+  it("rejects a mismatched profile before touching the native store", async () => {
+    const bridge = native();
+    api.request.mockResolvedValue({ ...configured(), profile_id: "other" });
+    await expect(listClientServices()).rejects.toMatchObject({ name: "AbortError" });
+    expect(bridge.bindScope).not.toHaveBeenCalled();
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+    expect(getService("tts")).toBeUndefined();
+  });
+
+  it.each(["identity", "generation"])("cancels stale settings reads after a change in %s", async change => {
+    let finish!: (value: unknown) => void;
+    api.request.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    const stale = listClientServices();
+    if (change === "identity") api.profile = "other";
+    resetClientServices();
+    api.request.mockResolvedValue({ ...configured(false), profile_id: api.profile });
+    await prepareClientServices();
+    finish(configured());
+    await expect(stale).rejects.toMatchObject({ name: "AbortError" });
+    expect(getService("tts")?.has_credential).toBe(false);
+  });
+
   it("never falls back to the withdrawn Octos API", async () => {
     api.request.mockRejectedValue(new Error("unavailable")); await expect(prepareClientServices()).rejects.toThrow();
     expect(api.request.mock.calls.every(call => call[0] === "/api/learn/byok/prepare")).toBe(true);
@@ -152,6 +174,36 @@ describe("owner-scoped metadata and local native keys", () => {
     window.dispatchEvent(new Event("online"));
     await vi.advanceTimersByTimeAsync(60000);
     expect(api.request).toHaveBeenCalledOnce();
+  });
+
+  it.each(["throws", "returns failure"])("blocks same-owner reuse when native logout %s until deletion succeeds", async failure => {
+    const bridge = native();
+    api.request.mockResolvedValue(configured());
+    await prepareClientServices();
+    const old = getService("tts");
+    bridge.clearCredentials.mockImplementationOnce(() => {
+      if (failure === "throws") throw new Error("bridge unavailable");
+      return '{"ok":false}';
+    }).mockReturnValueOnce('{"ok":false}');
+    bridge.reconcile.mockClear();
+    window.dispatchEvent(new Event("crew:explicit_logout"));
+    api.token = "";
+    window.dispatchEvent(new Event("crew:token_cleared"));
+    const marker = "octos:byok-pending-native-clear";
+    expect(localStorage.getItem(marker)).toBe("1");
+    api.token = "renewed";
+    await expect(prepareClientServices()).rejects.toThrow();
+    expect(bridge.clearCredentials).toHaveBeenCalledTimes(2);
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+    expect(hasServiceCredential(old, "tts")).toBe(false);
+    expect(getService("tts")).toBeUndefined();
+    expect(localStorage.getItem(marker)).toBe("1");
+    bridge.reconcile.mockImplementation(raw => raw);
+    await prepareClientServices();
+    expect(bridge.clearCredentials).toHaveBeenCalledTimes(3);
+    expect(bridge.reconcile).toHaveBeenCalledOnce();
+    expect(localStorage.getItem(marker)).toBeNull();
+    expect(hasServiceCredential(getService("tts"), "tts")).toBe(false);
   });
 
   it("logout clears native encrypted credentials and cancels all in-flight work", async () => {

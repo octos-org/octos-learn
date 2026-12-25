@@ -23,6 +23,14 @@ for (const skin of ["portrait", "ocean"]) {
 
 for (const awards of [1, 8]) {
   test(`TV celebration keeps the entire burst on screen with ${awards} awards`, async ({ page }) => {
+    // Apply the pause before the first style calculation, even on a slow font load.
+    await page.addInitScript(() => {
+      document.addEventListener("readystatechange", () => {
+        const style = document.createElement("style");
+        style.textContent = ".award-ceremony * { animation-play-state: paused !important; }";
+        document.head.append(style);
+      }, { once: true });
+    });
     await page.goto(`/tests/fixtures/tv-layout.html?awards=${awards}`);
     await expect(page.locator(".award-medal")).toBeVisible();
     const geometry = await page.evaluate(async () => {

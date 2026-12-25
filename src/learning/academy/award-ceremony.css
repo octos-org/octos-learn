@@ -305,6 +305,7 @@
   animation: award-halo 900ms 120ms ease-in-out backwards;
 }
 
+/* The canvas burst follows this faster landing at 300ms. */
 [data-runtime-platform="android"] .award-medal {
   transform-style: flat;
   animation: award-flip 650ms cubic-bezier(.2, 1.2, .4, 1) 0ms backwards;

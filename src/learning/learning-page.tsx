@@ -721,31 +721,38 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setLeaving(true);
-    // On success, unmount releases this save's hold after the destination acquires its own.
-    const transition = destination.startsWith("/board") ? beginTransition() : null;
+    let transition: ReturnType<typeof beginTransition> | undefined;
+    let navigated = false;
+    let saved = false;
     try {
+      if (destination.startsWith("/board")) transition = beginTransition();
       await inkSaveHandlerRef.current?.();
       await flushLearningDocumentWrites();
-    } catch {
-      transition?.finish();
       if (!hereRef.current) return;
-      leavingRef.current = false;
-      setLeaving(false);
-      window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
-      return;
-    }
-    if (!hereRef.current) return;
-    const current = recordRef.current;
-    if (complete) {
-      const completed = updateLearningSession(current.id, { status: "completed" });
-      if (completed) {
-        recordRef.current = completed;
-        setRecord(completed);
+      const current = recordRef.current;
+      if (complete) {
+        const completed = updateLearningSession(current.id, { status: "completed" });
+        if (completed) {
+          recordRef.current = completed;
+          setRecord(completed);
+        }
+      } else if (current.status === "active") {
+        updateLearningSession(current.id, { status: "paused" });
       }
-    } else if (current.status === "active") {
-      updateLearningSession(current.id, { status: "paused" });
+      saved = true;
+      const from = window.location.href;
+      await navigate(destination);
+      navigated = window.location.href !== from;
+    } catch {
+      if (hereRef.current) window.alert(saved ? tr("页面跳转失败，请重试。") : tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
+    } finally {
+      // A successful board handoff keeps its hold until unmount. A cancelled navigation stays here.
+      if (!navigated && hereRef.current) {
+        leavingRef.current = false;
+        setLeaving(false);
+        transition?.finish();
+      }
     }
-    navigate(destination);
   }, [beginTransition, navigate]);
 
   const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);

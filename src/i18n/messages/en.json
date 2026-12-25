@@ -843,6 +843,7 @@
   "课程：{{v0}}": "Course: {{v0}}",
   "预览：{{v0}}": "Preview: {{v0}}",
   "手写白板": "Handwriting board",
+  "页面跳转失败，请重试。": "Could not open the page. Please try again.",
   "学习进度或笔迹尚未保存成功，请重试保存后再离开。": "Your progress or handwriting has not been saved successfully. Retry saving before leaving.",
   "学习助手已在另一个标签页中使用": "The learning assistant is in use in another tab",
   "为避免两个页面同时占用麦克风，请先关闭另一个学习页。关闭后本页会在数秒内自动恢复。": "To avoid two pages using the microphone at once, close the other learning page. This page will recover automatically within a few seconds.",

@@ -1,4 +1,5 @@
 import { setLocale, tr } from "@/i18n";
+import * as paint from "../after-paint";
 import { renderLearning } from "../../test/render-learning";
 import {
   act,
@@ -169,9 +170,11 @@ function MultiTopicReplayProbe() {
 }
 
 function InkRuntimeProbe({
+  session = "learn-ink-1",
   onInkActivity,
   onInkSaveHandlerChange,
 }: {
+  session?: string;
   onInkActivity?: () => void;
   onInkSaveHandlerChange?: (
     handler: (() => Promise<void>) | null,
@@ -186,7 +189,7 @@ function InkRuntimeProbe({
     <div style={{ width: 1200, height: 800 }}>
       <OllLessonBoard
         runtime={runtime}
-        inkSessionId="learn-ink-1"
+        inkSessionId={session}
         onInkActivity={onInkActivity}
         onInkSaveHandlerChange={onInkSaveHandlerChange}
       />
@@ -1716,8 +1719,8 @@ describe("OLL lesson Runtime integration", () => {
     cameraListener.mockClear();
 
     fireEvent.click(screen.getByRole("button", { name: "切换播放" }));
-    await waitFor(() => expect(board.dataset.inkSuspended).toBeUndefined());
-    // Resuming re-syncs the hidden layer to the camera it missed.
+    // Check the synchronous resume before another camera frame can arrive.
+    expect(board.dataset.inkSuspended).toBeUndefined();
     expect(cameraListener).toHaveBeenCalledOnce();
 
     // An explicit tool choice remains available while a lesson is running.
@@ -2153,7 +2156,7 @@ describe("OLL lesson Runtime integration", () => {
   it("switches board controls without replacing the board, ink editor, camera, or playback", async () => {
     setLocale("zh-CN", false);
     const state: InkRuntimeState = { mode: "navigate", component_count: 2, selected_count: 0, selection_revision: 0, document_version: 7, saved: true };
-    const ink = { ready: Promise.resolve(), subscribe: (listener: (state: InkRuntimeState) => void) => { listener(state); return () => undefined; }, setMode: vi.fn(), setLocale: vi.fn(), destroy: vi.fn() };
+    const ink = { ready: Promise.resolve(), subscribe: (listener: (state: InkRuntimeState) => void) => { listener(state); return () => undefined; }, setMode: vi.fn(), setLocale: vi.fn(), destroy: vi.fn(async () => {}) };
     mountInkRuntimeMock.mockReturnValue(ink);
     const boardLocale = vi.spyOn(InfiniteBoardView.prototype, "setLocale");
     await renderLearning(<QuestionPlacementProbe inkSessionId="locale-preservation" onPlaceQuestion={vi.fn()} />);
@@ -2175,7 +2178,7 @@ describe("OLL lesson Runtime integration", () => {
     let restore!: () => void;
     const ink = {
       ready: new Promise<void>((resolve) => { restore = resolve; }),
-      state: { saved: true },
+      state: { saved: true }, selectionDrag: undefined, activePointers: new Map(), nativeInkPointers: new Map(), nativeDomPointers: new Map(),
       subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
       saveNow: vi.fn(async () => null), destroy: vi.fn(() => Promise.resolve()),
     };
@@ -2189,8 +2192,63 @@ describe("OLL lesson Runtime integration", () => {
     await act(async () => saveInk?.());
     expect(ink.saveNow).not.toHaveBeenCalled();
     ink.state.saved = false;
+    ink.saveNow.mockImplementationOnce(async () => { ink.state.saved = true; return null; });
     await act(async () => saveInk?.());
     expect(ink.saveNow).toHaveBeenCalledOnce();
+  });
+
+  it("awaits the replaced editor's final save when a replay starts during exit paint", async () => {
+    let painted!: () => void, close!: () => void;
+    const paintDelay = new Promise<void>(resolve => { painted = resolve; });
+    const closing = new Promise<void>(resolve => { close = resolve; });
+    const frame = vi.spyOn(paint, "afterPaint").mockReturnValueOnce(paintDelay);
+    const first = {
+      ready: Promise.resolve(), state: { saved: false },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      saveNow: vi.fn(), destroy: vi.fn(() => closing),
+    };
+    const second = { ...first, state: { saved: false }, saveNow: vi.fn(), destroy: vi.fn(async () => {}) };
+    second.saveNow.mockImplementation(async () => { second.state.saved = true; });
+    mountInkRuntimeMock.mockReturnValueOnce(first).mockReturnValue(second);
+    const register = vi.fn();
+    const view = await renderLearning(<InkRuntimeProbe onInkSaveHandlerChange={register} />);
+    await waitFor(() => expect(mountInkRuntimeMock).toHaveBeenCalledOnce());
+    const left = vi.fn();
+    const exit = register.mock.lastCall![0]().then(left);
+    expect(frame).toHaveBeenCalledOnce();
+    view.rerender(<InkRuntimeProbe session="replay" onInkSaveHandlerChange={register} />);
+    expect(first.destroy).toHaveBeenCalledOnce();
+    await act(async () => painted());
+    expect(left).not.toHaveBeenCalled();
+    expect(first.saveNow).not.toHaveBeenCalled();
+    await act(async () => { close(); await exit; });
+    expect(second.saveNow).toHaveBeenCalledOnce();
+    expect(left).toHaveBeenCalledOnce();
+  });
+
+  it.each(["selection", "native"])("settles %s input even when the last document revision is saved", async kind => {
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    const ink = {
+      ready: Promise.resolve(), state: { saved: true }, activePointers: new Map(), nativeDomPointers: new Map(),
+      selectionDrag: kind === "selection" ? {} : undefined,
+      nativeInkPointers: kind === "native" ? new Map([[1, {}]]) : new Map(),
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      saveNow: vi.fn(() => kind === "selection" ? pending : Promise.resolve()), destroy: vi.fn(async () => {}),
+    };
+    mountInkRuntimeMock.mockReturnValue(ink);
+    const register = vi.fn();
+    await renderLearning(<InkRuntimeProbe onInkSaveHandlerChange={register} />);
+    await waitFor(() => expect(mountInkRuntimeMock).toHaveBeenCalledOnce());
+    const left = vi.fn();
+    const exit = register.mock.lastCall![0]().then(left);
+    await waitFor(() => expect(ink.saveNow).toHaveBeenCalledOnce());
+    expect(left).not.toHaveBeenCalled();
+    ink.nativeInkPointers.clear();
+    finish();
+    await exit;
+    expect(ink.saveNow).toHaveBeenCalledTimes(kind === "native" ? 2 : 1);
+    expect(left).toHaveBeenCalledOnce();
   });
 
   it("mounts writing as a persistent whiteboard capability", async () => {
@@ -3643,6 +3701,7 @@ function TwoPointProbe() {
 }
 
 describe("mathematical plot interaction", () => {
+  afterEach(cleanup);
   it("closes a plot's enlarged view when its lesson is unmounted", async () => {
     const prototype = HTMLDialogElement.prototype;
     const show = Object.getOwnPropertyDescriptor(prototype, "showModal");
