@@ -13,7 +13,7 @@ import { isMonth, isWeekStart, queryMonthlyReport, queryWeeklyReport } from "./w
 import { ReportCommentStore } from "./report-comments.mjs";
 import { dismissSuggestion, querySuggestions } from "./suggestions.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
-import { WorksheetConflict, WorksheetStore } from "./worksheets.mjs";
+import { EmptyReview, WorksheetConflict, WorksheetStore } from "./worksheets.mjs";
 
 const PREFIX = "/api/learn/history";
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -331,7 +331,8 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
       const busy = [5, 6].includes(error?.errcode & 255);
       const known = error instanceof HttpError || error instanceof HistoryValidationError || error instanceof HistorySnapshotChanged || error instanceof WorksheetConflict;
       const status = error instanceof HttpError ? error.status : error instanceof HistoryValidationError ? 400 : error instanceof HistorySnapshotChanged || error instanceof WorksheetConflict ? 409 : busy ? 503 : 502;
-      send(status, { error: known ? error.message : busy ? "History storage busy; retry the same events" : "History service unavailable; saved events can be retried" });
+      if (error instanceof EmptyReview) send(status, { error: error.message, code: "no_open_mistakes" });
+      else send(status, { error: known ? error.message : busy ? "History storage busy; retry the same events" : "History service unavailable; saved events can be retried" });
     }
     return true;
   };

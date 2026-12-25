@@ -2,23 +2,74 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
-import type { QuizChoice } from "./worksheet-entry";
-import { useWorksheetStart } from "./use-worksheet-start";
+import type { QuizChoice, SpecialSheet } from "./worksheet-entry";
 import { AgainButton } from "./worksheet-start";
+import { useWorksheetStart } from "./use-worksheet-start";
 
-const { ask, connect } = vi.hoisted(() => ({ ask: vi.fn(), connect: vi.fn() }));
+const { ask, connect, mistakes } = vi.hoisted(() => ({ ask: vi.fn(), connect: vi.fn(), mistakes: vi.fn() }));
+vi.mock("./worksheet-api", () => ({ openWorksheetApi: async () => ({ owner: "alice", mistakes }) }));
 vi.mock("../learner-profile/use-learner-profile-prompt", () => ({ useLearnerProfilePrompt: () => ({ ask, dialog: null }) }));
 vi.mock("../history/history-api", () => ({ openHistoryApi: connect }));
 
 const profile: LearnerProfileFields = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "foundation" };
 const signIn = (account: string) => { localStorage.setItem("octos_session_token", `token-${account}`); window.dispatchEvent(new Event("octos:identity-changed")); };
-function Bar({ onStart }: { onStart?: (choice: QuizChoice) => void }) { const { button, panel, again } = useWorksheetStart(onStart); return <>{button}{panel}{again ? <AgainButton again={again} testId="again" /> : null}</>; }
+function Bar({ onStart }: { onStart?: (choice: QuizChoice | SpecialSheet) => void }) { const { button, panel, again } = useWorksheetStart(onStart); return <>{button}{panel}{again ? <AgainButton again={again} testId="again" /> : null}</>; }
 const open = async () => { fireEvent.click(screen.getByTestId("worksheet-start-button")); await screen.findByTestId("worksheet-start-panel"); };
 const chosen = () => screen.getAllByRole("radio", { hidden: true }).filter((radio) => (radio as HTMLInputElement).checked).map((radio) => (radio as HTMLInputElement).value);
 
 describe("starting a worksheet", () => {
-  beforeEach(() => { localStorage.clear(); signIn("alice"); ask.mockReset().mockResolvedValue(profile); connect.mockReset().mockImplementation(async (token: string) => ({ owner: token.replace("token-", "") })); });
+  beforeEach(() => { localStorage.clear(); signIn("alice"); mistakes.mockReset().mockResolvedValue({ open_count: 0 }); ask.mockReset().mockResolvedValue(profile); connect.mockReset().mockImplementation(async (token: string) => ({ owner: token.replace("token-", "") })); });
   afterEach(cleanup);
+
+  it("opens a review immediately without validating or saving quiz settings", async () => {
+    mistakes.mockResolvedValue({ open_count: 2 });
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    expect(mistakes).not.toHaveBeenCalled();
+    await open();
+    fireEvent.click(screen.getByText("思维进阶"));
+    fireEvent.change(screen.getByTestId("worksheet-start-questions"), { target: { value: "" } });
+    fireEvent.click(await screen.findByText("错题回炉卷（待消 2 类错题）"));
+    expect(onStart).toHaveBeenCalledExactlyOnceWith({ mode: "review" });
+    expect(rememberedChoice("alice", profile).style).toBe("foundation");
+  });
+
+  it("keeps the ordinary quiz usable when the book cannot load", async () => {
+    mistakes.mockRejectedValue(new Error("offline"));
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    await open();
+    await waitFor(() => expect(mistakes).toHaveBeenCalledOnce());
+    expect(screen.queryByText(/错题回炉卷/)).toBeNull();
+    fireEvent.click(screen.getByTestId("worksheet-start"));
+    expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  it("closes a stale panel on a same-token profile switch and ignores a click before notification", async () => {
+    localStorage.setItem("selected_profile", "alice");
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    await open();
+    fireEvent.click(screen.getByText("思维进阶"));
+    localStorage.setItem("selected_profile", "bob");
+    fireEvent.click(screen.getByTestId("worksheet-start"));
+    expect(onStart).not.toHaveBeenCalled();
+    expect(rememberedChoice("alice", profile).style).toBe("foundation");
+    act(() => { window.dispatchEvent(new Event("octos:identity-changed")); });
+    expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+  });
+
+  it("discards a profile answer after a same-token profile switch", async () => {
+    localStorage.setItem("selected_profile", "alice");
+    let answer!: (value: LearnerProfileFields) => void;
+    ask.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+    render(<Bar onStart={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("worksheet-start-button"));
+    await waitFor(() => expect(ask).toHaveBeenCalledOnce());
+    localStorage.setItem("selected_profile", "bob");
+    await act(async () => answer(profile));
+    expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
+  });
 
   it("starts from the profile's style and mixed topics, and remembers the next choice for this account only", async () => {
     const onStart = vi.fn();

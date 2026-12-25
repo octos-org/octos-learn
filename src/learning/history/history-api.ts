@@ -106,10 +106,15 @@ export class HistoryApi {
   get owner() { return this.identity.owner; }
   /** `answersConflict`: a 409 that says what is stored instead (`status: 'conflict'`) is an answer, not a failure. */
   private async request<T>(path: string, method = 'GET', body?: unknown, answersConflict = false): Promise<T> {
-    const checkAccount = () => { if (this.currentToken() !== this.identity.token) throw new HistoryAccountChanged(); };
+    const profile = path === '/learner-profile' ? getSelectedProfileId() : undefined;
+    const changed = () => this.currentToken() !== this.identity.token
+      || (profile !== undefined && (getSelectedProfileId() !== profile || (profile !== null && profile !== this.owner)));
+    const checkAccount = () => { if (changed()) throw new HistoryAccountChanged(); };
     checkAccount();
-    // Only what is read is stopped when the account changes: a write may have arrived already.
-    const { signal, done } = method === 'GET' ? readSignal(10000, () => this.currentToken() !== this.identity.token) : { signal: historyRequestTimeout(10000), done: () => undefined };
+    // Stop a profile edit on selection change too. It may already have
+    // reached the server, so never accept a late response for the new form.
+    const watch = method === 'GET' || (profile !== undefined && method === 'PUT');
+    const { signal, done } = watch ? readSignal(10000, changed) : { signal: historyRequestTimeout(10000), done: () => undefined };
     try { return await this.send<T>(path, method, body, answersConflict, signal, checkAccount); }
     catch (error) { checkAccount(); throw error; }
     finally { done(); }

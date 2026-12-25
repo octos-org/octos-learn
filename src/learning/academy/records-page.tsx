@@ -9,18 +9,23 @@ import { learningSessionHref } from "../learning-history";
 import { updateLearningSession, type LearningSessionRecord } from "../learning-session-store";
 import { newBoardHref } from "../new-board-href";
 import { ReportPanel } from "../report/report-panel";
+import { worksheetPrototypeEnabled } from "../worksheet/worksheet-entry";
+import { isCurrentBook, type BookIdentity } from "../worksheet/use-mistake-book";
+import { MistakeBook } from "./mistake-book";
 import { AcademyHeader } from "./academy-header";
 import "../learning-history.css";
 
-const TABS = localizedCatalog([
+const ALL_TABS = localizedCatalog([
   { id: "records", label: "学习记录" },
+  { id: "mistakes", label: "错题本" },
   { id: "week", label: "周报" },
   { id: "month", label: "月报" },
 ] as const);
-type Tab = (typeof TABS)[number]["id"];
+const TABS = ALL_TABS.filter(item => item.id !== "mistakes" || worksheetPrototypeEnabled());
+type Tab = (typeof ALL_TABS)[number]["id"];
 
-/** Records, the weekly report and the monthly report, one tab each. Links name
- * the tab: `?tab=week`, `?tab=month`, `?tab=facts` for what each lesson
+/** Records, the mistake book and reports, one tab each. Links name
+ * the tab: `?tab=mistakes`, `?tab=week`, `?tab=month`, `?tab=facts` for what each lesson
  * recorded, and `?topic=` from a star for why it is lit. */
 export function RecordsPage() {
   useLocale();
@@ -28,11 +33,17 @@ export function RecordsPage() {
   const [params, setParams] = useSearchParams();
   const topicId = params.get("topic");
   const requested = params.get("tab");
-  const tab: Tab = requested === "week" || requested === "month" ? requested : "records";
+  const tab: Tab = TABS.find(item => item.id === requested)?.id ?? "records";
   const facts = Boolean(topicId) || requested === "facts";
   const open = (session: LearningSessionRecord) => {
     updateLearningSession(session.id, { status: "active" });
     navigate(learningSessionHref(session));
+  };
+  const openOriginal = (session: LearningSessionRecord, identity: BookIdentity, item: string) => {
+    if (!isCurrentBook(identity)) return;
+    updateLearningSession(session.id, { status: "active" }, Date.now(), identity.owner);
+    const query = new URLSearchParams({ session: session.id, view: "worksheet", item });
+    if (isCurrentBook(identity)) navigate(`/board?${query}`);
   };
   // Each tab is its own entry in history, so Back returns to the previous tab.
   const show = (next: Tab | "facts") => setParams(next === "records" ? {} : { tab: next });
@@ -78,7 +89,7 @@ export function RecordsPage() {
                 ? <AccountHistoryPanel onSelect={open} topic={topicId ? { id: topicId, name: params.get("name") ?? "" } : undefined}
                   onTopicClose={() => show("facts")} />
                 : <div className="academy-sessions"><SessionList onSelect={open} onNew={() => navigate(newBoardHref())} /></div>}
-            </> : <ReportPanel key={tab} period={tab} />}
+            </> : tab === "mistakes" ? <MistakeBook onSelect={openOriginal} /> : <ReportPanel key={tab} period={tab} />}
           </div>
         </section>
       </div>

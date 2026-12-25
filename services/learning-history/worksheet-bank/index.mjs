@@ -1,6 +1,6 @@
 import { ALIKE, CURATED } from "./curated.mjs";
 import { FAMILIES } from "./families.mjs";
-import { build, instanceId, instances, lately } from "./questions.mjs";
+import { build, instanceId, instances, isTextOnly, lately } from "./questions.mjs";
 import { WORKSHEET_BANK_ID, WORKSHEET_MIXED, WORKSHEET_STYLES } from "../worksheet-request.mjs";
 export { pickWarmUps, pickWarmUpsAlike } from "./warm-ups.mjs";
 export { build, instanceId, instances };
@@ -28,7 +28,7 @@ const PLANS = {
 const FLOORS = [[2, 3, 3, 4], [3, 3, 4, 4], [3, 4, 4, 5], [4, 4, 5, 5], [4, 5, 5, 5]];
 const isSum = family => family.kind === "calculation";
 // Limit the entire pool, including retries, other topics and the oldest available questions.
-const textOnly = QUESTIONS.filter(family => family.topic !== "geometry" && !family.diagram);
+const textOnly = QUESTIONS.filter(isTextOnly);
 const available = diagrams => diagrams === true ? QUESTIONS : textOnly;
 const asks = ({ lowest, highest, sums }, diagrams) => available(diagrams).filter(family => family.level >= lowest && family.level <= highest && (sums || !isSum(family)));
 export const STYLES = WORKSHEET_STYLES;

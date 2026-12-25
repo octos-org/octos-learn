@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { atRest, Harness, turnTo, write } from "./worksheet-harness";
+import { atRest, Harness, lesson, turnTo, write } from "./worksheet-harness";
 
 const SHOTS = process.env.WORKSHEET_SHOTS;
 const PROFILE = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring", challenge_style: "thinking" };
@@ -253,7 +253,7 @@ test("a full mark: the marks, then the confetti, and only then the medals, once"
   await expect(ceremony(page)).toHaveCount(0);
 
   await page.goto("/achievements");
-  await expect(page.getByRole("img", { name: "已点亮 2 / 117 枚" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "已点亮 2 / 120 枚" })).toBeVisible();
   const part = page.getByRole("region", { name: "练习卷" });
   await part.scrollIntoViewIfNeeded();
   await expect(part.getByRole("button", { name: "初次交卷，已获得" })).toBeVisible();
@@ -336,4 +336,73 @@ test("the hardest style of the profile is the one the panel starts from", async 
   await page.getByTestId("worksheet-start-button").click();
   await expect(page.getByTestId("worksheet-start-panel").getByRole("radio", { name: "奥赛挑战", exact: true })).toBeChecked();
   await shot(page, "start-panel");
+});
+
+for (const locale of ["zh-CN", "en-US"]) test(`Mistake Book and one-click review fit the TV viewport in ${locale}`, async ({ page }) => {
+  test.setTimeout(120_000);
+  await begin(page, 1, 1);
+  await finish(page, ["w1", "q1"]);
+  await closeCeremony(page);
+  await page.addInitScript(language => localStorage.setItem("octos-locale", language), locale);
+  const fits = async (locator: Locator) => {
+    await expect(locator).toBeVisible();
+    expect(await locator.evaluate(element => element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= 960)).toBe(true);
+    expect(inside((await locator.boundingBox())!, { x: 0, y: 0, width: 960, height: 540 })).toBe(true);
+  };
+  await page.goto("/board?new-board=1");
+  await page.getByTestId("worksheet-start-button").click();
+  await fits(page.locator(".worksheet-review-start"));
+  await fits(page.locator(".worksheet-start > section"));
+  await shot(page, "review-start-" + locale);
+  await page.keyboard.press("Escape");
+  await page.goto("/records?tab=mistakes");
+  await expect(page.locator(".mistake-book li")).toHaveCount(2);
+  await fits(page.locator(".mistake-book-head button"));
+  await fits(page.locator(".mistake-book li").first());
+  await shot(page, "mistakes-" + locale);
+  if (locale === "zh-CN") {
+    await page.locator(".mistake-book li button").first().click();
+    await expect(page.getByTestId("worksheet-frozen-ink")).toBeAttached();
+    expect(h.boards()).toHaveLength(1);
+    await page.goto("/records?tab=mistakes");
+    await page.locator(".mistake-book-head button").click();
+  } else {
+    await page.goto("/board?new-board=1");
+    await page.getByTestId("worksheet-start-button").click();
+    await page.locator(".worksheet-review-start").click();
+  }
+  await expect(page.locator(".learning-worksheet-page h2").first()).toHaveText("错题回炉卷");
+  expect(h.boards()).toHaveLength(2);
+  expect(families()).toHaveLength(4);
+  expect(new Set(families()).size).toBe(2);
+  await atRest(page, sheet(page));
+  await finish(page, [], locale === "zh-CN" ? "已保存" : "Saved");
+  await expect(ceremony(page)).toContainText(locale === "zh-CN" ? "错题清零" : "All Clear");
+  await page.keyboard.press("Escape");
+  await page.goto("/records?tab=mistakes");
+  await fits(page.locator(".mistake-book-empty"));
+  await expect(page.locator(".mistake-book-head button")).toHaveCount(0);
+});
+
+test("Mistake Book opens the missed page directly beside a saved explanation", async ({ page }) => {
+  test.setTimeout(120_000);
+  await begin(page, 1, 1);
+  await finish(page, ["q1"]);
+  await closeCeremony(page);
+  await turnTo(page, "w1");
+  await page.getByTestId("worksheet-explain-w1").click();
+  await expect.poll(() => h.invokes.length).toBe(1);
+  h.finishLatest(lesson("热身", "36+27", 1));
+  await expect(page.getByTestId("worksheet-explain-w1")).toContainText("看讲解", { timeout: 60_000 });
+  await expect(page.getByTestId("back-to-worksheet")).toBeVisible();
+  await page.goto("/records?tab=mistakes");
+  await page.locator(".mistake-book li button").click();
+  await expect(page.getByTestId("worksheet-explain-w1")).toContainText("看讲解");
+  await expect(page.getByTestId("worksheet-pager")).toBeVisible();
+  await atRest(page, sheet(page));
+  const missed = page.getByTestId("worksheet-item-q1");
+  await expect(missed).toHaveAttribute("data-active", "");
+  await expect(missed).toBeInViewport({ ratio: 0.95 });
+  await expect(page.getByTestId("back-to-worksheet")).toHaveCount(0);
+  expect(h.boards()).toHaveLength(1);
 });

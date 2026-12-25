@@ -367,13 +367,19 @@ export class HistoryStore {
   deleteSession(owner, sessionId, deleteOctos = false, mappings) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      deleteSessionWorksheets(this.db, owner, sessionId);
+      const worksheets = deleteSessionWorksheets(this.db, owner, sessionId);
       let prior = this.db.prepare("SELECT seq,state FROM deleted_sessions WHERE owner=? AND session_id=?").get(owner, sessionId);
       if (!prior) {
         const row = this.db.prepare("INSERT INTO changes(owner,run_id,change_kind,received_at) VALUES(?,?,'session_deleted',?)").run(owner, sessionId, this.now());
         prior = { seq: Number(row.lastInsertRowid), state: deleteOctos ? "pending" : "not_requested" };
         this.db.prepare("INSERT INTO deleted_sessions(owner,session_id,seq,state) VALUES(?,?,?,?)").run(owner, sessionId, prior.seq, prior.state);
         const runs = this.db.prepare("SELECT run_id,MIN(occurred_at) AS first_at FROM events WHERE owner=? AND session_id=? GROUP BY run_id").all(owner, sessionId);
+        // A partially graded worksheet may be evidence before it has an event.
+        for (const sheet of worksheets) {
+          const run = runs.find(row => row.run_id === sheet.run_id);
+          if (run) run.first_at = sheet.first_at;
+          else runs.push(sheet);
+        }
         for (const { run_id: run } of runs) {
           this.db.prepare("INSERT OR IGNORE INTO deleted_runs VALUES(?,?,?)").run(owner, run, prior.seq);
           this.db.prepare("UPDATE receipts SET deleted=1 WHERE owner=? AND run_id=?").run(owner, run);
@@ -419,7 +425,13 @@ export class HistoryStore {
         const row = this.db.prepare("INSERT INTO changes(owner,run_id,change_kind,received_at) VALUES(?,?,'deleted',?)").run(owner, runId, this.now());
         prior = { seq: Number(row.lastInsertRowid) };
         this.db.prepare("INSERT INTO deleted_runs VALUES(?,?,?)").run(owner, runId, prior.seq);
-        const { first_at } = this.db.prepare("SELECT MIN(occurred_at) AS first_at FROM events WHERE owner=? AND run_id=?").get(owner, runId);
+        let { first_at } = this.db.prepare("SELECT MIN(occurred_at) AS first_at FROM events WHERE owner=? AND run_id=?").get(owner, runId);
+        if (runId.startsWith("worksheet:")) {
+          const worksheet = runId.slice("worksheet:".length);
+          const sheet = this.db.prepare("SELECT created_at FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheet);
+          first_at = sheet?.created_at ?? first_at;
+          this.db.prepare("DELETE FROM worksheet_pending_misses WHERE owner=? AND worksheet_id=?").run(owner, worksheet);
+        }
         this.db.prepare("DELETE FROM events WHERE owner=? AND run_id=?").run(owner, runId);
         this.db.prepare("UPDATE receipts SET deleted=1 WHERE owner=? AND run_id=?").run(owner, runId);
         this.db.prepare("UPDATE delivery_tasks SET state='cancelled',payload=NULL,lease_id=NULL,lease_until=NULL WHERE owner=? AND run_id=?").run(owner, runId);

@@ -131,7 +131,7 @@ it("keeps every board and lesson on the records page, and what happened in each 
   adoptLearningSession({ id: "learn-c1", title: "斜率和截距", createdAt: 1, updatedAt: 2, status: "active", source: { kind: "course-pack", packId: "slope", version: "0.1.6", mode: "instance" } } as never);
   render(<MemoryRouter initialEntries={["/records"]}><RecordsPage /></MemoryRouter>);
   expect(screen.getByRole("heading", { level: 1, name: tr("记录") })).toBeTruthy();
-  expect(screen.getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([["学习记录", "true"], ["周报", "false"], ["月报", "false"]]);
+  expect(screen.getAllByRole("tab").map((tab) => [tab.textContent, tab.getAttribute("aria-selected")])).toEqual([["学习记录", "true"], ["错题本", "false"], ["周报", "false"], ["月报", "false"]]);
   expect(await screen.findByText("斜率和截距")).toBeTruthy();
   expect(screen.getByText(new RegExp(tr("课程学习").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: tr("每次学习的经过") }));
@@ -159,6 +159,8 @@ it("moves between the records tabs with arrow keys, and Back returns to the prev
   expect([tab("学习记录").tabIndex, tab("周报").tabIndex, tab("月报").tabIndex]).toEqual([0, -1, -1]);
   tab("学习记录").focus();
   fireEvent.keyDown(tab("学习记录"), { key: "ArrowRight" });
+  expect(tab("错题本").getAttribute("aria-selected")).toBe("true");
+  fireEvent.keyDown(tab("错题本"), { key: "ArrowRight" });
   expect(tab("周报").getAttribute("aria-selected")).toBe("true");
   expect(document.activeElement).toBe(tab("周报"));
   fireEvent.keyDown(tab("周报"), { key: "End" });
@@ -210,11 +212,11 @@ it("shows the star atlas as its own page, without a second list of topics", asyn
 
 it("shows every achievement in the hall: earned with who presented it, progress, hidden ones as question marks", async () => {
   render(<MemoryRouter><AchievementsPage /></MemoryRouter>);
-  expect(await screen.findByRole("img", { name: "已点亮 3 / 117 枚" })).toBeTruthy();
+  expect(await screen.findByRole("img", { name: "已点亮 3 / 120 枚" })).toBeTruthy();
   expect(within(screen.getByRole("list", { name: tr("最近获得") })).getAllByRole("button").length).toBe(3);
   expect(screen.getByRole("button", { name: "星夜学者，已获得" })).toBeTruthy();
   expect(screen.getAllByRole("button", { name: "隐藏成就，未获得" }).length).toBe(13);
-  expect(document.querySelectorAll(".academy-medal-button svg.academy-medal")).toHaveLength(117);
+  expect(document.querySelectorAll(".academy-medal-button svg.academy-medal")).toHaveLength(120);
   expect(screen.queryByText("火眼金睛")).toBeNull();
   expect(screen.getByRole("button", { name: "植树小工程师，未获得" })).toBeTruthy();
   expect(within(screen.getByRole("button", { name: "十星成列，未获得" })).getByLabelText("进度 3 / 10")).toBeTruthy();
@@ -232,7 +234,7 @@ it("lets the learner wear an earned title and keeps others locked", async () => 
   render(<MemoryRouter><AchievementsPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: new RegExp(tr("称号衣橱").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "") }));
   expect(screen.getAllByRole("button", { name: /使用这个称号|正在使用/ }).length).toBe(2);
-  expect(document.querySelectorAll(".academy-title-card")).toHaveLength(48);
+  expect(document.querySelectorAll(".academy-title-card")).toHaveLength(49);
   expect(screen.getByText("卷海先锋")).toBeTruthy();
   expect(screen.queryByText("翻盘小英雄")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: tr("使用这个称号") }));

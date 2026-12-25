@@ -699,7 +699,7 @@
 }
 .academy-records-head .academy-title { margin-bottom: 0; }
 
-/* The three tabs are the achievements page's pills. */
+/* Records tabs share the achievements page's pill shape. */
 .academy-records-tabs { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--hair); border-radius: 999px; background: var(--paper); }
 .academy-records-tabs button {
   min-height: 42px;
@@ -1020,3 +1020,20 @@
 [data-runtime-platform="android"] :is(.academy-fame-shelf, .academy-detail-medal) .academy-medal { filter: none; }
 /* The SVG already dims locked artwork. Skip its inline grayscale and blur pass. */
 [data-runtime-platform="android"] .academy-medal image { filter: none !important; }
+
+.mistake-book, .mistake-book ul { display: grid; min-width: 0; gap: 12px; margin: 0; padding: 0; }
+.mistake-book-head, .mistake-book li, .mistake-book-empty { display: flex; align-items: center; gap: 12px; }
+.mistake-book-head { justify-content: space-between; flex-wrap: wrap; }
+.mistake-book-head h2 { margin: 0; color: var(--navy); font-size: 19px; font-weight: 600; }
+.mistake-book li, .mistake-book-empty { padding: 14px 18px; background: var(--paper); border: 1px solid var(--hair); border-radius: 14px; }
+.mistake-book li > div { flex: 1; min-width: 0; color: #655738; font-size: 14px; }
+.mistake-book li span { display: inline-block; margin-right: 12px; padding: 3px 10px; border-radius: 8px; background: #f9ebcb; color: #704c0e; font-weight: 600; }
+.mistake-book li p { margin: 6px 0 0; font-size: 17px; line-height: 1.5; color: var(--navy); overflow-wrap: anywhere; }
+.mistake-book li button, .mistake-book-head button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #c9b685; color: var(--navy); font: inherit; font-weight: 600; cursor: pointer; }
+.mistake-book-head button { color: #fff; border-color: var(--navy); background: var(--navy); }
+.mistake-book li button:hover { background: #f9ebcb; }
+.mistake-book-empty { justify-content: center; margin: 0; color: #176b62; }
+@media (max-width: 640px) {
+  .academy-records-tabs { flex-wrap: wrap; border-radius: 18px; }
+  .mistake-book li { align-items: flex-start; flex-direction: column; }
+}

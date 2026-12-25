@@ -5,19 +5,16 @@ import { useLocale } from "@/i18n/use-locale";
 import { QUESTION_COUNT, WARM_UP_COUNT, WORKSHEET_MIXED, WORKSHEET_STYLES, WORKSHEET_TOPICS } from "../../../services/learning-history/worksheet-request.mjs";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { countsProblem, styleLabel } from "../learner-profile/learner-profile-labels";
-import { countOf, type QuizChoice } from "./worksheet-entry";
+import { countOf, type QuizChoice, type SpecialSheet } from "./worksheet-entry";
+import { useMistakeBook, worksheetTopicLabel } from "./use-mistake-book";
 import "./worksheet-start.css";
-
-const topicLabel = (id: QuizChoice["topic"]): string => ({
-  mixed: tr("综合"), intervals: tr("间隔与植树"), queues: tr("排队与重叠"), equalizing: tr("移多补少"),
-  patterns: tr("找规律"), substitution: tr("代换与倒推"), reasoning: tr("巧算与推理"), geometry: tr("图形与空间"),
-})[id];
 
 /** The questions there are now are for one grade; anyone else is told so instead of finding out from the questions. */
 const writtenFor = (profile: LearnerProfileFields | null) => !profile || (profile.region_curriculum === "cn_mainland" && profile.grade_term.startsWith("primary_2"));
 
-export function WorksheetStartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; profile: LearnerProfileFields | null; onStart: (choice: QuizChoice) => void; onClose: () => void }) {
+export function StartPanel({ first, profile, onStart, onClose }: { first: QuizChoice; profile: LearnerProfileFields | null; onStart: (choice: QuizChoice | SpecialSheet) => void; onClose: () => void }) {
   useLocale();
+  const { data: book } = useMistakeBook();
   const [choice, setChoice] = useState(first);
   const [counts, setCounts] = useState({ warmup_count: String(first.warmup_count), question_count: String(first.question_count) });
   const [checked, setChecked] = useState(false);
@@ -56,9 +53,15 @@ export function WorksheetStartPanel({ first, profile, onStart, onClose }: { firs
     <dialog ref={dialog} className="worksheet-start" aria-labelledby={titleId} data-testid="worksheet-start-panel" data-oll-ink-input="ignore"
       onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section>
-        <header><h2 id={titleId}>{tr("出张试卷")}</h2></header>
+        <header>
+          <h2 id={titleId}>{tr("出张试卷")}</h2>
+          {book && book.open_count > 0 && <button type="button" className="worksheet-review-start" disabled={starting}
+            onClick={() => { setStarting(true); onStart({ mode: "review" }); }}>
+            <RotateCw size={17} aria-hidden="true" />{tr("错题回炉卷（待消 {{v0}} 类错题）", { v0: book.open_count })}
+          </button>}
+        </header>
         {group(tr("题目风格"), "style", WORKSHEET_STYLES, styleLabel)}
-        {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], topicLabel)}
+        {group(tr("专题"), "topic", [WORKSHEET_MIXED, ...WORKSHEET_TOPICS], worksheetTopicLabel)}
         <div className="worksheet-start-counts">
           {count("warmup_count", tr("热身题（{{v0}}–{{v1}}）", { v0: WARM_UP_COUNT.min, v1: WARM_UP_COUNT.max }), warmUps !== undefined, "worksheet-start-warm-ups")}
           {count("question_count", tr("正卷题（{{v0}}–{{v1}}）", { v0: QUESTION_COUNT.min, v1: QUESTION_COUNT.max }), questions !== undefined, "worksheet-start-questions")}

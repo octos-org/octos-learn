@@ -375,7 +375,8 @@ export function LearningPage({ visit }: { visit?: symbol }) {
       && requestedCourseInstance
       ? getCoursePackLearningInstance(requestedCourseInstance, packSource)
       : null;
-    const requestedSessionId = new URLSearchParams(window.location.search).get("session");
+    const params = new URLSearchParams(window.location.search);
+    const requestedSessionId = params.get("session");
     const requestedSession = requestedSessionId ? getLearningSession(requestedSessionId) : null;
     const resolved = packSource
       ? requestedCourseMode === "instance"
@@ -397,6 +398,8 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     return {
       hadResumableSession,
       record,
+      worksheetItem: record.id === requestedSessionId && record.worksheet && params.get("view") === "worksheet"
+        ? params.get("item") ?? "" : undefined,
     };
   });
   useEffect(() => {
@@ -833,6 +836,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
               key={`${record.id}:${coursePackLoad.source?.pack.archiveSha256 ?? "live"}`}
               sessionId={record.id}
               initialDraft={newBoardDraft}
+              worksheetItem={record.id === initialEntry.record.id ? initialEntry.worksheetItem : undefined}
               worksheetRequest={record.id === initialEntry.record.id ? worksheetRequest : undefined}
               onStartWorksheet={worksheetPrototypeEnabled() ? startWorksheet : undefined}
               playbackMode={

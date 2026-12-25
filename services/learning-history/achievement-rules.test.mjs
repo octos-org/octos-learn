@@ -13,12 +13,12 @@ const day = (d, hour = 8) => `${d}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const run = (events, extra = {}) => accountAwards({ events, factsByTopic: new Map(), topics: [], teacherOfRun: () => null, ...extra });
 const earned = result => new Map(result.awards.map(award => [`${award.achievement_id}${award.scope ? `@${award.scope}` : ""}`, award.event.id]));
 
-test("the catalog has 117 achievements in 10 categories, unique titles, and no mastery claims", () => {
-  assert.equal(ACHIEVEMENTS.length, 117);
-  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 117);
-  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 33, 14, 10]);
-  assert.equal(TITLES.length, 48);
-  assert.equal(new Set(TITLES.map(title => title.name)).size, 48);
+test("the catalog has 120 achievements in 10 categories, unique titles, and no mastery claims", () => {
+  assert.equal(ACHIEVEMENTS.length, 120);
+  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 120);
+  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 36, 14, 10]);
+  assert.equal(TITLES.length, 49);
+  assert.equal(new Set(TITLES.map(title => title.name)).size, 49);
   for (const item of ACHIEVEMENTS) {
     assert.ok(["b", "s", "g", "x"].includes(item.rarity), item.id);
     assert.ok(item.flavor?.trim(), item.id);
@@ -385,4 +385,67 @@ test("a recorded comeback keeps its pair through corrections but loses it on del
     store.deleteSession("owner", low.session_id);
     assert.equal(read(), undefined);
   } finally { store.close(); }
+});
+
+test("mistake awards count distinct families across modes, never repeated clears, revisions or empty reviews", () => {
+  const pass = { correct: 1, incorrect: 0 }, miss = { correct: 0, incorrect: 1 };
+  const events = [
+    sheet(0, 0, { family_outcomes: { a: miss, b: miss, c: miss, d: miss, e: miss } }),
+    sheet(1, 4, { mode: "drill", family_outcomes: { a: pass, b: pass, c: pass, d: pass } }),
+    sheet(2, 0, { mode: "review", family_outcomes: { a: miss } }),
+  ];
+  const initial = run(events);
+  assert.deepEqual(initial.progress.get("mistake-five-cleared"), { current: 4, target: 5 });
+  assert.ok(!initial.awards.some(a => a.achievement_id.startsWith("mistake-")));
+  const first = sheet(3, 1, { mode: "review", family_outcomes: { a: pass, e: miss } });
+  events.push(first);
+  assert.equal(earned(run(events)).get("mistake-first-clear"), first.id);
+  assert.equal(earned(run(events)).has("mistake-zero"), false);
+  const last = sheet(4, 2, { mode: "review", family_outcomes: { a: pass, e: pass } }, "3");
+  const result = run([...events, last]);
+  const medal = id => result.awards.find(a => a.achievement_id === id);
+  assert.equal(medal("mistake-first-clear").event.id, first.id);
+  assert.deepEqual(medal("mistake-first-clear").run_ids, [events[2].run_id, first.run_id]);
+  assert.equal(medal("mistake-five-cleared").event.id, last.id);
+  assert.deepEqual(medal("mistake-five-cleared").run_ids, [events[0].run_id, events[1].run_id, last.run_id]);
+  assert.equal(medal("mistake-zero").event.id, last.id);
+  assert.deepEqual(medal("mistake-zero").run_ids, events.map(e => e.run_id));
+});
+
+test("mistake medals use the earliest qualifying event and break timestamp ties by sequence", () => {
+  const pass = { correct: 1, incorrect: 0 }, miss = { correct: 0, incorrect: 1 };
+  const source = sheet(0, 0, { family_outcomes: { a: miss } });
+  const failed = sheet(1, 0, { mode: "review", family_outcomes: { a: miss } });
+  const other = sheet(2, 0, { family_outcomes: { b: miss, c: miss, d: miss, e: miss, f: miss } });
+  const correction = sheet(4, 1, { mode: "review", family_outcomes: { a: pass } }, "1");
+  const cleared = sheet(3, 5, { mode: "review", family_outcomes: { b: pass, c: pass, d: pass, e: pass, f: pass } });
+  // Event time wins even when delivery is reversed. For a tie, sequence wins over paper order.
+  for (const pair of [[correction, cleared], [cleared, { ...correction, occurred_at: cleared.occurred_at }]]) {
+    const events = [source, failed, other, ...pair].map((event, seq) => ({ ...event, seq }));
+    const { awards } = run(events);
+    for (const id of ["mistake-first-clear", "mistake-zero", "mistake-five-cleared"]) {
+      const medal = awards.find(a => a.achievement_id === id);
+      assert.equal(medal.event.id, cleared.id, id);
+      assert.deepEqual(medal.run_ids, [other.run_id, cleared.run_id], id);
+    }
+  }
+});
+
+test("a sixth family and a later revision cannot expand the five-family evidence", () => {
+  const pass = { correct: 1, incorrect: 0 }, miss = { correct: 0, incorrect: 1 };
+  const source = sheet(0, 0, { family_outcomes: { a: miss, b: miss, c: miss, d: miss, e: miss } });
+  const extra = sheet(1, 0, { family_outcomes: { f: miss } });
+  const first = sheet(2, 5, { mode: "review", family_outcomes: { a: pass, b: pass, c: pass, d: pass, e: pass, f: miss } });
+  const last = sheet(3, 6, { mode: "review", family_outcomes: { ...first.data.family_outcomes, f: pass } }, "2");
+  // A further correction outside the tracked families cannot move zero either.
+  const another = sheet(4, 7, { mode: "review", family_outcomes: last.data.family_outcomes }, "2");
+  const { awards } = run([source, extra, first, last, another]);
+  for (const id of ["mistake-first-clear", "mistake-five-cleared"]) {
+    const medal = awards.find(a => a.achievement_id === id);
+    assert.equal(medal.event.id, first.id);
+    assert.deepEqual(medal.run_ids, [source.run_id, first.run_id]);
+  }
+  const zero = awards.find(a => a.achievement_id === "mistake-zero");
+  assert.equal(zero.event.id, last.id);
+  assert.deepEqual(zero.run_ids, [source.run_id, extra.run_id, last.run_id]);
 });

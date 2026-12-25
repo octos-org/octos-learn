@@ -4,12 +4,30 @@ import { DeviceHistoryQueue } from "../history/device-queue";
 import { historyRequestTimeout } from "../history/request-timeout";
 import { resolveHistoryIdentity, type HistoryIdentity } from "../history/synchronize";
 import type { WorksheetState, WorksheetSubmissionRequest } from "./worksheet-contract";
-import type { WorksheetRequest } from "./worksheet-entry";
+import type { QuizChoice, WorksheetRequest } from "./worksheet-entry";
 import type { WorksheetTranscription } from "./worksheet-transcription";
+
+export interface OpenMistake {
+  family_id: string;
+  topic: Exclude<QuizChoice["topic"], "mixed"> | "arithmetic";
+  taxonomy_topic_id: string;
+  level: number;
+  section_id: "main" | "warm_up";
+  missed_count: number;
+  last_missed_at: string;
+  last_missed_worksheet_id: string;
+  last_missed_item_id: string;
+  session_id: string;
+  sample_prompt: string;
+}
+export interface MistakeBookData { open_count: number; cleared_count: number; open: OpenMistake[] }
 
 export class WorksheetRequestError extends Error {
   readonly status: number;
   constructor(status: number) { super(`worksheet request failed (${status})`); this.status = status; }
+}
+export class NoOpenMistakes extends WorksheetRequestError {
+  constructor() { super(409); }
 }
 /** The page is signed in to another account now: nothing of this request may be used. */
 export class WorksheetAccountChanged extends Error {}
@@ -46,6 +64,11 @@ export class WorksheetApi {
       redirect: "error", signal: historyRequestTimeout(15000),
     });
     this.checkAccount();
+    if (response.status === 409 && path === "") {
+      const conflict = await response.json().catch(() => null);
+      this.checkAccount();
+      if (conflict?.code === "no_open_mistakes") throw new NoOpenMistakes();
+    }
     if (!response.ok) throw new WorksheetRequestError(response.status);
     const state = await response.json() as T & { profile_id?: string };
     this.checkAccount();
@@ -54,6 +77,7 @@ export class WorksheetApi {
   }
   /** The boards of this account that hold a worksheet, newest first. */
   boards() { return this.request<{ boards: { session_id: string; title: string; created_at: string }[] }>(""); }
+  mistakes() { return this.request<MistakeBookData>("/mistakes"); }
   forSession(sessionId: string) { return this.request<WorksheetState>(`?session_id=${encodeURIComponent(sessionId)}`); }
   create(sessionId: string, request: WorksheetRequest & { diagrams?: boolean }, language: string) {
     return this.request<WorksheetState>("", { session_id: sessionId, language, diagrams: true, ...request });

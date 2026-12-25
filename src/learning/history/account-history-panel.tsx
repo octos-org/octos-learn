@@ -30,7 +30,7 @@ function EventDetail({ event, topicId }: { event: HistoryEvent; topicId?: string
     {event.kind === 'task_attempt' && <p>{String(d.task_id)}：{d.result === 'succeeded' ? tr("达到本题程序条件") : tr("未达到本题程序条件")} {tr("· 已用提示") + " "}{String(d.hints_used)} {tr("次")}</p>}
     {event.kind === 'task_hint' && <p>{String(d.task_id)} {tr("· 第") + " "}{String(d.hint_index)} {tr("条提示")}</p>}
     {practice && <p>{tr("做过 {{v0}} 题（对 {{v1}} 题）", { v0: practice.attempted, v1: practice.correct })}</p>}
-    {event.kind === 'worksheet_settled' && !practice && <p>{typeof d.tower_floor === 'number' ? tr("爬塔 · 第 {{v0}} 层", { v0: d.tower_floor }) + " · " : d.mode === 'drill' ? tr("更多此类练习") + " · " : ""}{tr("{{v0}} 分，答对 {{v1}} / {{v2}} 题", { v0: Number(d.percent), v1: Number(d.correct), v2: Number(d.questions) })}</p>}
+    {event.kind === 'worksheet_settled' && !practice && <p>{typeof d.tower_floor === 'number' ? tr("爬塔 · 第 {{v0}} 层", { v0: d.tower_floor }) + " · " : d.mode === 'drill' ? tr("更多此类练习") + " · " : d.mode === 'review' ? tr("错题回炉卷") + " · " : ""}{tr("{{v0}} 分，答对 {{v1}} / {{v2}} 题", { v0: Number(d.percent), v1: Number(d.correct), v2: Number(d.questions) })}</p>}
     <details><summary>{tr("查看原始依据编号")}</summary><p>{tr("记录：")}{event.id}<br />{tr("学习：")}{event.run_id}{event.log_id && <><br />{tr("日志：")}{event.log_id}</>}</p></details>
   </article>;
 }

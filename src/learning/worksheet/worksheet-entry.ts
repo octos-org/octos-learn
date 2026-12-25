@@ -10,8 +10,9 @@ export const worksheetPrototypeEnabled = (): boolean =>
 export interface QuizChoice { style: WorksheetStyle; topic: WorksheetTopic | typeof WORKSHEET_MIXED; question_count: number;
   /** So many warm-ups before the questions, or none. Which ones is up to the service. */
   warmup_count: number }
-/** More questions like one that went wrong, or a floor of the tower. The service decides what is on them. */
-export type SpecialSheet = { mode: "drill"; source_worksheet_id: string; source_item_id: string } | { mode: "tower"; tower_floor: number };
+/** More questions like one that went wrong, a floor of the tower, or a review. The service decides what is on them. */
+export type SpecialSheet = { mode: "drill"; source_worksheet_id: string; source_item_id: string } | { mode: "tower"; tower_floor: number }
+  | { mode: "review"; question_count?: number };
 /** What a worksheet is made from: a fixed one by name, or questions from the bank. */
 export type WorksheetRequest = { pack_id: "prototype-three" } | ({ pack_id: typeof WORKSHEET_BANK_ID } & (QuizChoice | SpecialSheet));
 
@@ -39,6 +40,11 @@ function quizChoice(value: { [name: string]: unknown }): QuizChoice | undefined 
 
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u;
 function specialSheet(query: URLSearchParams): SpecialSheet | undefined {
+  if (query.get("worksheet") === "review") {
+    if (!query.has("question_count")) return { mode: "review" };
+    const count = query.get("question_count")!;
+    return /^-?[0-9]+$/u.test(count) && Number.isSafeInteger(Number(count)) ? { mode: "review", question_count: Number(count) } : undefined;
+  }
   const source = query.get("source") ?? "", item = query.get("item") ?? "", floor = query.get("floor") ?? "";
   if (query.get("worksheet") === "drill") return IDENTIFIER.test(source) && IDENTIFIER.test(item) ? { mode: "drill", source_worksheet_id: source, source_item_id: item } : undefined;
   return query.get("worksheet") === "tower" && /^[1-9][0-9]*$/u.test(floor) && isFloor(Number(floor)) ? { mode: "tower", tower_floor: Number(floor) } : undefined;
@@ -56,6 +62,7 @@ export const WORKSHEET_PARAMETERS = ["worksheet", "style", "topic", "question_co
 /** A new board with this worksheet on it. */
 export function worksheetHref(sheet: QuizChoice | SpecialSheet): string {
   const query: Record<string, string> = !("mode" in sheet) ? { worksheet: "quiz", style: sheet.style, topic: sheet.topic, question_count: String(sheet.question_count), warmup_count: String(sheet.warmup_count) }
+    : sheet.mode === "review" ? { worksheet: "review", ...(sheet.question_count === undefined ? {} : { question_count: String(sheet.question_count) }) }
     : sheet.mode === "drill" ? { worksheet: "drill", source: sheet.source_worksheet_id, item: sheet.source_item_id } : { worksheet: "tower", floor: String(sheet.tower_floor) };
   return `/board?${new URLSearchParams(query)}`;
 }

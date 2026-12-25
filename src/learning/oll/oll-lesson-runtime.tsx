@@ -144,6 +144,7 @@ import {
   COURSE_PENDING_FOOTPRINT_WIDTH,
   COURSE_REGION_GUTTER,
   COURSE_RUNTIME_OFFSET_X,
+  courseHasRenderedBoardNode,
   courseRegionOccupiedRect,
   type CourseRegionRecord,
 } from "../course-regions";
@@ -468,21 +469,6 @@ function measureBoardNodeBounds(nodeLayer: HTMLElement): WhiteboardRect[] {
       const bounds = renderedWorldRect(element);
       return bounds ? [bounds] : [];
     });
-}
-
-export function courseHasRenderedBoardNode(
-  board: OllLessonRuntimeController["board"],
-  explicitNodeIds: readonly string[] | undefined,
-  regionId: string,
-  renderedNodeIds: ReadonlySet<string>,
-): boolean {
-  if (!board) return false;
-  const ownedNodeIds = explicitNodeIds && explicitNodeIds.length > 0
-    ? explicitNodeIds.filter((nodeId) => Boolean(board.nodes[nodeId]))
-    : Object.values(board.nodes)
-        .filter((node) => (node.region_id ?? "__legacy__") === regionId)
-        .map((node) => node.id);
-  return ownedNodeIds.some((nodeId) => renderedNodeIds.has(nodeId));
 }
 
 const emptyInkState: LearningInkState = {
@@ -970,7 +956,7 @@ export function LearningWhiteboard({
   useEffect(() => { resolveAssetRef.current = resolveAsset; }, [resolveAsset]);
   const runtimeRef = useRef<OllLessonRuntimeController | null>(runtime ?? null);
   const questionsRef = useRef(questions);
-  questionsRef.current = questions;
+  useLayoutEffect(() => { questionsRef.current = questions; }, [questions]);
   const mountedRef = useRef<MountedInfiniteBoard | null>(null);
   useEffect(() => subscribeLocale(() => {
     (mountedRef.current?.view as unknown as { setLocale?: (locale: string) => void } | undefined)?.setLocale?.(getLocale());
@@ -1368,7 +1354,7 @@ export function LearningWhiteboard({
   }, [followLessonRequest, followLesson]);
   // Where the worksheet is shown: the page the learner is at, exactly as large as the screen. One without pages shows the
   // question in hand, before it is handed in at one scale for all of it. Opened with no lesson beside it, it is where the
-  // board starts; with one, the board opens on the lesson as always. A worksheet kept on this device is framed only once
+  // board starts; a saved lesson takes precedence unless the learner explicitly requested the sheet. A worksheet kept on this device is framed only once
   // it is known whether it was handed in, for then an older one's questions are elsewhere, or once that could not be found
   // out; by then the learner may have moved the board, and keeps it where it is.
   const worksheetView = useCallback((): Pick<WhiteboardCameraRequest, "rect" | "exact"> | null => {
@@ -1420,14 +1406,17 @@ export function LearningWhiteboard({
   // A lesson about a question is asked for on its page, and that is where the learner comes back to.
   const explainWorksheetItem = useCallback((itemId: string, go: (itemId: string) => void) => { toPageOfItem(itemId); go(itemId); }, [toPageOfItem]);
   const framedWorksheetRef = useRef<string | null>(null);
+  const worksheetFocused = Boolean(worksheet?.focus.active);
   const worksheetSettled = Boolean(worksheet && (["answering", "submitted"].includes(worksheet.controller.phase) || worksheet.controller.problem));
   useEffect(() => {
     if (!worksheetLayer || !worksheetSheet || !worksheetSettled || framedWorksheetRef.current === worksheetSheet.worksheet_id) return;
     framedWorksheetRef.current = worksheetSheet.worksheet_id;
     toPageOfItem(worksheetControllerRef.current?.activeItemId);
     const view = worksheetView();
-    if (view && questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, ...view }, false);
-  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetView, toPageOfItem]);
+    if (view && (worksheetFocused || (questionsRef.current.length === 0 && !mountedRef.current?.view.isLearnerHeld()))) {
+      cameraControllerRef.current?.returnToWorksheet({ key: `worksheet-open:${worksheetSheet.worksheet_id}`, ...view }, worksheetFocused);
+    }
+  }, [worksheetLayer, worksheetSheet, worksheetSettled, worksheetFocused, worksheetView, toPageOfItem]);
   // The learner's own moves of the board turn the pages as well.
   useEffect(() => {
     const view = mountedRef.current?.view, viewport = viewportRef.current;
@@ -1466,7 +1455,6 @@ export function LearningWhiteboard({
     const view = worksheetView();
     if (view) cameraControllerRef.current?.returnToWorksheet({ key: `worksheet:${worksheetFocusSequence}`, ...view });
   }, [worksheetFocusSequence, worksheetView]);
-  const worksheetFocused = Boolean(worksheet?.focus.active);
   useEffect(() => {
     // Left by any other way than "back to the lesson" (a lesson played, a new question): lessons move the camera again.
     if (!worksheetFocused && cameraControllerRef.current?.leaveWorksheet()) mountedRef.current?.view.releaseHostCamera();
@@ -1601,7 +1589,7 @@ export function LearningWhiteboard({
     ? tr("先完成前面的练习，这一题就会开放。")
     : tr("白板上的课程全部播放完后，就可以继续操作。");
   const presentationTopicsRef = useRef(presentationTopics);
-  presentationTopicsRef.current = presentationTopics;
+  useLayoutEffect(() => { presentationTopicsRef.current = presentationTopics; }, [presentationTopics]);
 
   // Typed-answer tasks sit by their own board card, not with a visual's controls.
   const studentTaskDefinitions = runtime?.studentTaskDefinitions;
@@ -2034,7 +2022,7 @@ export function LearningWhiteboard({
   // ResizeObserver already reports real size changes of the observed docks.
   const renderedBoundsRef = useRef<{ view: unknown; revision: number | undefined; board: string | undefined } | null>(null);
   const coursePresentationsRef = useRef(coursePresentations);
-  coursePresentationsRef.current = coursePresentations;
+  useLayoutEffect(() => { coursePresentationsRef.current = coursePresentations; }, [coursePresentations]);
   const interactionMeasureKey = JSON.stringify(coursePresentations.map((presentation) => [
     presentation.id,
     presentation.signature,

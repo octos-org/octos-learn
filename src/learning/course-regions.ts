@@ -1,3 +1,4 @@
+import type { SemanticBoardState } from "octos-lesson-language";
 import type { WhiteboardRect } from "./whiteboard-placement";
 import {
   loadRecoverableJson,
@@ -19,6 +20,21 @@ export interface CourseRegionRecord {
   bounds: WhiteboardRect;
   reservedWidth: number;
   createdAt: string;
+}
+
+export function courseHasRenderedBoardNode(
+  board: SemanticBoardState | null,
+  explicitNodeIds: readonly string[] | undefined,
+  regionId: string,
+  renderedNodeIds: ReadonlySet<string>,
+): boolean {
+  if (!board) return false;
+  const ownedNodeIds = explicitNodeIds && explicitNodeIds.length > 0
+    ? explicitNodeIds.filter((nodeId) => Boolean(board.nodes[nodeId]))
+    : Object.values(board.nodes)
+        .filter((node) => (node.region_id ?? "__legacy__") === regionId)
+        .map((node) => node.id);
+  return ownedNodeIds.some((nodeId) => renderedNodeIds.has(nodeId));
 }
 
 const STORAGE_PREFIX = "octos-learning-course-regions:v1:";

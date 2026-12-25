@@ -32,11 +32,8 @@ import {
   type StudentVariableInputEvent,
   type StudentTaskSnapshot,
 } from "octos-lesson-language/web-runtime";
-import {
-  OllLessonBoard,
-  courseHasRenderedBoardNode,
-} from "./oll-lesson-runtime";
-import { createCourseRegion } from "../course-regions";
+import { OllLessonBoard } from "./oll-lesson-runtime";
+import { courseHasRenderedBoardNode, createCourseRegion } from "../course-regions";
 import type { SelectionClassification } from "../selection-enhancements";
 import { isLessonDeliverySettled } from "./lesson-delivery";
 import { useOllLessonRuntime } from "./use-oll-lesson-runtime";

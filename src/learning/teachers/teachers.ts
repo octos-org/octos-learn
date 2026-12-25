@@ -85,11 +85,11 @@ export type TitledAchievementId = "hundred-stars" | "many-stars" | "three-domain
   | "topic-equalizing-10" | "topic-patterns-10" | "topic-substitution-10" | "topic-reasoning-10" | "topic-geometry-10"
   | "worksheet-all-topics" | "worksheet-perfect-3" | "worksheet-streak-3" | "worksheet-challenge-first"
   | "worksheet-challenge-perfect" | "worksheet-drill-perfect" | "worksheet-drill-five" | "worksheet-tower-8"
-  | "worksheet-tower-10" | "worksheet-eagle-eye" | "worksheet-comeback" | "worksheet-learn-and-win";
+  | "worksheet-tower-10" | "worksheet-eagle-eye" | "worksheet-comeback" | "worksheet-learn-and-win" | "mistake-zero";
 /** Untitled awards that still have words of their own. */
 export type NamedAchievementId = "worksheet-first" | "worksheet-tower-1"
   | "worksheet-three" | "worksheet-right-20" | "worksheet-tower-2" | "worksheet-warmup-3"
-  | "worksheet-double-day";
+  | "worksheet-double-day" | "mistake-first-clear" | "mistake-five-cleared";
 export type AwardRarity = AchievementDefinition["rarity"];
 /** Plain award wording: the four first awards each have a line; `other`
  * ({name} is the award's name) covers the rest. */
@@ -172,6 +172,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         x: "「{name}」。这样的时刻不多。今晚的星星，也替你亮着。",
       },
       titled: {
+        "mistake-zero": "最后一类也答对了。清错达人，今晚想看哪颗星？",
         "hundred-stars": "一百颗星。每一颗，都是你自己去看过的。",
         "many-stars": "三百颗星。这片夜空，已经有很大一块是你画出来的。",
         "three-domains": "三个星域都有了你的足迹。不同的地方，常常连着同一个道理。",
@@ -221,6 +222,8 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "worksheet-learn-and-win": "从讲解回到纸上，同类练习全对了。你愿意说说，哪一步最有用吗？",
       },
       named: {
+        "mistake-first-clear": "上次停下来的地方，今天走过去了。换了数字，你发现哪一步没变？",
+        "mistake-five-cleared": "五类错题都有了新答案。把这五颗星连起来，看看自己走了多远。",
         "worksheet-first": "第一张卷子批好了。对的错的，都是接下来聊天的好话题。",
         "worksheet-tower-1": "第一层过了。上面的题要多想一会儿，不着急。",
         "worksheet-three": "三张了。像观星手记的头三页，已经能翻着读了。",
@@ -314,6 +317,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         x: "「{name}」！！星星都在给你鼓掌，我也是！",
       },
       titled: {
+        "mistake-zero": "快看，错题本空啦！有请清错达人上台谢幕！",
         "hundred-stars": "一百颗星！你的夜空快要热闹成集市啦！",
         "many-stars": "三百颗星！我的口袋可装不下这么大一片星空！",
         "three-domains": "三个星域都去过啦！你是到处串门的小旅人！",
@@ -363,6 +367,8 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "worksheet-learn-and-win": "讲解里的招式轮到你来变啦！同类练习满分，谢幕鞠躬！",
       },
       named: {
+        "mistake-first-clear": "换了数字也没骗过你！刚才那道难题，现在该向你鞠躬啦！",
+        "mistake-five-cleared": "一、二、三、四、五！五类错题退场，掌声送给你！",
         "worksheet-first": "第一张卷子交上来啦！红笔都高兴得跳起来了！",
         "worksheet-tower-1": "第一层，过！塔里还有好多层，我给你打灯！",
         "worksheet-three": "一张，两张，三张！摊开像一把小纸扇，呼，给你扇扇风！",
@@ -455,6 +461,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         x: "「{name}」。少见。我核对了两遍，确实是你。",
       },
       titled: {
+        "mistake-zero": "回炉卷批好了，待消错题零类。清错达人，今天的核对结束。",
         "hundred-stars": "一百颗星，每一颗都有来处。记录在案。",
         "many-stars": "三百颗星。这份星图，已经画得很细了。",
         "three-domains": "三个星域，三组坐标。测绘范围扩大了。",
@@ -504,6 +511,8 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "worksheet-learn-and-win": "看过这道题的讲解，再做同类练习，全对，前后两处记录对上了。",
       },
       named: {
+        "mistake-first-clear": "回炉卷上，这类题答对了。把刚才有用的那一步记下来吧。",
+        "mistake-five-cleared": "五类错题都重新做对过了。你用了几种不同的方法？",
         "worksheet-first": "第一张卷子，批改完毕。从这里开始有据可查。",
         "worksheet-tower-1": "第一层，通过。上一层的标准，会更严一点。",
         "worksheet-three": "三张批完，三个点落在图上，路线有了开头。",
