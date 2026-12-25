@@ -1,6 +1,8 @@
 // All dimensions are in centimetres. The public diagram contains givens only.
 import { grid, range } from "./questions.mjs";
 
+const lengthUnits = ["厘米", "cm"];
+const areaUnits = ["平方厘米", "cm²", "cm2"];
 const pairs = n => n * (n - 1) / 2;
 const sum = values => values.reduce((a, b) => a + b, 0);
 const addition = values => `${values.join(" + ")} = ${sum(values)}`;
@@ -45,7 +47,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-triangles-fan", level: 3, taxonomy_topic_id: "mt_MqqR7VUoz1",
+    family_id: "geo-count-triangles-fan", level: 3, taxonomy_topic_id: "mt_gu0NPDvlhY",
     domain: () => grid({ rays: range(3, 9), bars: range(0, 3) }),
     make({ rays, bars }) {
       const per = pairs(rays), answer = per * (bars + 1);
@@ -68,8 +70,9 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-squares-grid", level: 3, taxonomy_topic_id: "mt_MqqR7VUoz1",
-    domain: () => grid({ rows: range(2, 7), cols: range(2, 7) }),
+    family_id: "geo-count-squares-grid", level: 3, taxonomy_topic_id: "mt_gu0NPDvlhY",
+    // The curated squares-in-a-square puzzle already asks about the 3×3 grid.
+    domain: () => grid({ rows: range(2, 7), cols: range(2, 7) }, ({ rows, cols }) => rows !== 3 || cols !== 3),
     make({ rows, cols }) {
       const counts = range(0, Math.min(rows, cols) - 1).map(i => (rows - i) * (cols - i));
       return {
@@ -100,7 +103,7 @@ export const GEOMETRY = [
     make({ width, height, steps }) {
       const answer = 2 * (width + height);
       return {
-        prompt: "台阶形的周长是多少厘米？", diagram: { kind: "rectilinear_perimeter", width, height, steps }, answer, unit: "厘米",
+        prompt: "台阶形的周长是多少厘米？", diagram: { kind: "rectilinear_perimeter", width, height, steps }, answer, unit: lengthUnits,
         explanation: `把短横边都移到上面，短竖边都移到右边，正好拼成长方形的两条边。周长是 ${width} + ${height} + ${width} + ${height} = ${answer} 厘米。`,
       };
     },
@@ -111,7 +114,7 @@ export const GEOMETRY = [
     make({ count, side }) {
       const length = count * side, answer = 2 * (length + side);
       return {
-        prompt: "用相同的正方形拼成长方形，外圈长几厘米？", diagram: { kind: "joined_squares", count, side }, answer, unit: "厘米",
+        prompt: "用相同的正方形拼成长方形，外圈长几厘米？", diagram: { kind: "joined_squares", count, side }, answer, unit: lengthUnits,
         explanation: `只沿外边走一圈。长是 ${count} × ${side} = ${length} 厘米，宽是${side}厘米。周长是 ${length} + ${side} + ${length} + ${side} = ${answer} 厘米。`,
       };
     },
@@ -123,7 +126,7 @@ export const GEOMETRY = [
       const before = 2 * (width + height), extra = 2 * height * cuts;
       return {
         prompt: "沿虚线剪成纸条，所有纸条的周长共几厘米？", diagram: { kind: "rectilinear_perimeter", width, height, cuts },
-        answer: before + extra, unit: "厘米",
+        answer: before + extra, unit: lengthUnits,
         explanation: `原周长是 ${width} + ${height} + ${width} + ${height} = ${before} 厘米。每剪一刀多两条长${height}厘米的边，共多 ${2 * cuts} × ${height} = ${extra} 厘米。合起来是 ${before} + ${extra} = ${before + extra} 厘米。`,
       };
     },
@@ -171,7 +174,7 @@ export const GEOMETRY = [
       const left = Math.floor((cols - stem) / 2), bar = cols * top, base = (rows - top) * stem;
       const shaded = cells(rows, cols, (r, c) => r < top || (c >= left && c < left + stem));
       return {
-        prompt: "每小格面积是1平方厘米，涂色部分有几平方厘米？", diagram: { kind: "grid", rows, cols, shaded }, answer: bar + base, unit: "平方厘米",
+        prompt: "每小格面积是1平方厘米，涂色部分有几平方厘米？", diagram: { kind: "grid", rows, cols, shaded }, answer: bar + base, unit: areaUnits,
         explanation: `把涂色部分分成上下两块。上面有 ${cols} × ${top} = ${bar} 格，下面有 ${stem} × ${rows - top} = ${base} 格。面积是 ${bar} + ${base} = ${bar + base} 平方厘米。`,
       };
     },

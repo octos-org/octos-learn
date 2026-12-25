@@ -151,11 +151,12 @@ export const WorksheetDiagram = memo(function WorksheetDiagram({ diagram }: { di
 
 /** Keep the original five-line text layout for questions without a picture. */
 export function WorksheetPagePrompt({ item, label }: { item: WorksheetItem; label: string }) {
-  const variant = item.diagram ? " has-diagram" : item.prompt.length > 50 ? " is-long" : "";
+  const diagram = item.diagram && typeof item.diagram === "object" ? item.diagram : null;
+  const variant = diagram ? " has-diagram" : item.prompt.length > 50 ? " is-long" : "";
   return (
     <div className={`learning-worksheet-prompt${variant}`} style={placeIn(item.prompt_bbox!, item.item_bbox)}>
       <b>{label}</b><span>{item.prompt}</span>
-      {item.diagram && <WorksheetDiagram diagram={item.diagram} />}
+      {diagram ? <WorksheetDiagram diagram={diagram} /> : null}
     </div>
   );
 }

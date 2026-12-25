@@ -38,7 +38,7 @@ describe("worksheet vector diagrams", () => {
   it("never accepts element attributes, raw markup or unbounded shapes", () => {
     const source = readFileSync(new NodeURL("./worksheet-diagram.tsx", import.meta.url), "utf8");
     expect(source).not.toMatch(/dangerouslySetInnerHTML|requestAnimationFrame|setInterval|<canvas/u);
-    for (const bad of ["<svg/>", { ...examples[0], onload: "alert(1)" }, { kind: "grid", rows: 1e9, cols: 1 },
+    for (const bad of [0, "<svg/>", { ...examples[2], shaded: [] }, { ...examples[2], shaded: undefined }, { ...examples[0], onload: "alert(1)" }, { kind: "grid", rows: 1e9, cols: 1 },
       { kind: "unit_cubes", heights: [[null]] }, { kind: "clock", hour: 1, minute: "<script/>" }]) {
       expect(draw(bad as WorksheetDiagramData)).toBeNull();
     }

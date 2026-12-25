@@ -2,10 +2,29 @@ import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { build, instances, QUESTIONS } from "../services/learning-history/worksheet-bank/index.mjs";
-import { publicWorksheet } from "../services/learning-history/worksheet-packs.mjs";
+import { BANK_ID, build, instances, QUESTIONS } from "../services/learning-history/worksheet-bank/index.mjs";
+import { composeSheet, publicWorksheet } from "../services/learning-history/worksheet-packs.mjs";
 import { WorksheetPagePrompt } from "../src/learning/worksheet/worksheet-diagram";
 import type { WorksheetItem } from "../src/learning/worksheet/worksheet-contract";
+
+test("mixed, challenge, tower and drill prompts get SVGs only when the client opts in", () => {
+  const family = QUESTIONS.find(f => f.family_id === "geo-count-triangles-fan")!;
+  const focus = build(family, instances(family)[0]);
+  const history = [{ ...focus, status: "incorrect", created_at: new Date().toISOString() }];
+  for (const request of [
+    { topic: "mixed", style: "thinking", question_count: 5 },
+    { topic: "mixed", style: "challenge", question_count: 5 },
+    { mode: "tower", tower_floor: 1 },
+    { mode: "drill", source_worksheet_id: "source", source_item_id: "q1" },
+  ]) {
+    for (const capability of [{}, { diagrams: false }, { diagrams: true }]) {
+      const sheet = composeSheet({ pack_id: BANK_ID, language: "zh-CN", ...request, ...capability }, { focus, history, random: () => 0 });
+      const { items } = publicWorksheet(sheet, {});
+      const prompts = items.map(item => renderToStaticMarkup(createElement(WorksheetPagePrompt, { item: item as WorksheetItem, label: item.label })));
+      expect(prompts.some(prompt => prompt.includes("<svg"))).toBe(capability.diagrams === true);
+    }
+  }
+});
 
 test("every geometry diagram and its labels fit the 960×540 TV row at 1× and 4×", async ({ page }) => {
   const families = QUESTIONS.filter(f => f.topic === "geometry");

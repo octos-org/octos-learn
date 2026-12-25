@@ -32,7 +32,7 @@ const forQuestions = chance(Number(seedText)), forWarmUps = chance(Number(seedTe
 const profile = { region_curriculum: "cn_mainland", grade_term: "primary_2_spring" };
 let history = [];
 for (const [day, request] of PAPERS.entries()) {
-  const at = now + day * 86_400_000, context = { profile, history, now: at }, asked = { pack_id: BANK_ID, language: "zh-CN", question_count: 5, ...request };
+  const at = now + day * 86_400_000, context = { profile, history, now: at }, asked = { pack_id: BANK_ID, diagrams: true, language: "zh-CN", question_count: 5, ...request };
   const { questions } = composeSheet(asked, { ...context, random: forQuestions }), { warm_ups } = composeSheet({ ...asked, warmup_count: 3 }, { ...context, random: forWarmUps });
   const sheet = { language: "zh-CN", questions, warm_ups }, { sections, items } = publicWorksheet(sheet, {});
   papers.push({ ...request, sections, questions: [...warm_ups, ...questions].map((question, index) => ({ ...question, label: items[index].label, section_id: items[index].section_id })) });

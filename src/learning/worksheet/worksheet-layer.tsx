@@ -160,7 +160,7 @@ function WorksheetLayer({ controller, ink, onRetryInk, lessons, explainDisabled,
         return (
           <article key={item.item_id} className={item.compact ? "is-compact" : undefined} data-testid={`worksheet-item-${item.item_id}`} data-active={controller.activeItemId === item.item_id ? "" : undefined} style={placeIn(item.item_bbox, frame)}>
             <div className="learning-worksheet-prompt" style={{ height: promptHeight(item) }}><b>{item.label}</b><span>{item.prompt}</span>
-              {item.diagram && <WorksheetDiagram diagram={item.diagram} />}
+              {item.diagram && typeof item.diagram === "object" ? <WorksheetDiagram diagram={item.diagram} /> : null}
               {next ? <button type="button" data-testid={`worksheet-next-${item.item_id}`} aria-label={tr("下一题")} onClick={() => onNext(item.item_id)}>{item.compact ? null : tr("下一题")}<ArrowDown size={18} aria-hidden="true" /></button> : null}</div>
             {written ? (<>
               <div className="learning-worksheet-box is-answer" data-testid={`worksheet-answer-${item.item_id}`} style={placeIn(item.answer_bbox, item.item_bbox)}>

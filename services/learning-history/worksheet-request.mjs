@@ -35,8 +35,8 @@ export function isWorksheetDiagram(d) {
       return only("rays", "bars") && int(d.rays, 2, 9) && int(d.bars, 0, 3);
     case "grid":
       return only("rows", "cols", "shaded", "axis") && int(d.rows, 1, 8) && int(d.cols, 1, 8)
-        && (d.axis === undefined || (d.axis === "vertical" && d.cols % 2 === 0))
-        && (d.shaded === undefined || (list(d.shaded, 0, d.rows * d.cols)
+        && (d.axis === undefined || (d.axis === "vertical" && d.cols % 2 === 0 && d.shaded !== undefined))
+        && (d.shaded === undefined || (list(d.shaded, 1, d.rows * d.cols)
           && d.shaded.every(i => int(i, 0, d.rows * d.cols - 1)) && new Set(d.shaded).size === d.shaded.length));
     case "unit_cubes":
       return only("heights") && list(d.heights, 1, 5) && list(d.heights[0], 1, 5)

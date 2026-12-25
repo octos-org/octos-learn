@@ -41,12 +41,14 @@ describe("starting a worksheet", () => {
 
   it("offers Geometry & Spatial and remembers it for another challenge sheet", async () => {
     const onStart = vi.fn();
-    render(<Bar onStart={onStart} />);
+    const { unmount } = render(<Bar onStart={onStart} />);
     await open();
     fireEvent.click(screen.getByText("奥赛挑战"));
     fireEvent.click(screen.getByText("图形与空间"));
     fireEvent.click(screen.getByTestId("worksheet-start"));
     expect(onStart).toHaveBeenCalledWith({ style: "challenge", topic: "geometry", question_count: 5, warmup_count: 3 });
+    unmount();
+    render(<Bar onStart={onStart} />);
     await open();
     expect(chosen()).toEqual(["challenge", "geometry"]);
   });

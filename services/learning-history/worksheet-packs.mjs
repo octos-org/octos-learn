@@ -152,10 +152,12 @@ const writtenFor = (pack, profile) => pack.stages.some(stage => stage.region_cur
  * pack written for the learner's own stage, else from the pack the sheet is made from; when neither has any, or only
  * in another language, the sheet begins with its questions.
  */
-export function composeSheet({ pack_id, warmup_count = 0, ...request }, { profile = null, ...context }, packs = PACKS) {
+export function composeSheet({ pack_id, warmup_count = 0, diagrams, ...request }, { profile = null, ...context }, packs = PACKS) {
   const pack = packs.find(candidate => candidate.pack_id === pack_id);
   if (!pack || !isCount(WARM_UP_COUNT, warmup_count) || request.mode !== undefined && warmup_count > 0) return null;
-  const made = pack.compose(request, context);
+  if (diagrams !== undefined && typeof diagrams !== "boolean") return null;
+  if (request.topic === "geometry" && diagrams !== true) return null;
+  const made = pack.compose(request, { ...context, diagrams: diagrams === true });
   if (!made) return null;
   const from = warmup_count > 0 && [...packs.filter(candidate => writtenFor(candidate, profile)), pack].find(candidate => candidate.warmUps && candidate.language === made.language);
   return { pack_id, pack_version: pack.pack_version, ...made, warm_ups: from ? from.warmUps({ ...context, count: warmup_count }).map(question => ({ ...question, pack_id: from.pack_id })) : [] };
