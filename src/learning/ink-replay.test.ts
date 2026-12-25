@@ -64,6 +64,7 @@ describe("ink replay", () => {
     const finished = await reopen(session);
     expect(finished.replay.snapshot()).toEqual({ target: second.target, source: null });
     expect(await finished.replay.store.load(target)).toEqual({ svg: "new+intermediate+original" });
+    expect(await finished.replay.store.load(first)).toBeNull();
     expect(localStorage.length).toBe(0);
   });
 
@@ -122,6 +123,50 @@ describe("ink replay", () => {
       expect(await documents.learningDocument.load(key)).toBeUndefined();
     }
     for (const key of [target, ...kept]) expect(await documents.learningDocument.load(key)).toBeDefined();
+  });
+
+  it("refreshes the board's replay header and ink keys together after a tab handoff", async () => {
+    const sessionId = "handoff";
+    const base = "octos-learning-ink:v1:" + sessionId;
+    const first = base + ":replay:1";
+    const second = base + ":replay:2";
+    const { documents: hall } = await reopen(sessionId);
+    await hall.saveInkReplay({ sessionId, run: 1, pending: [] });
+    await hall.learningDocument.save(first, { svg: "first" });
+    const { documents: other, replay } = await reopen(sessionId);
+    const { target } = replay.begin();
+    await replay.mergeSources(target, async () => {
+      await replay.store.load(first);
+      await replay.store.save(second, { svg: "merged" } as InkDocumentRecord);
+    });
+    expect(other.hasStoredInk(first)).toBe(false);
+    expect(hall.hasStoredInk(first)).toBe(true);
+    expect(hall.storedInkReplay(sessionId)?.run).toBe(1);
+    await hall.refreshSessionInk(sessionId);
+    expect(hall.storedInkReplay(sessionId)).toEqual({ sessionId, run: 2, pending: [] });
+    expect(hall.hasStoredInk(first)).toBe(false);
+    expect(hall.hasStoredInk(second)).toBe(true);
+  });
+
+  it("keeps older ink outside the merge and sources that produced no import", async () => {
+    const sessionId = "selective-cleanup";
+    const base = "octos-learning-ink:v1:" + sessionId;
+    const { documents } = await reopen(sessionId);
+    await documents.saveInkReplay({ sessionId, run: 3, pending: [1, 2] });
+    for (const key of [base, base + ":replay:1", base + ":replay:2"]) {
+      await documents.learningDocument.save(key, { svg: key });
+    }
+    const { replay } = await reopen(sessionId);
+    const { target } = replay.snapshot();
+    await replay.mergeSources(target, async source => {
+      await replay.store.load("octos-learning-ink:v1:" + source);
+      if (source.endsWith(":replay:2")) {
+        await replay.store.save(base + ":replay:3", { svg: "merged" } as InkDocumentRecord);
+      }
+    });
+    expect(await replay.store.load(base)).toBeTruthy();
+    expect(await replay.store.load(base + ":replay:1")).toBeTruthy();
+    expect(await replay.store.load(base + ":replay:2")).toBeNull();
   });
 
   it("resumes only unmerged generations after a partial save and reload", async () => {

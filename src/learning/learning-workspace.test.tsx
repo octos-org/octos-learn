@@ -572,6 +572,37 @@ describe("LearningWorkspace", () => {
     expect(inkRuntimeMock.mountInkRuntime).not.toHaveBeenCalled();
   });
 
+  it("replays a read-only CoursePack without persisting an ink replay header", async () => {
+    const sessionId = "learn-preview-replay";
+    await renderLearning(
+      <LearningWorkspace
+        sessionId={sessionId}
+        courseAccessMode="preview"
+        coursePack={{
+          id: "math-two-points",
+          pack: {
+            archiveSha256: "a".repeat(64),
+            events: parseCanonicalJsonl(mathTwoPointsSource),
+            manifest: {
+              packId: "math-two-points",
+              version: "1.0.0",
+              narration: { voiceId: "fixture", segments: [] },
+            },
+          },
+        }}
+        onBack={vi.fn()}
+      />,
+    );
+    const replay = await screen.findByRole("button", { name: tr("重新播放 OLL 课程") });
+    expect((replay as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(replay);
+    fireEvent.click(replay);
+    await documents.flushLearningDocumentWrites();
+    expect(inkRuntimeMock.mountInkRuntime).not.toHaveBeenCalled();
+    expect(await documents.learningDocument.load(`octos-learning-ink-replay:v1:${sessionId}`)).toBeUndefined();
+    expect(localStorage.getItem(`octos-learning-ink-run:v2:${sessionId}`)).toBeNull();
+  });
+
   it("leaves a CoursePack preview's camera as it always was: moving the board does not hold it (North Star M1b)", async () => {
     await renderLearning(
       <LearningWorkspace

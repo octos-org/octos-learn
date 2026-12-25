@@ -17,6 +17,7 @@ export function createInkReplay(sessionId: string) {
   const restored = storedInkReplay(sessionId);
   let run = restored?.run ?? 0;
   let pending = restored ? [...restored.pending] : [];
+  let incorporated = restored?.incorporated ?? [];
   if (!restored) {
     try {
       const current = Number(localStorage.getItem(runKey));
@@ -75,10 +76,14 @@ export function createInkReplay(sessionId: string) {
   function persist(retire?: number, destination?: Destination) {
     const generation = run;
     const save = async () => {
+      const remaining = pending.filter(item => item < generation && item !== retire);
+      // Only a staged destination proves that the source was imported.
+      // Keep partial receipts across reloads until the cumulative save.
+      const merged = destination && retire !== undefined ? [...incorporated, retire] : incorporated;
       await saveInkReplay({
-        sessionId, run: generation,
-        pending: pending.filter(item => item < generation && item !== retire),
+        sessionId, run: generation, pending: remaining, incorporated: merged,
       }, destination);
+      incorporated = remaining.length ? merged : [];
       if (retire !== undefined) {
         pending = pending.filter(item => item !== retire);
         mirrorLegacyKeys();
@@ -99,7 +104,7 @@ export function createInkReplay(sessionId: string) {
     ...indexedInkStore,
     async load(key) {
       const record = await indexedInkStore.load(key);
-      if (importing?.source === key) importing.loaded = true;
+      if (importing?.source === key && record) importing.loaded = true;
       return record;
     },
     async save(key, record) {

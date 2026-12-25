@@ -442,7 +442,7 @@ describe("LearningPage", () => {
     try {
       await act(async () => finish());
       expect(quota).toHaveBeenCalledOnce();
-      expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+      await screen.findByTestId("learning-workspace");
       expect(learningWorkspaceMock.props?.sessionId).toBe(stale.id);
       expect(sessionApiMock.listSessions).toHaveBeenCalledOnce();
     } finally { spy.mockRestore(); }
@@ -463,7 +463,7 @@ describe("LearningPage", () => {
         window.dispatchEvent(new StorageEvent("storage", { key: "selected_profile", newValue }));
       }
     });
-    expect(screen.getByTestId("learning-workspace")).toBeTruthy();
+    await screen.findByTestId("learning-workspace");
     expect(sessionApiMock.listSessions).not.toHaveBeenCalled();
     expect(getLearningSession(remote)).toBeNull();
     expect(getLearningSession(local.id)).toEqual(before);

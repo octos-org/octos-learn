@@ -1875,8 +1875,9 @@ export function LearningWorkspace({
     voiceConversationOptions,
   );
   const beginFreshInkPlayback = useCallback(() => {
+    if (coursePreview) return;
     setInkPlayback({ ...inkReplay.begin(), recovered: false });
-  }, [inkReplay]);
+  }, [coursePreview, inkReplay]);
   const markPlaybackCourse = useCallback((stepId?: string) => {
     const topic = (stepId
       ? activeOllTopics.find((candidate) => candidate.stepIds.includes(stepId))

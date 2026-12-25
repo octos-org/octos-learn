@@ -1,7 +1,7 @@
 import { getLocale, tr } from "@/i18n";
 import { cameraSource, type CameraLease } from "@/media/camera-source";
 import { useLocale } from "@/i18n/use-locale";
-import { flushLearningDocumentWrites } from "./learning-document-store";
+import { flushLearningDocumentWrites, refreshSessionInk } from "./learning-document-store";
 import {
   useCallback,
   useEffect,
@@ -767,11 +767,25 @@ export function LearningPage({ visit }: { visit?: symbol }) {
 
   // Child effects run first, so an opening worksheet already has its own hold at handoff.
   const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
-  const workspaceReady = serverSyncReady && !coursePackLoad.loading;
+  // The Hall can outlive another tab's entire editing session. Refresh
+  // after acquiring the lease and before the workspace chooses its ink run.
+  const inkBoard = noBoard || freshBoard || courseAccessMode === "preview" ? null : record.id;
+  const [loadedInkBoard, setLoadedInkBoard] = useState<string | Error>();
+  useEffect(() => {
+    if (!inkBoard) return;
+    let active = true;
+    void refreshSessionInk(inkBoard).then(
+      () => { if (active) setLoadedInkBoard(inkBoard); },
+      error => { if (active) setLoadedInkBoard(error instanceof Error ? error : new Error(String(error))); },
+    );
+    return () => { active = false; };
+  }, [inkBoard]);
+  const workspaceReady = serverSyncReady && !coursePackLoad.loading && (!inkBoard || loadedInkBoard === inkBoard);
   useEffect(() => {
     if (visit && (noBoard || workspaceReady)) holdAwards(visit, false);
   }, [visit, noBoard, workspaceReady]);
 
+  if (loadedInkBoard instanceof Error) throw loadedInkBoard;
   if (!hasTabLease) {
     return (
       <div className="relative flex h-screen w-screen items-center justify-center bg-black px-6 text-white">

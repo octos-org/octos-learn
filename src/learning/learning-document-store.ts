@@ -8,7 +8,7 @@ export const LEARNING_DATABASE_NAME = 'octos-learning-documents';
 const DOCUMENTS = 'documents';
 const inkKeys = new Set<string>();
 const REPLAY_PREFIX = 'octos-learning-ink-replay:v1:';
-export type InkReplayState = { sessionId: string; run: number; pending: number[] };
+export type InkReplayState = { sessionId: string; run: number; pending: number[]; incorporated?: number[] };
 const replays = new Map<string, InkReplayState>();
 type ReplayCommit = { state: InkReplayState; destination?: { key: string; record: InkDocumentRecord } };
 type DocumentWrite = { value: unknown; replay?: ReplayCommit };
@@ -136,9 +136,34 @@ export function purgeDeletedBoardDocuments(): Promise<void> {
 }
 
 export function hasStoredInk(key: string): boolean { return inkKeys.has(key); }
+function isSessionInk(key: IDBValidKey, base: string): key is string {
+  return typeof key === 'string' && (key === base || key.startsWith(`${base}:replay:`) || key.startsWith(`${base}:worksheet:`));
+}
 export function hasStoredSessionInk(sessionId: string): boolean {
-  const prefix = `octos-learning-ink:v1:${sessionId}`;
-  return [...inkKeys].some(key => key === prefix || key.startsWith(`${prefix}:replay:`) || key.startsWith(`${prefix}:worksheet:`));
+  const base = `octos-learning-ink:v1:${sessionId}`;
+  return [...inkKeys].some(key => isSessionInk(key, base));
+}
+
+/** Once the tab holds the lease, replace this board's startup cache from
+ * one snapshot. Read only the header and keys, never the SVG payloads. */
+export function refreshSessionInk(sessionId: string): Promise<void> {
+  const work = queue.then(async () => {
+    await initializeLearningDocuments();
+    const base = `octos-learning-ink:v1:${sessionId}`;
+    const replayKey = REPLAY_PREFIX + sessionId;
+    let header!: IDBRequest<InkReplayState | undefined>;
+    const keys = await transact('readonly', store => {
+      header = store.get(replayKey);
+      return store.getAllKeys(IDBKeyRange.bound(base, base + ':\uffff'));
+    });
+    const current = keys.filter((key): key is string => isSessionInk(key, base) && !isDeletedBoardKey(key));
+    if (header.result && !isDeletedBoardKey(replayKey)) replays.set(sessionId, header.result);
+    else replays.delete(sessionId);
+    for (const key of inkKeys) if (isSessionInk(key, base)) inkKeys.delete(key);
+    for (const key of current) inkKeys.add(key);
+  });
+  queue = work.catch(() => undefined);
+  return work;
 }
 
 async function read<T>(key: string): Promise<T | undefined> {
@@ -225,25 +250,19 @@ export function saveInkReplay(state: InkReplayState, destination?: ReplayCommit[
 }
 
 async function commitReplay(key: string, { state, destination }: ReplayCommit) {
-  const obsolete: string[] = [];
-  // A cumulative receipt is issued only after all outgoing editors drained.
-  // Match exact document keys so worksheets and unrelated boards survive.
-  if (!state.pending.length) {
-    const base = 'octos-learning-ink:v1:' + state.sessionId;
-    const prefix = base + ':replay:';
-    for (const candidate of inkKeys) {
-      const suffix = candidate.slice(prefix.length);
-      if (candidate === base || (candidate.startsWith(prefix) && /^\d+$/u.test(suffix) && Number(suffix) < state.run)) {
-        obsolete.push(candidate);
-      }
-    }
-  }
+  const { incorporated = [], ...header } = state;
+  const cumulative = !state.pending.length;
+  const base = 'octos-learning-ink:v1:' + state.sessionId;
+  const obsolete = cumulative ? incorporated
+    .filter(run => Number.isSafeInteger(run) && run >= 0 && run < state.run)
+    .map(run => run ? `${base}:replay:${run}` : base) : [];
+  const receipt = cumulative ? header : state;
   await transact('readwrite', store => {
     if (destination) store.put(destination.record, destination.key);
     for (const old of obsolete) store.delete(old);
-    return store.put(state, key);
+    return store.put(receipt, key);
   });
-  replays.set(state.sessionId, state);
+  replays.set(state.sessionId, receipt);
   if (destination) inkKeys.add(destination.key);
   for (const old of obsolete) inkKeys.delete(old);
 }
