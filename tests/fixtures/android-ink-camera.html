@@ -23,13 +23,35 @@ if (transitionDelay > 0) el('world').style.transitionDelay = `${transitionDelay}
 getComputedStyle(el('world')).transform;
 const view = new InfiniteBoardView(...['viewport','world','nodes','groups','connections','labels','pointer'].map(el));
 const gate = createInkCameraGate(view);
-const ink = mountInkRuntime({board:gate.editorBoard,viewport:el('viewport'),storageKey:'camera-alignment-test',documentId:'camera-alignment-test',store:{load:()=>null,save(){}}});
+let editorSurfaceHidden = false;
+const ink = mountInkRuntime({
+  board: gate.editorBoard,
+  viewport: el('viewport'),
+  storageKey: 'camera-alignment-test',
+  documentId: 'camera-alignment-test',
+  store: {load:()=>null,save(){}},
+  deferHiddenEditorRender: () => editorSurfaceHidden,
+});
 const density = configureAndroidInkDynamicDensity(ink,el('viewport'),gate.liveCameraSource);
+editorSurfaceHidden = density.usesVectorMirror;
 ink.setMode('draw');
 let strokeId = 1000;
 window.inkCameraTest = {
   ready:false, view,
-  camera(){return {board:view.getCameraState(),editor:ink.renderedCamera,svg:document.querySelector('.oll-android-vector-ink')?.getAttribute('viewBox')};},
+  camera() {
+    // Measure the transforms actually applied to each surface. The hidden
+    // editor can lag the live camera until the board settles.
+    const editor = ink.editor.viewport;
+    const origin = editor.canvasToScreen({x: 0, y: 0});
+    const svg = document.querySelector('.oll-android-vector-ink')?.getScreenCTM();
+    if (!svg) throw new Error('Missing Android vector ink transform');
+    const {camera, viewport} = view.getCameraSnapshot();
+    return {
+      board: camera,
+      editor: {panX: origin.x, panY: origin.y, scale: editor.getScaleFactor()},
+      svg: {panX: svg.e - viewport.left, panY: svg.f - viewport.top, scale: svg.a},
+    };
+  },
   async commit(x,y){
     const id = strokeId++;
     window.__octosNativeInkBatch({action:'down',pointerId:id,pointerType:'touch',points:[{x,y,pressure:.5,time:1}]});

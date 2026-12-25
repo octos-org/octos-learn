@@ -359,7 +359,7 @@ export class WorksheetStore {
 
   /** The board's worksheet, created once: asking again returns the same one. */
   create(owner, body) {
-    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "warmup_count", "mode", "source_worksheet_id", "source_item_id", "tower_floor"], "Invalid worksheet request");
+    fields(body, ["session_id", "pack_id", "language", "question_count", "style", "topic", "diagrams", "warmup_count", "mode", "source_worksheet_id", "source_item_id", "tower_floor"], "Invalid worksheet request");
     const { session_id: _session, ...request } = body;
     const sessionId = id(body.session_id, "Invalid worksheet board");
     if (!LANGUAGES.includes(body.language)) invalid("Invalid worksheet language");
@@ -374,7 +374,10 @@ export class WorksheetStore {
       const sheet = composeSheet(request, { open, profile: this.store.learnerProfile(owner), history, now, random: this.random, focus }) ?? invalid("Unknown worksheet");
       const existing = this.forSession(owner, sessionId);
       // Also practice on a question that was put right since.
-      if (existing.worksheet) return existing;
+      if (existing.worksheet) {
+        if (existing.worksheet.mode === "review" && body.diagrams !== true && existing.worksheet.items.some(item => item.diagram)) throw new EmptyReview();
+        return existing;
+      }
       if (body.mode === "review" && !sheet.questions.length) throw new EmptyReview();
       if (focus && !focus.wrong) invalid("There is nothing to practise on a question that was right");
       if (body.mode === "tower" && body.tower_floor > this.towerCleared(owner) + 1) invalid("This floor is not open yet");

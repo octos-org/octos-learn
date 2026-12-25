@@ -189,7 +189,8 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     const first = settlements.find(event => count(event.data) > 0);
     if (first) firstCorrect.push(first);
   }
-  reach("worksheet-all-topics", firstCorrect.sort(byTime), WORKSHEET_TOPICS.length);
+  // Keep the original six-topic achievement attainable as more topics join the bank.
+  reach("worksheet-all-topics", firstCorrect.sort(byTime), ACHIEVEMENT_BY_ID.get("worksheet-all-topics").target);
 
   const perfects = settlements.filter(perfect);
   award("worksheet-perfect", perfects[0]);

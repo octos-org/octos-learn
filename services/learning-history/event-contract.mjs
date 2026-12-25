@@ -59,6 +59,10 @@ ahead-and-behind square-formation joined-boards still-two-more ages-later new-bo
 two-patterns-at-once stick-triangles doubling half-the-pond three-stars bus-stop heaviest one-true-label
 who-likes-what snail-in-the-well folded-rope equal-groups chickens-and-rabbits rope-folded-twice lamp-to-lamp
 rectangle-formation passing-around ages-by-times count-the-twos squares-in-a-square empty-bottles
+geo-count-segments geo-count-triangles-fan geo-count-rectangles-grid geo-count-squares-grid
+geo-count-cubes-stair geo-count-cubes-corner geo-perimeter-stair geo-perimeter-joined-squares
+geo-perimeter-cut-strips geo-clock-elapsed geo-symmetry-grid geo-grid-area-composite
+geo-matchstick-triangles geo-matchstick-squares
 river-crossing light-coin same-colour-balls warm-up-add warm-up-subtract warm-up-times warm-up-divide
 warm-up-times-then-add warm-up-subtract-times warm-up-divide-then-add
 `.trim().split(/\s+/u));

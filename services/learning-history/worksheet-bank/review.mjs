@@ -4,7 +4,7 @@
 import { CURATED } from "./curated.mjs";
 import { FAMILIES } from "./families.mjs";
 import { WARM_UPS } from "./warm-ups.mjs";
-import { build, lately, range } from "./questions.mjs";
+import { build, isTextOnly, lately, range } from "./questions.mjs";
 
 const number = (prompt, answer, explanation, unit) => ({ prompt, answer, explanation, unit });
 const choice = (prompt, options, answer, explanation) => ({ prompt, options: options.map(String), answer: String(answer), explanation });
@@ -115,7 +115,9 @@ const curated = CURATED.map(family => {
 const families = new Map([...FAMILIES, ...WARM_UPS, ...curated].map(family => [family.family_id, family]));
 export const reviewFamily = id => families.get(id);
 
-export function pickReview({ open, size, history = [], now = Date.now(), random = Math.random }) {
+export function pickReview({ open: mistakes, diagrams, size, history = [], now = Date.now(), random = Math.random }) {
+  // Filter before limiting the sheet so older clients can still review later text questions.
+  const open = diagrams === true ? mistakes : mistakes.filter(entry => isTextOnly(reviewFamily(entry.family_id)));
   if (!open.length) return [];
   const { fresh, oldest } = lately(history, now);
   const used = new Set(open.map(entry => entry.last_missed_instance_id));

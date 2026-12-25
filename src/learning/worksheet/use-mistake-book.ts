@@ -7,7 +7,7 @@ import { worksheetPrototypeEnabled, type QuizChoice } from "./worksheet-entry";
 
 export const worksheetTopicLabel = (id: QuizChoice["topic"] | "arithmetic"): string => ({
   arithmetic: tr("口算"), mixed: tr("综合"), intervals: tr("间隔与植树"), queues: tr("排队与重叠"), equalizing: tr("移多补少"),
-  patterns: tr("找规律"), substitution: tr("代换与倒推"), reasoning: tr("巧算与推理"),
+  patterns: tr("找规律"), substitution: tr("代换与倒推"), reasoning: tr("巧算与推理"), geometry: tr("图形与空间"),
 })[id];
 
 export type BookIdentity = { token: string; owner: string };

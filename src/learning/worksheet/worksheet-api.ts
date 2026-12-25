@@ -79,8 +79,8 @@ export class WorksheetApi {
   boards() { return this.request<{ boards: { session_id: string; title: string; created_at: string }[] }>(""); }
   mistakes() { return this.request<MistakeBookData>("/mistakes"); }
   forSession(sessionId: string) { return this.request<WorksheetState>(`?session_id=${encodeURIComponent(sessionId)}`); }
-  create(sessionId: string, request: WorksheetRequest, language: string) {
-    return this.request<WorksheetState>("", { session_id: sessionId, language, ...request });
+  create(sessionId: string, request: WorksheetRequest & { diagrams?: boolean }, language: string) {
+    return this.request<WorksheetState>("", { session_id: sessionId, language, diagrams: true, ...request });
   }
   submit(worksheetId: string, submission: WorksheetSubmissionRequest) {
     return this.request<WorksheetState>(`/${encodeURIComponent(worksheetId)}/submissions`, submission);

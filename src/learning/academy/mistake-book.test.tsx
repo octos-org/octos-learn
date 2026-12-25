@@ -38,6 +38,14 @@ it("shows the active records tab, counts and sample, and launches a new review b
   expect(router.state.location).toMatchObject({ pathname: "/board", search: "?worksheet=review" });
 });
 
+it("labels geometry mistakes in both languages", async () => {
+  mistakes.mockResolvedValue({ ...book, open: [{ ...book.open[0], topic: "geometry" }] });
+  mount();
+  expect(await screen.findByText("图形与空间")).toBeTruthy();
+  act(() => setLocale("en-US"));
+  expect(await screen.findByText("Geometry & Spatial")).toBeTruthy();
+});
+
 it("can open an original sheet first seen on another device", async () => {
   setLocale("en-US");
   const router = mount();

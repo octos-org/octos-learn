@@ -82,7 +82,7 @@ export type TitledAchievementId = "hundred-stars" | "many-stars" | "three-domain
   | "ten-lessons" | "worksheet-perfect" | "worksheet-ten" | "worksheet-drill-win" | "worksheet-tower-3" | "worksheet-tower-5"
   | "worksheet-five" | "worksheet-thirty" | "worksheet-fifty" | "worksheet-right-50"
   | "worksheet-right-150" | "worksheet-right-500" | "topic-intervals-10" | "topic-queues-10"
-  | "topic-equalizing-10" | "topic-patterns-10" | "topic-substitution-10" | "topic-reasoning-10"
+  | "topic-equalizing-10" | "topic-patterns-10" | "topic-substitution-10" | "topic-reasoning-10" | "topic-geometry-10"
   | "worksheet-all-topics" | "worksheet-perfect-3" | "worksheet-streak-3" | "worksheet-challenge-first"
   | "worksheet-challenge-perfect" | "worksheet-drill-perfect" | "worksheet-drill-five" | "worksheet-tower-8"
   | "worksheet-tower-10" | "worksheet-eagle-eye" | "worksheet-comeback" | "worksheet-learn-and-win" | "mistake-zero";
@@ -207,6 +207,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "topic-patterns-10": "十道规律题答对了。观星的人也爱问，下一次，它会出现在哪里？",
         "topic-substitution-10": "代换与倒推答对十道。从终点往回看，有时反而更容易认出路。",
         "topic-reasoning-10": "巧算与推理答对十道。我总觉得，找到两条线索相接的地方，格外有意思。",
+        "topic-geometry-10": "图形与空间答对十道。下次遇到台阶形，试试看能不能把边移成一个长方形。",
         "worksheet-all-topics": "六个专题都有答对的题。六颗星连起来，你想给这个星座起什么名字？",
         "worksheet-perfect-3": "第三张满分卷。三颗亮星，刚好够我在天上画一个三角形。",
         "worksheet-streak-3": "连续三张都到了八十分。像接连三个晴夜，难得，也让人高兴。",
@@ -351,6 +352,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "topic-patterns-10": "红蓝蓝，红蓝蓝，下一张牌是……嘘，十题答对的你来揭牌！",
         "topic-substitution-10": "十题答对！把我的魔术倒着放，藏起来的硬币就露面啦！",
         "topic-reasoning-10": "十题答对！侦探，请揭开绒布，让谜底闪亮登场！",
+        "topic-geometry-10": "十道图形题答对啦！看，小方块排着队来给你搭领奖台了！",
         "worksheet-all-topics": "六个专题，六种颜色！看，我从你的卷子里抽出了一条彩虹！",
         "worksheet-perfect-3": "三张满分卷！一百分从这只袖口跳出来，又从那只蹦出来，还有一张在哪儿？",
         "worksheet-streak-3": "连过三关！八十分这根横杆，你嗖嗖嗖就越过去啦！",
@@ -494,6 +496,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
         "topic-patterns-10": "规律题答对十道，给这段重复的花纹标个起点，就能接着往下画。",
         "topic-substitution-10": "代换与倒推答对十道，沿原路返回起点，正好能核对路线。",
         "topic-reasoning-10": "巧算与推理答对十道，线索交会的地方，落下一个准确的点。",
+        "topic-geometry-10": "十道图形题答对了。数过的、藏着的，每一块都有自己的位置。",
         "worksheet-all-topics": "六个专题各有答对的记录，地图上六处都能插旗了。",
         "worksheet-perfect-3": "三张满分卷，三个一百分，我给它们各盖一枚核对章。",
         "worksheet-streak-3": "连着三张，最低也有八十分，这段路走得稳。",

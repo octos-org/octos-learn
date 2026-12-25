@@ -311,7 +311,10 @@ status are tracked in [the phase-two implementation record](personalized-teacher
 
 1. Install the product service's files together, from the root of the matching
    release, keeping their relative paths. Copy the directories whole, with
-   everything under them: `services/learning-history/worksheet-bank/` is loaded
+   everything under them. The product server loads the entire worksheet bank,
+   including `services/learning-history/worksheet-bank/geometry.mjs` and
+   `services/learning-history/worksheet-bank/review.mjs`, along with
+   `services/learning-history/worksheet-facts.mjs`,
    when the service starts, also while worksheets are off, and three files under
    `src/` are read then too. With any of them missing the service does not start
    at all. `services/product-server.test.mjs` runs this very command and starts

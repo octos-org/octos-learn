@@ -90,6 +90,20 @@ describe("starting a worksheet", () => {
     expect(chosen()).toEqual(["foundation", "mixed"]);
   });
 
+  it("offers Geometry & Spatial and remembers it for another challenge sheet", async () => {
+    const onStart = vi.fn();
+    const { unmount } = render(<Bar onStart={onStart} />);
+    await open();
+    fireEvent.click(screen.getByText("奥赛挑战"));
+    fireEvent.click(screen.getByText("图形与空间"));
+    fireEvent.click(screen.getByTestId("worksheet-start"));
+    expect(onStart).toHaveBeenCalledWith({ style: "challenge", topic: "geometry", question_count: 5, warmup_count: 3 });
+    unmount();
+    render(<Bar onStart={onStart} />);
+    await open();
+    expect(chosen()).toEqual(["challenge", "geometry"]);
+  });
+
   it("starts from the profile's counts, takes any others in range for this one sheet, and says so when they are not", async () => {
     ask.mockResolvedValue({ ...profile, default_warmup_count: 10, default_question_count: 8 });
     const onStart = vi.fn();
