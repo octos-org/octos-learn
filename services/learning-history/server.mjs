@@ -36,6 +36,10 @@ function integer(search, name, fallback, max = Number.MAX_SAFE_INTEGER) {
   return value;
 }
 
+function snapshotCursors(search) {
+  return { through: integer(search, "through"), analysis_through: integer(search, "analysis_through") };
+}
+
 export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", databasePath = join(homedir(), ".octos-learn/learning/history.sqlite"), analysisControlDirectory = join(dirname(databasePath), "analysis-host-controls"), fetchImpl = fetch, store: suppliedStore, sharedStore, mappings = TOPIC_MAPPINGS, worksheets = false, worksheetRandom = Math.random } = {}) {
   const base = new URL(octosBaseUrl).origin;
   let storage = suppliedStore;
@@ -199,11 +203,11 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
         if (body.events.some(event => SERVICE_KINDS.includes(event?.kind))) throw new HttpError(403, "Taught lessons and worksheets are recorded by the service itself");
         send(200, { profile_id: owner, ...store().append(owner, body.events, body.materials) });
       } else if (request.method === "GET" && path.length === 1 && ["map", "achievements"].includes(path[0])) {
-        if ([...url.searchParams.keys()].some(key => key !== "utc_offset_minutes" && !(path[0] === "map" && key === "through")) || url.searchParams.getAll("utc_offset_minutes").length > 1) throw new HttpError(400, "Unknown query field");
+        if ([...url.searchParams.keys()].some(key => key !== "utc_offset_minutes" && !(path[0] === "map" && ["through", "analysis_through"].includes(key))) || url.searchParams.getAll("utc_offset_minutes").length > 1) throw new HttpError(400, "Unknown query field");
         const raw = url.searchParams.get("utc_offset_minutes") ?? "0";
         if (!/^-?\d{1,3}$/.test(raw) || Number(raw) < -720 || Number(raw) > 840) throw new HttpError(400, "Invalid UTC offset");
         const utcOffsetMinutes = Number(raw);
-        send(200, { profile_id: owner, ...(path[0] === "map" ? queryLearningMap(store(), owner, { utcOffsetMinutes, through: integer(url.searchParams, "through") }, mappings) : evaluateAchievements(store(), owner, { utcOffsetMinutes }, mappings)) });
+        send(200, { profile_id: owner, ...(path[0] === "map" ? queryLearningMap(store(), owner, { utcOffsetMinutes, ...snapshotCursors(url.searchParams) }, mappings) : evaluateAchievements(store(), owner, { utcOffsetMinutes }, mappings)) });
       } else if (path[0] === "suggestions" && ((request.method === "GET" && path.length === 1) || (request.method === "POST" && path.length === 2 && path[1] === "dismiss"))) {
         if (request.method === "POST") {
           if (url.search) throw new HttpError(400, "Unexpected query");
@@ -218,21 +222,21 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
           send(200, { profile_id: owner, ...querySuggestions(store(), owner, { utcOffsetMinutes: Number(raw) }, mappings) });
         }
       } else if (request.method === "GET" && path.length === 1 && path[0] === "report") {
-        if ([...url.searchParams.keys()].some(key => !["week_start", "utc_offset_minutes", "through"].includes(key))
+        if ([...url.searchParams.keys()].some(key => !["week_start", "utc_offset_minutes", "through", "analysis_through"].includes(key))
           || url.searchParams.getAll("week_start").length !== 1 || url.searchParams.getAll("utc_offset_minutes").length > 1) throw new HttpError(400, "Unknown query field");
         const raw = url.searchParams.get("utc_offset_minutes") ?? "0", weekStart = url.searchParams.get("week_start");
         if (!/^-?\d{1,3}$/.test(raw) || Number(raw) < -720 || Number(raw) > 840) throw new HttpError(400, "Invalid UTC offset");
         if (!isWeekStart(weekStart)) throw new HttpError(400, "Week must start on a Monday");
-        const report = queryWeeklyReport(store(), owner, { weekStart, utcOffsetMinutes: Number(raw), through: integer(url.searchParams, "through") }, mappings);
+        const report = queryWeeklyReport(store(), owner, { weekStart, utcOffsetMinutes: Number(raw), ...snapshotCursors(url.searchParams) }, mappings);
         const teacherId = store().teacherChoice(owner)?.teacher_id ?? "alan";
         send(200, { profile_id: owner, ...report, comment: new ReportCommentStore(store(), mappings).commentFor(owner, report, teacherId, request.headers["x-octos-locale"] === "en-US" ? "en-US" : "zh-CN"), comment_teacher_id: teacherId });
       } else if (request.method === "GET" && path.length === 1 && path[0] === "monthly-report") {
-        if ([...url.searchParams.keys()].some(key => !["month", "utc_offset_minutes", "through"].includes(key))
+        if ([...url.searchParams.keys()].some(key => !["month", "utc_offset_minutes", "through", "analysis_through"].includes(key))
           || url.searchParams.getAll("month").length !== 1 || url.searchParams.getAll("utc_offset_minutes").length > 1) throw new HttpError(400, "Unknown query field");
         const raw = url.searchParams.get("utc_offset_minutes") ?? "0", month = url.searchParams.get("month");
         if (!/^-?\d{1,3}$/.test(raw) || Number(raw) < -720 || Number(raw) > 840) throw new HttpError(400, "Invalid UTC offset");
         if (!isMonth(month)) throw new HttpError(400, "Month must be YYYY-MM");
-        send(200, { profile_id: owner, ...queryMonthlyReport(store(), owner, { month, utcOffsetMinutes: Number(raw), through: integer(url.searchParams, "through") }, mappings) });
+        send(200, { profile_id: owner, ...queryMonthlyReport(store(), owner, { month, utcOffsetMinutes: Number(raw), ...snapshotCursors(url.searchParams) }, mappings) });
       } else if (path.length === 1 && path[0] === "teacher-choice" && !url.search && ["GET", "PUT"].includes(request.method)) {
         if (request.method === "GET") send(200, { profile_id: owner, choice: store().teacherChoice(owner) });
         else {

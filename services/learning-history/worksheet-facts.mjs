@@ -1,20 +1,29 @@
 import { HistoryValidationError, validateHistoryEvent } from "./event-contract.mjs";
 import { topicCatalog } from "./topic-catalog.mjs";
+import { WORKSHEET_TOPICS } from "./worksheet-request.mjs";
 import { QUESTIONS } from "./worksheet-bank/index.mjs";
 import { WARM_UPS } from "./worksheet-bank/warm-ups.mjs";
 
-const familyTopics = new Map([...QUESTIONS, ...WARM_UPS].map(family => [family.family_id, family.taxonomy_topic_id]));
+const families = new Map([...QUESTIONS, ...WARM_UPS].map(family => [family.family_id, family]));
+
+function answerKey(row) {
+  try { return JSON.parse(row.key_json); } catch { return null; }
+}
+
+function taxonomyTopic(row) {
+  const key = answerKey(row);
+  return key?.taxonomy_topic_id ?? families.get(key?.family_id)?.taxonomy_topic_id;
+}
 
 /** Only a marked answer is practice. Blank boxes still count in the paper's score denominator. */
 export function worksheetCounts(results) {
   const topic_results = {};
   let attempted = 0;
-  for (const { status, key_json } of results) {
+  for (const row of results) {
+    const { status } = row;
     if (status !== "correct" && status !== "incorrect") continue;
     attempted++;
-    let key;
-    try { key = JSON.parse(key_json); } catch { continue; }
-    const id = key?.taxonomy_topic_id ?? familyTopics.get(key?.family_id);
+    const id = taxonomyTopic(row);
     if (!topicCatalog().has(id)) continue;
     const counts = topic_results[id] ??= { attempted: 0, correct: 0 };
     counts.attempted++;
@@ -32,19 +41,47 @@ function historicalCounts(rows, { data, occurred_at }) {
   const results = rows.map(row => ({ ...row,
     status: row.status === "correct" && row.updated_at > occurred_at ? "incorrect" : row.status }));
 
-  let excess = results.filter(row => row.status === "correct").length - data.correct;
+  // The old topic_correct keys are worksheet categories, not taxonomy
+  // IDs. Missing categories in a recorded breakdown had zero correct.
+  const groups = new Map();
   for (const row of results) {
-    if (excess <= 0) break;
-    if (row.corrected_misread && row.status === "correct") {
-      row.status = "incorrect";
-      excess--;
+    if (row.status !== "correct") continue;
+    const key = answerKey(row);
+    const topic = key?.topic ?? families.get(key?.family_id)?.topic;
+    const group = data.topic_correct && WORKSHEET_TOPICS.includes(topic) ? topic : null;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(row);
+  }
+  let remaining = data.correct;
+  for (const [topic, group] of groups) {
+    if (topic === null) continue;
+    remaining -= restrictCorrect(group, data.topic_correct[topic] ?? 0);
+  }
+  // Sheets with no breakdown, warm-ups and missing keys share the balance.
+  remaining -= restrictCorrect(groups.get(null) ?? [], remaining);
+  const incorrect = results.filter(row => row.status === "incorrect").length;
+  const attempted = Math.max(data.attempted ?? 0, data.correct + incorrect);
+  if (remaining < 0 || attempted > data.questions) return { attempted: Math.min(attempted, data.questions), topic_results: {} };
+  return { attempted, topic_results: worksheetCounts(results).topic_results };
+}
+
+// Later corrections were already undone by timestamp. Among simultaneous
+// corrections within one category, an exact item is immaterial if all refer
+// to the same star. Otherwise keep the score but do not guess a star.
+function restrictCorrect(rows, limit) {
+  const excess = rows.length - limit;
+  if (excess <= 0) return rows.length;
+  const corrections = rows.filter(row => row.corrected_misread);
+  const boundary = corrections[excess - 1]?.updated_at;
+  if (boundary && boundary === corrections[excess]?.updated_at) {
+    const tied = corrections.filter(row => row.updated_at === boundary);
+    if (new Set(tied.map(taxonomyTopic)).size > 1) {
+      for (const row of tied) row.key_json = null;
     }
   }
-  const counts = worksheetCounts(results);
-  // Missing keys or rows must never manufacture a topic or lose a known score.
-  if (excess > 0 || counts.attempted > data.questions) return { attempted: data.correct, topic_results: {} };
-  counts.attempted = Math.max(counts.attempted, data.correct);
-  return counts;
+  const undo = corrections.slice(0, excess);
+  for (const row of undo) row.status = "incorrect";
+  return rows.length - undo.length;
 }
 
 /** Read once per owner/snapshot. Keep sequence order for selecting a revision,
@@ -52,7 +89,7 @@ function historicalCounts(rows, { data, occurred_at }) {
 export function worksheetHistory(store, owner, through) {
   const legacy = store.db.prepare(`SELECT r.status,r.updated_at,r.corrected_misread,k.key_json FROM worksheet_results r
     JOIN worksheets w USING(owner,worksheet_id) LEFT JOIN worksheet_answer_keys k USING(owner,worksheet_id,item_id)
-    WHERE r.owner=? AND r.worksheet_id=? ORDER BY r.updated_at DESC,r.item_id DESC`);
+    WHERE r.owner=? AND r.worksheet_id=? ORDER BY r.updated_at DESC`);
   const events = store.db.prepare("SELECT seq,body FROM events WHERE owner=? AND seq<=? AND kind='worksheet_settled' ORDER BY seq").all(owner, through);
   const rows = new Map(), history = [];
   for (const { seq, body } of events) {

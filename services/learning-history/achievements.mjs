@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_BY_ID, DEFAULT_TITLE, MID_AUTUMN, SPRING_FESTIVAL, TITLES, WORKSHEET_ACHIEVEMENT_IDS } from "./achievement-catalog.mjs";
-import { localDay, queryLearningMap, topicFacts } from "./map-progress.mjs";
+import { learningSnapshot, lightsStar, localDay, mapTopics } from "./map-progress.mjs";
 import { topicCatalog, topicStructure } from "./topic-catalog.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 import { WORKSHEET_HIGH_SCORE, WORKSHEET_TOPICS } from "./worksheet-request.mjs";
@@ -20,11 +20,12 @@ export function createAchievementSchema(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS achievements(
     owner TEXT NOT NULL, achievement_id TEXT NOT NULL, scope TEXT NOT NULL,
     rules_version TEXT NOT NULL, evidence_event_id TEXT NOT NULL, earned_at TEXT NOT NULL,
-    teacher_id TEXT, awarded_at TEXT NOT NULL, partner_event_id TEXT,
+    teacher_id TEXT, awarded_at TEXT NOT NULL, partner_event_id TEXT, map_evidence TEXT,
     PRIMARY KEY(owner, achievement_id, scope)
   )`);
-  if (!db.prepare("PRAGMA table_info(achievements)").all().some(row => row.name === "partner_event_id")) {
-    db.exec("ALTER TABLE achievements ADD COLUMN partner_event_id TEXT");
+  const columns = db.prepare("PRAGMA table_info(achievements)").all();
+  for (const name of ["partner_event_id", "map_evidence"]) {
+    if (!columns.some(row => row.name === name)) db.exec(`ALTER TABLE achievements ADD COLUMN ${name} TEXT`);
   }
   db.exec(`CREATE TABLE IF NOT EXISTS learner_titles(
     owner TEXT PRIMARY KEY, title_id TEXT NOT NULL, chosen_at TEXT NOT NULL
@@ -56,7 +57,7 @@ export function chooseTitle(store, owner, titleId, { now = () => new Date().toIS
   return { title };
 }
 
-const byTime = (a, b) => a.occurred_at.localeCompare(b.occurred_at) || a.id.localeCompare(b.id);
+const byTime = (a, b) => a.occurred_at.localeCompare(b.occurred_at) || (a.seq ?? 0) - (b.seq ?? 0) || a.id.localeCompare(b.id);
 const learning = event => event.kind === "beat_completed" || event.kind === "task_attempt";
 const studying = event => learning(event) || event.kind === "question_submitted";
 const dayNumber = day => Date.parse(`${day}T00:00:00.000Z`) / DAY_MS;
@@ -64,22 +65,51 @@ const dayString = number => new Date(number * DAY_MS).toISOString().slice(0, 10)
 const localHour = (event, offset) => new Date(Date.parse(event.occurred_at) + offset * 60_000).getUTCHours();
 const weekday = day => new Date(`${day}T00:00:00.000Z`).getUTCDay();
 const mondayOf = day => dayString(dayNumber(day) - ((weekday(day) + 6) % 7));
-const unassisted = event => event.kind === "task_attempt" && event.data.result === "succeeded" && event.data.hints_used === 0;
+
+function mapAward(achievement_id, evidence, scope = "") {
+  return { achievement_id, scope, event: evidence.at(-1), mapEvidence: {
+    ids: [...new Set(evidence.map(item => item.id))],
+    analysis_through: Math.max(...evidence.map(item => item.analysis_seq ?? 0)),
+  } };
+}
+
+// Replay the map's one-revision-per-paper rule. A correction can move a
+// day, but cannot supply two days or move an already earned ring forward.
+function ringEvidence(facts, lit, day) {
+  const days = new Map(), papers = new Map();
+  for (const event of facts) {
+    const date = day(event);
+    if (event.kind === "worksheet_settled") {
+      const id = event.data.worksheet_id, previous = papers.get(id);
+      if (previous) {
+        const bucket = days.get(day(previous));
+        bucket.delete(previous);
+        if (!bucket.size) days.delete(day(previous));
+      }
+      papers.set(id, event);
+    }
+    if (!days.has(date)) days.set(date, new Set());
+    days.get(date).add(event);
+    if (days.size >= 5 && byTime(event, lit) >= 0) {
+      return [lit, ...[...days.values()].slice(0, 5).map(bucket => bucket.values().next().value)];
+    }
+  }
+}
 
 /** Topic-scoped awards from the map facts, earliest qualifying fact first. */
 export function qualifyingAwards(factsByTopic, utcOffsetMinutes = 0) {
   const awards = [];
   for (const [topicId, facts] of factsByTopic) {
-    const days = [];
+    const visits = [];
     for (const event of facts.filter(learning).sort(byTime)) {
       const day = localDay(event.occurred_at, utcOffsetMinutes);
-      if (days.at(-1) === day) continue;
-      const previous = days.at(-1);
-      days.push(day);
-      if (days.length === REGULAR_GUEST_DAYS) awards.push({ achievement_id: "regular-guest", scope: topicId, event });
-      if (previous && dayNumber(day) - dayNumber(previous) > REUNION_GAP_DAYS
+      const previous = visits.at(-1);
+      if (previous?.day === day) continue;
+      visits.push({ day, event });
+      if (visits.length === REGULAR_GUEST_DAYS) awards.push(mapAward("regular-guest", visits.map(visit => visit.event), topicId));
+      if (previous && dayNumber(day) - dayNumber(previous.day) > REUNION_GAP_DAYS
         && !awards.some(award => award.achievement_id === "reunion" && award.scope === topicId)) {
-        awards.push({ achievement_id: "reunion", scope: topicId, event });
+        awards.push(mapAward("reunion", [previous.event, event], topicId));
       }
     }
   }
@@ -253,11 +283,9 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   const firstSave = new Map();
   for (const event of taughtEvents) if (!firstSave.has(event.data.lesson_id)) firstSave.set(event.data.lesson_id, event);
   const taughtLessons = [...firstSave.values()];
-  const litTopics = new Set(topics.filter(topic => topic.state === "did-it").map(topic => topic.topic_id));
   award("first-lesson", taughtLessons[0]);
   reach("three-lessons", taughtLessons, 3); reach("ten-lessons", taughtLessons, 10);
   award("teach-a-star", taughtEvents.find(event => event.data.topic_id));
-  award("teach-lit-star", taughtEvents.find(event => litTopics.has(event.data.topic_id)));
   award("your-turn", taughtEvents.find(event => event.data.practice_tasks > 0));
 
   const worksheetCompletions = worksheetAwards(all, { award, reach, progress, day });
@@ -324,56 +352,69 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   // The map: footprints, lit stars, domains, schools, constellations, rings.
   const catalog = topicCatalog(), structure = topicStructure();
   const info = new Map(catalog.read(topics.map(topic => topic.topic_id)).map(topic => [topic.id, topic]));
-  const footprint = new Map(), litAt = new Map(), daysOf = new Map();
+  // Each group is one qualifying star, ring, constellation or pair. Keep
+  // every prerequisite for snapshot replay, including late uploads whose
+  // timestamps precede the triggering fact.
+  const mapReach = (id, groups, target = 1) => {
+    if (groups.length < target) {
+      if (target > 1) progress.set(id, { current: groups.length, target });
+      return;
+    }
+    const ordered = groups.map(group => [...group].sort(byTime)).sort((a, b) => byTime(a.at(-1), b.at(-1)));
+    awards.push(mapAward(id, ordered.slice(0, target).flat()));
+  };
+  const footprint = new Map(), litAt = new Map(), rings = [];
   for (const topic of topics) {
     const facts = (factsByTopic.get(topic.topic_id) ?? []).slice().sort(byTime);
     if (facts[0]) footprint.set(topic.topic_id, facts[0]);
-    const lit = facts.find(unassisted);
-    if (topic.state === "did-it" && lit) litAt.set(topic.topic_id, lit);
-    const seen = new Map();
-    for (const event of facts.filter(learning)) if (!seen.has(day(event))) seen.set(day(event), event);
-    daysOf.set(topic.topic_id, [...seen.values()]);
+    const lit = facts.find(lightsStar);
+    if (topic.state !== "did-it" || !lit) continue;
+    litAt.set(topic.topic_id, lit);
+    const ring = ringEvidence(facts, lit, day);
+    if (ring) rings.push(ring);
   }
+  const pairs = taughtEvents.filter(event => litAt.has(event.data.topic_id))
+    .map(event => [event, litAt.get(event.data.topic_id)]);
+  mapReach("teach-lit-star", pairs);
   const litList = [...litAt.entries()].sort((a, b) => byTime(a[1], b[1]));
   const litEvents = litList.map(([, event]) => event);
-  award("first-star", litEvents[0]);
-  reach("ten-stars", litEvents, 10); reach("fifty-stars", litEvents, 50); reach("hundred-stars", litEvents, 100); reach("many-stars", litEvents, 300);
+  const stars = litEvents.map(event => [event]);
+  mapReach("first-star", stars);
+  for (const id of ["ten-stars", "fifty-stars", "hundred-stars", "many-stars"]) mapReach(id, stars, ACHIEVEMENT_BY_ID.get(id).target);
   const domainFirst = new Map();
   for (const [id, event] of [...footprint.entries()].sort((a, b) => byTime(a[1], b[1]))) {
     const topic = info.get(id);
     const key = topic ? `${topic.subject}/${topic.domain}` : id;
     if (!domainFirst.has(key)) domainFirst.set(key, event);
   }
-  const domainEvents = [...domainFirst.values()];
-  reach("new-domain", domainEvents, 2); reach("three-domains", domainEvents, 3); reach("five-domains", domainEvents, 5);
+  const domainEvents = [...domainFirst.values()].map(event => [event]);
+  mapReach("new-domain", domainEvents, 2); mapReach("three-domains", domainEvents, 3); mapReach("five-domains", domainEvents, 5);
   const band = topic => Number(topic.ageRangeStart) <= 9 ? 0 : Number(topic.ageRangeStart) <= 12 ? 1 : 2;
   const schoolFirst = new Map();
   for (const [id, event] of litList) { const topic = info.get(id); if (topic && !schoolFirst.has(band(topic))) schoolFirst.set(band(topic), event); }
-  reach("three-schools", [...schoolFirst.values()].sort(byTime), 3);
+  mapReach("three-schools", [...schoolFirst.values()].map(event => [event]), 3);
   const constellations = [];
   for (const [id, event] of litList) {
     const prerequisites = structure.prerequisitesOf(id).filter(edge => edge.strength === "hard").map(edge => edge.prerequisiteId);
     if (prerequisites.length && prerequisites.every(prerequisite => litAt.has(prerequisite))) {
-      constellations.push([event, ...prerequisites.map(prerequisite => litAt.get(prerequisite))].sort(byTime).at(-1));
+      constellations.push([event, ...prerequisites.map(prerequisite => litAt.get(prerequisite))]);
     }
   }
-  constellations.sort(byTime);
-  award("first-constellation", constellations[0]); reach("five-constellations", constellations, 5);
-  const rings = litList.map(([id]) => daysOf.get(id)).filter(list => list.length >= 5).map(list => list[4]).sort(byTime);
-  award("ring-max", rings[0]); reach("ten-ring-max", rings, 10);
+  mapReach("first-constellation", constellations); mapReach("five-constellations", constellations, 5);
+  mapReach("ring-max", rings); mapReach("ten-ring-max", rings, 10);
   const everyTopic = catalog.list();
   const fullyLit = topicsIn => topicsIn.length && topicsIn.every(topic => litAt.has(topic.id))
-    ? topicsIn.map(topic => litAt.get(topic.id)).sort(byTime).at(-1) : undefined;
+    ? topicsIn.map(topic => litAt.get(topic.id)) : undefined;
   const domainsLit = [...new Set(litList.map(([id]) => info.get(id)).filter(Boolean).map(topic => `${topic.subject}/${topic.domain}`))]
-    .map(key => fullyLit(everyTopic.filter(topic => `${topic.subject}/${topic.domain}` === key))).filter(Boolean).sort(byTime);
-  award("one-domain", domainsLit[0]);
+    .map(key => fullyLit(everyTopic.filter(topic => `${topic.subject}/${topic.domain}` === key))).filter(Boolean);
+  mapReach("one-domain", domainsLit);
   const math = everyTopic.filter(topic => topic.subject === "Mathematics");
-  ["qiming-full", "xinghui-full", "xingqiong-full"].forEach((id, ring) => award(id, fullyLit(math.filter(topic => band(topic) === ring))));
+  ["qiming-full", "xinghui-full", "xingqiong-full"].forEach((id, ring) => mapReach(id, [fullyLit(math.filter(topic => band(topic) === ring))].filter(Boolean)));
   const litByDay = new Map();
   for (const event of litEvents) {
     const list = [...(litByDay.get(day(event)) ?? []), event];
     litByDay.set(day(event), list);
-    if (list.length === 3) { award("three-stars-day", event); break; }
+    if (list.length === 3) { mapReach("three-stars-day", [list]); break; }
   }
   const secondTeacher = topics.map(topic => {
     const seen = new Map();
@@ -381,9 +422,9 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
       const teacher = teacherOfRun(event.run_id);
       if (teacher && !seen.has(teacher)) seen.set(teacher, event);
     }
-    return [...seen.values()][1];
-  }).filter(Boolean).sort(byTime);
-  award("two-teachers-topic", secondTeacher[0]);
+    return [...seen.values()].slice(0, 2);
+  }).filter(pair => pair.length === 2);
+  mapReach("two-teachers-topic", secondTeacher);
 
   // Seasons: once per calendar year, from the learner's local dates.
   const inWindow = (event, from, to) => { const d = day(event); return d >= from && d <= to; };
@@ -405,7 +446,8 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
       seasonal("lantern", successes.find(event => inWindow(event, shift(newYear, 13), shift(newYear, 15))));
     }
     const circles = topics.filter(topic => /circle|\bpi\b|π/i.test(info.get(topic.topic_id)?.name ?? topic.name));
-    seasonal("pi-day", circles.flatMap(topic => factsByTopic.get(topic.topic_id) ?? []).filter(learning).sort(byTime).find(event => day(event) === `${year}-03-14`));
+    const piDay = circles.flatMap(topic => factsByTopic.get(topic.topic_id) ?? []).filter(learning).sort(byTime).find(event => day(event) === `${year}-03-14`);
+    if (piDay) awards.push(mapAward("pi-day", [piDay], year));
   }
 
   return { awards: awards.filter(item => ACHIEVEMENT_BY_ID.has(item.achievement_id)), progress, worksheetCompletions };
@@ -430,12 +472,17 @@ function teacherLookup(store, owner) {
 
 export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now = () => new Date().toISOString() } = {}, mappings = TOPIC_MAPPINGS) {
   createAchievementSchema(store.db);
-  const map = queryLearningMap(store, owner, { utcOffsetMinutes }, mappings);
-  const factsByTopic = new Map(map.topics.map(topic => [topic.topic_id, topicFacts(store, owner, topic.topic_id, map.through, mappings)]));
-  const names = new Map(map.topics.map(topic => [topic.topic_id, topic.name]));
-  const events = store.db.prepare("SELECT body FROM events WHERE owner=? AND seq<=? ORDER BY seq").all(owner, map.through).map(row => JSON.parse(row.body));
+  const snapshot = learningSnapshot(store, owner, undefined, mappings);
+  const topics = [], factsByTopic = new Map();
+  for (const { topic, course, papers } of mapTopics(snapshot, utcOffsetMinutes)) {
+    topics.push(topic);
+    factsByTopic.set(topic.topic_id, [...course, ...papers]);
+  }
+  const names = new Map(topics.map(topic => [topic.topic_id, topic.name]));
+  const events = store.db.prepare("SELECT seq,body FROM events WHERE owner=? AND seq<=? ORDER BY seq").all(owner, snapshot.through)
+    .map(row => ({ ...JSON.parse(row.body), seq: row.seq }));
   const teacherOfRun = teacherLookup(store, owner);
-  const { awards, progress, worksheetCompletions } = accountAwards({ events, factsByTopic, topics: map.topics, teacherOfRun, utcOffsetMinutes });
+  const { awards, progress, worksheetCompletions } = accountAwards({ events, factsByTopic, topics, teacherOfRun, utcOffsetMinutes });
   awards.push(...qualifyingAwards(factsByTopic, utcOffsetMinutes));
   // A worksheet names the teacher who marked it; everything else belongs to the teacher of its lesson.
   const presenter = event => event.kind === "worksheet_settled" ? event.data.teacher_id ?? null : teacherOfRun(event.run_id);
@@ -445,23 +492,29 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
     // A worksheet award follows the sheets there still are. One that is no longer met goes, also when the sheet named as
     // its evidence is not the one deleted (ten sheets were counted); one that others still meet stays, without a new ceremony.
     const met = new Map(awards.map(award => [`${award.achievement_id}\u0000${award.scope}`, award]));
-    for (const held of store.db.prepare("SELECT achievement_id,scope,evidence_event_id,partner_event_id FROM achievements WHERE owner=?").all(owner)) {
-      if (!WORKSHEET_ACHIEVEMENT_IDS.has(held.achievement_id)) continue;
+    const remaining = new Set(events.map(event => event.id));
+    for (const held of store.db.prepare("SELECT achievement_id,scope,evidence_event_id,partner_event_id,map_evidence FROM achievements WHERE owner=?").all(owner)) {
       const candidate = met.get(`${held.achievement_id}\u0000${held.scope}`);
-      if (candidate?.event.id === held.evidence_event_id && (candidate.partner ?? null) === held.partner_event_id) continue;
+      if (!WORKSHEET_ACHIEVEMENT_IDS.has(held.achievement_id)) {
+        // Backfill older map awards without a second announcement. Once
+        // pinned, keep them through mapping changes unless evidence is deleted.
+        if (held.map_evidence) {
+          if (JSON.parse(held.map_evidence).ids.every(id => remaining.has(id))) continue;
+        } else if (!candidate?.mapEvidence) continue;
+      } else if (candidate?.event.id === held.evidence_event_id && (candidate.partner ?? null) === held.partner_event_id) continue;
       if (!candidate && held.achievement_id === "worksheet-double-day" && hasDoubleDayPair(held, worksheetCompletions)) continue;
       if (!candidate) store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?").run(owner, held.achievement_id, held.scope);
-      else store.db.prepare("UPDATE achievements SET evidence_event_id=?,partner_event_id=?,earned_at=?,teacher_id=? WHERE owner=? AND achievement_id=? AND scope=?")
-        .run(candidate.event.id, candidate.partner ?? null, candidate.event.occurred_at, presenter(candidate.event), owner, held.achievement_id, held.scope);
+      else store.db.prepare("UPDATE achievements SET evidence_event_id=?,partner_event_id=?,earned_at=?,teacher_id=?,map_evidence=? WHERE owner=? AND achievement_id=? AND scope=?")
+        .run(candidate.event.id, candidate.partner ?? null, candidate.event.occurred_at, presenter(candidate.event), candidate.mapEvidence ? JSON.stringify(candidate.mapEvidence) : null, owner, held.achievement_id, held.scope);
     }
     // Withdraw awards whose evidence no longer exists (deleted run or session).
     store.db.prepare(`DELETE FROM achievements WHERE owner=? AND NOT EXISTS(
       SELECT 1 FROM events e WHERE e.owner=achievements.owner AND e.event_id=achievements.evidence_event_id)`).run(owner);
-    const insert = store.db.prepare(`INSERT OR IGNORE INTO achievements(owner,achievement_id,scope,rules_version,evidence_event_id,partner_event_id,earned_at,teacher_id,awarded_at)
-      VALUES(?,?,?,?,?,?,?,?,?)`);
+    const insert = store.db.prepare(`INSERT OR IGNORE INTO achievements(owner,achievement_id,scope,rules_version,evidence_event_id,partner_event_id,earned_at,teacher_id,awarded_at,map_evidence)
+      VALUES(?,?,?,?,?,?,?,?,?,?)`);
     for (const award of awards) {
       const inserted = insert.run(owner, award.achievement_id, award.scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.partner ?? null, award.event.occurred_at,
-        presenter(award.event), now());
+        presenter(award.event), now(), award.mapEvidence ? JSON.stringify(award.mapEvidence) : null);
       if (inserted.changes) fresh.add(`${award.achievement_id}\u0000${award.scope}`);
     }
     store.db.exec("COMMIT");
@@ -469,7 +522,7 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
   const rows = store.db.prepare(`SELECT achievement_id,scope,rules_version,evidence_event_id,earned_at,teacher_id,awarded_at
     FROM achievements WHERE owner=? ORDER BY earned_at,achievement_id,scope`).all(owner);
   const earned = new Set(rows.map(row => row.achievement_id));
-  return { rules_version: ACHIEVEMENT_RULES_VERSION, through: map.through,
+  return { rules_version: ACHIEVEMENT_RULES_VERSION, through: snapshot.through,
     achievements: rows.map(row => ({ ...row, topic_name: row.scope && names.has(row.scope) ? names.get(row.scope) : null, new: fresh.has(`${row.achievement_id}\u0000${row.scope}`) })),
     progress: [...progress].filter(([id]) => !earned.has(id) && !ACHIEVEMENT_BY_ID.get(id)?.hidden).map(([achievement_id, value]) => ({ achievement_id, ...value })),
     title: currentTitle(store, owner) };

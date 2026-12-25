@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError } from "./event-contract.mjs";
 import { analysisHash } from "./topic-analysis.mjs";
 import { localDay } from "./map-progress.mjs";
-import { queryWeeklyReport, REPORT_RULES_VERSION, weekStartOf } from "./weekly-report.mjs";
+import { weeklyReportWithSources, REPORT_RULES_VERSION, weekStartOf } from "./weekly-report.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 import { ACHIEVEMENT_BY_ID } from "./achievement-catalog.mjs";
 export { REPORT_COMMENT_INSTRUCTIONS, buildReportCommentPrompt } from "./report-comment-instructions.mjs";
@@ -23,7 +23,16 @@ const TOPIC_NAMES = JSON.parse(readFileSync(new URL("../../src/learning/map/topi
 const ENGLISH_NAMES = JSON.parse(readFileSync(new URL("../../src/learning/map/topic-names-en.json", import.meta.url), "utf8")).names;
 const ENGLISH_MESSAGES = JSON.parse(readFileSync(new URL("../../src/i18n/messages/en.json", import.meta.url), "utf8"));
 const FORBIDDEN_ENGLISH = /\b(?:master(?:ed|y)?|improv(?:ed|ement)|forget(?:ting)?|lazy|stupid|rankings?|scores?|scored|accuracy|grades?|exams?|tests?)\b/i;
-const FORBIDDEN = /掌握|学会|会了|精通|进步|提高|提升|退步|变好|更好|更强|忘|落后|偷懒|笨|排名|分数|正确率|得分|满分|\d\s*(?:分(?!钟)|[%％])|考试|测验|应该多|太少/;
+const FORBIDDEN = /掌握|学会|会了|精通|进步|提高|提升|退步|变好|更好|更强|忘|落后|偷懒|笨|排名|分数|正确率|得分|考试|测验|应该多|太少/;
+
+// Even when both numbers occur in the input, "1 out of 2" is not a report fact.
+const SCORE_CLAIMS = [
+  /满分|全(?:部)?(?:都)?(?:答|做)?对|(?:都|每题)(?:答|做)?对|全部正确|都正确|零错误|没有错题|百分之/,
+  /(?:\d|[一二三四五六七八九零两]?百[零一二三四五六七八九十]*|[一二三四五六七八九]十[一二三四五六七八九]?)\s*分(?!钟)|\d\s*(?:%|[/⁄]\s*\d)/,
+  /\b(?:full[ -]+marks?|perfect(?:ly)?|flawless(?:ly)?|no (?:errors?|mistakes?)|(?:\d+|hundred)\s*(?:per\s*cent|points?|marks?))\b/i,
+  /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|hundred|x)\s+out\s+of\s+\w+/i,
+  /\b(?:all|every|everything)\s+(?:(?:the|one|of them|answers?|questions?|items?|problems?|were|are|was)\s+)*(?:right|correct(?:ly)?)\b/i,
+];
 
 /** The report facts a comment may use, with the learner-facing Chinese names. */
 export function buildCommentInput(report, teacherId, language = "zh-CN") {
@@ -56,8 +65,8 @@ export function validateReportComment(input, candidate) {
   // words or digits the checks below refuse on their own (分数 in "分数乘整数",
   // an age such as "（9 岁+）"); they are set aside before those checks.
   const bare = [...input.topics.map(topic => topic.name), ...input.achievements].sort((a, b) => b.length - a.length)
-    .reduce((text, name) => name ? text.split(name).join("「」") : text, comment);
-  if (FORBIDDEN.test(bare) || (input.language === "en-US" && FORBIDDEN_ENGLISH.test(bare))) throw new HistoryValidationError("Report comment claims more than the facts");
+    .reduce((text, name) => name ? text.split(name).join("「」") : text, comment).normalize("NFKC");
+  if (FORBIDDEN.test(bare) || FORBIDDEN_ENGLISH.test(bare) || SCORE_CLAIMS.some(pattern => pattern.test(bare))) throw new HistoryValidationError("Report comment claims more than the facts");
   if (Object.entries(TEACHER_NAMES).some(([, name]) => name !== input.teacher && (comment.includes(name) || (ENGLISH_MESSAGES[name] !== input.teacher && comment.includes(ENGLISH_MESSAGES[name] ?? name))))) throw new HistoryValidationError("Report comment speaks for another teacher");
   const allowed = new Set([...Object.values(input.activity), input.topics.length, input.achievements.length].map(String));
   if ((bare.match(/\d+/g) ?? []).some(number => !allowed.has(String(Number(number))))) throw new HistoryValidationError("Report comment uses a number not in the report");
@@ -76,13 +85,6 @@ export function createReportCommentSchema(db) {
 /** Deleting learning removes every comment written from it. */
 export function deleteReportComments(db, owner, runId) {
   db.prepare("DELETE FROM report_comment_jobs WHERE owner=? AND EXISTS(SELECT 1 FROM json_each(run_ids) WHERE value=?)").run(owner, runId);
-}
-
-function weekRunIds(store, owner, report) {
-  const startMs = Date.parse(`${report.week_start}T00:00:00.000Z`) - report.utc_offset_minutes * 60_000;
-  return store.db.prepare(`SELECT DISTINCT run_id FROM events WHERE owner=? AND seq<=? AND kind IN ('beat_completed','task_attempt','question_submitted','worksheet_settled')
-    AND occurred_at>=? AND occurred_at<? ORDER BY run_id`)
-    .all(owner, report.through, new Date(startMs).toISOString(), new Date(startMs + 7 * 86_400_000).toISOString()).map(row => row.run_id);
 }
 
 export class ReportCommentStore {
@@ -119,14 +121,14 @@ export class ReportCommentStore {
         // Same default as the app when the account never chose a teacher.
         const teacherId = this.history.teacherChoice(owner)?.teacher_id ?? "alan";
         const lastWeek = new Date(Date.parse(`${weekStartOf(localDay(new Date(now).toISOString(), utcOffsetMinutes))}T00:00:00.000Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
-        const report = queryWeeklyReport(this.history, owner, { weekStart: lastWeek, utcOffsetMinutes }, this.mappings);
+        const { report, runIds } = weeklyReportWithSources(this.history, owner, { weekStart: lastWeek, utcOffsetMinutes }, this.mappings);
         if (!TEACHER_NAMES[teacherId] || (!report.activity.runs && !report.activity.worksheets) || this.quotaUsed(owner) >= REPORT_COMMENT_DAILY_LIMIT) {
           this.db.exec("COMMIT"); return { tasks: [], ...(this.quotaUsed(owner) >= REPORT_COMMENT_DAILY_LIMIT ? { reason: "daily-task-limit" } : {}) };
         }
         const input = buildCommentInput(report, teacherId, language);
         const id = analysisHash([owner, REPORT_RULES_VERSION, REPORT_COMMENT_VERSION, report.week_start, teacherId, report.report_sha256]);
         this.db.prepare(`INSERT OR IGNORE INTO report_comment_jobs(owner,id,week_start,teacher_id,report_sha256,run_ids,input_json) VALUES(?,?,?,?,?,?,?)`)
-          .run(owner, id, report.week_start, teacherId, report.report_sha256, JSON.stringify(weekRunIds(this.history, owner, report)), canonicalHistoryJson(input));
+          .run(owner, id, report.week_start, teacherId, report.report_sha256, JSON.stringify([...runIds].sort()), canonicalHistoryJson(input));
         job = this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND id=? AND (state='pending' OR (state IN ('leased','uncertain') AND lease_until<=?))").get(owner, id, now);
         if (!job) { this.db.exec("COMMIT"); return { tasks: [] }; }
       }

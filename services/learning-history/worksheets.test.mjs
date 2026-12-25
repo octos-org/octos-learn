@@ -981,3 +981,35 @@ test("a blank worksheet settles without lighting a star or counting a question a
   assert.equal(settledEvents()[0].data.attempted, 0);
   assert.deepEqual(queryLearningMap(store, "alice").topics, []);
 });
+
+test("legacy tied corrections follow the recorded categories, even when q2 was corrected before q1", async () => {
+  const { id, questions } = sheetOf("tied", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, ["q1", "q2"].map(item_id => ({ item_id, status: "read", text: "199", confidence: "high" })));
+  assert.equal((await confirm(id, "q2", 2, { text: questions[1].accepted[0][0] })).status, 200);
+  const through = store.upperBound("alice");
+  const expected = queryLearningMap(store, "alice", { through }).topics;
+  assert.deepEqual(settledEvents()[1].data.topic_correct, { intervals: 1 });
+  assert.equal((await confirm(id, "q1", 2, { text: questions[0].accepted[0][0] })).status, 200);
+  store.db.exec(`UPDATE events SET body=json_remove(body,'$.data.topic_results','$.data.attempted');
+    UPDATE worksheet_results SET updated_at=(SELECT occurred_at FROM events ORDER BY seq LIMIT 1 OFFSET 1)`);
+  assert.deepEqual(queryLearningMap(store, "alice", { through }).topics, expected);
+  // Without even a category breakdown there is no basis to pick a star.
+  store.db.exec("UPDATE events SET body=json_remove(body,'$.data.topic_correct')");
+  const weekStart = weekStartOf(settledEvents()[1].occurred_at.slice(0, 10));
+  const { activity, topics } = queryWeeklyReport(store, "alice", { weekStart, through });
+  assert.deepEqual([activity.worksheet_items, activity.worksheet_correct, topics], [2, 1, []]);
+});
+
+test("a missing correct legacy row cannot erase an observed incorrect attempt", async () => {
+  const { id, questions } = sheetOf("missing", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, [{ item_id: "q1", status: "read", text: questions[0].accepted[0][0], confidence: "high" },
+    { item_id: "q2", status: "read", text: "199", confidence: "high" }]);
+  const weekStart = weekStartOf(settledEvents()[0].occurred_at.slice(0, 10));
+  store.db.exec(`UPDATE events SET body=json_remove(body,'$.data.topic_results','$.data.attempted');
+    DELETE FROM worksheet_results WHERE item_id='q1'`);
+  const { activity, topics } = queryWeeklyReport(store, "alice", { weekStart });
+  assert.deepEqual([activity.worksheet_items, activity.worksheet_correct], [2, 1]);
+  assert.deepEqual(topics.map(t => [t.topic_id, t.state_after]), [[questions[1].taxonomy_topic_id, "practising"]]);
+});

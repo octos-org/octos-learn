@@ -278,12 +278,17 @@ test("map and report HTTP snapshots expose settled worksheet facts only to the o
   store.close();
   await call("/achievements");
   for (const path of ["/map?utc_offset_minutes=0", "/report?week_start=2026-10-12", "/monthly-report?month=2026-10"]) {
-    const before = await (await call(`${path}&through=${through}`)).json();
+    const before = await (await call(`${path}&through=${through}&analysis_through=0`)).json();
+    assert.equal(before.analysis_through, 0);
+    assert.equal((await call(`${path}&analysis_through=-1`)).status, 400);
+    assert.equal((await call(`${path}&analysis_through=0&analysis_through=1`)).status, 400);
     const now = await (await call(path)).json();
     assert.equal(before.through, through);
     if (now.activity) {
       assert.deepEqual([before.activity.worksheet_correct, now.activity.worksheet_correct, now.activity.worksheets], [0, 1, 1]);
       assert.equal(before.achievements.some(a => a.achievement_id === "worksheet-perfect"), false);
+      assert.equal(before.achievements.some(a => a.achievement_id === "first-star"), false);
+      assert.ok(now.achievements.some(a => a.achievement_id === "first-star"));
       assert.equal(now.topics[0].change.kind, "worksheet_settled");
       assert.notEqual(now.report_sha256, before.report_sha256);
     } else {

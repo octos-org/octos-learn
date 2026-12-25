@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
+import { withLocale } from "@/i18n";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -229,6 +230,16 @@ it("shows worksheet answers independently of lesson tasks and sleeps after selec
   const detail = container.querySelector('[role="dialog"] dl')!;
   expect(detail.textContent).toContain("练习卷做过 7 题（对 3 题）");
   expect(detail.textContent).toContain("练习作答2 次");
+  const card = detail.closest('[role="dialog"]')!;
+  expect(card.textContent).toContain("在练习卷中答对过");
+  expect(card.textContent).not.toContain("表示不看提示做对过");
+  expect(frames.size).toBe(0);
+  withLocale("en-US", () => rerender(atlas([{ ...star, state: "did-it", evidence: {
+    ...star.evidence, worksheet_attempts: 1, worksheet_correct: 1,
+  } }])));
+  expect(card.textContent).toContain("Answered correctly on a worksheet");
+  expect(card.textContent).not.toMatch(/without help|without hints/);
+  tick();
   expect(frames.size).toBe(0);
   rerender(atlas([{ ...star, state: "practising", evidence: { ...star.evidence, worksheet_attempts: 1 } }]));
   expect(detail.textContent).toContain("做过 1 题（对 0 题）");

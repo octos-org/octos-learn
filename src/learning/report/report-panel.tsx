@@ -20,27 +20,35 @@ const shortDay = (iso: string) => new Date(iso).toLocaleDateString(getLocale(), 
 
 function changeLabel(topic: WeeklyReport["topics"][number]) {
   if (topic.change?.kind === "worksheet_settled") {
-    return topic.state_after === "did-it" ? tr("在练习卷中独立做对") : tr("在练习卷中做过相关题目");
+    return topic.state_after === "did-it" ? tr("在练习卷中答对过") : tr("在练习卷中做过相关题目");
   }
-  if (topic.state_after === "did-it") return tr("不用提示达到练习要求");
+  if (topic.change?.kind === "task_attempt" && topic.state_after === "did-it") return tr("不用提示达到练习要求");
   return topic.change?.kind === "task_attempt" ? tr("做了相关练习") : tr("播放了相关讲解");
 }
 
 function ReportBody({ report }: { report: WeeklyReport | MonthlyReport }) {
-  useLocale();
+  const english = useLocale() === "en-US";
+  const separator = english ? ", " : "，";
+  const dayUnit = (days: number) => days === 1 ? tr("天（单数）") : tr("天");
   const teacher = readAwardTone() === "playful" ? getTeacher(resolveSelectedTeacherId()) : null;
   const lines = teacher?.report ?? PLAIN_REPORT;
   const monthly = "month" in report;
   // A model comment shows only for the teacher it was written as, on these exact facts.
   const comment = !monthly && teacher && report.comment && report.comment_teacher_id === teacher.id ? report.comment : null;
   const { activity } = report;
-  const quiet = !activity.runs && !(activity.worksheets ?? 0) && !report.achievements.length;
+  const showStats = Boolean(activity.runs || activity.worksheets || activity.questions || activity.days.length);
+  const correctionOnly = !showStats && report.topics.some(topic => topic.change?.kind === "worksheet_settled");
+  const quiet = !showStats && !correctionOnly && !report.achievements.length;
   const lit = report.topics.filter(topic => !topic.state_before);
   const raised = report.topics.filter(topic => topic.state_before && topic.change);
   const place = (topic: WeeklyReport["topics"][number]) => `${subjectLabel(topic.subject)} · ${domainLabel(topic.domain)}`;
-  const opening = quiet ? (monthly ? lines.monthQuiet : lines.quiet) : comment ?? (monthly ? lines.monthActive : lines.active);
+  const opening = correctionOnly
+    ? (monthly ? tr("本月更正了之前的练习卷，星图也更新了。") : tr("本周更正了之前的练习卷，星图也更新了。"))
+    : quiet ? (monthly ? lines.monthQuiet : lines.quiet) : comment ?? (monthly ? lines.monthActive : lines.active);
   const stats: [string, number, string][] = [
-    [tr("学了"), activity.days.length, tr("天")], [tr("上了"), activity.runs, tr("节课")], [tr("播放"), activity.played_beats, tr("段")],
+    [tr("学了"), activity.days.length, dayUnit(activity.days.length)],
+    [tr("上了"), activity.runs, english ? "" : tr("节课")],
+    [tr("播放"), activity.played_beats, activity.played_beats === 1 ? tr("段（单数）") : tr("段")],
     [tr("练习"), activity.task_attempts, tr("次")], [tr("提问"), activity.questions, tr("个")],
   ];
   if (activity.worksheets) {
@@ -48,19 +56,19 @@ function ReportBody({ report }: { report: WeeklyReport | MonthlyReport }) {
     stats.push([tr("练习卷"), activity.worksheets, tr("份") + items]);
   }
   return <>
-    <div className="academy-report-band" data-quiet={quiet || undefined} data-worksheets={activity.worksheets || undefined}>
+    <div className="academy-report-band" data-no-stats={!showStats || undefined} data-worksheets={activity.worksheets || undefined}>
       <figure className="academy-report-words">
         <blockquote>{opening}</blockquote>
         {teacher && <figcaption><span>{teacher.name}</span>{TEACHER_LORE[teacher.id].post}</figcaption>}
       </figure>
-      {!quiet && <dl className="academy-report-stats" aria-label={stats.map(([verb, value, unit]) => `${verb} ${value} ${unit}`).join("，")}>
+      {showStats && <dl className="academy-report-stats" aria-label={stats.map(([verb, value, unit]) => `${verb} ${value} ${unit.trim()}`.trim()).join(separator)}>
         {stats.map(([verb, value, unit]) => <div key={verb}><dt>{verb}</dt><dd><b>{value}</b>{unit}</dd></div>)}
       </dl>}
-      {monthly && !quiet && report.weeks.length > 0 && <ol className="academy-report-weeks" aria-label={tr("每周来过的天数")}>
-        {report.weeks.map(week => <li key={week.week_start} aria-label={tr("{{v0}} {{v1}} 天", { v0: weekLabel(week.week_start), v1: week.days })}>
+      {monthly && showStats && report.weeks.length > 0 && <ol className="academy-report-weeks" aria-label={tr("每周来过的天数")}>
+        {report.weeks.map(week => <li key={week.week_start} aria-label={`${weekLabel(week.week_start)} ${week.days} ${dayUnit(week.days).trim()}`}>
           <span>{weekLabel(week.week_start).split("–")[0]}</span>
           <span className="academy-report-dots" aria-hidden="true">{Array.from({ length: 7 }, (_, day) => <i key={day} data-on={day < week.days || undefined} />)}</span>
-          <b>{week.days} {tr("天")}</b>
+          <b>{week.days} {dayUnit(week.days).trim()}</b>
         </li>)}
       </ol>}
     </div>
@@ -78,7 +86,7 @@ function ReportBody({ report }: { report: WeeklyReport | MonthlyReport }) {
           <small>{place(topic)}</small>
           <strong>{topicLabel(topic.topic_id, topic.name)}</strong>
           <span className="academy-state" data-state={topic.state_after}>{STATE_LABEL[topic.state_before!]} → {STATE_LABEL[topic.state_after]}</span>
-          <em>{shortDay(topic.change!.occurred_at)}，{changeLabel(topic)}</em>
+          <em>{shortDay(topic.change!.occurred_at)}{separator}{changeLabel(topic)}</em>
         </li>)}
       </ul></section>}
       {report.achievements.length > 0 && <section aria-label={tr("新成就")}><h3>{tr("新成就")}<small>{report.achievements.length}</small></h3><ul className="academy-report-awards">

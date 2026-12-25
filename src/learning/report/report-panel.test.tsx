@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { setLocale, tr } from "@/i18n";
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { WeeklyReport } from '../history/history-api';
@@ -24,7 +24,7 @@ const REPORT: WeeklyReport = { rules_version: 'report-v1', through: 9, week_star
 const today = () => new Date(2026, 9, 23, 12);
 
 beforeEach(() => { localStorage.clear(); api.weeklyReport.mockReset(); api.monthlyReport.mockReset(); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); setLocale("zh-CN", false); });
 
 it('computes local weeks the same way as the service', () => {
   expect(weekStartOf('2026-10-25')).toBe('2026-10-19');
@@ -116,7 +116,7 @@ it.each(['week', 'month'] as const)('treats a worksheet-only %s as active and ex
   expect(stats.textContent).toContain('练习卷2份 · 12 题');
   expect(screen.getByText(period === 'week' ? PLAIN_REPORT.active : PLAIN_REPORT.monthActive)).toBeTruthy();
   const changes = screen.getByLabelText('状态变化').textContent;
-  expect(changes).toMatch(/正在练习 → 做出来过.*在练习卷中独立做对/);
+  expect(changes).toMatch(/正在练习 → 做出来过.*在练习卷中答对过/);
   expect(changes).toMatch(/已探索 → 正在练习.*在练习卷中做过相关题目/);
   expect(changes).not.toMatch(/播放了相关讲解|不用提示达到练习要求/);
   if (period === 'month') expect(screen.getByLabelText('10月19日–10月25日 1 天')).toBeTruthy();
@@ -130,12 +130,36 @@ it('keeps worksheet counts separate from course tasks in mixed weeks, even witho
   expect(screen.getByLabelText('状态变化').textContent).toContain('不用提示达到练习要求');
 });
 
-it('shows a later correction as evidence without counting another worksheet', async () => {
-  api.weeklyReport.mockResolvedValue({ ...worksheetOnly,
+it.each(["week", "month"] as const)("describes a correction-only %s in both languages without empty stats", async period => {
+  localStorage.setItem("octos-learn-award-tone", "plain");
+  const correction = { ...worksheetOnly,
     activity: { ...worksheetOnly.activity, days: [], worksheets: 0, worksheet_items: 0, worksheet_correct: 0 },
     topics: [{ ...worksheetOnly.topics[0], worksheet_attempts: 0, worksheet_correct: 0 }],
-  });
-  const { container } = render(<ReportPanel period="week" today={today} />);
-  expect((await screen.findByLabelText('状态变化')).textContent).toContain('在练习卷中独立做对');
-  expect(container.querySelector('.academy-report-stats')).toBeNull();
+  };
+  api.weeklyReport.mockResolvedValue(correction);
+  api.monthlyReport.mockResolvedValue({ ...correction, month: "2026-10", first_month: "2026-09", weeks: [] });
+  for (const locale of ["zh-CN", "en-US"] as const) {
+    setLocale(locale, false);
+    const { container } = render(<ReportPanel period={period} today={today} />);
+    const changes = await screen.findByLabelText(tr("状态变化"));
+    const opening = container.querySelector("blockquote")!.textContent;
+    expect(opening).toContain(locale === "zh-CN" ? "更正了之前的练习卷" : "correction to an earlier worksheet");
+    expect(opening).not.toMatch(/没有学习记录|No learning records/);
+    expect(changes.textContent).toContain(locale === "zh-CN" ? "在练习卷中答对过" : "Answered correctly on a worksheet");
+    expect(changes.textContent).not.toMatch(/独立|不用提示|without help|without hints/);
+    if (locale === "en-US") expect(changes.textContent).not.toContain("，");
+    expect(container.querySelector(".academy-report-stats")).toBeNull();
+    cleanup();
+  }
+});
+
+it("uses singular English units, natural separators and course-specific evidence", async () => {
+  setLocale("en-US", false);
+  api.monthlyReport.mockResolvedValue({ ...REPORT, month: "2026-10", first_month: "2026-09",
+    activity: { ...REPORT.activity, days: ["2026-10-22"], runs: 1, played_beats: 1 },
+    weeks: [{ week_start: "2026-10-19", days: 1 }] });
+  render(<ReportPanel period="month" today={today} />);
+  expect(await screen.findByLabelText(/Studied on 1 day, Lessons 1, Played 1 segment, Practice 6, Questions 2/)).toBeTruthy();
+  expect(screen.getByLabelText(/ 1 day$/)).toBeTruthy();
+  expect(screen.getByLabelText("State changes").textContent).toMatch(/, Met a practice goal without hints/);
 });

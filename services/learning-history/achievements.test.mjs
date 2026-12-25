@@ -102,3 +102,54 @@ test("titles: the default is always held, others only while their achievement is
     assert.equal(chooseTitle(store, "alice", "default").title.id, "default");
   } finally { store.close(); }
 });
+
+const sheet = (id, when, topic, correct = 1) => ({
+  version: 1, id: `worksheet:${id}:${correct * 50}`, kind: "worksheet_settled", occurred_at: when,
+  device_id: "worksheets", session_id: id, run_id: `worksheet:${id}`,
+  data: { worksheet_id: id, teacher_id: "alan", mode: "regular", questions: 2, correct, percent: correct * 50,
+    topic_results: { [topic]: { attempted: 2, correct } } },
+});
+
+test("worksheet stars drive map ladders, hard prerequisites and rings, but never unassisted task awards", async () => {
+  const { topicCatalog } = await import("./topic-catalog.mjs");
+  const store = new HistoryStore(":memory:");
+  const read = () => evaluateAchievements(store, "alice", {}, []);
+  try {
+    const ids = [...new Set(["mt_PgsHGYJMH-", "mt_yJmvUCCym7", ...topicCatalog().list().map(t => t.id)])].slice(0, 10);
+    const papers = ids.map((topic, i) => sheet(`p${i}`, at(5, i + 1), topic));
+    store.append("alice", papers.slice(0, 5));
+    const halfway = read();
+    assert.equal(halfway.progress.find(a => a.achievement_id === "ten-stars").current, 5);
+    store.append("alice", papers.slice(5));
+    const visits = [11, 12, 13, 14].map(n => sheet(`visit${n}`, at(5, n), ids[0], 0));
+    store.append("alice", visits);
+    // A later revision must not move the original first star or fifth day.
+    store.append("alice", [sheet("p0", at(6, 1), ids[0], 2)]);
+    const awards = new Map(read().achievements.map(item => [item.achievement_id, item]));
+    for (const [id, event] of [["first-star", papers[0]], ["ten-stars", papers[9]], ["first-constellation", papers[1]], ["ring-max", visits[3]]]) {
+      const award = awards.get(id);
+      assert.deepEqual([award.evidence_event_id, award.earned_at, award.teacher_id], [event.id, event.occurred_at, "alan"], id);
+    }
+    assert.ok(!awards.has("did-it-alone"));
+    store.deleteRun("alice", papers[1].run_id);
+    assert.ok(!read().achievements.some(a => a.achievement_id === "ten-stars"));
+  } finally { store.close(); }
+});
+
+test("a ring requires both five distinct days and a lit star, with one revision per worksheet", () => {
+  const store = new HistoryStore(":memory:");
+  const ring = () => evaluateAchievements(store, "alice", {}, []).achievements.find(a => a.achievement_id === "ring-max");
+  try {
+    store.append("alice", [1, 2, 3, 4].map(n => sheet(String(n), at(5, n), slope, 0)));
+    store.append("alice", [sheet("4", at(5, 5), slope)]);
+    assert.equal(ring(), undefined);
+    store.append("alice", [sheet("5", at(5, 6), slope, 0)]);
+    assert.equal(ring().earned_at, at(5, 6));
+    const other = "mt_PgsHGYJMH-";
+    store.append("bob", [1, 2, 3, 4, 5].map(n => sheet(String(n), at(5, n), other, 0)));
+    const later = sheet("5", at(6, 1), other);
+    store.append("bob", [later]);
+    const award = evaluateAchievements(store, "bob").achievements.find(a => a.achievement_id === "ring-max");
+    assert.deepEqual([award.earned_at, award.evidence_event_id], [later.occurred_at, later.id]);
+  } finally { store.close(); }
+});

@@ -38,11 +38,20 @@ export function buildLearnerContext(sources: LearnerBackgroundSources, asOf: Dat
   }
   const topics = [...(sources.map?.topics ?? [])].sort((a, b) => (b.evidence.last_at ?? "").localeCompare(a.evidence.last_at ?? "")).slice(0, MAX_MAP_TOPICS);
   if (topics.length) {
-    sections.push(tr("【学习地图】（Octos Learn 程序统计，与学生看到的地图一致；已探索=播放过相关讲解，正在练习=做过相关练习，做出来过=不用提示达到过练习要求，只表示做对过，不要说成总能做到；都不等于掌握，不要说成已经学会）\n{{v0}}", { v0: topics.map((topic) => {
+    const english = getLocale() === "en-US";
+    sections.push(tr("【学习地图】（Octos Learn 程序统计，与学生看到的地图一致；已探索=播放过相关讲解，正在练习=做过相关练习，做出来过=曾完成课堂练习或在练习卷中答对过，不要说成总能做到；都不等于掌握，不要说成已经学会）\n{{v0}}", { v0: topics.map((topic) => {
       const { evidence } = topic;
-      const detail = [`${evidence.days.length} 天学过`, evidence.task_attempts ? `练习作答 ${evidence.task_attempts} 次` : "", evidence.unassisted_successes ? `其中不用提示达到要求 ${evidence.unassisted_successes} 次` : ""].filter(Boolean).join("，");
+      const detail = [
+        evidence.days.length === 1 ? tr("1 天学过") : tr("{{v0}} 天学过", { v0: evidence.days.length }),
+        evidence.task_attempts && tr("练习作答 {{v0}} 次", { v0: evidence.task_attempts }),
+        evidence.unassisted_successes && tr("其中不用提示达到要求 {{v0}} 次", { v0: evidence.unassisted_successes }),
+        evidence.worksheet_attempts && tr("练习卷作答 {{v0}} 题", { v0: evidence.worksheet_attempts }),
+        evidence.worksheet_correct && tr("在练习卷中答对过"),
+      ].filter(Boolean).join(english ? ", " : "，");
       const label = topicLabel(topic.topic_id, topic.name);
-      return `- ${label === topic.name ? label : `${label}（${topic.name}）`}，${subjectLabel(topic.subject)}·${domainLabel(topic.domain)}：${MAP_STATE[topic.state]}；${detail}`;
+      const name = label === topic.name ? label : english ? `${label} (${topic.name})` : `${label}（${topic.name}）`;
+      const place = `${subjectLabel(topic.subject)}·${domainLabel(topic.domain)}`;
+      return english ? `- ${name}, ${place}. ${MAP_STATE[topic.state]}. ${detail}` : `- ${name}，${place}：${MAP_STATE[topic.state]}；${detail}`;
     }).join("\n") }));
   }
   if (!sections.length) return undefined;

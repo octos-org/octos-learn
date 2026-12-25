@@ -132,7 +132,8 @@ test("teaching awards count each saved lesson once and follow what the lesson ho
   const taught = (when, lesson, data = {}) => ev("lesson_taught", when, { lesson_id: lesson, cards: 2, practice_tasks: 0, content_sha256: "a".repeat(64), ...data }, { run: `taught:${lesson}`, session: "learner-lessons" });
   const events = [taught(day("2026-11-01"), "one"), taught(day("2026-11-02"), "one"), taught(day("2026-11-03"), "two", { topic_id: "mt_slope" }),
     taught(day("2026-11-04"), "three", { practice_tasks: 1, topic_id: "mt_lit" })];
-  const result = run(events, { topics: [{ topic_id: "mt_lit", state: "did-it", name: "x" }] });
+  const result = run(events, { factsByTopic: new Map([["mt_lit", [attempt(day("2026-11-03"), "lit", "succeeded")]]]),
+    topics: [{ topic_id: "mt_lit", state: "did-it", name: "x" }] });
   const got = earned(result);
   assert.equal(got.get("first-lesson"), events[0].id);
   assert.equal(got.get("three-lessons"), events[3].id);

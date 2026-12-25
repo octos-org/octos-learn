@@ -143,7 +143,7 @@ const A = (id, category, name, condition, rarity, extra = {}) => Object.freeze({
 
 export const ACHIEVEMENTS = Object.freeze([
   A("first-footprint", "trail", "第一个脚印", "第一次听完一段讲解", "b"),
-  A("first-star", "trail", "初见星光", "点亮第 1 颗星（不看提示做出一个练习）", "b"),
+  A("first-star", "trail", "初见星光", "点亮第 1 颗星（不用提示完成课堂练习，或在练习卷中答对过）", "b"),
   A("ten-stars", "trail", "十星成列", "点亮 10 颗星", "b", { target: 10 }),
   A("fifty-stars", "trail", "五十星图", "点亮 50 颗星", "s", { target: 50 }),
   A("hundred-stars", "trail", "百星观测者", "点亮 100 颗星", "g", { target: 100, title: "观测者" }),
@@ -206,7 +206,7 @@ export const ACHIEVEMENTS = Object.freeze([
   A("three-lessons", "teach", "三尺讲台", "讲完并保存 3 节不同的课", "s", { target: 3 }),
   A("ten-lessons", "teach", "小先生", "讲完并保存 10 节不同的课", "g", { target: 10, title: "小先生" }),
   A("teach-a-star", "teach", "讲一颗星", "讲一节星图上的知识点", "b"),
-  A("teach-lit-star", "teach", "温故知新", "讲一颗你已经点亮的星", "s"),
+  A("teach-lit-star", "teach", "温故知新", "在同一颗星上讲过课，也做出来过", "s"),
   A("your-turn", "teach", "轮到你了", "讲的课里留了一个“轮到你了”练习", "b"),
 
   A("worksheet-first", "sheet", "初次交卷", "做完并批改好第一张练习卷", "b"),

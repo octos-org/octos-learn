@@ -144,3 +144,42 @@ test("a worksheet-only week can receive a comment without exposing scores or ans
     assert.equal(store.db.prepare("SELECT count(*) n FROM report_comment_jobs").get().n, 0);
   } finally { store.close(); }
 });
+
+test("deletion follows the worksheet behind state_before and skips an unrelated correction in the week", () => {
+  const store = open();
+  const paper = (id, when, topic, correct) => ({
+    version: 1, id: `worksheet:${id}:${correct * 50}`, run_id: `worksheet:${id}`, session_id: id,
+    device_id: "worksheets", occurred_at: when, kind: "worksheet_settled",
+    data: { worksheet_id: id, mode: "regular", correct, questions: 2, percent: correct * 50,
+      topic_results: { [topic]: { attempted: 2, correct } } },
+  });
+  try {
+    store.append("alice", [paper("prior", "2026-10-08T10:00:00.000Z", "mt_WBdHkc2HTf", 0),
+      paper("other", "2026-10-09T10:00:00.000Z", "mt_yTWxkzzoOZ", 1),
+      paper("current", "2026-10-12T10:00:00.000Z", "mt_WBdHkc2HTf", 1),
+      paper("other", "2026-10-13T10:00:00.000Z", "mt_yTWxkzzoOZ", 2)]);
+    const comments = new ReportCommentStore(store);
+    const [task] = comments.claim("alice", 0).tasks;
+    assert.deepEqual(task.input.topics.map(t => [t.before, t.after]), [["正在练习", "做出来过"]]);
+    assert.deepEqual(JSON.parse(store.db.prepare("SELECT run_ids FROM report_comment_jobs").get().run_ids), ["worksheet:current", "worksheet:prior"]);
+    store.deleteRun("alice", "worksheet:other");
+    assert.ok(comments.job("alice", task.id));
+    store.deleteRun("alice", "worksheet:prior");
+    assert.equal(comments.job("alice", task.id), null);
+  } finally { store.close(); }
+});
+
+test("a number matching an activity count does not authorize bilingual worksheet scores or perfection claims", () => {
+  const input = { teacher: "Alan", input_sha256: "x", activity: { days: 1, runs: 2, attempts: 100 },
+    achievements: [], topics: [{ name: "分数乘整数" }] };
+  for (const language of ["zh-CN", "en-US"]) {
+    const check = comment => validateReportComment({ ...input, language }, { input_sha256: "x", schema: 1, comment });
+    for (const claim of ["这份练习卷全对了！", "这次你得了满分。", "这次拿了一百分！", "你全部答对了！", "正确的有百分之百。",
+      "You earned full marks!", "You got 1 out of 2.", "You got two out of two!", "You got 1/2.", "You got 100%.",
+      "You got １００％!", "It was perfect!", "All answers were correct.", "You got them all right!"]) {
+      assert.throws(() => check(claim), /claims more/, claim);
+    }
+    assert.equal(check("这周回顾了分数乘整数。"), "这周回顾了分数乘整数。");
+    assert.equal(check("You worked on 2 lessons this week."), "You worked on 2 lessons this week.");
+  }
+});

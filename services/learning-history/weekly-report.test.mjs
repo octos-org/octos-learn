@@ -165,3 +165,69 @@ test("zero worksheet fields preserve the previous report digest and its existing
     assert.equal(week.report_sha256, "1f45174fddf5f6aaad0f74fdea4bb3f98453f29cbcc382cc4ca31a2a6c316942");
   } finally { store.close(); }
 });
+
+const taught = when => ({ version: 1, id: "taught:lesson", kind: "lesson_taught", occurred_at: when,
+  device_id: "tv", session_id: "teacher", run_id: "taught:lesson",
+  data: { lesson_id: "lesson", topic_id: slope, cards: 1, practice_tasks: 0, content_sha256: "a".repeat(64) } });
+
+test("a June correction completes teach-lit-star without rewriting May or leaking through an earlier cursor", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const { through } = store.append("alice", [taught("2026-05-27T10:00:00.000Z"), paper("w", "2026-05-31T10:00:00.000Z", 0)]);
+    evaluateAchievements(store, "alice");
+    const may = queryMonthlyReport(store, "alice", { month: "2026-05" });
+    const week = queryWeeklyReport(store, "alice", { weekStart: "2026-05-25" });
+    const correction = paper("w", "2026-06-01T01:00:00.000Z", 1);
+    store.append("alice", [correction, paper("w", correction.occurred_at, 2)]);
+    const result = evaluateAchievements(store, "alice");
+    for (const id of ["first-star", "teach-lit-star"]) {
+      const award = result.achievements.find(a => a.achievement_id === id);
+      assert.deepEqual([award.evidence_event_id, award.earned_at], [correction.id, correction.occurred_at]);
+      assert.ok(queryMonthlyReport(store, "alice", { month: "2026-06" }).achievements.some(a => a.achievement_id === id));
+    }
+    assert.deepEqual(queryMonthlyReport(store, "alice", { month: "2026-05", through }), may);
+    assert.equal(queryMonthlyReport(store, "alice", { month: "2026-05" }).report_sha256, may.report_sha256);
+    assert.equal(queryWeeklyReport(store, "alice", { weekStart: "2026-05-25" }).report_sha256, week.report_sha256);
+    assert.deepEqual(queryWeeklyReport(store, "alice", { weekStart: "2026-06-01", through }).achievements, []);
+  } finally { store.close(); }
+});
+
+test("a late upload of the earlier prerequisite cannot earn teach-lit-star at an old snapshot", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const lesson = taught("2026-06-04T01:00:00.000Z");
+    const { through } = store.append("alice", [lesson]);
+    store.append("alice", [paper("w", "2026-06-03T01:00:00.000Z", 1)]);
+    const award = evaluateAchievements(store, "alice").achievements.find(a => a.achievement_id === "teach-lit-star");
+    assert.equal(award.evidence_event_id, lesson.id);
+    const earned = through => queryMonthlyReport(store, "alice", { month: "2026-06", through }).achievements.some(a => a.achievement_id === "teach-lit-star");
+    assert.equal(earned(through), false);
+    assert.equal(earned(), true);
+  } finally { store.close(); }
+});
+
+test("equal-time prerequisites use upload order and repair a legacy teaching award without a second ceremony", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const when = "2026-06-03T01:00:00.000Z";
+    const lesson = taught(when), correct = paper("w", when, 1);
+    const { through } = store.append("alice", [lesson]);
+    store.append("alice", [correct]);
+    const award = () => evaluateAchievements(store, "alice").achievements.find(a => a.achievement_id === "teach-lit-star");
+    assert.equal(award().evidence_event_id, correct.id);
+    store.db.exec("ALTER TABLE achievements DROP COLUMN map_evidence");
+    store.db.prepare("UPDATE achievements SET evidence_event_id=? WHERE achievement_id='teach-lit-star'").run(lesson.id);
+    const beforeUpgrade = queryWeeklyReport(store, "alice", { weekStart: "2026-06-01", through });
+    assert.ok(!beforeUpgrade.achievements.some(a => a.achievement_id === "teach-lit-star"));
+    const restored = award();
+    assert.deepEqual([restored.evidence_event_id, restored.new], [correct.id, false]);
+    const earlier = queryWeeklyReport(store, "alice", { weekStart: "2026-06-01", through });
+    assert.ok(!earlier.achievements.some(a => a.achievement_id === "teach-lit-star"));
+    store.deleteRun("alice", lesson.run_id);
+    assert.equal(award(), undefined);
+    // The lesson sorts before the paper by ID, but was recorded second.
+    store.append("bob", [correct, lesson]);
+    const reverse = evaluateAchievements(store, "bob").achievements.find(a => a.achievement_id === "teach-lit-star");
+    assert.equal(reverse.evidence_event_id, lesson.id);
+  } finally { store.close(); }
+});
