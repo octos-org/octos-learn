@@ -51,7 +51,7 @@ test("hand input switches tools, writes, undoes, selects and asks once through t
   await hand(page, 550, 330, false);
   await expect(page.locator('.learning-ink-status')).toContainText('已选 1');
   await pinchButton(page, "selection-action");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { asked: string[] }).asked.length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { asked: string[] }).asked)).toEqual(["explain"]);
   expect(errors).toEqual([]);
 });
 

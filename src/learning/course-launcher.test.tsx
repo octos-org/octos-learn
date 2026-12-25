@@ -99,8 +99,8 @@ describe("shared course launcher", () => {
     }
     showLauncher("/");
     const cards = () => document.querySelectorAll(".course-launcher-session-card");
-    await waitFor(() => expect(cards()).toHaveLength(10));
-    for (const count of [20, 30, 32]) {
+    await waitFor(() => expect(cards()).toHaveLength(8));
+    for (const count of [16, 24, 32]) {
       fireEvent.click(screen.getByRole("button", { name: tr("显示更多白板") }));
       expect(cards()).toHaveLength(count);
     }

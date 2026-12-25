@@ -1,5 +1,6 @@
 import { setLocale, tr } from "@/i18n";
 import * as paint from "../after-paint";
+import { createInkReplay } from "../ink-replay";
 import { renderLearning } from "../../test/render-learning";
 import {
   act,
@@ -2199,6 +2200,55 @@ describe("OLL lesson Runtime integration", () => {
     expect(ink.saveNow).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    { strict: false, written: false },
+    { strict: true, written: false },
+    { strict: true, written: true },
+  ])("rearms uninterrupted double Replay and waits for closing ink (StrictMode=$strict, intermediate ink=$written)", async ({ strict, written }) => {
+    const replay = createInkReplay("board");
+    const completed = vi.fn();
+    const merged = vi.fn();
+    let close!: () => void;
+    const closing = new Promise<void>(resolve => { close = resolve; });
+    const first = "octos-learning-ink:v1:board:replay:1";
+    mountInkRuntimeMock.mockImplementation(({ storageKey }) => ({
+      ready: Promise.resolve(), state: { saved: true },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      destroy: async () => {
+        if (storageKey !== first) return;
+        await closing;
+        if (written) localStorage.setItem(first, "saved");
+      },
+      mergeSavedDocument: async (key: string) => { merged(storageKey, key); },
+    }));
+    function Probe({ playing, target, source }: ReturnType<typeof replay.snapshot> & { playing: boolean }) {
+      const runtime = useOllLessonRuntime({ source: twoPointsSource, storageKey: "double-replay", startAtEnd: true });
+      return runtime && <OllLessonBoard runtime={{ ...runtime, playing, deliverySettled: !playing }}
+        inkSessionId={target} inkMergeSourceSessionId={source ?? undefined}
+        mergeInkSources={replay.mergeSources} onInkMergeComplete={completed} />;
+    }
+    const view = await renderLearning(<Probe {...replay.snapshot()} playing />, { reactStrictMode: strict });
+    await waitFor(() => expect(mountInkRuntimeMock).toHaveBeenCalled());
+    for (const run of [1, 2]) {
+      const next = replay.begin();
+      expect(next).toEqual({ target: "board:replay:" + run, source: "board" });
+      view.rerender(<Probe {...next} playing />);
+      await waitFor(() => expect(mountInkRuntimeMock.mock.lastCall![0].storageKey).toBe("octos-learning-ink:v1:" + next.target));
+    }
+    await act(async () => view.rerender(<Probe {...replay.snapshot()} playing={false} />));
+    expect(merged).not.toHaveBeenCalled();
+    expect(completed).not.toHaveBeenCalled();
+    await act(async () => close());
+    const target = "octos-learning-ink:v1:board:replay:2";
+    await waitFor(() => expect(completed).toHaveBeenCalledOnce());
+    expect(completed).toHaveBeenCalledWith("board", "board:replay:2");
+    expect(merged.mock.calls).toEqual([
+      ...(written ? [[target, first]] : []),
+      [target, "octos-learning-ink:v1:board"],
+    ]);
+    expect(localStorage.getItem("octos-learning-ink-cumulative-run:v2:board")).toBe("2");
+  });
+
   it("keeps board nodes on replay and isolates undo and delayed merges by document", async () => {
     const completed = vi.fn();
     let finish!: () => void;
@@ -3223,6 +3273,60 @@ describe("OLL lesson Runtime integration", () => {
     expect(Number((restoredSlider as HTMLInputElement).value)).toBeCloseTo(Math.PI);
     expect(screen.getByText("π", { selector: "output" })).toBeTruthy();
     expect(screen.getByTestId("student-operation-count").textContent).toBe("4");
+  });
+
+  it.each(["slider", "geometry_point"] as const)("cancels a queued %s before replay and rejects late input", async control => {
+    const handler = vi.spyOn(InfiniteBoardView.prototype, "setVariableInputHandler");
+    let runtime!: NonNullable<ReturnType<typeof useOllLessonRuntime>>;
+    const input = vi.fn();
+    function Probe() {
+      const current = useOllLessonRuntime({
+        source: unitCircleSineLessonSource, storageKey: "variable-replay", startAtEnd: true,
+      });
+      useEffect(() => { if (current) runtime = current; }, [current]);
+      if (!current) return null;
+      return <OllLessonBoard runtime={{ ...current, handleStudentVariableInput(alias, value, event) {
+        const id = current.handleStudentVariableInput(alias, value, event);
+        input(event.phase, id);
+        return id;
+      } }} />;
+    }
+    await renderLearning(<Probe />);
+    const slider = await screen.findByRole("slider", { name: "旋转角 θ" });
+    const geometry = handler.mock.lastCall![0]!;
+    const frames = new Map<number, FrameRequestCallback>();
+    let sequence = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => {
+      frames.set(++sequence, callback);
+      return sequence;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(id => { frames.delete(id); });
+    const context = { control, input: "mouse" as const };
+    if (control === "slider") {
+      fireEvent.pointerDown(slider, { pointerType: "mouse" });
+      fireEvent.change(slider, { target: { value: "0.3" } });
+    } else {
+      const operation_id = geometry("theta", 0, { ...context, phase: "start" });
+      geometry("theta", 0.3, { ...context, phase: "update", operation_id: String(operation_id) });
+    }
+    expect(input).toHaveBeenCalledWith("start", expect.any(String));
+    const operation_id = input.mock.calls[0]![1];
+    expect(frames.size).toBeGreaterThan(0);
+    const queued = [...frames.keys()][0]!;
+    const oldInput = runtime.handleStudentVariableInput;
+    act(() => runtime.playStep(runtime.outline[0]!.steps[0]!.id));
+    expect(frames.has(queued)).toBe(false);
+    act(() => {
+      for (const callback of [...frames.values()]) callback(16);
+      geometry("theta", 1, { ...context, phase: "commit", operation_id });
+      oldInput("theta", 1, { ...context, phase: "update", operation_id });
+      oldInput("theta", 1, { ...context, phase: "commit", operation_id });
+    });
+    fireEvent.pointerUp(slider);
+    expect(input).toHaveBeenCalledOnce();
+    expect(runtime.failure).toBeUndefined();
+    expect(runtime.playing).toBe(true);
+    expect(runtime.studentOperations).toHaveLength(0);
   });
 
   it("coalesces rapid slider changes into one update per animation frame", async () => {

@@ -37,7 +37,7 @@ beforeEach(() => {
     { achievement_id: "first-footprint", scope: "", topic_name: null, teacher_id: "alan", earned_at: "2026-10-01T08:00:00.000Z", awarded_at: "2026-10-01T08:00:00.000Z", evidence_event_id: "b1", new: false },
     { achievement_id: "night-owl", scope: "", topic_name: null, teacher_id: "sufei", earned_at: "2026-10-02T14:00:00.000Z", awarded_at: "2026-10-02T14:00:00.000Z", evidence_event_id: "b2", new: false },
     { achievement_id: "mid-autumn", scope: "2026", topic_name: null, teacher_id: null, earned_at: "2026-09-25T08:00:00.000Z", awarded_at: "2026-09-25T08:00:00.000Z", evidence_event_id: "b3", new: false },
-  ], progress: [{ achievement_id: "ten-stars", current: 3, target: 10 }], title: { id: "default", name: "启明学徒" } });
+  ], progress: [{ achievement_id: "ten-stars", current: 3, target: 10 }, { achievement_id: "seven-days", current: 2, target: 7 }], title: { id: "default", name: "启明学徒" } });
   api.analysisStatus.mockRejectedValue(new Error("unavailable"));
   api.suggestions.mockResolvedValue({ suggestions: [] });
   api.runs.mockResolvedValue({ runs: [], through: 9, next_before: null });
@@ -75,9 +75,14 @@ it("formats all seven weekdays with one formatter per locale", async () => {
   try {
     const view = render(<MemoryRouter><HallHero recent={[]} /></MemoryRouter>);
     await screen.findByText(tr("颗已点亮"));
-    view.rerender(<MemoryRouter><HallHero recent={[]} /></MemoryRouter>);
-    expect(document.querySelectorAll(".academy-week li")).toHaveLength(7);
-    expect(formatter.mock.calls.filter(([, options]) => options?.weekday === "short")).toHaveLength(1);
+    const constructions = () => formatter.mock.calls.filter(([, options]) => options?.weekday === "short").length;
+    expect(constructions()).toBeLessThanOrEqual(1);
+    formatter.mockClear();
+    for (let i = 0; i < 2; i++) {
+      view.rerender(<MemoryRouter><HallHero recent={[]} /></MemoryRouter>);
+      expect(document.querySelectorAll(".academy-week li")).toHaveLength(7);
+      expect(constructions()).toBe(0);
+    }
   } finally { formatter.mockRestore(); }
 });
 
@@ -99,6 +104,12 @@ it("keeps named placeholders, shares medal resources and restores focus after de
     const initial = count();
     expect(initial).toBeGreaterThan(0);
     expect(initial).toBeLessThan(120);
+    const labels = () => [...document.querySelectorAll(".academy-medal-name, .academy-medal-progress, .academy-medal-sub")].map(node => node.textContent);
+    const initialLabels = labels();
+    const deferred = [...buttons].filter(button => !button.querySelector("svg"));
+    expect(deferred.every(button => button.querySelector(".academy-medal-sub, .academy-medal-progress"))).toBe(true);
+    expect(deferred.some(button => button.querySelector(".academy-medal-progress")?.textContent === "2/7")).toBe(true);
+    expect(deferred.some(button => !button.dataset.locked && button.querySelector(".academy-medal-sub")?.textContent)).toBe(true);
     act(() => reveal[0]!());
     expect(count()).toBeGreaterThan(initial);
     const last = buttons[119]!;
@@ -108,6 +119,7 @@ it("keeps named placeholders, shares medal resources and restores focus after de
     expect(last.querySelector("svg")).toBeTruthy();
     act(() => reveal.forEach(show => show()));
     expect(count()).toBe(120);
+    expect(labels()).toEqual(initialLabels);
     expect(document.querySelectorAll("linearGradient,radialGradient").length).toBeLessThan(30);
     for (const node of document.querySelectorAll(".academy-medal [fill^='url']")) {
       expect(document.getElementById(node.getAttribute("fill")!.slice(5, -1))).toBeTruthy();
@@ -116,13 +128,27 @@ it("keeps named placeholders, shares medal resources and restores focus after de
       fireEvent.click(button);
       const dialog = screen.getByRole("dialog");
       expect(dialog.parentElement?.parentElement).toBe(document.body);
+      expect(button.closest("main")?.hasAttribute("inert")).toBe(true);
+      expect(document.activeElement).toBe(dialog.querySelector("button"));
+      act(() => button.focus());
       expect(document.activeElement).toBe(dialog.querySelector("button"));
       if (button === last) fireEvent.keyDown(window, { key: "Escape" });
       else fireEvent.click(dialog.parentElement!);
+      expect(button.closest("main")?.hasAttribute("inert")).toBe(false);
       expect(document.activeElement).toBe(button);
       expect(screen.queryByRole("dialog")).toBeNull();
     }
   } finally { vi.unstubAllGlobals(); }
+});
+
+it("focuses the active category when the medal that opened detail has disappeared", async () => {
+  render(<MemoryRouter><AchievementsPage /></MemoryRouter>);
+  await waitFor(() => expect(document.querySelector(".academy-medal-button")).toBeTruthy());
+  const button = document.querySelector<HTMLButtonElement>(".academy-medal-button")!;
+  fireEvent.click(button);
+  button.remove();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(document.activeElement).toBe(document.querySelector('.academy-tabs button[aria-pressed="true"]'));
 });
 
 it("greets with the chosen teacher's own line, offers the last board and sums up the atlas", async () => {

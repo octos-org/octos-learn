@@ -240,12 +240,25 @@ describe('live slider rendering', () => {
   });
 
   it('avoids measuring unchanged math on repeated parameter updates and reflows actual size changes', () => {
+    // jsdom gives every card a zero box. OLL intentionally refuses to cache
+    // those measurements until a hidden board becomes visible.
+    let visible = false;
+    const cardHeight = (element: HTMLElement) => element.classList.contains('kind-math') && element.textContent!.includes('LONG') ? 240 : 96;
+    const bounds = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return visible && this.classList.contains('board-node')
+        ? new DOMRect(0, 0, 320, cardHeight(this)) : bounds.call(this);
+    });
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('kind-math') && this.textContent!.includes('LONG') ? 240 : 96;
+      return visible ? cardHeight(this) : 0;
     });
     const m = setup(), initial = board();
     m.view.render(initial);
-    m.view.render(section(initial, .1)); // settle the current-width measurement key
+    height.mockClear();
+    visible = true;
+    m.view.render(section(initial, .1));
+    expect(height).toHaveBeenCalled(); // remeasure after reveal
+    m.view.render(section(initial, .15)); // settle the current-width measurement key
     height.mockClear();
     m.view.render(section(initial, .2));
     m.view.render(section(initial, .3));

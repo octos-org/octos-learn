@@ -1,7 +1,7 @@
 import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { X } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { createPortal } from "react-dom";
 import { getToken } from "@/api/client";
@@ -26,8 +26,7 @@ function earnedLine(items: EarnedAchievement[]): string {
   return `${count}${teacher ? `${teacher} · ` : ""}${date(latest.earned_at)}`;
 }
 
-// Keep named, searchable button placeholders in tab order. Mount each
-// category's artwork and progress when approaching it, or immediately on focus.
+// Only defer artwork. Keep labels and progress searchable and in tab order.
 function MedalGrid({ immediate, render }: { immediate: boolean; render: (ready: boolean) => ReactNode }) {
   const grid = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
@@ -69,9 +68,11 @@ const MedalSections = memo(function MedalSections({ filter, earned, progress, se
     return (
       <button key={achievement.id} type="button" className="academy-medal-button" data-locked={locked || undefined} data-rarity={achievement.rarity} onClick={event => setDetail(achievement, event.currentTarget)}
         aria-label={`${locked && achievement.hidden ? tr("隐藏成就") : achievement.name}，${locked ? tr("未获得") : tr("已获得")}`}>
-        {ready ? <Medal achievement={achievement} locked={locked} compact /> : <span className="academy-medal-space" />}
+        <span className="academy-medal-space" aria-hidden="true">
+          {ready && <Medal achievement={achievement} locked={locked} compact />}
+        </span>
         <span className="academy-medal-name">{locked && achievement.hidden ? "？？？" : achievement.name}</span>
-        {!ready ? null : value
+        {value
           ? <span className="academy-medal-progress" aria-label={tr("进度 {{v0}} / {{v1}}", { v0: value.current, v1: value.target })}><span><i style={{ width: `${Math.min(100, (value.current / value.target) * 100)}%` }} /></span><b>{value.current}/{value.target}</b></span>
           : <span className="academy-medal-sub">{subtitle(achievement)}</span>}
       </button>
@@ -119,11 +120,19 @@ export function AchievementsPage() {
     trigger.current = button;
     setDetail(achievement);
   }, []);
-  const closeDetail = useCallback(() => {
-    setDetail(null);
-    trigger.current?.focus({ preventScroll: true });
+  const page = useRef<HTMLElement>(null);
+  const closeDetail = useCallback(() => setDetail(null), []);
+  // React has removed inert by the time layout effects run.
+  useLayoutEffect(() => {
+    if (detail || !trigger.current) return;
+    const button = trigger.current;
     trigger.current = null;
-  }, []);
+    if (button.isConnected) button.focus();
+    if (document.activeElement !== button) {
+      page.current?.querySelector<HTMLButtonElement>('.academy-tabs button[aria-pressed="true"]')?.focus();
+    }
+    document.activeElement?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [detail]);
   const [title, setTitle] = useState<LearnerTitle>(DEFAULT_TITLE);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -158,7 +167,7 @@ export function AchievementsPage() {
 
 
   return (
-    <main className="course-launcher academy-page academy-achievements-page">
+    <main ref={page} inert={!!detail} className="course-launcher academy-page academy-achievements-page">
       <div className="course-launcher-inner academy-wide">
         <AcademyHeader />
         <section className="academy-hall-of-fame" aria-labelledby="academy-achievements-title">
@@ -243,18 +252,31 @@ function AchievementDetail({ achievement, earned, progress, onClose }: {
   achievement: AchievementDefinition; earned: EarnedAchievement[] | undefined; progress: { current: number; target: number } | undefined; onClose: () => void;
 }) {
   useLocale();
+  const closeButton = useRef<HTMLButtonElement>(null);
   const secret = !earned && achievement.hidden;
   const category = ACHIEVEMENT_CATEGORIES.find((item) => item.id === achievement.category)!;
   const latest = earned?.at(-1);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+      // Close is the dialog's sole control. Keep both tab directions on it.
+      if (event.key === "Tab") event.preventDefault();
+    };
+    // Older TV WebViews do not implement inert for directional focus.
+    const keepFocus = (event: FocusEvent) => {
+      if (event.target !== closeButton.current) closeButton.current?.focus();
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("focusin", keepFocus);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", keepFocus);
+    };
   }, [onClose]);
   return (
     <div className="academy-detail-backdrop" onClick={onClose}>
       <div className={`academy-detail is-${achievement.rarity}`} data-earned={earned ? true : undefined} role="dialog" aria-modal="true" aria-labelledby="academy-detail-name" onClick={(event) => event.stopPropagation()}>
-        <button type="button" className="academy-detail-close" onClick={onClose} aria-label={tr("关闭")} autoFocus><X size={18} aria-hidden="true" /></button>
+        <button ref={closeButton} type="button" className="academy-detail-close" onClick={onClose} aria-label={tr("关闭")} autoFocus><X size={18} aria-hidden="true" /></button>
         <div className="academy-detail-top">
           <div className="academy-detail-medal"><Medal achievement={achievement} locked={!earned} /></div>
           <span className={`academy-rarity is-${achievement.rarity}`}>{RARITY_NAME[achievement.rarity]}</span>

@@ -200,7 +200,6 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
   const [testStatus, setTestStatus] = useState<TestStatus>("idle");
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [providerModelIds, setProviderModelIds] = useState<Record<string, string[]>>({});
-  const [catalogResult, setCatalogResult] = useState<{ key: string; error?: string }>();
 
   // User edits invalidate the saved status; API/catalog hydration does not.
   const setForm: typeof setFormState = (value) => {
@@ -247,31 +246,35 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       ? form.custom_model_id
       : form.model_id;
 
-  const catalogKey = JSON.stringify([selectedProvider?.id, form.base_url, form.model_id, profile.id]);
-  const modelCatalogLoading = selectedProvider && catalogResult?.key !== catalogKey;
-  const modelCatalogError = selectedProvider && catalogResult?.key === catalogKey ? catalogResult.error : null;
+  // A return to the same provider/model is a fresh request, even if the last one failed.
+  const catalogRequest = useMemo(() => ({
+    provider: selectedProvider, baseUrl: form.base_url, model: form.model_id, profileId: profile.id,
+  }), [selectedProvider, form.base_url, form.model_id, profile.id]);
+  const [catalogResult, setCatalogResult] = useState<{ request: typeof catalogRequest; error?: string }>();
+  const modelCatalogLoading = selectedProvider && catalogResult?.request !== catalogRequest;
+  const modelCatalogError = selectedProvider && catalogResult?.request === catalogRequest ? catalogResult.error : null;
   useEffect(() => {
-    if (!selectedProvider) return;
+    const { provider, model, profileId } = catalogRequest;
+    if (!provider) return;
     const controller = new AbortController();
-    const provider = selectedProvider;
     const baseUrl = showsBaseUrl(provider)
-      ? form.base_url.trim()
+      ? catalogRequest.baseUrl.trim()
       : provider.defaultBaseUrl;
 
     void fetchProviderModels(
       {
         provider: provider.id,
-        model: form.model_id || provider.models[0]?.id || "",
+        model: model || provider.models[0]?.id || "",
         api_key_env: provider.envKey || undefined,
         api_key: provider.envKey ? undefined : "not-required",
         base_url: baseUrl || undefined,
-        profile_id: profile.id,
+        profile_id: profileId,
       },
       { signal: controller.signal },
     )
       .then((ids) => {
         if (controller.signal.aborted) return;
-        setCatalogResult({ key: catalogKey });
+        setCatalogResult({ request: catalogRequest });
         setProviderModelIds((prev) => ({ ...prev, [provider.id]: ids }));
         if (ids.length > 0) {
           setFormState((current) =>
@@ -283,17 +286,11 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        if (!controller.signal.aborted) setCatalogResult({ key: catalogKey, error: tr("Live model catalog unavailable; using saved/static options.") });
+        if (!controller.signal.aborted) setCatalogResult({ request: catalogRequest, error: tr("Live model catalog unavailable; using saved/static options.") });
       });
 
     return () => controller.abort();
-  }, [
-    catalogKey,
-    form.base_url,
-    form.model_id,
-    profile.id,
-    selectedProvider,
-  ]);
+  }, [catalogRequest]);
 
   /* ── Provider change ── */
   const handleProviderChange = (newFamilyId: string) => {

@@ -443,7 +443,10 @@
 .academy-medal-button:hover .academy-medal,
 .academy-medal-button:focus-visible .academy-medal { transform: translateY(-3px); }
 .academy-medal-button:focus-visible { outline: 2px solid var(--academy-gold); outline-offset: 4px; border-radius: 8px; }
-.academy-medal-space { width: 100%; max-width: 96px; aspect-ratio: 120 / 126; margin-bottom: 20px; }
+/* Reserve the SVG viewBox (120 × 126), including on WebViews without aspect-ratio. */
+.academy-medal-space { position: relative; width: 100%; max-width: 96px; }
+.academy-medal-space::before { content: ""; display: block; padding-top: 105%; }
+.academy-medal-space .academy-medal { position: absolute; top: 0; left: 0; height: 100%; }
 .academy-medal-name { font-size: 13px; line-height: 1.35; }
 .academy-medal-sub { color: var(--academy-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .academy-medal-button[data-locked] .academy-medal-name { color: var(--academy-dim); }

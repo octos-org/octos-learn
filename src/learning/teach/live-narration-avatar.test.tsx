@@ -35,6 +35,32 @@ it("makes a card's narration while the lesson plays, with mouth motion and the l
   expect(result.current.performanceTrack("l:beat:card-2", "Unwrap it.")).toBeNull();
 });
 
+it("releases completed clips even for retained readers on disable or lesson replacement", async () => {
+  const { result, rerender } = renderHook(({ enabled, lesson }) => useLiveNarrationAvatar({
+    enabled, events: lesson, voices: null, language: "en-US", performances: async () => moves,
+  }), { initialProps: { enabled: true, lesson: events } });
+  const args = ["l:beat:card-1", "The unit circle."] as const;
+  const audio = async () => {
+    let blob: Blob | null = null;
+    await act(async () => { blob = await result.current.resolveAudio!(...args, new AbortController().signal); });
+    expect(result.current.mouthTrack(...args)).toBeTruthy();
+    expect(result.current.performanceTrack(...args)).toBeTruthy();
+    return blob;
+  };
+  const first = await audio();
+  const reader = result.current;
+  rerender({ enabled: false, lesson: events });
+  expect(reader.mouthTrack(...args)).toBeNull();
+  expect(reader.performanceTrack(...args)).toBeNull();
+  await expect(reader.resolveAudio!(...args, new AbortController().signal)).rejects.toMatchObject({ name: "AbortError" });
+  rerender({ enabled: true, lesson: events });
+  expect(await audio()).not.toBe(first);
+  const second = result.current;
+  rerender({ enabled: true, lesson: [] });
+  expect(second.mouthTrack(...args)).toBeNull();
+  expect(second.performanceTrack(...args)).toBeNull();
+});
+
 it("leaves narration to the usual path when off", () => {
   const { result } = renderHook(() => useLiveNarrationAvatar({ enabled: false, events, voices: null, language: "en-US", performances: async () => ({}) }));
   expect(result.current.resolveAudio).toBeUndefined();

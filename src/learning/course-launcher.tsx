@@ -352,6 +352,8 @@ const WhiteboardSessionCard = memo(function WhiteboardSessionCard({
   );
 });
 
+const BOARD_PAGE_SIZE = 8;
+
 export function CourseLauncher() {
   useLocale();
   const history = useLearningHistoryRecorder("course-launcher");
@@ -361,7 +363,7 @@ export function CourseLauncher() {
   const state = useLauncherCatalog();
   // Boards and course lessons to pick up; course previews are not lessons.
   const { sessions, refresh: refreshWhiteboards } = useSavedSessions(Boolean(token));
-  const [visibleBoards, setVisibleBoards] = useState(10);
+  const [visibleBoards, setVisibleBoards] = useState(BOARD_PAGE_SIZE);
   const whiteboards = sessions.filter((session) => !session.source);
   const [installed, setInstalled] = useState<InstalledCoursePack[]>([]);
   const [installedThumbnails, setInstalledThumbnails] = useState<Map<string, string>>(
@@ -438,7 +440,7 @@ export function CourseLauncher() {
               ))}
             </div>
             {visibleBoards < whiteboards.length && (
-              <button type="button" className="course-launcher-history-link" onClick={() => setVisibleBoards(count => count + 10)}>
+              <button type="button" className="course-launcher-history-link" onClick={() => setVisibleBoards(count => count + BOARD_PAGE_SIZE)}>
                 {tr("显示更多白板")}
               </button>
             )}

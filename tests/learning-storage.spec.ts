@@ -78,3 +78,26 @@ test('quota failure retries the same ink write and replay restores once across r
     await expect(page.locator('.learning-ink-status')).toContainText('已保存');
   }
 });
+
+test('interrupted replay restores original and intermediate ink exactly once after rapid restarts', async ({ page }) => {
+  await openCourse(page);
+  const replay = page.getByRole('button', { name: '重新播放 OLL 课程', exact: true });
+  const pause = page.getByRole('button', { name: '暂停 OLL 课程', exact: true });
+  const status = page.locator('.learning-ink-status');
+  await draw(page);
+  await replay.click();
+  await pause.click();
+  await expect(status).toContainText('0 项笔迹');
+  await draw(page);
+  await replay.click();
+  await expect(pause).toBeVisible();
+  await replay.click();
+  await pause.click();
+  await expect(status).toContainText('0 项笔迹');
+  await finishCourse(page);
+  await expect(status).toContainText('2 项笔迹');
+  await expect(status).toContainText('已保存');
+  await page.reload();
+  await expect(status).toContainText('2 项笔迹');
+  await expect(status).toContainText('已保存');
+});
