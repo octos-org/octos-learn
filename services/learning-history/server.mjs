@@ -312,7 +312,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
         if (url.search) throw new HttpError(400, "Unexpected query");
         const body = await limitedJson(request, 1024);
         if (!body || Object.keys(body).some(key => key !== "delete_octos_session") || typeof body.delete_octos_session !== "boolean") throw new HttpError(400, "Invalid deletion scope");
-        send(200, { profile_id: owner, ...store().deleteSession(owner, path[1], body.delete_octos_session) });
+        send(200, { profile_id: owner, ...store().deleteSession(owner, path[1], body.delete_octos_session, mappings) });
       } else if (request.method === "POST" && path.join("/") === "session-deletions/claim") {
         if (url.search) throw new HttpError(400, "Unexpected query");
         const body = await limitedJson(request, 1024);
@@ -325,7 +325,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
         send(200, { profile_id: owner, ...store().acknowledgeSessionDeletion(owner, path[1], body.lease_id) });
       } else if (request.method === "DELETE" && path[0] === "runs" && path.length === 2 && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(path[1])) {
         if (url.search) throw new HttpError(400, "Unexpected query");
-        send(200, store().deleteRun(owner, path[1]));
+        send(200, store().deleteRun(owner, path[1], mappings));
       } else throw new HttpError(404, "Unknown history endpoint");
     } catch (error) {
       const busy = [5, 6].includes(error?.errcode & 255);

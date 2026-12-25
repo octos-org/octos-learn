@@ -28,11 +28,12 @@ const FORBIDDEN = /掌握|学会|会了|精通|进步|提高|提升|退步|变�
 // Even when both numbers occur in the input, "1 out of 2" is not a report fact.
 const SCORE_CLAIMS = [
   /满分|(?:全(?:部)?(?:都)?|都|每题)(?:答|做)?对(?!应)|全部正确|都正确|零错误|没有错题|百分之/,
+  /(?:答|做)对了?\s*(?:\d+|[零一二三四五六七八九十百两]+)\s*(?:道|个)?\s*题/,
   /(?:答|做)对了?(?:所有|全部)(?:的)?题|一题(?:也|都)?没(?:有)?错/,
   /(?:\d|[一二三四五六七八九零两]?百[零一二三四五六七八九十]*|[一二三四五六七八九]十[一二三四五六七八九]?)\s*分(?!钟)|\d\s*(?:%|[/⁄]\s*\d)/,
   /\b(?:full[ -]+marks?|perfect(?:ly)?|flawless(?:ly)?|no (?:errors?|mistakes?)|(?:\d+|hundred)\s*(?:per\s*cent|points?|marks?))\b/i,
   /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|hundred|x)\s+out\s+of\s+\w+/i,
-  /\b\d+\s+of\s+\d+\s+(?:right|correct(?:ly)?)\b/i,
+  /\b\d+\s+of\s+\d+\s+(?:(?:questions?|answers?|items?|problems?)\s+)?(?:right|correct(?:ly)?)\b/i,
   /\b(?:all|every|everything)\s+(?:(?:the|one|single|of them|answers?|questions?|items?|problems?|were|are|was)\s+)*(?:right|correct(?:ly)?)\b/i,
 ];
 
@@ -81,12 +82,46 @@ export function createReportCommentSchema(db) {
       owner TEXT NOT NULL,id TEXT NOT NULL,week_start TEXT NOT NULL,teacher_id TEXT NOT NULL,report_sha256 TEXT NOT NULL,run_ids TEXT NOT NULL,
       input_json TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending',lease_id TEXT,lease_until INTEGER,
       octos_session_id TEXT,octos_turn_id TEXT,started_at TEXT,comment TEXT,error TEXT,
-      PRIMARY KEY(owner,id));`);
+      utc_offset_minutes INTEGER, PRIMARY KEY(owner,id));`);
+  if (!db.prepare("PRAGMA table_info(report_comment_jobs)").all().some(column => column.name === "utc_offset_minutes")) {
+    db.exec("ALTER TABLE report_comment_jobs ADD COLUMN utc_offset_minutes INTEGER");
+  }
 }
 
-/** Deleting learning removes every comment written from it. */
-export function deleteReportComments(db, owner, runId) {
-  db.prepare("DELETE FROM report_comment_jobs WHERE owner=? AND EXISTS(SELECT 1 FROM json_each(run_ids) WHERE value=?)").run(owner, runId);
+// Old rows have no offset. A matching claim can supply it. Without one,
+// only accept a reconstruction whose digest proves it used the right week.
+function reconcileJob(history, job, mappings, { claimOffset } = {}) {
+  const { report, runIds } = weeklyReportWithSources(history, job.owner, {
+    weekStart: job.week_start, utcOffsetMinutes: job.utc_offset_minutes ?? claimOffset ?? 0,
+  }, mappings);
+  const input = JSON.parse(job.input_json);
+  const sources = JSON.stringify([...runIds].sort());
+  // Only a matching claim can repair an incomplete list. At deletion or
+  // completion, a different set can mean a replacement produced the same award.
+  if ((claimOffset === undefined && job.run_ids !== sources)
+    || report.report_sha256 !== job.report_sha256
+    || buildCommentInput(report, job.teacher_id, input.language).input_sha256 !== input.input_sha256) {
+    history.db.prepare("DELETE FROM report_comment_jobs WHERE owner=? AND id=?").run(job.owner, job.id);
+    return false;
+  }
+  if (job.run_ids !== sources || job.utc_offset_minutes == null) {
+    history.db.prepare("UPDATE report_comment_jobs SET run_ids=?,utc_offset_minutes=? WHERE owner=? AND id=?")
+      .run(sources, report.utc_offset_minutes, job.owner, job.id);
+  }
+  return true;
+}
+
+/** Called inside the deletion transaction, after removing all affected events.
+ * A legacy job can omit an earlier run that contributed to a later award. */
+export function deleteReportComments(history, owner, runs, mappings) {
+  const remove = history.db.prepare("DELETE FROM report_comment_jobs WHERE owner=? AND EXISTS(SELECT 1 FROM json_each(run_ids) WHERE value=?)");
+  for (const { run_id } of runs) remove.run(owner, run_id);
+  const earliest = runs.map(run => run.first_at).filter(Boolean).sort()[0];
+  if (!earliest) return;
+  // Even at UTC-12, an event after the local week cannot be a source.
+  const firstWeek = weekStartOf(localDay(earliest, -720));
+  const jobs = history.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND week_start>=?").all(owner, firstWeek);
+  for (const job of jobs) reconcileJob(history, job, mappings);
 }
 
 export class ReportCommentStore {
@@ -111,15 +146,20 @@ export class ReportCommentStore {
     return row && (JSON.parse(row.input_json).language ?? "zh-CN") === language ? row.comment : null;
   }
   /** Lease the comment for the last finished week, or recover a started one. */
-  claim(owner, utcOffsetMinutes, language = "zh-CN") {
+  claim(owner, utcOffsetMinutes = 0, language = "zh-CN") {
     if (!this.settings(owner).enabled) return { tasks: [], reason: "disabled" };
     const now = Date.parse(this.history.now());
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      if (this.db.prepare("SELECT 1 FROM report_comment_jobs WHERE owner=? AND state='leased' AND lease_until>?").get(owner, now)) { this.db.exec("COMMIT"); return { tasks: [], reason: "active-task" }; }
       // A started execution is only reconciled, never replaced.
-      let job = this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND octos_session_id IS NOT NULL AND state IN ('leased','uncertain') AND lease_until<=? ORDER BY lease_until LIMIT 1").get(owner, now);
-      if (!job) {
+      const active = this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND state='leased' AND lease_until>?").get(owner, now);
+      let job = active ?? this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND octos_session_id IS NOT NULL AND state IN ('leased','uncertain') AND lease_until<=? ORDER BY lease_until LIMIT 1").get(owner, now);
+      if (job) {
+        const current = reconcileJob(this.history, job, this.mappings, { claimOffset: utcOffsetMinutes });
+        if (!current || active) {
+          this.db.exec("COMMIT"); return current ? { tasks: [], reason: "active-task" } : { tasks: [] };
+        }
+      } else {
         // Same default as the app when the account never chose a teacher.
         const teacherId = this.history.teacherChoice(owner)?.teacher_id ?? "alan";
         const lastWeek = new Date(Date.parse(`${weekStartOf(localDay(new Date(now).toISOString(), utcOffsetMinutes))}T00:00:00.000Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
@@ -129,8 +169,10 @@ export class ReportCommentStore {
         }
         const input = buildCommentInput(report, teacherId, language);
         const id = analysisHash([owner, REPORT_RULES_VERSION, REPORT_COMMENT_VERSION, report.week_start, teacherId, report.report_sha256]);
-        this.db.prepare(`INSERT OR IGNORE INTO report_comment_jobs(owner,id,week_start,teacher_id,report_sha256,run_ids,input_json) VALUES(?,?,?,?,?,?,?)`)
-          .run(owner, id, report.week_start, teacherId, report.report_sha256, JSON.stringify([...runIds].sort()), canonicalHistoryJson(input));
+        this.db.prepare(`INSERT INTO report_comment_jobs(owner,id,week_start,teacher_id,report_sha256,run_ids,input_json,utc_offset_minutes)
+          VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(owner,id) DO UPDATE SET run_ids=excluded.run_ids,utc_offset_minutes=excluded.utc_offset_minutes
+          WHERE json_extract(input_json,'$.input_sha256')=json_extract(excluded.input_json,'$.input_sha256')`)
+          .run(owner, id, report.week_start, teacherId, report.report_sha256, JSON.stringify([...runIds].sort()), canonicalHistoryJson(input), utcOffsetMinutes);
         job = this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND id=? AND (state='pending' OR (state IN ('leased','uncertain') AND lease_until<=?))").get(owner, id, now);
         if (!job) { this.db.exec("COMMIT"); return { tasks: [] }; }
       }
@@ -157,12 +199,17 @@ export class ReportCommentStore {
     } catch (error) { this.db.exec("ROLLBACK"); throw error; }
   }
   complete(owner, id, lease, candidate) {
-    const job = this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND id=?").get(owner, id);
-    if (!job || !job.octos_session_id || job.lease_id !== lease || !["leased", "complete"].includes(job.state)) return { recorded: false };
-    const comment = validateReportComment(JSON.parse(job.input_json), candidate);
-    if (job.state === "complete" && job.comment !== comment) throw new HistoryValidationError("Conflicting report comment; original retained");
-    this.db.prepare("UPDATE report_comment_jobs SET state='complete',comment=?,error=NULL WHERE owner=? AND id=?").run(comment, owner, id);
-    return { recorded: true };
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const job = this.db.prepare("SELECT * FROM report_comment_jobs WHERE owner=? AND id=? AND lease_id=? AND octos_session_id IS NOT NULL AND state IN ('leased','complete')").get(owner, id, lease);
+      if (!job || !reconcileJob(this.history, job, this.mappings)) {
+        this.db.exec("COMMIT"); return { recorded: false };
+      }
+      const comment = validateReportComment(JSON.parse(job.input_json), candidate);
+      if (job.state === "complete" && job.comment !== comment) throw new HistoryValidationError("Conflicting report comment; original retained");
+      this.db.prepare("UPDATE report_comment_jobs SET state='complete',comment=?,error=NULL WHERE owner=? AND id=?").run(comment, owner, id);
+      this.db.exec("COMMIT"); return { recorded: true };
+    } catch (error) { this.db.exec("ROLLBACK"); throw error; }
   }
   pause(owner, id, lease) {
     return { recorded: Number(this.db.prepare("UPDATE report_comment_jobs SET state=CASE WHEN octos_session_id IS NULL THEN 'pending' ELSE 'uncertain' END,lease_until=? WHERE owner=? AND id=? AND state='leased' AND lease_id=?")

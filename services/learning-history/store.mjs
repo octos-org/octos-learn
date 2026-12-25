@@ -364,7 +364,7 @@ export class HistoryStore {
     return this.db.prepare("SELECT COUNT(*) AS n FROM deleted_sessions WHERE owner=? AND state IN ('pending','leased')").get(owner).n;
   }
 
-  deleteSession(owner, sessionId, deleteOctos = false) {
+  deleteSession(owner, sessionId, deleteOctos = false, mappings) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       deleteSessionWorksheets(this.db, owner, sessionId);
@@ -373,16 +373,16 @@ export class HistoryStore {
         const row = this.db.prepare("INSERT INTO changes(owner,run_id,change_kind,received_at) VALUES(?,?,'session_deleted',?)").run(owner, sessionId, this.now());
         prior = { seq: Number(row.lastInsertRowid), state: deleteOctos ? "pending" : "not_requested" };
         this.db.prepare("INSERT INTO deleted_sessions(owner,session_id,seq,state) VALUES(?,?,?,?)").run(owner, sessionId, prior.seq, prior.state);
-        const runs = this.db.prepare("SELECT DISTINCT run_id FROM events WHERE owner=? AND session_id=?").all(owner, sessionId);
+        const runs = this.db.prepare("SELECT run_id,MIN(occurred_at) AS first_at FROM events WHERE owner=? AND session_id=? GROUP BY run_id").all(owner, sessionId);
         for (const { run_id: run } of runs) {
           this.db.prepare("INSERT OR IGNORE INTO deleted_runs VALUES(?,?,?)").run(owner, run, prior.seq);
           this.db.prepare("UPDATE receipts SET deleted=1 WHERE owner=? AND run_id=?").run(owner, run);
           this.db.prepare("UPDATE delivery_tasks SET state='cancelled',payload=NULL,lease_id=NULL,lease_until=NULL WHERE owner=? AND run_id=?").run(owner, run);
           this.db.prepare("DELETE FROM course_materials WHERE owner=? AND run_id=?").run(owner, run);
           deleteAnalysisRun(this.db, owner, run);
-          deleteReportComments(this.db, owner, run);
         }
         this.db.prepare("DELETE FROM events WHERE owner=? AND session_id=?").run(owner, sessionId);
+        deleteReportComments(this, owner, runs, mappings);
       } else if (deleteOctos && prior.state === "not_requested") {
         prior.state = "pending";
         this.db.prepare("UPDATE deleted_sessions SET state='pending' WHERE owner=? AND session_id=?").run(owner, sessionId);
@@ -411,7 +411,7 @@ export class HistoryStore {
     return { recorded: Number(result.changes) === 1 };
   }
 
-  deleteRun(owner, runId) {
+  deleteRun(owner, runId, mappings) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       let prior = this.db.prepare("SELECT seq FROM deleted_runs WHERE owner=? AND run_id=?").get(owner, runId);
@@ -419,12 +419,13 @@ export class HistoryStore {
         const row = this.db.prepare("INSERT INTO changes(owner,run_id,change_kind,received_at) VALUES(?,?,'deleted',?)").run(owner, runId, this.now());
         prior = { seq: Number(row.lastInsertRowid) };
         this.db.prepare("INSERT INTO deleted_runs VALUES(?,?,?)").run(owner, runId, prior.seq);
+        const { first_at } = this.db.prepare("SELECT MIN(occurred_at) AS first_at FROM events WHERE owner=? AND run_id=?").get(owner, runId);
         this.db.prepare("DELETE FROM events WHERE owner=? AND run_id=?").run(owner, runId);
         this.db.prepare("UPDATE receipts SET deleted=1 WHERE owner=? AND run_id=?").run(owner, runId);
         this.db.prepare("UPDATE delivery_tasks SET state='cancelled',payload=NULL,lease_id=NULL,lease_until=NULL WHERE owner=? AND run_id=?").run(owner, runId);
         this.db.prepare("DELETE FROM course_materials WHERE owner=? AND run_id=?").run(owner, runId);
         deleteAnalysisRun(this.db, owner, runId);
-        deleteReportComments(this.db, owner, runId);
+        deleteReportComments(this, owner, [{ run_id: runId, first_at }], mappings);
       }
       this.db.exec("COMMIT");
       return { run_id: runId, seq: prior.seq, status: "deleted" };
