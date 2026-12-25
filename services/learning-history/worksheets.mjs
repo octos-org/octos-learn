@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError, validateHistoryEvent } from "./event-contract.mjs";
+import { worksheetCounts } from "./worksheet-facts.mjs";
 import { checkNumericAnswer } from "./numeric-answer.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
 import { WORKSHEET_HIGH_SCORE, WORKSHEET_STYLES, WORKSHEET_TOPICS, isFloor, isMode, scoreOf } from "./worksheet-request.mjs";
@@ -120,7 +121,7 @@ function settledEvent({ worksheet_id, session_id, public_json }, { results, requ
   const { mode = "regular", tower_floor, items } = JSON.parse(public_json);
   const score = settledScore(items, results);
   if (!score) return null;
-  const details = { learner_corrections: 0 };
+  const details = { learner_corrections: 0, ...worksheetCounts(results) };
   if (WORKSHEET_STYLES.includes(request.style)) details.style = request.style;
   if (mode === "drill") details.source_explained = explained;
   const topics = {}, warmUps = [];

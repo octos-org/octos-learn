@@ -5,6 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
+import { HistoryStore } from "./store.mjs";
 import { createHistoryHandler } from "./server.mjs";
 let root, handler, server, base;
 const event = id => ({ version: 1, id, kind: "question_submitted", occurred_at: "2026-10-21T08:00:00.000Z", device_id: "tv", session_id: "learn-board", run_id: "run-one", question_id: `q-${id}`, data: { text: "斜率是什么", modality: "text" } });
@@ -264,4 +265,44 @@ test("reports the teacher each lesson on a board was taught by, for this account
   assert.deepEqual([body.profile_id, body.teachers], ["alice", { "q-a": "alan", "q-b": "sufei" }]);
   assert.deepEqual((await (await call("/sessions/learn-board/teachers", "GET", undefined, { authorization: "Bearer bob" })).json()).teachers, {});
   assert.equal((await call("/sessions/learn-board/teachers?x=1")).status, 400);
+});
+
+test("map and report HTTP snapshots expose settled worksheet facts only to the owning learner", async () => {
+  const store = new HistoryStore(join(root, "history.sqlite"));
+  const settled = correct => ({ version: 1, id: `worksheet:w:${correct * 100}`, kind: "worksheet_settled",
+    session_id: "board", run_id: "worksheet:w", device_id: "worksheets", occurred_at: "2026-10-13T04:00:00.000Z",
+    data: { worksheet_id: "w", mode: "regular", questions: 1, correct, percent: correct * 100,
+      topic_results: { mt_WBdHkc2HTf: { attempted: 1, correct } } } });
+  const { through } = store.append("alice", [settled(0)]);
+  store.append("alice", [settled(1)]);
+  store.close();
+  await call("/achievements");
+  for (const path of ["/map?utc_offset_minutes=0", "/report?week_start=2026-10-12", "/monthly-report?month=2026-10"]) {
+    const before = await (await call(`${path}&through=${through}&analysis_through=0`)).json();
+    assert.equal(before.analysis_through, 0);
+    assert.equal((await call(`${path}&analysis_through=-1`)).status, 400);
+    assert.equal((await call(`${path}&analysis_through=0&analysis_through=1`)).status, 400);
+    const now = await (await call(path)).json();
+    assert.equal(before.through, through);
+    if (now.activity) {
+      assert.deepEqual([before.activity.worksheet_correct, now.activity.worksheet_correct, now.activity.worksheets], [0, 1, 1]);
+      assert.equal(before.achievements.some(a => a.achievement_id === "worksheet-perfect"), false);
+      assert.equal(before.achievements.some(a => a.achievement_id === "first-star"), false);
+      assert.ok(now.achievements.some(a => a.achievement_id === "first-star"));
+      assert.equal(now.topics[0].change.kind, "worksheet_settled");
+      assert.notEqual(now.report_sha256, before.report_sha256);
+    } else {
+      assert.equal(before.topics[0].state, "practising");
+      assert.equal(now.topics[0].state, "did-it");
+      assert.equal(now.topics[0].evidence.worksheet_attempts, 1);
+    }
+    assert.deepEqual((await (await call(path, "GET", undefined, { authorization: "Bearer bob" })).json()).topics, []);
+    assert.equal((await call(`${path}&through=-1`)).status, 400);
+    assert.equal((await call(`${path}&through=1&through=2`)).status, 400);
+  }
+  assert.equal((await call("/suggestions")).status, 200);
+  const evidence = async suffix => (await (await call("/topics/mt_WBdHkc2HTf" + suffix)).json()).events;
+  assert.deepEqual((await evidence("")).map(row => row.event.id), ["worksheet:w:100"]);
+  assert.deepEqual((await evidence("?through=" + through)).map(row => row.event.id), ["worksheet:w:0"]);
+  assert.deepEqual(await evidence("?after=" + (through + 1)), []);
 });

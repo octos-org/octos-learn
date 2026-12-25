@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
+import { withLocale } from "@/i18n";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -212,4 +213,38 @@ it("retains desktop DPR 2 and ambient animation after the opening", () => {
   expect(tick(4000).reduceMotion).toBe(false);
   tick();
   expect(frames.size).toBe(1);
+});
+
+it("shows worksheet answers independently of lesson tasks and sleeps after selection", () => {
+  const star = topics[0];
+  const { container, rerender } = render(atlas([{ ...star, state: "did-it", evidence: {
+    ...star.evidence, task_attempts: 2, worksheets: 2, worksheet_attempts: 7, worksheet_correct: 3,
+  } }]));
+  const canvas = container.querySelector("canvas")!;
+  canvas.setPointerCapture = vi.fn();
+  tick(2400);
+  for (const type of ["pointerdown", "pointerup"]) {
+    fireEvent(canvas, Object.assign(new MouseEvent(type, { clientX: 480, clientY: 270 }), { pointerId: 1 }));
+  }
+  expect(tick().selected).toBe(0);
+  const detail = container.querySelector('[role="dialog"] dl')!;
+  expect(detail.textContent).toContain("练习卷做过 7 题（对 3 题）");
+  expect(detail.textContent).toContain("练习作答2 次");
+  const card = detail.closest('[role="dialog"]')!;
+  expect(card.textContent).toContain("在练习卷中答对过");
+  expect(card.textContent).not.toContain("表示不看提示做对过");
+  expect(frames.size).toBe(0);
+  withLocale("en-US", () => rerender(atlas([{ ...star, state: "did-it", evidence: {
+    ...star.evidence, worksheet_attempts: 1, worksheet_correct: 1,
+  } }])));
+  expect(card.textContent).toContain("Answered correctly on a worksheet");
+  expect(card.textContent).not.toMatch(/without help|without hints/);
+  tick();
+  expect(frames.size).toBe(0);
+  rerender(atlas([{ ...star, state: "practising", evidence: { ...star.evidence, worksheet_attempts: 1 } }]));
+  expect(detail.textContent).toContain("做过 1 题（对 0 题）");
+  rerender(atlas([star]));
+  expect(detail.textContent).not.toContain("练习卷");
+  tick();
+  expect(frames.size).toBe(0);
 });

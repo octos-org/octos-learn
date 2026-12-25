@@ -70,3 +70,19 @@ test("deleting the lesson removes its suggestions", () => {
     assert.deepEqual(query(store), []);
   } finally { store.close(); }
 });
+
+test("recent worksheet practice resets time away but keeps the original lesson as the resume target", () => {
+  const store = open();
+  try {
+    store.append("alice", [beat("b1", "r1", "2026-09-21T02:00:00.000Z", 3),
+      { version: 1, id: "worksheet:w:100", kind: "worksheet_settled", occurred_at: clock, device_id: "worksheets",
+        session_id: "sheet", run_id: "worksheet:w", data: { worksheet_id: "w", mode: "regular", questions: 1, correct: 1,
+          percent: 100, topic_results: { [GRAPHS]: { attempted: 1, correct: 1 } } } }]);
+    assert.ok(!query(store).some(s => s.type === "revisit"));
+    const next = query(store).find(s => s.type === "next");
+    assert.equal(next.topic.last_at, clock);
+    assert.deepEqual(next.resume, { session_id: "board-r1", run_id: "r1" });
+    clock = "2026-11-08T03:00:00.000Z";
+    assert.equal(query(store).find(s => s.type === "revisit").days_away, 15);
+  } finally { store.close(); clock = "2026-10-24T02:00:00.000Z"; }
+});

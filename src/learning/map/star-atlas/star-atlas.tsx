@@ -18,8 +18,7 @@ const FRAME_TEXT = localizedCatalog(["", "练过两天，多了一圈星环", "�
 const ease = (t: number) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 /** The learner's lit topics on the academy's star atlas (Mathematics for
- * now). Stars only reflect recorded facts: lighting one means "did it once
- * without hints", never mastery, and a lit star never dims. */
+ * now). A star lights on an unassisted task or a correct worksheet answer. */
 export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: LearningMapTopic[]; taught?: LearningMapTaught[]; onAsk?: (draft: string) => void }) {
   const locale = useLocale();
   const scheduleDraw = useRef<() => void>(() => {});
@@ -229,14 +228,22 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: 
         {topic && <>
           <dt>{tr("听过的讲解")}</dt><dd>{topic.evidence.played_beats} {tr("段")}</dd>
           <dt>{tr("练习作答")}</dt><dd>{topic.evidence.task_attempts} {tr("次")}</dd>
-          <dt>{tr("不看提示做对")}</dt><dd>{topic.evidence.unassisted_successes} {tr("次")}</dd>
+          {topic.evidence.task_attempts > 0 && <>
+            <dt>{tr("不看提示做对")}</dt><dd>{topic.evidence.unassisted_successes} {tr("次")}</dd>
+          </>}
+          {(topic.evidence.worksheet_attempts ?? 0) > 0 && <>
+            <dt>{tr("练习卷")}</dt>
+            <dd>{tr("做过 {{v0}} 题（对 {{v1}} 题）", { v0: topic.evidence.worksheet_attempts, v1: topic.evidence.worksheet_correct ?? 0 })}</dd>
+          </>}
           <dt>{tr("学过的日子")}</dt><dd>{topic.evidence.days.length} {tr("天")}</dd>
         </>}
         {taughtHere && <><dt>{tr("讲过的课")}</dt><dd>{taughtHere.lessons} {tr("节")}</dd></>}
       </dl>
       {topic && <Link className="star-atlas-evidence" to={`/records?${new URLSearchParams({ topic: topic.topic_id, name: topic.name })}`}>{tr("查看这颗星的学习依据 →")}</Link>}
       {frameLevel(topic) > 0 && <p className="star-atlas-note">{FRAME_TEXT[frameLevel(topic)]}</p>}
-      {topic?.state === "did-it" && <p className="star-atlas-note">{tr("“做出来过”表示不看提示做对过，不等于已经掌握。点亮的星辰不会熄灭。")}</p>}
+      {topic?.state === "did-it" && <p className="star-atlas-note">{(topic.evidence.worksheet_correct ?? 0) > 0
+        ? tr("在练习卷中答对过。点亮的星辰不会熄灭，也不等于已经掌握。")
+        : tr("“做出来过”表示不看提示做对过，不等于已经掌握。点亮的星辰不会熄灭。")}</p>}
       {taughtHere && <p className="star-atlas-note">{tr("外圈的青色光环：你讲过这颗星，并把课保存在了“我的课”里。")}</p>}
       {!topic && !taughtHere && <p className="star-atlas-note">{placed.near.has(selected!) ? tr("它就在你去过的星辰旁边，迷雾已经变薄。") : tr("这片星空还被迷雾遮着。")}</p>}
       {onAsk && <div className="star-atlas-asks" role="group" aria-label={tr("在新白板上问问")}>

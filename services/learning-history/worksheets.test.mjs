@@ -7,6 +7,8 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { createHistoryHandler } from "./server.mjs";
+import { queryLearningMap } from "./map-progress.mjs";
+import { queryWeeklyReport, weekStartOf } from "./weekly-report.mjs";
 import { HistoryStore } from "./store.mjs";
 import { answerKeys, composeSheet, publicWorksheet } from "./worksheet-packs.mjs";
 import { BANK_ID, QUESTIONS, TOPICS, build, instances } from "./worksheet-bank/index.mjs";
@@ -687,7 +689,8 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   const half = [{ item_id: "q1", status: "read", text: first, confidence: "high" }, { item_id: "q2", status: "read", text: "199", confidence: "high" }];
   await read(id, half);
   assert.deepEqual(settledEvents().map(({ id: event, run_id, session_id, data }) => [event, run_id, session_id, data]),
-    [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei", topic_correct: { queues: 1 }, warm_up_perfect: false, learner_corrections: 0 }]]);
+    [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei", topic_correct: { queues: 1 }, warm_up_perfect: false, learner_corrections: 0, attempted: 2,
+      topic_results: { mt_yTWxkzzoOZ: { attempted: 1, correct: 1 }, "mt_Zdv-b-iW5K": { attempted: 1, correct: 0 } } }]]);
   const before = awards();
   assert.deepEqual([before["worksheet-first"].new, before["worksheet-first"].teacher_id, "worksheet-perfect" in before], [true, "sufei", false]);
   // The same again, and a correction that is still wrong: nothing more to record.
@@ -808,8 +811,15 @@ test("a device cannot report a worksheet as settled, and the record refuses one 
   assert.deepEqual(validateHistoryEvent(event()), event());
   assert.ok(validateHistoryEvent(event({ style: "foundation", topic_correct: { reasoning: 1, substitution: 3 }, learner_corrections: 4, warm_up_perfect: true })));
   assert.ok(validateHistoryEvent(event({ mode: "drill", source_explained: true })));
+  const good = { attempted: 4, correct: 4 };
+  assert.ok(validateHistoryEvent(event({ topic_results: { mt_yTWxkzzoOZ: good } })));
+  for (const topic_results of [null, [], new Date(), { queues: good }, { mt_: good }, { mt_a: { ...good, answer: "1" } },
+    { mt_a: { attempted: 1 } }, { mt_a: { attempted: 0, correct: 0 } }, { mt_a: { attempted: 1, correct: 2 } },
+    { mt_a: { attempted: 2, correct: 1 } }, { mt_a: { attempted: 1.5, correct: 1.5 } }, { mt_a: good, mt_b: good }]) {
+    assert.throws(() => validateHistoryEvent(event({ topic_results })));
+  }
   for (const data of [
-    { style: "unknown" }, { style: ["challenge"] }, { topic_correct: null }, { topic_correct: [] }, { topic_correct: new Date() },
+    { attempted: 3 }, { attempted: 5 }, { attempted: null }, { style: "unknown" }, { style: ["challenge"] }, { topic_correct: null }, { topic_correct: [] }, { topic_correct: new Date() },
     { topic_correct: { arithmetic: 1 } }, { topic_correct: { intervals: 0 } }, { topic_correct: { patterns: 0.5 } },
     { topic_correct: { intervals: 2, equalizing: 3 } }, { learner_corrections: -1 }, { learner_corrections: 5 },
     { learner_corrections: 0.5 }, { warm_up_perfect: 1 }, { warm_up_perfect: true, correct: 0, percent: 0 },
@@ -925,4 +935,81 @@ test("backfill keeps scores without valid requests or keys and omits unverifiabl
     assert.equal(data.percent, 100);
     for (const field of ["style", "topic_correct", "warm_up_perfect", "source_explained"]) assert.ok(!(field in data));
   }
+});
+
+test("historical SQLite sheets resolve private keys and family ids, excluding unanswered questions and later corrections", async () => {
+  const { id, questions } = sheetOf("prior", "queue-total", "interval-circle", "same-colour-balls");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, [{ item_id: "q1", status: "read", text: questions[0].accepted[0][0], confidence: "high" },
+    { item_id: "q2", status: "read", text: "199", confidence: "high" }]);
+  const [event] = settledEvents();
+  assert.equal(event.data.attempted, 2);
+  assert.equal(Object.keys(event.data.topic_results).length, 2);
+  const through = store.upperBound("alice"), weekStart = weekStartOf(event.occurred_at.slice(0, 10));
+  const map = () => queryLearningMap(store, "alice", { through });
+  const report = () => queryWeeklyReport(store, "alice", { through, weekStart });
+  const initial = map(), original = report();
+  assert.deepEqual([original.activity.worksheets, original.activity.worksheet_items, original.activity.worksheet_correct], [1, 2, 1]);
+  // Simulate an installed database with one taxonomy-only and one family-only key.
+  store.db.exec(`UPDATE events SET body=json_remove(body,'$.data.topic_results','$.data.attempted');
+    UPDATE worksheet_answer_keys SET key_json=json_remove(key_json,'$.family_id') WHERE item_id='q1';
+    UPDATE worksheet_answer_keys SET key_json=json_remove(key_json,'$.taxonomy_topic_id') WHERE item_id='q2';`);
+  assert.deepEqual(map(), initial);
+  assert.deepEqual(report(), original);
+  assert.equal((await confirm(id, "q2", 2, { text: questions[1].accepted[0][0] })).status, 200);
+  assert.deepEqual(map(), initial);
+  assert.deepEqual(report(), original);
+  const current = queryLearningMap(store, "alice");
+  assert.deepEqual(current.topics.map(topic => [topic.state, topic.evidence.worksheets, topic.evidence.worksheet_correct]),
+    [["did-it", 1, 1], ["did-it", 1, 1]]);
+  // Both revisions might predate the upgrade. Even then the original snapshot is stable.
+  store.db.exec("UPDATE events SET body=json_remove(body,'$.data.topic_results','$.data.attempted')");
+  assert.deepEqual(map(), initial);
+  assert.deepEqual(queryLearningMap(store, "alice"), current);
+  store.db.exec("UPDATE worksheet_answer_keys SET key_json='{' WHERE item_id='q2'");
+  assert.deepEqual(map().topics.map(t => t.topic_id), [questions[0].taxonomy_topic_id]);
+  store.db.exec("DELETE FROM worksheet_results");
+  assert.deepEqual(map().topics, []);
+  assert.equal(report().activity.worksheets, 1);
+  store.db.exec("UPDATE events SET body='{' WHERE kind='worksheet_settled'");
+  assert.equal(report().activity.worksheets, 0);
+});
+
+test("a blank worksheet settles without lighting a star or counting a question attempted", async () => {
+  const { id } = sheetOf("blank", "queue-total");
+  await submit(id, {});
+  assert.equal(settledEvents()[0].data.attempted, 0);
+  assert.deepEqual(queryLearningMap(store, "alice").topics, []);
+});
+
+test("legacy tied corrections follow the recorded categories, even when q2 was corrected before q1", async () => {
+  const { id, questions } = sheetOf("tied", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, ["q1", "q2"].map(item_id => ({ item_id, status: "read", text: "199", confidence: "high" })));
+  assert.equal((await confirm(id, "q2", 2, { text: questions[1].accepted[0][0] })).status, 200);
+  const through = store.upperBound("alice");
+  const expected = queryLearningMap(store, "alice", { through }).topics;
+  assert.deepEqual(settledEvents()[1].data.topic_correct, { intervals: 1 });
+  assert.equal((await confirm(id, "q1", 2, { text: questions[0].accepted[0][0] })).status, 200);
+  store.db.exec(`UPDATE events SET body=json_remove(body,'$.data.topic_results','$.data.attempted');
+    UPDATE worksheet_results SET updated_at=(SELECT occurred_at FROM events ORDER BY seq LIMIT 1 OFFSET 1)`);
+  assert.deepEqual(queryLearningMap(store, "alice", { through }).topics, expected);
+  // Without even a category breakdown there is no basis to pick a star.
+  store.db.exec("UPDATE events SET body=json_remove(body,'$.data.topic_correct')");
+  const weekStart = weekStartOf(settledEvents()[1].occurred_at.slice(0, 10));
+  const { activity, topics } = queryWeeklyReport(store, "alice", { weekStart, through });
+  assert.deepEqual([activity.worksheet_items, activity.worksheet_correct, topics], [2, 1, []]);
+});
+
+test("a missing correct legacy row cannot erase an observed incorrect attempt", async () => {
+  const { id, questions } = sheetOf("missing", "queue-total", "interval-circle");
+  await submit(id, { ink: ink(stroke("s1", "q1"), stroke("s2", "q2")) });
+  await read(id, [{ item_id: "q1", status: "read", text: questions[0].accepted[0][0], confidence: "high" },
+    { item_id: "q2", status: "read", text: "199", confidence: "high" }]);
+  const weekStart = weekStartOf(settledEvents()[0].occurred_at.slice(0, 10));
+  store.db.exec(`UPDATE events SET body=json_remove(body,'$.data.topic_results','$.data.attempted');
+    DELETE FROM worksheet_results WHERE item_id='q1'`);
+  const { activity, topics } = queryWeeklyReport(store, "alice", { weekStart });
+  assert.deepEqual([activity.worksheet_items, activity.worksheet_correct], [2, 1]);
+  assert.deepEqual(topics.map(t => [t.topic_id, t.state_after]), [[questions[1].taxonomy_topic_id, "practising"]]);
 });

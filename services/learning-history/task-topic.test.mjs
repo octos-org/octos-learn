@@ -141,3 +141,43 @@ test("the learning map reads automatic associations: a hinted success is practis
     assert.equal(map.topics[0].evidence.assisted_successes, 1);
   } finally { store.close(); }
 });
+
+test("map and report replay pin automatic associations independently from history, including star awards", async () => {
+  const { queryLearningMap } = await import("./map-progress.mjs");
+  const { queryWeeklyReport, queryMonthlyReport } = await import("./weekly-report.mjs");
+  const { evaluateAchievements } = await import("./achievements.mjs");
+  const store = new HistoryStore(":memory:");
+  try {
+    const analysis = new TopicAnalysisStore(store);
+    analysis.configure("alice", { enabled: true, max_daily_tasks: 20 });
+    store.append("alice", [q]);
+    const delivery = deliver(store, "source");
+    const { through } = store.append("alice", [{ ...delivery.event, id: "answer", kind: "task_attempt", log_id: "log",
+      data: { task_id: "compute-slope", operation_id: "answer", result: "succeeded", hints_used: 0,
+        source_task_id: "compute-slope", delivery_sha256: delivery.hash } }]);
+    const queries = [options => queryLearningMap(store, "alice", options),
+      options => queryWeeklyReport(store, "alice", { ...options, weekStart: "2026-10-19" }),
+      options => queryMonthlyReport(store, "alice", { ...options, month: "2026-10" })];
+    evaluateAchievements(store, "alice");
+    const earlier = queries.map(query => query({ through }));
+    finish(analysis, analysis.claim("alice").tasks[0]);
+    finish(analysis, analysis.claim("alice").tasks[0]);
+    evaluateAchievements(store, "alice");
+    const mapped = queries.map(query => query({ through }));
+    mapped.forEach((current, index) => {
+      assert.equal(current.topics[0].topic_id, plotting);
+      assert.ok(current.analysis_through > earlier[index].analysis_through);
+      if (current.achievements) assert.ok(current.achievements.some(item => item.achievement_id === "first-star"));
+      assert.deepEqual(queries[index]({ through, analysis_through: earlier[index].analysis_through }), earlier[index]);
+    });
+    // Reanalysis can withdraw a link even though the ceremony has already announced the star.
+    analysis.reanalyze("alice", "source");
+    finish(analysis, analysis.claim("alice").tasks[0], true);
+    queries.forEach((query, index) => {
+      const current = query({ through });
+      assert.deepEqual(current.topics, []);
+      if (current.achievements) assert.ok(!current.achievements.some(item => item.achievement_id === "first-star"));
+      assert.deepEqual(query({ through, analysis_through: mapped[index].analysis_through }), mapped[index]);
+    });
+  } finally { store.close(); }
+});

@@ -88,3 +88,18 @@ describe("the learner's background", () => {
     }
   });
 });
+
+it("distinguishes worksheet correctness from unassisted course work in the lesson language", () => {
+  const map = { rules_version: "map-states-v1", through: 2, taxonomy: { commit: "test" },
+    topics: [{ topic_id: "mt_WBdHkc2HTf", subject: "Mathematics", domain: "Algebra", name: "Linear Function Graphs",
+      state: "did-it" as const, evidence: { played_beats: 0, runs: 0, task_attempts: 0, unassisted_successes: 0,
+        assisted_successes: 0, worksheets: 1, worksheet_correct: 1, worksheet_attempts: 2, days: ["2026-05-01"], first_at: null, last_at: null } }] };
+  const context = () => buildLearnerContext({ map }, new Date(0))!;
+  expect(context()).toContain("练习卷作答 2 题，在练习卷中答对过");
+  expect(context()).not.toMatch(/独立|不用提示/);
+  const english = withLocale("en-US", context);
+  expect(english).toContain("Answered correctly on a worksheet");
+  expect(english).not.toMatch(/without help|without hints|\p{Script=Han}/u);
+  Object.assign(map.topics[0].evidence, { task_attempts: 1, unassisted_successes: 1 });
+  expect(context()).toContain("其中不用提示达到要求 1 次，练习卷作答 2 题，在练习卷中答对过");
+});

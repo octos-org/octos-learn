@@ -149,3 +149,17 @@ it('keeps generated whole-course playback unknown when a final source is unavail
   expect(await screen.findByText(new RegExp(tr("尚无足够的完整课程与内容版本依据，暂不能判断整课是否播放完成；已有片段记录仍保留。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
   expect(screen.queryByText(new RegExp(tr("本遍课程实际播放了").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeNull();
 });
+
+it('shows only answers on the selected star when inspecting a worksheet from the atlas', async () => {
+  const topic = { id: 'mt_WBdHkc2HTf', name: 'Linear Function Graphs' };
+  stubFetch(url => {
+    if (url.includes('/topics/')) return Response.json({ objectives: [], through: 8, events: [{ seq: 2, event: {
+      ...event, id: 'worksheet:w:50', kind: 'worksheet_settled', run_id: 'worksheet:w',
+      data: { questions: 8, correct: 4, percent: 50, topic_results: { [topic.id]: { attempted: 3, correct: 1 } } },
+    } }] });
+  });
+  render(<AccountHistoryPanel onSelect={vi.fn()} topic={topic} />);
+  expect(await screen.findByText('做过 3 题（对 1 题）')).toBeTruthy();
+  expect(screen.getByText('练习卷批改完成')).toBeTruthy();
+  expect(screen.queryByText(/50 分/)).toBeNull();
+});

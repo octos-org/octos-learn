@@ -41,7 +41,7 @@ export function AtlasPage() {
           {!error && !map && <p role="status">{tr("正在读取星图…")}</p>}
           {map && <>
             <StarAtlas topics={map.topics} taught={map.taught} onAsk={(draft) => navigate(newBoardHref(draft))} />
-            <p className="academy-muted">{tr("已探索：播放过相关讲解；正在练习：做过相关练习；做出来过：不用提示达到过练习要求；讲过：自己讲了这颗星并保存了课。这些都不等于已经掌握。")}</p>
+            <p className="academy-muted">{tr("已探索表示听过相关讲解。正在练习表示做过课堂练习或练习卷上的相关题目。做出来过表示不用提示完成过课堂练习，或在练习卷中答对过。讲过表示你讲了这颗星并保存了课。这些都不等于已经掌握。")}</p>
           </>}
         </section>
       </div>

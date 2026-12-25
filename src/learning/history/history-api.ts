@@ -32,11 +32,12 @@ export interface HistoryTopicPage extends HistoryEventsPage {
 export type MapState = 'explored' | 'practising' | 'did-it';
 export interface LearningMapTopic {
   topic_id: string; subject: string; domain: string; name: string; state: MapState;
-  evidence: { played_beats: number; runs: number; task_attempts: number; unassisted_successes: number; assisted_successes: number; days: string[]; first_at: string | null; last_at: string | null };
+  evidence: { played_beats: number; runs: number; task_attempts: number; unassisted_successes: number; assisted_successes: number;
+    worksheets?: number; worksheet_attempts?: number; worksheet_correct?: number; days: string[]; first_at: string | null; last_at: string | null };
 }
 /** A star map topic the learner taught a saved lesson on. */
 export interface LearningMapTaught { topic_id: string; name: string; lessons: number; first_at: string; last_at: string }
-export interface LearningMap { rules_version: string; through: number; taxonomy: { commit: string }; topics: LearningMapTopic[]; taught?: LearningMapTaught[] }
+export interface LearningMap { rules_version: string; through: number; analysis_through?: number; taxonomy: { commit: string }; topics: LearningMapTopic[]; taught?: LearningMapTaught[] }
 export interface EarnedAchievement {
   /** An id from the shared achievement catalog. `scope` is a topic for topic-scoped ones, a year for seasonal ones, otherwise empty. */
   achievement_id: string; scope: string; topic_name: string | null;
@@ -55,12 +56,13 @@ export interface NextStep {
 }
 export interface WeeklyReportTopic {
   topic_id: string; subject: string; domain: string; name: string; state_before: MapState | null; state_after: MapState;
-  change: { evidence_event_id: string; occurred_at: string; kind: 'beat_completed' | 'task_attempt' } | null;
-  played_beats: number; task_attempts: number;
+  change: { evidence_event_id: string; occurred_at: string; kind: 'beat_completed' | 'task_attempt' | 'worksheet_settled' } | null;
+  played_beats: number; task_attempts: number; worksheet_attempts?: number; worksheet_correct?: number;
 }
 export interface WeeklyReport {
-  rules_version: string; through: number; week_start: string; first_week: string | null; report_sha256: string;
-  activity: { days: string[]; runs: number; played_beats: number; task_attempts: number; unassisted_successes: number; questions: number };
+  rules_version: string; through: number; analysis_through?: number; week_start: string; first_week: string | null; report_sha256: string;
+  activity: { days: string[]; runs: number; played_beats: number; task_attempts: number; unassisted_successes: number; questions: number;
+    worksheets?: number; worksheet_items?: number; worksheet_correct?: number };
   topics: WeeklyReportTopic[];
   achievements: Pick<EarnedAchievement, 'achievement_id' | 'scope' | 'topic_name' | 'teacher_id' | 'earned_at'>[];
   /** A checked model comment for these exact facts by comment_teacher_id, if any. */
@@ -68,7 +70,7 @@ export interface WeeklyReport {
 }
 /** The same description over one local calendar month, with days per week. No model comment. */
 export interface MonthlyReport {
-  rules_version: string; through: number; month: string; first_month: string | null; report_sha256: string;
+  rules_version: string; through: number; analysis_through?: number; month: string; first_month: string | null; report_sha256: string;
   activity: WeeklyReport['activity']; weeks: { week_start: string; days: number }[];
   topics: WeeklyReportTopic[]; achievements: WeeklyReport['achievements'];
 }

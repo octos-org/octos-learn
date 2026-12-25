@@ -136,12 +136,30 @@ export function validateHistoryEvent(candidate) {
       // Recorded by the worksheet service when every question of a sheet is settled, and again when a reading put
       // right makes the score better; one run per sheet.
       fields(d, ["worksheet_id", "mode", "percent", "correct", "questions", "tower_floor", "teacher_id",
-        "style", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
+        "style", "attempted", "topic_results", "topic_correct", "warm_up_perfect", "learner_corrections", "source_explained"], ["worksheet_id", "mode", "percent", "correct", "questions"]);
       id(d.worksheet_id, "worksheet id");
       if (e.run_id !== `worksheet:${d.worksheet_id}`) fail("A worksheet is its own run");
       choice(d.mode, "worksheet mode", ["regular", ...WORKSHEET_MODES]);
       integer(d.correct, "correct"); integer(d.questions, "questions");
       if (!d.questions || d.correct > d.questions || d.percent !== scoreOf(d.correct, d.questions)) fail("Invalid worksheet score");
+      if (d.attempted !== undefined) {
+        integer(d.attempted, "attempted");
+        if (d.attempted < d.correct || d.attempted > d.questions) fail("Invalid worksheet attempts");
+      }
+      if (d.topic_results !== undefined) {
+        if (!object(d.topic_results) || ![Object.prototype, null].includes(Object.getPrototypeOf(d.topic_results))) fail("Invalid topic results");
+        let right = 0, wrong = 0;
+        for (const [topic, counts] of Object.entries(d.topic_results)) {
+          if (!/^mt_[A-Za-z0-9_-]{1,64}$/.test(topic)) fail("Invalid worksheet topic");
+          fields(counts, ["attempted", "correct"], ["attempted", "correct"]);
+          integer(counts.attempted, "topic attempts");
+          integer(counts.correct, "topic correct");
+          right += counts.correct;
+          wrong += counts.attempted - counts.correct;
+          if (!counts.attempted || counts.correct > counts.attempted || right > d.correct
+            || wrong > (d.attempted ?? d.questions) - d.correct) fail("Invalid topic results");
+        }
+      }
       if (d.style !== undefined) choice(d.style, "worksheet style", WORKSHEET_STYLES);
       if (d.topic_correct !== undefined) {
         fields(d.topic_correct, WORKSHEET_TOPICS);
