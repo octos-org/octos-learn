@@ -2209,21 +2209,24 @@ export function LearningWhiteboard({
         if (current !== restoredInkRef.current) continue;
         if (buffered || inkInput(current).buffered) {
           const activeDeadline = performance.now() + 2000;
-          let unmatchedDeadline: number | null = null;
+          const unmatchedDeadlines = new Map<object, number>();
           while (current === restoredInkRef.current) {
             const input = inkInput(current);
             if (!input.buffered) break;
             if (input.active) {
-              unmatchedDeadline = null;
               if (performance.now() >= activeDeadline) throw new Error("Ink input still active");
             } else {
-              // A lifted press may be a delayed stroke or an ignored second finger.
-              // Give it one delivery window from exit, regardless of how long it was held.
-              unmatchedDeadline ??= performance.now() + NATIVE_INK_DELIVERY_GRACE_MS;
-              if (performance.now() >= unmatchedDeadline) {
-                for (const press of input.unmatchedPresses) ignoredUnmatchedPresses.add(press);
-                break;
+              // A new stroke can lift while an ignored second finger is still waiting.
+              const now = performance.now();
+              for (const press of input.unmatchedPresses) {
+                let deadline = unmatchedDeadlines.get(press);
+                if (deadline === undefined) {
+                  deadline = now + NATIVE_INK_DELIVERY_GRACE_MS;
+                  unmatchedDeadlines.set(press, deadline);
+                }
+                if (now >= deadline) ignoredUnmatchedPresses.add(press);
               }
+              if (!inkInput(current).buffered) break;
             }
             await afterPaint();
           }

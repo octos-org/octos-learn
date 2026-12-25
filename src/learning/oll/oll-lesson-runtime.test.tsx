@@ -2368,6 +2368,34 @@ describe("OLL lesson Runtime integration", () => {
     expect(alert).not.toHaveBeenCalled();
   });
 
+  it("saves both strokes when a fresh primary press lifts during a second finger's exit grace period", async () => {
+    const { ink, touch, native, clock, snapshots, exit } = await nativeInkExit();
+    touch("pointerdown", 1);
+    native("down");
+    touch("pointerdown", 2);
+    touch("pointerup", 2);
+    touch("pointerup", 1);
+    native("up");
+    expect(ink.nativeInkPresses.presses).toMatchObject([{ pointerId: 2, ink: true }]);
+
+    const start = clock.now;
+    vi.mocked(paint.afterPaint).mockImplementation(async () => {
+      clock.now += 10;
+      // The entire new press happens between paints, before the old deadline.
+      if (clock.now - start === 140) {
+        touch("pointerdown", 1);
+        touch("pointerup", 1);
+      }
+      if (clock.now - start === 190) {
+        native("down");
+        native("up");
+      }
+    });
+    await exit();
+    expect(snapshots).toEqual([1, 2]);
+    expect(clock.now - start).toBe(190);
+  });
+
   it("rejects Home after two seconds if the native pointer is still held down", async () => {
     const { touch, native, clock, exit } = await nativeInkExit();
     touch("pointerdown", 1);
