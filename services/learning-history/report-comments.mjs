@@ -27,11 +27,13 @@ const FORBIDDEN = /掌握|学会|会了|精通|进步|提高|提升|退步|变�
 
 // Even when both numbers occur in the input, "1 out of 2" is not a report fact.
 const SCORE_CLAIMS = [
-  /满分|全(?:部)?(?:都)?(?:答|做)?对|(?:都|每题)(?:答|做)?对|全部正确|都正确|零错误|没有错题|百分之/,
+  /满分|(?:全(?:部)?(?:都)?|都|每题)(?:答|做)?对(?!应)|全部正确|都正确|零错误|没有错题|百分之/,
+  /(?:答|做)对了?(?:所有|全部)(?:的)?题|一题(?:也|都)?没(?:有)?错/,
   /(?:\d|[一二三四五六七八九零两]?百[零一二三四五六七八九十]*|[一二三四五六七八九]十[一二三四五六七八九]?)\s*分(?!钟)|\d\s*(?:%|[/⁄]\s*\d)/,
   /\b(?:full[ -]+marks?|perfect(?:ly)?|flawless(?:ly)?|no (?:errors?|mistakes?)|(?:\d+|hundred)\s*(?:per\s*cent|points?|marks?))\b/i,
   /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|hundred|x)\s+out\s+of\s+\w+/i,
-  /\b(?:all|every|everything)\s+(?:(?:the|one|of them|answers?|questions?|items?|problems?|were|are|was)\s+)*(?:right|correct(?:ly)?)\b/i,
+  /\b\d+\s+of\s+\d+\s+(?:right|correct(?:ly)?)\b/i,
+  /\b(?:all|every|everything)\s+(?:(?:the|one|single|of them|answers?|questions?|items?|problems?|were|are|was)\s+)*(?:right|correct(?:ly)?)\b/i,
 ];
 
 /** The report facts a comment may use, with the learner-facing Chinese names. */

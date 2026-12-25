@@ -57,7 +57,10 @@ export function chooseTitle(store, owner, titleId, { now = () => new Date().toIS
   return { title };
 }
 
-const byTime = (a, b) => a.occurred_at.localeCompare(b.occurred_at) || (a.seq ?? 0) - (b.seq ?? 0) || a.id.localeCompare(b.id);
+export const byTime = (a, b) => a.occurred_at.localeCompare(b.occurred_at) || (a.seq ?? 0) - (b.seq ?? 0)
+  // Unsequenced rule inputs can still contain simultaneous revisions.
+  || (a.kind === "worksheet_settled" && b.kind === a.kind && a.run_id === b.run_id ? a.data.percent - b.data.percent : 0)
+  || a.id.localeCompare(b.id);
 const learning = event => event.kind === "beat_completed" || event.kind === "task_attempt";
 const studying = event => learning(event) || event.kind === "question_submitted";
 const dayNumber = day => Date.parse(`${day}T00:00:00.000Z`) / DAY_MS;
@@ -66,8 +69,10 @@ const localHour = (event, offset) => new Date(Date.parse(event.occurred_at) + of
 const weekday = day => new Date(`${day}T00:00:00.000Z`).getUTCDay();
 const mondayOf = day => dayString(dayNumber(day) - ((weekday(day) + 6) % 7));
 
+const contributingRuns = evidence => [...new Set(evidence.map(event => event.run_id))];
+
 function mapAward(achievement_id, evidence, scope = "") {
-  return { achievement_id, scope, event: evidence.at(-1), mapEvidence: {
+  return { achievement_id, scope, event: evidence.at(-1), run_ids: contributingRuns(evidence), mapEvidence: {
     ids: [...new Set(evidence.map(item => item.id))],
     analysis_through: Math.max(...evidence.map(item => item.analysis_seq ?? 0)),
   } };
@@ -123,10 +128,7 @@ function worksheetAwards(all, { award, reach, progress, day }) {
   const high = event => event.data.percent >= WORKSHEET_HIGH_SCORE;
   const perfect = event => event.data.percent === 100;
   let comeback, streak;
-  // A correction only raises the score. Numeric order keeps :100 after :75 even on the same clock tick.
-  const bySettlement = (a, b) => a.occurred_at.localeCompare(b.occurred_at)
-    || a.data.worksheet_id.localeCompare(b.data.worksheet_id) || a.data.percent - b.data.percent || a.id.localeCompare(b.id);
-  const settlements = all.filter(event => event.kind === "worksheet_settled").sort(bySettlement);
+  const settlements = all.filter(event => event.kind === "worksheet_settled");
   for (const event of settlements) {
     const id = event.data.worksheet_id;
     if (!positions.has(id)) {
@@ -137,20 +139,20 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     latest[index] = event;
     if (!comeback && index > 0 && !high(latest[index - 1]) && event.data.percent >= 90) {
       comeback = event;
-      award("worksheet-comeback", event, "", latest[index - 1].id);
+      award("worksheet-comeback", event, { partner: latest[index - 1] });
     }
     // Only triples containing the changed sheet can newly qualify.
     if (!streak && high(event)) {
       for (let start = Math.max(0, index - 2); start <= index && start + 2 < latest.length; start++) {
         if (high(latest[start]) && high(latest[start + 1]) && high(latest[start + 2])) {
-          streak = event;
+          streak = latest.slice(start, start + 3);
+          award("worksheet-streak-3", event, { evidence: streak });
           break;
         }
       }
     }
   }
-  if (streak) award("worksheet-streak-3", streak);
-  else {
+  if (!streak) {
     let current = 0;
     for (let i = latest.length - 1; i >= 0 && high(latest[i]); i--) current++;
     progress.set("worksheet-streak-3", { current, target: 3 });
@@ -161,7 +163,7 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     reach(id, completed, ACHIEVEMENT_BY_ID.get(id).target);
   }
   const pair = completed.findIndex((event, i) => i > 0 && day(completed[i - 1]) === day(event));
-  if (pair > 0) award("worksheet-double-day", completed[pair], "", completed[pair - 1].id);
+  if (pair > 0) award("worksheet-double-day", completed[pair], { partner: completed[pair - 1] });
 
   // Count only the gain from each correction so the original crossing keeps its date and teacher.
   const accumulate = (id, count, target = ACHIEVEMENT_BY_ID.get(id).target) => {
@@ -169,9 +171,11 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     let current = 0;
     for (const event of settlements) {
       const { worksheet_id } = event.data, value = count(event.data);
-      current += value - (previous.get(worksheet_id) ?? 0);
-      previous.set(worksheet_id, value);
-      if (current >= target) return award(id, event);
+      const prior = previous.get(worksheet_id);
+      current += value - (prior ? count(prior.data) : 0);
+      if (value) previous.set(worksheet_id, event);
+      else previous.delete(worksheet_id);
+      if (current >= target) return award(id, event, { evidence: [...previous.values()] });
     }
     if (!ACHIEVEMENT_BY_ID.get(id).hidden) progress.set(id, { current, target });
   };
@@ -184,7 +188,7 @@ function worksheetAwards(all, { award, reach, progress, day }) {
     const first = settlements.find(event => count(event.data) > 0);
     if (first) firstCorrect.push(first);
   }
-  reach("worksheet-all-topics", firstCorrect.sort(bySettlement), WORKSHEET_TOPICS.length);
+  reach("worksheet-all-topics", firstCorrect.sort(byTime), WORKSHEET_TOPICS.length);
 
   const perfects = settlements.filter(perfect);
   award("worksheet-perfect", perfects[0]);
@@ -209,13 +213,13 @@ function worksheetAwards(all, { award, reach, progress, day }) {
  * toward counted ones. Pure: the caller supplies events, map and teachers. */
 export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcOffsetMinutes = 0 }) {
   const awards = [], progress = new Map();
-  const award = (id, event, scope = "", partner = null) => {
-    if (event) awards.push({ achievement_id: id, scope, event, ...(partner ? { partner } : {}) });
+  const award = (id, event, { scope = "", partner, evidence = partner ? [partner, event] : [event] } = {}) => {
+    if (event) awards.push({ achievement_id: id, scope, event, run_ids: contributingRuns(evidence), partner: partner?.id });
   };
   // The nth item of a time-ordered list meets a "reach n" rule; progress counts the rest.
-  const reach = (id, ordered, target) => {
-    if (ordered.length >= target) award(id, ordered[target - 1]);
-    else progress.set(id, { current: ordered.length, target });
+  const reach = (id, ordered, target, scope = "") => {
+    if (ordered.length >= target) award(id, ordered[target - 1], { scope, evidence: ordered.slice(0, target) });
+    else if (!scope) progress.set(id, { current: ordered.length, target });
   };
   const day = event => localDay(event.occurred_at, utcOffsetMinutes);
   const all = [...events].sort(byTime);
@@ -224,20 +228,29 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   const firstOfDay = new Map();
   for (const event of all.filter(studying)) if (!firstOfDay.has(day(event))) firstOfDay.set(day(event), event);
   const days = [...firstOfDay.keys()];
-  reach("three-days", days.map(d => firstOfDay.get(d)), 3);
-  reach("seven-days", days.map(d => firstOfDay.get(d)), 7);
-  reach("thirty-days", days.map(d => firstOfDay.get(d)), 30);
-  reach("hundred-days", days.map(d => firstOfDay.get(d)), 100);
-  for (let i = 1; i < days.length; i++) if (dayNumber(days[i]) - dayNumber(days[i - 1]) >= 30) { award("return-30", firstOfDay.get(days[i])); break; }
-  for (const d of days) if (weekday(d) === 0 && firstOfDay.has(dayString(dayNumber(d) - 1))) { award("weekend", firstOfDay.get(d)); break; }
-  let streak = 0, best = 0, lastWeek = null;
+  const visits = [...firstOfDay.values()];
+  reach("three-days", visits, 3);
+  reach("seven-days", visits, 7);
+  reach("thirty-days", visits, 30);
+  reach("hundred-days", visits, 100);
+  for (let i = 1; i < days.length; i++) {
+    const gap = dayNumber(days[i]) - dayNumber(days[i - 1]);
+    if (gap >= 30) { award("return-30", visits[i], { evidence: [visits[i - 1], visits[i]] }); break; }
+  }
+  for (const d of days) {
+    if (weekday(d) !== 0) continue;
+    const saturday = firstOfDay.get(dayString(dayNumber(d) - 1));
+    if (saturday) { award("weekend", firstOfDay.get(d), { evidence: [saturday, firstOfDay.get(d)] }); break; }
+  }
+  let streak = [], best = 0, lastWeek = null;
   for (const d of days) {
     const week = mondayOf(d);
     if (week === lastWeek) continue;
-    streak = lastWeek && dayNumber(week) - dayNumber(lastWeek) === 7 ? streak + 1 : 1;
-    lastWeek = week; best = Math.max(best, streak);
-    if (streak === 4) award("four-weeks", firstOfDay.get(d));
-    if (streak === 12) award("twelve-weeks", firstOfDay.get(d));
+    if (lastWeek && dayNumber(week) - dayNumber(lastWeek) !== 7) streak = [];
+    streak.push(firstOfDay.get(d));
+    if (best < 4 && streak.length === 4) reach("four-weeks", streak, 4);
+    if (best < 12 && streak.length === 12) reach("twelve-weeks", streak, 12);
+    lastWeek = week; best = Math.max(best, streak.length);
   }
   if (best < 4) progress.set("four-weeks", { current: best, target: 4 });
   if (best < 12) progress.set("twelve-weeks", { current: best, target: 12 });
@@ -253,7 +266,7 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   for (const first of lessons.values()) {
     const list = lessonsByDay.get(day(first)) ?? [];
     list.push(first); lessonsByDay.set(day(first), list);
-    if (list.length === 3) { award("three-a-day", first); break; }
+    if (list.length === 3) { reach("three-a-day", list, 3); break; }
   }
   const lessonsByTeacher = new Map();
   for (const [run, first] of lessons) {
@@ -266,8 +279,8 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   }
   const firstWithEach = ["alan", "doudou", "sufei"].map(teacher => lessonsByTeacher.get(teacher)?.[0]).filter(Boolean).sort(byTime);
   reach("three-teachers", firstWithEach, 3);
-  const hundredth = [...lessonsByTeacher.values()].filter(list => list.length >= 100).map(list => list[99]).sort(byTime)[0];
-  award("old-friend", hundredth);
+  const oldest = [...lessonsByTeacher.values()].filter(list => list.length >= 100).sort((a, b) => byTime(a[99], b[99]))[0];
+  if (oldest) reach("old-friend", oldest, 100);
   // Returning to a lesson after a week or more.
   const lastByRun = new Map();
   for (const event of all) {
@@ -314,7 +327,7 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   reach("hint-wise", hinted, 5);
   reach("ten-alone", alone, 10); reach("fifty-alone", alone, 50);
   reach("two-hundred", successes, 200);
-  if (successes.length >= 100 && successes[99].data.hints_used === 0) award("hundredth", successes[99]);
+  if (successes.length >= 100 && successes[99].data.hints_used === 0) reach("hundredth", successes, 100);
   const byRun = new Map();
   for (const [key, attempts] of tasks) {
     const run = key.split("\u0000")[0];
@@ -331,23 +344,33 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   award("first-image", questions.find(event => event.data.modality === "image"));
   award("first-voice", questions.find(event => event.data.modality === "voice"));
   reach("ten-questions", questions, 10); reach("fifty-questions", questions, 50);
-  const cancelled = all.filter(event => event.kind === "narration_ended" && event.data.reason === "cancelled");
-  award("interrupt", questions.find(question => cancelled.some(stop => stop.session_id === question.session_id
-    && Date.parse(question.occurred_at) - Date.parse(stop.occurred_at) >= 0 && Date.parse(question.occurred_at) - Date.parse(stop.occurred_at) <= 60_000)));
-  const perBoardDay = new Map();
+  const cancelled = new Map();
+  for (const event of all) {
+    if (event.kind === "narration_ended" && event.data.reason === "cancelled") cancelled.set(event.session_id, event);
+    if (event.kind !== "question_submitted") continue;
+    const stop = cancelled.get(event.session_id);
+    if (stop && Date.parse(event.occurred_at) - Date.parse(stop.occurred_at) <= 60_000) {
+      award("interrupt", event, { evidence: [stop, event] });
+      break;
+    }
+  }
+  const perBoardDay = new Map(), chains = new Map();
   let fiveInLesson, followUp;
-  const lastQuestion = new Map(), chain = new Map();
   for (const question of questions) {
     const key = `${question.session_id}\u0000${day(question)}`;
-    const count = (perBoardDay.get(key) ?? 0) + 1;
-    perBoardDay.set(key, count);
-    if (count === 5 && !fiveInLesson) fiveInLesson = question;
-    const previous = lastQuestion.get(question.session_id);
-    const length = previous && Date.parse(question.occurred_at) - Date.parse(previous.occurred_at) <= 10 * 60_000 ? chain.get(question.session_id) + 1 : 1;
-    chain.set(question.session_id, length); lastQuestion.set(question.session_id, question);
-    if (length === 3 && !followUp) followUp = question;
+    const list = perBoardDay.get(key) ?? [];
+    list.push(question);
+    perBoardDay.set(key, list);
+    if (list.length === 5) fiveInLesson ??= list;
+    const chain = chains.get(question.session_id) ?? [];
+    if (chain.length && Date.parse(question.occurred_at) - Date.parse(chain.at(-1).occurred_at) > 10 * 60_000) chain.length = 0;
+    chain.push(question);
+    chains.set(question.session_id, chain);
+    if (chain.length === 3) followUp ??= chain.slice();
+    if (fiveInLesson && followUp) break;
   }
-  award("five-in-lesson", fiveInLesson); award("follow-up", followUp);
+  if (fiveInLesson) reach("five-in-lesson", fiveInLesson, 5);
+  if (followUp) reach("follow-up", followUp, 3);
 
   // The map: footprints, lit stars, domains, schools, constellations, rings.
   const catalog = topicCatalog(), structure = topicStructure();
@@ -432,13 +455,13 @@ export function accountAwards({ events, factsByTopic, topics, teacherOfRun, utcO
   const years = [...new Set(days.map(d => d.slice(0, 4)))];
   const daysIn = (from, to) => days.filter(d => d >= from && d <= to).map(d => firstOfDay.get(d));
   for (const year of years) {
-    const seasonal = (id, event) => award(id, event, year);
+    const seasonal = (id, event) => award(id, event, { scope: year });
     seasonal("school-start", beats.find(event => inWindow(event, `${year}-09-01`, `${year}-09-14`)));
     seasonal("new-year", beats.find(event => inWindow(event, `${year}-01-01`, `${year}-01-03`)));
     seasonal("leap-day", beats.find(event => day(event) === `${year}-02-29`));
-    const national = daysIn(`${year}-10-01`, `${year}-10-07`); if (national.length >= 3) seasonal("national-day", national[2]);
-    const winter = daysIn(`${year}-01-15`, `${year}-02-20`); if (winter.length >= 7) seasonal("winter", winter[6]);
-    const summer = daysIn(`${year}-07-01`, `${year}-08-31`); if (summer.length >= 10) seasonal("summer", summer[9]);
+    reach("national-day", daysIn(`${year}-10-01`, `${year}-10-07`), 3, year);
+    reach("winter", daysIn(`${year}-01-15`, `${year}-02-20`), 7, year);
+    reach("summer", daysIn(`${year}-07-01`, `${year}-08-31`), 10, year);
     if (MID_AUTUMN[year]) { const center = `${year}-${MID_AUTUMN[year]}`; seasonal("mid-autumn", beats.find(event => inWindow(event, shift(center, -3), shift(center, 3)))); }
     if (SPRING_FESTIVAL[year]) {
       const newYear = `${year}-${SPRING_FESTIVAL[year]}`;
@@ -462,30 +485,38 @@ function hasDoubleDayPair(held, completed) {
     && Math.abs(Date.parse(event.occurred_at) - Date.parse(evidence.occurred_at)) < DAY_MS);
 }
 
-function teacherLookup(store, owner) {
-  const rows = store.db.prepare(`SELECT run_id, json_extract(body,'$.data.teacher_id') AS teacher FROM events
-    WHERE owner=? AND kind='question_routed' AND json_extract(body,'$.data.teacher_id') IS NOT NULL ORDER BY seq`).all(owner);
-  const teachers = new Map();
-  for (const row of rows) if (!teachers.has(row.run_id)) teachers.set(row.run_id, row.teacher);
-  return run => teachers.get(run) ?? null;
-}
-
-export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now = () => new Date().toISOString() } = {}, mappings = TOPIC_MAPPINGS) {
-  createAchievementSchema(store.db);
-  const snapshot = learningSnapshot(store, owner, undefined, mappings);
+/** Read the map and account rules at the same two cursors. Only the ceremony
+ * reconciles these candidates with previously announced achievements. */
+export function projectAchievements(store, owner, { through, analysis_through, utcOffsetMinutes = 0 } = {}, mappings = TOPIC_MAPPINGS) {
+  const snapshot = learningSnapshot(store, owner, through, mappings, analysis_through);
   const topics = [], factsByTopic = new Map();
   for (const { topic, course, papers } of mapTopics(snapshot, utcOffsetMinutes)) {
     topics.push(topic);
     factsByTopic.set(topic.topic_id, [...course, ...papers]);
   }
   const names = new Map(topics.map(topic => [topic.topic_id, topic.name]));
-  const events = store.db.prepare("SELECT seq,body FROM events WHERE owner=? AND seq<=? ORDER BY seq").all(owner, snapshot.through)
+  const events = store.db.prepare("SELECT seq,body FROM events WHERE owner=? AND seq<=? AND kind!='worksheet_settled' ORDER BY seq").all(owner, snapshot.through)
     .map(row => ({ ...JSON.parse(row.body), seq: row.seq }));
-  const teacherOfRun = teacherLookup(store, owner);
+  const teachers = new Map();
+  for (const { kind, run_id, data } of events) {
+    if (kind === "question_routed" && data.teacher_id && !teachers.has(run_id)) teachers.set(run_id, data.teacher_id);
+  }
+  const teacherOfRun = run => teachers.get(run) ?? null;
+  for (const paper of snapshot.worksheets) events.push(paper);
   const { awards, progress, worksheetCompletions } = accountAwards({ events, factsByTopic, topics, teacherOfRun, utcOffsetMinutes });
   awards.push(...qualifyingAwards(factsByTopic, utcOffsetMinutes));
   // A worksheet names the teacher who marked it; everything else belongs to the teacher of its lesson.
-  const presenter = event => event.kind === "worksheet_settled" ? event.data.teacher_id ?? null : teacherOfRun(event.run_id);
+  for (const award of awards) {
+    const { event } = award;
+    award.teacher_id = event.kind === "worksheet_settled" ? event.data.teacher_id ?? null : teacherOfRun(event.run_id);
+    award.earned_at = event.occurred_at;
+  }
+  return { snapshot, events, names, awards, progress, worksheetCompletions };
+}
+
+export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now = () => new Date().toISOString() } = {}, mappings = TOPIC_MAPPINGS) {
+  createAchievementSchema(store.db);
+  const { snapshot, events, names, awards, progress, worksheetCompletions } = projectAchievements(store, owner, { utcOffsetMinutes }, mappings);
   const fresh = new Set();
   store.db.exec("BEGIN IMMEDIATE");
   try {
@@ -505,7 +536,7 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
       if (!candidate && held.achievement_id === "worksheet-double-day" && hasDoubleDayPair(held, worksheetCompletions)) continue;
       if (!candidate) store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?").run(owner, held.achievement_id, held.scope);
       else store.db.prepare("UPDATE achievements SET evidence_event_id=?,partner_event_id=?,earned_at=?,teacher_id=?,map_evidence=? WHERE owner=? AND achievement_id=? AND scope=?")
-        .run(candidate.event.id, candidate.partner ?? null, candidate.event.occurred_at, presenter(candidate.event), candidate.mapEvidence ? JSON.stringify(candidate.mapEvidence) : null, owner, held.achievement_id, held.scope);
+        .run(candidate.event.id, candidate.partner ?? null, candidate.earned_at, candidate.teacher_id, candidate.mapEvidence ? JSON.stringify(candidate.mapEvidence) : null, owner, held.achievement_id, held.scope);
     }
     // Withdraw awards whose evidence no longer exists (deleted run or session).
     store.db.prepare(`DELETE FROM achievements WHERE owner=? AND NOT EXISTS(
@@ -513,8 +544,8 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
     const insert = store.db.prepare(`INSERT OR IGNORE INTO achievements(owner,achievement_id,scope,rules_version,evidence_event_id,partner_event_id,earned_at,teacher_id,awarded_at,map_evidence)
       VALUES(?,?,?,?,?,?,?,?,?,?)`);
     for (const award of awards) {
-      const inserted = insert.run(owner, award.achievement_id, award.scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.partner ?? null, award.event.occurred_at,
-        presenter(award.event), now(), award.mapEvidence ? JSON.stringify(award.mapEvidence) : null);
+      const inserted = insert.run(owner, award.achievement_id, award.scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.partner ?? null, award.earned_at,
+        award.teacher_id, now(), award.mapEvidence ? JSON.stringify(award.mapEvidence) : null);
       if (inserted.changes) fresh.add(`${award.achievement_id}\u0000${award.scope}`);
     }
     store.db.exec("COMMIT");

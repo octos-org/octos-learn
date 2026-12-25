@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { canonicalHistoryJson } from "./event-contract.mjs";
-import { createAchievementSchema } from "./achievements.mjs";
+import { byTime, projectAchievements } from "./achievements.mjs";
 import { latestWorksheets } from "./worksheet-facts.mjs";
-import { MAP_RULES_VERSION, MAP_STATE_RANK, localDay, learningSnapshot, lightsStar, topicState } from "./map-progress.mjs";
+import { MAP_RULES_VERSION, MAP_STATE_RANK, localDay, topicState } from "./map-progress.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 // A weekly report is computed on request from the same facts as the learning
@@ -22,9 +22,7 @@ export const isWeekStart = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isN
   && new Date(`${day}T00:00:00.000Z`).toISOString().slice(0, 10) === day && weekStartOf(day) === day;
 
 const learning = event => event.kind === "beat_completed" || event.kind === "task_attempt";
-// A stable sort leaves simultaneous corrections of one sheet in sequence order.
-const ordered = events => [...events].sort((a, b) => a.occurred_at.localeCompare(b.occurred_at)
-  || (a.kind === "worksheet_settled" ? a.run_id : a.id).localeCompare(b.kind === "worksheet_settled" ? b.run_id : b.id));
+const ordered = events => [...events].sort(byTime);
 
 function reportHash(rules_version, facts) {
   // Preserve existing comment jobs when adding zero-valued fields to a
@@ -43,7 +41,7 @@ function reportHash(rules_version, facts) {
  * report. Sequence selects the revision, local time selects the period. */
 function periodFacts(store, owner, { from, until, utcOffsetMinutes, through, analysis_through }, mappings) {
   const inPeriod = event => event.occurred_at >= from && event.occurred_at < until;
-  const snapshot = learningSnapshot(store, owner, through, mappings, analysis_through);
+  const { snapshot, events, names, awards } = projectAchievements(store, owner, { through, analysis_through, utcOffsetMinutes }, mappings);
   const first = new Map();
   for (const event of snapshot.worksheets) {
     const id = event.data.worksheet_id;
@@ -55,9 +53,7 @@ function periodFacts(store, owner, { from, until, utcOffsetMinutes, through, ana
     .filter(event => inPeriod(first.get(event.data.worksheet_id)));
   const counted = new Set(completed.map(event => event.id));
 
-  const events = store.db.prepare(`SELECT body FROM events WHERE owner=? AND seq<=?
-    AND kind IN ('beat_completed','task_attempt','question_submitted')`).all(owner, snapshot.through).map(row => JSON.parse(row.body));
-  const period = events.filter(inPeriod);
+  const period = events.filter(event => (learning(event) || event.kind === "question_submitted") && inPeriod(event));
   // Keep deletion dependencies beside the facts they justified, outside
   // the public report, its digest and the model input.
   const runIds = new Set([...period, ...completed].map(event => event.run_id));
@@ -100,36 +96,13 @@ function periodFacts(store, owner, { from, until, utcOffsetMinutes, through, ana
       worksheet_correct: sheets.reduce((sum, event) => sum + event.data.correct, 0) });
   }
 
-  // Awards are evaluated after each upload; the report only reads them, so it
-  // never consumes the "new" announcement shown in the classroom.
-  createAchievementSchema(store.db);
-  const achievements = store.db.prepare(`SELECT a.achievement_id,a.scope,a.earned_at,a.teacher_id,
-      e.run_id,p.run_id AS partner_run,
-      CASE WHEN a.achievement_id='teach-lit-star' AND a.map_evidence IS NULL
-        THEN json_extract(e.body,'$.data.topic_id') END AS legacy_taught_topic,
-      (SELECT json_group_array(d.run_id) FROM json_each(a.map_evidence,'$.ids') dep
-        JOIN events d ON d.owner=a.owner AND d.event_id=dep.value AND d.seq<=?) AS map_runs
-    FROM achievements a JOIN events e ON e.owner=a.owner AND e.event_id=a.evidence_event_id
-    LEFT JOIN events p ON p.owner=a.owner AND p.event_id=a.partner_event_id
-    WHERE a.owner=? AND a.earned_at>=? AND a.earned_at<? AND e.seq<=?
-      AND (a.partner_event_id IS NULL OR p.seq<=?)
-      AND (a.map_evidence IS NULL OR (json_extract(a.map_evidence,'$.analysis_through')<=?
-        AND json_array_length(map_runs)=json_array_length(a.map_evidence,'$.ids')))
-    ORDER BY a.earned_at,a.achievement_id,a.scope`)
-    .all(snapshot.through, owner, from, until, snapshot.through, snapshot.through, snapshot.analysis_through)
-    .flatMap(({ run_id, partner_run, map_runs, legacy_taught_topic, ...row }) => {
-      // Before the first evaluation after upgrade, a teaching award only
-      // references the lesson. Never use a later success to justify its date.
-      if (legacy_taught_topic) {
-        const topic = snapshot.topics.find(t => t.topic_id === legacy_taught_topic);
-        const lit = topic && ordered([...topic.course, ...topic.papers]).find(lightsStar);
-        if (!lit || lit.occurred_at > row.earned_at) return [];
-        runIds.add(lit.run_id);
-      }
-      runIds.add(run_id);
-      if (partner_run) runIds.add(partner_run);
-      for (const run of JSON.parse(map_runs)) runIds.add(run);
-      return { ...row, topic_name: row.scope ? snapshot.topics.find(topic => topic.topic_id === row.scope)?.name ?? null : null };
+  // Preserve the original SQLite ordering (binary collation) in the digest.
+  const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const achievements = awards.filter(a => a.earned_at >= from && a.earned_at < until)
+    .sort((a, b) => compare(a.earned_at, b.earned_at) || compare(a.achievement_id, b.achievement_id) || compare(a.scope, b.scope))
+    .map(({ achievement_id, scope, earned_at, teacher_id, run_ids }) => {
+      for (const run of run_ids) runIds.add(run);
+      return { achievement_id, scope, earned_at, teacher_id, topic_name: names.get(scope) ?? null };
     });
   return { through: snapshot.through, analysisThrough: snapshot.analysis_through, runIds, firstLearning, activity, topics, achievements };
 }

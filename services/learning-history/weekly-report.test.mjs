@@ -160,9 +160,51 @@ test("a correction across both boundaries raises the prior state without repeati
 test("zero worksheet fields preserve the previous report digest and its existing comment", () => {
   const store = new HistoryStore(":memory:");
   try {
+    // Keep the original digest fixture free of in-period awards.
+    store.append("alice", [beat("earlier", "prior", "2026-10-06T02:00:00.000Z")]);
     store.append("alice", [beat("b", "r", "2026-10-13T02:00:00.000Z")]);
     const week = queryWeeklyReport(store, "alice", { weekStart: "2026-10-12" }, []);
     assert.equal(week.report_sha256, "1f45174fddf5f6aaad0f74fdea4bb3f98453f29cbcc382cc4ca31a2a6c316942");
+  } finally { store.close(); }
+});
+
+test("simultaneous papers follow event sequence for map changes, awards and teacher attribution", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const when = "2026-06-01T12:00:00.000Z";
+    const papers = ["z", "m", "a"].map((id, i) => {
+      const event = paper(id, when, 1);
+      event.data.teacher_id = ["alan", "doudou", "sufei"][i];
+      return event;
+    });
+    const { through } = store.append("alice", papers.slice(0, 2));
+    const week = through => queryWeeklyReport(store, "alice", { weekStart: "2026-06-01", through, analysis_through: 0 });
+    const earlier = week(through);
+    store.append("alice", [papers[2]]);
+    evaluateAchievements(store, "alice");
+    assert.deepEqual(week(through), earlier);
+    assert.ok(!earlier.achievements.some(a => a.achievement_id === "worksheet-three"));
+    const current = week();
+    assert.equal(current.topics.find(t => t.topic_id === slope).change.evidence_event_id, papers[0].id);
+    for (const [id, teacher] of [["first-star", "alan"], ["worksheet-first", "alan"], ["worksheet-three", "sufei"]]) {
+      assert.equal(current.achievements.find(a => a.achievement_id === id).teacher_id, teacher);
+    }
+  } finally { store.close(); }
+});
+
+test("a teacher route uploaded later cannot change an older report snapshot", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const when = "2026-06-01T12:00:00.000Z";
+    const { through } = store.append("alice", [beat("b", "r", when)]);
+    const month = through => queryMonthlyReport(store, "alice", { month: "2026-06", through, analysis_through: 0 });
+    const earlier = month(through);
+    store.append("alice", [{ ...base("route", "r", when), kind: "question_routed", question_id: "q",
+      data: { conversation_route: "direct-action", teacher_id: "alan", teacher_name: "阿澜" } }]);
+    evaluateAchievements(store, "alice");
+    assert.deepEqual(month(through), earlier);
+    assert.equal(earlier.achievements.find(a => a.achievement_id === "first-footprint").teacher_id, null);
+    assert.equal(month().achievements.find(a => a.achievement_id === "first-footprint").teacher_id, "alan");
   } finally { store.close(); }
 });
 

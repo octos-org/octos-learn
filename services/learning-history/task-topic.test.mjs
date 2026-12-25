@@ -163,12 +163,21 @@ test("map and report replay pin automatic associations independently from histor
     finish(analysis, analysis.claim("alice").tasks[0]);
     finish(analysis, analysis.claim("alice").tasks[0]);
     evaluateAchievements(store, "alice");
-    queries.forEach((query, index) => {
-      const current = query({ through });
+    const mapped = queries.map(query => query({ through }));
+    mapped.forEach((current, index) => {
       assert.equal(current.topics[0].topic_id, plotting);
       assert.ok(current.analysis_through > earlier[index].analysis_through);
       if (current.achievements) assert.ok(current.achievements.some(item => item.achievement_id === "first-star"));
-      assert.deepEqual(query({ through, analysis_through: earlier[index].analysis_through }), earlier[index]);
+      assert.deepEqual(queries[index]({ through, analysis_through: earlier[index].analysis_through }), earlier[index]);
+    });
+    // Reanalysis can withdraw a link even though the ceremony has already announced the star.
+    analysis.reanalyze("alice", "source");
+    finish(analysis, analysis.claim("alice").tasks[0], true);
+    queries.forEach((query, index) => {
+      const current = query({ through });
+      assert.deepEqual(current.topics, []);
+      if (current.achievements) assert.ok(!current.achievements.some(item => item.achievement_id === "first-star"));
+      assert.deepEqual(query({ through, analysis_through: mapped[index].analysis_through }), mapped[index]);
     });
   } finally { store.close(); }
 });

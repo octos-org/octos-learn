@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HistoryStore } from "./store.mjs";
 import { ReportCommentStore, REPORT_COMMENT_DAILY_LIMIT, buildCommentInput, validateReportComment } from "./report-comments.mjs";
-import { queryWeeklyReport } from "./weekly-report.mjs";
+import { evaluateAchievements } from "./achievements.mjs";
+import { queryMonthlyReport, queryWeeklyReport } from "./weekly-report.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 const candidate = TOPIC_MAPPINGS[0];
@@ -145,16 +146,73 @@ test("a worksheet-only week can receive a comment without exposing scores or ans
   } finally { store.close(); }
 });
 
+const paper = (id, when, topic, correct) => ({
+  version: 1, id: `worksheet:${id}:${correct * 50}`, run_id: `worksheet:${id}`, session_id: id,
+  device_id: "worksheets", occurred_at: when, kind: "worksheet_settled",
+  data: { worksheet_id: id, teacher_id: "sufei", mode: "regular", correct, questions: 2, percent: correct * 50,
+    topic_results: { [topic]: { attempted: 2, correct } } },
+});
+
+test("reading reports before the ceremony keeps both digests and the completed comment stable", () => {
+  const store = open();
+  try {
+    const { through } = store.append("alice", [paper("first", "2026-10-13T01:00:00.000Z", "mt_WBdHkc2HTf", 1)]);
+    const cursor = { through, analysis_through: 0 };
+    const week = () => queryWeeklyReport(store, "alice", { ...cursor, weekStart: "2026-10-12" });
+    const month = () => queryMonthlyReport(store, "alice", { ...cursor, month: "2026-10" });
+    const before = [week(), month()];
+    const comments = new ReportCommentStore(store);
+    const [task] = comments.claim("alice", 0).tasks;
+    const candidate = { schema: 1, input_sha256: task.input.input_sha256, comment: "这周你完成了一份练习卷。" };
+    assert.ok(comments.execution("alice", task.id, task.lease_id, execution(TURN)).recorded);
+    assert.ok(comments.complete("alice", task.id, task.lease_id, candidate).recorded);
+    const ceremony = evaluateAchievements(store, "alice");
+    assert.ok(ceremony.achievements.some(a => a.achievement_id === "worksheet-first" && a.new));
+    assert.deepEqual([week(), month()], before);
+    for (const report of before) {
+      assert.equal(report.achievements.find(a => a.achievement_id === "first-star").teacher_id, "sufei");
+    }
+    assert.equal(comments.commentFor("alice", week(), task.teacher_id), candidate.comment);
+    assert.deepEqual(comments.claim("alice", 0).tasks, []);
+    assert.equal(store.db.prepare("SELECT count(*) n FROM report_comment_jobs").get().n, 1);
+  } finally { store.close(); }
+});
+
+for (const state of ["leased", "complete"]) {
+  test(`deleting the middle May paper removes a ${state} June comment for worksheet-three`, () => {
+    const store = new HistoryStore(":memory:", { now: () => "2026-06-08T12:00:00.000Z" });
+    try {
+      const papers = ["2026-05-20", "2026-05-27", "2026-06-02"].map((day, i) =>
+        paper(String(i), `${day}T12:00:00.000Z`, "mt_WBdHkc2HTf", 1));
+      store.append("alice", papers);
+      evaluateAchievements(store, "alice");
+      const report = queryWeeklyReport(store, "alice", { weekStart: "2026-06-01" });
+      assert.deepEqual(report.achievements.map(a => a.achievement_id), ["worksheet-three"]);
+      const comments = new ReportCommentStore(store);
+      const [task] = comments.claim("alice", 0).tasks;
+      const candidate = { schema: 1, input_sha256: task.input.input_sha256, comment: "这周又完成了一份练习卷。" };
+      const complete = () => comments.complete("alice", task.id, task.lease_id, candidate).recorded;
+      assert.ok(comments.execution("alice", task.id, task.lease_id, execution(TURN)).recorded);
+      if (state === "complete") {
+        assert.ok(complete());
+        assert.equal(comments.commentFor("alice", report, task.teacher_id), candidate.comment);
+      }
+      store.deleteRun("alice", papers[1].run_id);
+      assert.equal(comments.job("alice", task.id), null);
+      assert.equal(complete(), false);
+      assert.equal(comments.commentFor("alice", report, task.teacher_id), null);
+      assert.deepEqual(queryWeeklyReport(store, "alice", { weekStart: "2026-06-01" }).achievements, []);
+    } finally { store.close(); }
+  });
+}
+
 test("deletion follows the worksheet behind state_before and skips an unrelated correction in the week", () => {
   const store = open();
-  const paper = (id, when, topic, correct) => ({
-    version: 1, id: `worksheet:${id}:${correct * 50}`, run_id: `worksheet:${id}`, session_id: id,
-    device_id: "worksheets", occurred_at: when, kind: "worksheet_settled",
-    data: { worksheet_id: id, mode: "regular", correct, questions: 2, percent: correct * 50,
-      topic_results: { [topic]: { attempted: 2, correct } } },
-  });
   try {
-    store.append("alice", [paper("prior", "2026-10-08T10:00:00.000Z", "mt_WBdHkc2HTf", 0),
+    // Leave five earlier papers even after deletion, with perfect and comeback already earned.
+    store.append("alice", [paper("prior", "2026-10-07T10:00:00.000Z", "mt_WBdHkc2HTf", 0),
+      paper("perfect", "2026-10-08T10:00:00.000Z", "mt_yTWxkzzoOZ", 2),
+      ...[1, 2, 3].map(i => paper(`extra-${i}`, `2026-10-08T1${i}:00:00.000Z`, "mt_yTWxkzzoOZ", 1)),
       paper("other", "2026-10-09T10:00:00.000Z", "mt_yTWxkzzoOZ", 1),
       paper("current", "2026-10-12T10:00:00.000Z", "mt_WBdHkc2HTf", 1),
       paper("other", "2026-10-13T10:00:00.000Z", "mt_yTWxkzzoOZ", 2)]);
@@ -162,8 +220,11 @@ test("deletion follows the worksheet behind state_before and skips an unrelated 
     const [task] = comments.claim("alice", 0).tasks;
     assert.deepEqual(task.input.topics.map(t => [t.before, t.after]), [["正在练习", "做出来过"]]);
     assert.deepEqual(JSON.parse(store.db.prepare("SELECT run_ids FROM report_comment_jobs").get().run_ids), ["worksheet:current", "worksheet:prior"]);
+    const digest = () => queryWeeklyReport(store, "alice", { weekStart: "2026-10-12" }).report_sha256;
+    const before = digest();
     store.deleteRun("alice", "worksheet:other");
     assert.ok(comments.job("alice", task.id));
+    assert.equal(digest(), before);
     store.deleteRun("alice", "worksheet:prior");
     assert.equal(comments.job("alice", task.id), null);
   } finally { store.close(); }
@@ -175,11 +236,13 @@ test("a number matching an activity count does not authorize bilingual worksheet
   for (const language of ["zh-CN", "en-US"]) {
     const check = comment => validateReportComment({ ...input, language }, { input_sha256: "x", schema: 1, comment });
     for (const claim of ["这份练习卷全对了！", "这次你得了满分。", "这次拿了一百分！", "你全部答对了！", "正确的有百分之百。",
+      "你答对了所有题目！", "这次练习卷一题没错！", "You got 2 of 2 right.", "You got every single question right.",
       "You earned full marks!", "You got 1 out of 2.", "You got two out of two!", "You got 1/2.", "You got 100%.",
       "You got １００％!", "It was perfect!", "All answers were correct.", "You got them all right!"]) {
       assert.throws(() => check(claim), /claims more/, claim);
     }
     assert.equal(check("这周回顾了分数乘整数。"), "这周回顾了分数乘整数。");
+    assert.equal(check("这两份练习卷都对应同一颗星。"), "这两份练习卷都对应同一颗星。");
     assert.equal(check("You worked on 2 lessons this week."), "You worked on 2 lessons this week.");
   }
 });

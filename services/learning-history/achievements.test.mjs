@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HistoryStore } from "./store.mjs";
-import { evaluateAchievements } from "./achievements.mjs";
+import { evaluateAchievements, projectAchievements } from "./achievements.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 const candidate = TOPIC_MAPPINGS[0];
@@ -110,6 +110,22 @@ const sheet = (id, when, topic, correct = 1) => ({
     topic_results: { [topic]: { attempted: 2, correct } } },
 });
 
+test("aggregate awards include exactly the contributing runs at their first crossing", () => {
+  const store = new HistoryStore(":memory:");
+  try {
+    const papers = [2, 0, 2, 1, 2].map((correct, i) => sheet(String(i), at(5, i + 1), slope, correct));
+    const correction = sheet("3", at(5, 6), slope, 2);
+    store.append("alice", [...papers, correction, sheet("later", at(5, 7), slope, 2)]);
+    store.db.exec("PRAGMA query_only=ON");
+    const { awards } = projectAchievements(store, "alice");
+    const sources = id => awards.find(a => a.achievement_id === id).run_ids;
+    assert.deepEqual(sources("worksheet-three"), papers.slice(0, 3).map(p => p.run_id));
+    assert.deepEqual(sources("worksheet-perfect-3"), [papers[0].run_id, papers[2].run_id, papers[4].run_id]);
+    assert.deepEqual(sources("worksheet-streak-3"), papers.slice(2).map(p => p.run_id));
+    assert.equal(awards.find(a => a.achievement_id === "worksheet-streak-3").event.id, correction.id);
+  } finally { store.close(); }
+});
+
 test("worksheet stars drive map ladders, hard prerequisites and rings, but never unassisted task awards", async () => {
   const { topicCatalog } = await import("./topic-catalog.mjs");
   const store = new HistoryStore(":memory:");
@@ -126,6 +142,8 @@ test("worksheet stars drive map ladders, hard prerequisites and rings, but never
     // A later revision must not move the original first star or fifth day.
     store.append("alice", [sheet("p0", at(6, 1), ids[0], 2)]);
     const awards = new Map(read().achievements.map(item => [item.achievement_id, item]));
+    const projected = projectAchievements(store, "alice", {}, []).awards;
+    assert.deepEqual(projected.find(a => a.achievement_id === "ten-stars").run_ids, papers.map(p => p.run_id));
     for (const [id, event] of [["first-star", papers[0]], ["ten-stars", papers[9]], ["first-constellation", papers[1]], ["ring-max", visits[3]]]) {
       const award = awards.get(id);
       assert.deepEqual([award.evidence_event_id, award.earned_at, award.teacher_id], [event.id, event.occurred_at, "alan"], id);
