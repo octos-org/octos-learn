@@ -151,9 +151,9 @@ export function saveWhiteboardQuestions(
   sessionId: string,
   questions: WhiteboardQuestionRecord[],
   storage: Storage = localStorage,
-): void {
-  if (questions.some((question) => !validQuestion(question, sessionId))) return;
-  writeRecoverableJson(
+): boolean {
+  if (questions.some((question) => !validQuestion(question, sessionId))) return false;
+  return writeRecoverableJson(
     storage,
     whiteboardQuestionsStorageKey(sessionId),
     questions,

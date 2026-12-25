@@ -44,6 +44,7 @@ import {
   invokeSkillAction,
   listSkillActions,
   listSkillActionJobs,
+  type SkillActionDefinition,
   type SkillActionJob,
 } from "@/api/skill-actions";
 import { sendMessage } from "@/runtime/ui-protocol-send";
@@ -388,16 +389,27 @@ function useWorksheetFocus() {
   return { worksheetFocus, autoPlayHeld, enterWorksheet, leaveWorksheet };
 }
 
-// A board may close and reopen while its lesson invocation is still in flight.
-const worksheetFailureListeners = new Set<(sessionId: string, turnId: string) => void>();
-function failWorksheetQuestion(sessionId: string, turnId: string) {
+// A board may close and reopen during invocation or the final session-file lookup.
+type QuestionSettlement = Pick<WhiteboardQuestionRecord, "error" | "errorCode" | "lessonPlugins"> & {
+  status: "answered" | "failed";
+};
+const questionSettlementListeners = new Set<(sessionId: string, turnId: string, patch: QuestionSettlement, jobId?: string) => void>();
+function settleQuestion(sessionId: string, turnId: string, patch: QuestionSettlement, jobId?: string) {
   const questions = loadWhiteboardQuestions(sessionId);
   const question = questions.find((candidate) => candidate.id === turnId);
+  let saved = true;
   if (question?.status === "pending") {
-    question.status = "failed";
-    saveWhiteboardQuestions(sessionId, questions);
+    Object.assign(question, patch);
+    saved = saveWhiteboardQuestions(sessionId, questions);
   }
-  for (const notify of worksheetFailureListeners) notify(sessionId, turnId);
+  for (const notify of questionSettlementListeners) notify(sessionId, turnId, patch, jobId);
+  if (jobId && saved) removePendingLessonJob(sessionId, jobId);
+}
+
+function removePendingLessonJob(sessionId: string, jobId: string) {
+  // Other turns may have started while this job's files were being checked.
+  const jobs = loadPendingLessonJobs(sessionId);
+  if (jobs.delete(jobId)) savePendingLessonJobs(sessionId, jobs);
 }
 
 /** Use the worksheet reader's upload budget. A timeout still leaves the text lesson available. */
@@ -820,6 +832,18 @@ export function LearningWorkspace({
       return next;
     });
   }, [setWhiteboardQuestions]);
+  useLayoutEffect(() => {
+    const settle = (board: string, turnId: string, patch: QuestionSettlement, jobId?: string) => {
+      if (board !== sessionId) return;
+      updateWhiteboardQuestion(turnId, patch);
+      // A reopened board may already have restored the job from storage.
+      if (jobId && pendingLessonJobsRef.current.delete(jobId) && !pendingLessonJobsRef.current.size) {
+        setOllGenerationSessionId(null);
+      }
+    };
+    questionSettlementListeners.add(settle);
+    return () => { questionSettlementListeners.delete(settle); };
+  }, [sessionId, updateWhiteboardQuestion]);
   const setWhiteboardQuestionStatus = useCallback((
     questionId: string,
     status: WhiteboardQuestionStatus,
@@ -1350,20 +1374,27 @@ export function LearningWorkspace({
   // supplies it. Only the latest read may apply.
   useEffect(() => {
     let cancelled = false, latest = 0;
+    const lists: Record<string, SkillActionDefinition[]> = {};
     const readSupport = () => {
       const read = ++latest;
-      void Promise.resolve()
-        .then(() => Promise.all([listSkillActions(sessionId, "learning.composer"), listSkillActions(sessionId, "learning.selection")]))
-        .then((lists) => { if (!cancelled && read === latest) {
-          const actions = lists.flat();
+      // Upload ink only after a fresh selection lookup, independently of composer availability.
+      scratchLessonSupported.current = false;
+      for (const surface of ["learning.composer", "learning.selection"]) {
+        void listSkillActions(sessionId, surface).then((list) => {
+          if (cancelled || read !== latest) return;
+          lists[surface] = list;
+          const actions = [...(lists["learning.composer"] ?? []), ...(lists["learning.selection"] ?? [])];
           lessonContextFields.current = lessonContextSupport(actions);
-          scratchLessonSupported.current = lessonContextFields.current.get(SELECTION_LESSON_ACTION)?.has("current_lesson") === true
-            && !actions.some(action => action.id === SELECTION_LESSON_ACTION && action.available === false);
+          if (surface === "learning.selection") {
+            scratchLessonSupported.current = list.some(action => action.id === SELECTION_LESSON_ACTION)
+              && !list.some(action => action.id === SELECTION_LESSON_ACTION && action.available === false)
+              && lessonContextFields.current.get(SELECTION_LESSON_ACTION)?.has("current_lesson") === true;
+          }
           subjectPluginFields.current = subjectPluginSupport(actions);
           componentScoresActions.current = componentScoresSupport(actions);
           languageAwareActions.current = new Set(actions.filter(action => "language" in ((action.input_schema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {})).map(action => action.id));
-        } })
-        .catch(() => { /* keep the last known support; unknown means fields are not sent */ });
+        }).catch(() => { /* keep known context fields; scratch stays disabled on lookup failure */ });
+      }
     };
     const onConnected = () => {
       readSupport();
@@ -1542,15 +1573,18 @@ export function LearningWorkspace({
         handleTurnComplete(turnId);
         return;
       }
+      const recovery = loadPendingLessonJobs(sessionId);
       jobs.forEach((job) => {
-        pendingLessonJobsRef.current.set(job.job_id, {
+        const pending: PendingLessonJobRecord = {
           jobId: job.job_id,
           turnId,
           referenceIds: [],
           actionId,
-        });
+        };
+        pendingLessonJobsRef.current.set(job.job_id, pending);
+        recovery.set(job.job_id, pending);
       });
-      savePendingLessonJobs(sessionId, pendingLessonJobsRef.current);
+      savePendingLessonJobs(sessionId, recovery);
       setOllGenerationSessionId(sessionId);
     } catch (cause) {
       learnTrace.recordOnce(`${turnId}:skill-invocation-failed`, {
@@ -2339,10 +2373,14 @@ export function LearningWorkspace({
         recordFailedRequest(historyRecorder, pending.turnId, job.job_id, job.status === "cancelled" ? "cancelled" : "failed", "job-ended");
       }
       pendingLessonJobsRef.current.delete(job.job_id);
-      savePendingLessonJobs(sessionId, pendingLessonJobsRef.current);
       const sameTurnStillRunning = [...pendingLessonJobsRef.current.values()]
         .some((candidate) => candidate.turnId === pending.turnId);
-      if (sameTurnStillRunning) return;
+      if (sameTurnStillRunning) {
+        removePendingLessonJob(sessionId, job.job_id);
+        return;
+      }
+      // Keep the last recovery record until the card is settled on its original board.
+      const settle = (patch: QuestionSettlement) => settleQuestion(sessionId, pending.turnId, patch, job.job_id);
       setOllGenerationSessionId(null);
       const projectedArtifacts = lessonJobArtifacts(job, pending.turnId);
       let artifacts = projectedArtifacts;
@@ -2367,6 +2405,7 @@ export function LearningWorkspace({
       if (job.status === "succeeded") {
         const nonLesson = lessonJobNonLessonResponse(job);
         if (nonLesson) {
+          settle({ status: "answered" });
           handleTurnComplete(pending.turnId);
           const learnerResponse = nonLesson.learnerResponse || (
             nonLesson.disposition === "ignore"
@@ -2391,7 +2430,7 @@ export function LearningWorkspace({
           recordFailedRequest(historyRecorder, pending.turnId, job.job_id, "failed", "missing-artifact");
           const message = tr("课程已经生成，但白板没有收到课程内容，请重试。");
           failedQuestionErrorsRef.current.set(pending.turnId, message);
-          updateWhiteboardQuestion(pending.turnId, {
+          settle({
             status: "failed",
             error: message,
           });
@@ -2402,7 +2441,7 @@ export function LearningWorkspace({
           return;
         }
         const lessonPlugins = parseLessonPlugins(lessonJobMetadata(job)?.lesson_plan_plugins);
-        updateWhiteboardQuestion(pending.turnId, {
+        settle({
           status: "answered",
           ...(lessonPlugins ? { lessonPlugins } : {}),
         });
@@ -2410,7 +2449,7 @@ export function LearningWorkspace({
         return;
       }
       if (hasLessonArtifact) {
-        setWhiteboardQuestionStatus(pending.turnId, "answered");
+        settle({ status: "answered" });
         setSendError(tr("后续课程内容没有生成完成，已经保留并展示成功生成的部分。"));
         handleTurnComplete(pending.turnId);
         return;
@@ -2419,7 +2458,7 @@ export function LearningWorkspace({
       const errorCode = lessonModelErrorCode(job.result);
       setSendErrorCode(errorCode);
       failedQuestionErrorsRef.current.set(pending.turnId, message);
-      updateWhiteboardQuestion(pending.turnId, {
+      settle({
         status: "failed",
         error: message,
         errorCode,
@@ -2481,8 +2520,6 @@ export function LearningWorkspace({
     learnTrace,
     packagedPlayback,
     sessionId,
-    setWhiteboardQuestionStatus,
-    updateWhiteboardQuestion,
   ]);
 
   // Clear the previous session's selection before displaying the new board.
@@ -3646,13 +3683,6 @@ export function LearningWorkspace({
   // An upload is local to this submission. Only link a persistent board question once it can actually launch.
   const latestWorksheet = useRef(worksheet);
   useLayoutEffect(() => { latestWorksheet.current = worksheet; }, [worksheet]);
-  useLayoutEffect(() => {
-    const fail = (board: string, turnId: string) => {
-      if (board === sessionId) setWhiteboardQuestionStatus(turnId, "failed");
-    };
-    worksheetFailureListeners.add(fail);
-    return () => { worksheetFailureListeners.delete(fail); };
-  }, [sessionId, setWhiteboardQuestionStatus]);
   const worksheetLaunch = useRef<AbortController | null>(null);
   const [preparingItem, setPreparingItem] = useState<string | null>(null);
   useLayoutEffect(() => () => {
@@ -3697,17 +3727,24 @@ export function LearningWorkspace({
         }
       }
       if (!live()) return;
-      // The submitted ink is frozen, but a correction can change the answer and grade during upload.
-      const latest = latestWorksheet.current;
-      const submission = latest.latestSubmission();
-      if (!submission || submission.submission_id !== worksheet.submission.submission_id) return;
-      const item = latest.worksheet?.items.find((candidate) => candidate.item_id === itemId);
-      const result = submission.results.find((candidate) => candidate.item_id === itemId);
-      if (!item || !result) return;
-      const turnId = crypto.randomUUID();
-      const text = withLocale(language, () => worksheetLessonRequest(item));
+      // A correction can land during either the upload or the selection invocation.
+      const readLesson = (hasScratchImage: boolean) => {
+        const latest = latestWorksheet.current;
+        const submission = latest.latestSubmission();
+        if (!submission || submission.submission_id !== worksheet.submission?.submission_id) return;
+        const item = latest.worksheet?.items.find((candidate) => candidate.item_id === itemId);
+        const result = submission.results.find((candidate) => candidate.item_id === itemId);
+        if (!item || !result) return;
+        return withLocale(language, () => ({
+          text: worksheetLessonRequest(item),
+          context: worksheetLessonContext(item, result, submission.choices, { hasScratchImage }),
+        }));
+      };
       const visual = mediaPath && scratchLessonSupported.current ? { kind: "ink_selection" as const, mediaPath } : undefined;
-      const context = (hasScratchImage: boolean) => withLocale(language, () => worksheetLessonContext(item, result, submission.choices, { hasScratchImage }));
+      const lesson = readLesson(Boolean(visual));
+      if (!lesson) return;
+      const turnId = crypto.randomUUID();
+      const { text, context } = lesson;
       const link = { worksheetId: sheet.worksheet_id, itemId };
       addWhiteboardQuestion({
         id: turnId, sessionId, text, origin: "composer", createdAt: new Date().toISOString(), status: "pending",
@@ -3716,16 +3753,18 @@ export function LearningWorkspace({
       try {
         if (controlledOllLesson) setLessonToOpen(turnId);
         onLearnerInput?.(text);
-        const rejected = await startDirectLessonGeneration(turnId, text, "text", visual, clientTiming, language, context(Boolean(visual)), { subject: "math" });
+        const rejected = await startDirectLessonGeneration(turnId, text, "text", visual, clientTiming, language, context, { subject: "math" });
         if (rejected) {
           if (!live()) throw rejected;
           scratchLessonSupported.current = false;
+          const fallback = readLesson(false);
           updateWhiteboardQuestion(turnId, { worksheet: link });
-          await startDirectLessonGeneration(turnId, text, "text", undefined, clientTiming, language, context(false), { subject: "math" });
+          if (!fallback) throw new Error(tr("发送失败"));
+          await startDirectLessonGeneration(turnId, fallback.text, "text", undefined, clientTiming, language, fallback.context, { subject: "math" });
         }
       } catch (cause) {
         // The turn now belongs to the original board, even if the learner has left it.
-        failWorksheetQuestion(sessionId, turnId);
+        settleQuestion(sessionId, turnId, { status: "failed" });
         recordFailedRequest(historyRecorder, turnId);
         if (!live()) return;
         setLessonToOpen(null);

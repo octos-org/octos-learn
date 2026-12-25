@@ -1790,6 +1790,20 @@ describe("LearningWorkspace", () => {
       expect(loadWhiteboardQuestions(sessionId)[0].worksheet?.hasScratchImage).toBeUndefined();
     });
 
+    it.each(["rejects", "hangs"])("drops cached scratch support when selection is disabled and composer refresh %s", async (outcome) => {
+      const { button, encode } = await openSheet();
+      sessionFilesMock.listSkillActions.mockImplementationOnce(() => outcome === "rejects"
+        ? Promise.reject(new Error("composer unavailable")) : new Promise(() => {}))
+        .mockResolvedValueOnce([{ id: selection, available: false, input_schema: { properties: { current_lesson: {} } } }]);
+      await act(async () => { window.dispatchEvent(new Event("crew:bridge_connected")); });
+      fireEvent.click(button);
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce());
+      expect(encode).not.toHaveBeenCalled();
+      expect(uploadFiles).not.toHaveBeenCalled();
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith(sessionId, "learning.lesson.generate",
+        expect.objectContaining({ current_lesson: expect.stringContaining("学生的答案：43") }));
+    });
+
     const unavailable = `rpc-error[-32602] skill action '${selection}' is not available in this session`;
 
     it("reuses one card and turn for a definitive pre-acceptance rejection and removes the scratch badge", async () => {
@@ -1809,6 +1823,36 @@ describe("LearningWorkspace", () => {
       }));
       expect(historyRecordingMock.record).toHaveBeenCalledWith(expect.objectContaining({ kind: "question_routed", data: expect.objectContaining({ media: [] }) }));
       expect(historyRecordingMock.record).not.toHaveBeenCalledWith(expect.objectContaining({ kind: "request_failed" }));
+    });
+
+    it.each(["corrected", "removed"])("rechecks a result %s while the selection request awaits rejection", async (change) => {
+      const { button, confirm } = await openSheet();
+      let reject!: (error: Error) => void;
+      sessionFilesMock.invokeSkillAction.mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+      const updated = submittedFixture([{ item_id: "a", status: "correct" },
+        { item_id: "b", status: "correct", recognized_text: "42", source: "learner", revision: 2 }]);
+      if (change === "removed") updated.submission!.results.pop();
+      let finish!: () => void;
+      confirm.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(updated); }));
+      fireEvent.click(button);
+      fireEvent.click(screen.getByTestId("worksheet-misread-b"));
+      const form = screen.getByTestId("worksheet-confirm-b");
+      fireEvent.change(within(form).getByRole("textbox"), { target: { value: "42" } });
+      fireEvent.submit(form);
+      await waitFor(() => expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledWith(sessionId, selection,
+        expect.objectContaining({ current_lesson: expect.stringContaining("学生的答案：43") })));
+      await act(async () => {
+        finish();
+        reject(new Error(unavailable));
+      });
+      if (change === "removed") {
+        expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
+        expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{ status: "failed" }]);
+        return;
+      }
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledTimes(2);
+      expect(sessionFilesMock.invokeSkillAction).toHaveBeenNthCalledWith(2, sessionId, "learning.lesson.generate",
+        expect.objectContaining({ current_lesson: expect.stringMatching(/学生的答案：42\n批改结果：正确。$/) }));
     });
 
     it.each(["lost response", "accepted"])("never retries a selection with an uncertain or accepted outcome (%s)", async (outcome) => {
@@ -1890,6 +1934,38 @@ describe("LearningWorkspace", () => {
       expect(historyRecordingMock.record).toHaveBeenCalledWith(expect.objectContaining({ kind: "request_failed", questionId: question.id }));
       expect(sessionFilesMock.invokeSkillAction).toHaveBeenCalledOnce();
       expect(screen.queryByText(unavailable)).toBeNull();
+    });
+
+    it.each(["before reopen", "after reopen", "write failure"])("recovers a failed job when the board closes during the session file lookup (%s)", async (timing) => {
+      const { button, unmount } = await openSheet();
+      const job = { job_id: "worksheet-job", session_id: sessionId, action_id: selection, status: "queued" };
+      sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: selection, ok: true, jobs: [job] });
+      fireEvent.click(button);
+      const key = `octos-learning-lesson-jobs:v1:${sessionId}`;
+      await waitFor(() => expect(localStorage.getItem(key)).toContain(job.job_id));
+      const [question] = loadWhiteboardQuestions(sessionId);
+      let finish!: (files: []) => void;
+      sessionFilesMock.getSessionFiles.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+      await act(async () => {
+        window.dispatchEvent(new CustomEvent("crew:skill_action_job_updated", { detail: { ...job, status: "failed" } }));
+      });
+      unmount();
+      expect(localStorage.getItem(key)).toContain(job.job_id);
+      const reopen = () => renderLearning(<LearningWorkspace sessionId={sessionId} voiceEnabled={false} onBack={vi.fn()} />);
+      if (timing === "after reopen") await reopen();
+      if (timing === "write failure") {
+        vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("storage full"); });
+      }
+      await act(async () => finish([]));
+      if (timing === "write failure") {
+        expect(localStorage.getItem(key)).toContain(job.job_id);
+        sessionFilesMock.listSkillActionJobs.mockResolvedValueOnce([{ ...job, status: "failed" }]);
+      }
+      if (timing !== "after reopen") await reopen();
+      await waitFor(() => expect(loadWhiteboardQuestions(sessionId)).toMatchObject([{
+        id: question.id, status: "failed", error: tr("课程生成失败，请重试。"),
+      }]));
+      expect(localStorage.getItem(key)).toBeNull();
     });
 
     it("keeps the next profile's request busy when the old worksheet invocation fails", async () => {
