@@ -718,7 +718,7 @@ export function SelectionEnhancementLayer({
   }
   const placedCards: Array<WhiteboardRect & { automatic: boolean }> = [];
   const cardDragActive = draggingTurnId !== null;
-  for (const { sourceIds: groupedSourceIds } of sourceGroups) {
+  const placeGroup = (groupedSourceIds: Set<string>) => {
     const sourceQuestions = selectionQuestions
       .filter((question) => groupedSourceIds.has(question.source!.sourceId))
       .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
@@ -760,7 +760,7 @@ export function SelectionEnhancementLayer({
       .flatMap((sourceId) => sourceById.get(sourceId)?.bounds ?? [])[0]
       ?? sourceQuestions[0]?.source?.bounds
       ?? sourceArtifacts[0]?.source.bounds;
-    if (!fallbackBounds) continue;
+    if (!fallbackBounds) return;
     for (const item of ordered) {
       const turnId = item.kind === "question"
         ? item.question.id
@@ -853,7 +853,8 @@ export function SelectionEnhancementLayer({
         automatic: !layout.manually_positioned,
       });
     }
-  }
+  };
+  for (const group of sourceGroups) placeGroup(group.sourceIds);
   const measurementTargetsKey = layoutItems
     .map((item) => `${item.kind}:${item.turnId}:${item.layout.minimized}`)
     .join("|");

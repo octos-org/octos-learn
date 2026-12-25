@@ -42,6 +42,7 @@ export function WhiteboardQuestionCard({
         </span>
       </header>
       <p className={expanded ? "is-expanded" : undefined}>{question.text}</p>
+      {question.worksheet?.hasScratchImage && <small className="learning-scratch-badge">{tr("已附草稿过程")}</small>}
       <WhiteboardQuestionImage question={question} />
       {question.status === "failed" && lessonModelErrorMessage(question.errorCode) && (
         <p>{lessonModelErrorMessage(question.errorCode)} <a href="/settings?tab=llm">{tr("前往设置")}</a></p>

@@ -32,7 +32,7 @@ export interface WhiteboardQuestionRecord {
     y: number;
   };
   /** The worksheet question this lesson was asked to explain. */
-  worksheet?: { worksheetId: string; itemId: string };
+  worksheet?: { worksheetId: string; itemId: string; hasScratchImage?: boolean };
 }
 
 const STORAGE_PREFIX = "octos-learning-questions:v1:";
@@ -77,9 +77,9 @@ function validQuestion(
     || question.sessionId !== sessionId
     || typeof question.text !== "string"
     || question.text.length === 0
-    || !["composer", "selection"].includes(String(question.origin))
+    || (question.origin !== "composer" && question.origin !== "selection")
     || typeof question.createdAt !== "string"
-    || !["pending", "answered", "failed"].includes(String(question.status))
+    || (question.status !== "pending" && question.status !== "answered" && question.status !== "failed")
   ) return false;
   if (question.errorCode !== undefined && typeof question.errorCode !== "string") return false;
   if (question.lessonPlugins !== undefined && !parseLessonPlugins(question.lessonPlugins)) return false;
@@ -108,6 +108,7 @@ function validQuestion(
   }
   if (question.worksheet !== undefined) {
     const link = question.worksheet as Record<string, unknown> | null;
+    if (link?.hasScratchImage !== undefined && typeof link.hasScratchImage !== "boolean") return false;
     if (typeof link?.worksheetId !== "string" || typeof link.itemId !== "string") return false;
   }
   if (question.origin === "selection") {
@@ -131,10 +132,18 @@ export function loadWhiteboardQuestions(
   sessionId: string,
   storage: Storage = localStorage,
 ): WhiteboardQuestionRecord[] {
-  return loadRecoverableJson({
+  return tryLoadWhiteboardQuestions(sessionId, storage) ?? [];
+}
+
+/** A missing key is an empty board. An unreadable board cannot confirm that a question is gone. */
+export function tryLoadWhiteboardQuestions(
+  sessionId: string,
+  storage: Storage = localStorage,
+): WhiteboardQuestionRecord[] | null {
+  return loadRecoverableJson<WhiteboardQuestionRecord[] | null>({
     storage,
     key: whiteboardQuestionsStorageKey(sessionId),
-    fallback: () => [],
+    fallback: (reason) => reason === "missing" ? [] : null,
     decode: (parsed) => {
       if (!Array.isArray(parsed)
         || parsed.some((value) => !validQuestion(value, sessionId))) {
@@ -150,9 +159,9 @@ export function saveWhiteboardQuestions(
   sessionId: string,
   questions: WhiteboardQuestionRecord[],
   storage: Storage = localStorage,
-): void {
-  if (questions.some((question) => !validQuestion(question, sessionId))) return;
-  writeRecoverableJson(
+): boolean {
+  if (questions.some((question) => !validQuestion(question, sessionId))) return false;
+  return writeRecoverableJson(
     storage,
     whiteboardQuestionsStorageKey(sessionId),
     questions,

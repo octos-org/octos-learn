@@ -2585,6 +2585,16 @@
   background: rgba(172, 76, 51, 0.1);
 }
 
+.learning-scratch-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #e5f2ed;
+  color: #24665d;
+  font-size: 11px;
+}
+
 .learning-whiteboard-question-card > p {
   display: -webkit-box;
   overflow: hidden;

@@ -13,7 +13,7 @@ import { WorksheetView } from "./worksheet-layer";
 
 const controller = (change: Partial<WorksheetController> = {}): WorksheetController => ({
   owner: "alice", worksheet: worksheetFixture(), submission: null, frozenInk: null, phase: "answering", choices: { a: "x" }, activeItemId: "a", readingItems: [], problem: null, readerUnavailable: false, unreadableItemId: null, startedElsewhere: false, corrections: {}, opening: false, refresh: async () => null,
-  confirmingItems: [], choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), ...change,
+  confirmingItems: [], choose: vi.fn(), activate: vi.fn(), submit: vi.fn(), retry: vi.fn(), confirm: vi.fn(), linkLesson: vi.fn(), latestSubmission: () => change.submission ?? null, ...change,
 });
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
   const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn(), onSheet: vi.fn() };
@@ -274,9 +274,10 @@ describe("a worksheet of pages", () => {
     expect(screen.getByTestId("worksheet-scratch-q1")).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "选一个" })).toBeTruthy();
   });
-  it("puts one line under what is wrong or not sure, and none under what is right", () => {
+  it("offers explanations for right and wrong answers and waits for uncertain readings", () => {
     const { onExplain } = marked([...right("w1", "q1"), { item_id: "w2", status: "incorrect", source: "recognition", recognized_text: "90" }, { item_id: "q2", status: "unclear" }]);
-    expect(line("w1")).toBeNull();
+    fireEvent.click(screen.getByTestId("worksheet-explain-w1"));
+    expect(onExplain).toHaveBeenCalledWith("w1");
     expect(line("w2")!.textContent).toBe("老师看到的是90改一下讲解这道题更多此类练习");
     // Nothing to explain before the learner has said what it is.
     expect(line("q2")!.textContent).toBe("老师没看清改一下");

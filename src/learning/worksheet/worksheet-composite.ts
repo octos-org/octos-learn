@@ -1,7 +1,9 @@
+import { tr } from "@/i18n";
+import { releaseCanvas } from "../release-canvas";
 import type { WhiteboardRect } from "../whiteboard-placement";
 import { answerParts, isWrittenItem, readerLabel, type Worksheet, type WorksheetInk, type WorksheetInkPath, type WorksheetInkStroke, type WorksheetWrittenItem } from "./worksheet-contract";
 
-/** One question's answer box as it is cut from the board: the box, grown to hold a stroke that left it. */
+/** A worksheet box grown to contain all its ink, including strokes that left it. */
 export interface WorksheetCrop { item_id: string; label: string; source: WhiteboardRect; strokes: WorksheetInkStroke[];
   /** Where a row's box is divided, across the board. */
   dividers: number[] }
@@ -10,6 +12,7 @@ export interface WorksheetComposite {
   height: number;
   /** Pixels per board unit. */
   scale: number;
+  labelPosition?: "left" | "top";
   cells: { item_id: string; label: string; frame: WhiteboardRect; label_box: WhiteboardRect; image: WhiteboardRect; crop: WorksheetCrop }[];
 }
 
@@ -46,6 +49,10 @@ export function answerCrops(worksheet: Worksheet, ink: WorksheetInk, itemIds: re
     if (!isWrittenItem(item) || !strokes) return [];
     return [{ item_id: item.item_id, label: readerLabel(worksheet, item), source: item.answer_bbox, strokes, dividers: rowDividers(item) }];
   });
+  return growCrops(crops, measure);
+}
+
+function growCrops(crops: WorksheetCrop[], measure?: (paths: WorksheetInkPath[]) => WhiteboardRect | null) {
   const paths = crops.map(({ strokes }) => strokes.flatMap((stroke) => stroke.paths));
   const bounds = measure ? paths.map(measure) : measurePaths(paths);
   return crops.map((crop, i) => ({ ...crop, source: bounds[i] ? union(crop.source, bounds[i]) : crop.source }));
@@ -95,32 +102,83 @@ function measurePaths(groups: WorksheetInkPath[][]): (WhiteboardRect | null)[] {
   } finally { svg.remove(); }
 }
 
-/** One PNG of the answer boxes, each in a numbered border. Its name is new every time: a repeated name would be skipped on upload. */
+/** Only the requested question. Keep scratch and answer ink separate even where the strokes overlap. */
+export function planScratchDiagnosis(worksheet: Worksheet, ink: WorksheetInk, itemId: string,
+  measure?: (paths: WorksheetInkPath[]) => WhiteboardRect | null): WorksheetComposite | null {
+  const item = worksheet.items.find((candidate) => candidate.item_id === itemId);
+  if (!item?.scratch_bbox) return null;
+  const scratch = ink.strokes.filter((stroke) => stroke.item_id === itemId && stroke.region === "scratch");
+  if (!scratch.length) return null;
+  const panels: WorksheetCrop[] = [
+    { item_id: itemId, label: tr("草稿区"), source: item.scratch_bbox, strokes: scratch, dividers: [] },
+  ];
+  const answer = ink.strokes.filter((stroke) => stroke.item_id === itemId && stroke.region === "answer");
+  if (answer.length && isWrittenItem(item)) {
+    panels.push({ item_id: itemId, label: tr("作答区"), source: item.answer_bbox, strokes: answer, dividers: rowDividers(item) });
+  }
+  const crops = growCrops(panels, measure);
+  // Stack the boxes at one scale. Reserve a pixel per row for rounding up so no outer stroke is clipped.
+  const limit = 1280, gap = 12, header = 40;
+  const widest = Math.max(1, ...crops.map(({ source }) => source.width));
+  const total = crops.reduce((sum, { source }) => sum + Math.max(1, source.height), 0);
+  const scale = Math.min(SCALE, (limit - 4 * gap) / widest, (limit - gap - crops.length * (header + 3 * gap + 1)) / total);
+  if (!Number.isFinite(scale) || scale <= 0) return null;
+  let width = 0;
+  let y = gap;
+  const cells = crops.map((crop) => {
+    const image = { x: 2 * gap, y: y + header + gap, width: Math.min(limit - 4 * gap, Math.max(1, Math.ceil(crop.source.width * scale))),
+      height: Math.max(1, Math.ceil(crop.source.height * scale)) };
+    const frame = { x: gap, y, width: Math.max(128, image.width + 2 * gap), height: header + image.height + 2 * gap };
+    width = Math.max(width, frame.width + 2 * gap);
+    y += frame.height + gap;
+    return { item_id: itemId, label: crop.label, frame, label_box: { ...frame, height: header }, image, crop };
+  });
+  return { width, height: y, scale, labelPosition: "top", cells };
+}
+
+/** No scratch strokes means no SVG measurement, canvas or upload. */
+export function renderScratchDiagnosis(worksheet: Worksheet, ink: WorksheetInk, itemId: string): Promise<File> | null {
+  const plan = planScratchDiagnosis(worksheet, ink, itemId);
+  return plan && renderComposite(plan, "scratch");
+}
+
+/** Its name is new every time: a repeated name would be skipped on upload. */
 export async function renderComposite(composite: WorksheetComposite, submissionId: string): Promise<File> {
   const canvas = document.createElement("canvas");
-  canvas.width = composite.width;
-  canvas.height = composite.height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("No canvas for the worksheet image");
+  try {
+    canvas.width = composite.width;
+    canvas.height = composite.height;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("No canvas for the worksheet image");
+    drawComposite(context, composite);
+    const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("The worksheet image could not be made")), "image/png"));
+    return new File([png], `worksheet-${submissionId.slice(0, 8)}-${crypto.randomUUID()}.png`, { type: "image/png" });
+  } finally {
+    releaseCanvas(canvas);
+  }
+}
+
+function drawComposite(context: CanvasRenderingContext2D, composite: WorksheetComposite) {
+  const top = composite.labelPosition === "top";
   context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillRect(0, 0, composite.width, composite.height);
   for (const { frame, label, label_box, image, crop } of composite.cells) {
     context.strokeStyle = "#111111";
-    context.lineWidth = 3;
+    context.lineWidth = top ? 2 : 3;
     context.strokeRect(frame.x, frame.y, frame.width, frame.height);
     context.beginPath();
-    context.moveTo(label_box.x + label_box.width, frame.y);
-    context.lineTo(label_box.x + label_box.width, frame.y + frame.height);
+    context.moveTo(top ? frame.x : label_box.x + label_box.width, top ? label_box.y + label_box.height : frame.y);
+    context.lineTo(label_box.x + label_box.width, label_box.y + label_box.height);
     context.stroke();
     context.fillStyle = "#111111";
-    context.font = "bold 44px sans-serif";
+    context.font = top ? "bold 22px sans-serif" : "bold 44px sans-serif";
     context.textAlign = "center";
     context.textBaseline = "middle";
     context.fillText(label, label_box.x + label_box.width / 2, label_box.y + label_box.height / 2);
     for (const x of crop.dividers) {
       const across = image.x + (x - crop.source.x) * composite.scale;
       context.beginPath();
-      context.moveTo(across, frame.y);
+      context.moveTo(across, top ? label_box.y + label_box.height : frame.y);
       context.lineTo(across, frame.y + frame.height);
       context.stroke();
     }
@@ -140,6 +198,4 @@ export async function renderComposite(composite: WorksheetComposite, submissionI
     }
     context.restore();
   }
-  const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("The worksheet image could not be made")), "image/png"));
-  return new File([png], `worksheet-${submissionId.slice(0, 8)}-${crypto.randomUUID()}.png`, { type: "image/png" });
 }

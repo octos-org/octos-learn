@@ -47,6 +47,8 @@ export interface WorksheetController {
   /** What the learner says they wrote: one text, or one for each blank of a row. */
   confirm(itemId: string, texts: readonly string[]): Promise<void>;
   linkLesson(itemId: string, turnId: string): void;
+  /** Includes replies already merged in this session but not yet rendered. */
+  latestSubmission(): WorksheetSubmission | null;
   /** Returns a reader for this session's latest merged submission, or null if progress could not be verified. */
   refresh(): Promise<(() => WorksheetSubmission | null) | null>;
 }
@@ -97,7 +99,8 @@ interface Session {
 // next render, including any replies that React has not committed yet.
 function mergeReply(session: Session, incoming: WorksheetSubmission) {
   session.latest = mergeSubmission(session.latest, incoming);
-  session.update({ submission: session.latest, confirmingItems: [...(session.confirming.get(session.latest.submission_id) ?? [])] });
+  session.update({ submission: session.latest, choices: session.latest.choices,
+    confirmingItems: [...(session.confirming.get(session.latest.submission_id) ?? [])] });
 }
 
 /**
@@ -137,7 +140,7 @@ async function read(session: Session, sheet: Worksheet, sent: WorksheetSubmissio
 function applySubmission(session: Session, sheet: Worksheet, sent: WorksheetSubmission) {
   session.waiting = null;
   mergeReply(session, sent);
-  session.update({ choices: sent.choices, phase: "submitted", problem: null });
+  session.update({ phase: "submitted", problem: null });
   void worksheetOutbox.clear(session.api.owner, sheet).catch(() => undefined);
   void read(session, sheet, sent, unreadItems(sent.results));
 }
@@ -393,6 +396,6 @@ export function useWorksheet({ sessionId, request, onStarted, connect = openWork
   return useMemo(() => {
     const { sentInk, readingItems, problem, readerUnavailable, unreadableItemId, opening } = view;
     return { owner, worksheet, submission, frozenInk: submission?.ink ?? sentInk, phase, opening, choices, activeItemId, readingItems, confirmingItems: view.confirmingItems, problem, readerUnavailable, unreadableItemId, startedElsewhere, corrections,
-      choose, activate, submit, retry, confirm, linkLesson, refresh };
-  }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, corrections, choose, activate, submit, retry, confirm, linkLesson, refresh]);
+      choose, activate, submit, retry, confirm, linkLesson, latestSubmission: () => session()?.latest ?? null, refresh };
+  }, [view, owner, worksheet, submission, phase, choices, activeItemId, startedElsewhere, corrections, choose, activate, submit, retry, confirm, linkLesson, session, refresh]);
 }
