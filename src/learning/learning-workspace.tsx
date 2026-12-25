@@ -447,6 +447,7 @@ export interface LearningWorkspaceProps {
   onUseVoiceMode?: () => Promise<void> | void;
   onLearnerInput?: (text: string) => void;
   onWhiteboardActivity?: () => void;
+  closingInk?: Set<Promise<void>>;
   onInkSaveHandlerChange?: (
     handler: (() => Promise<void>) | null,
   ) => void;
@@ -566,6 +567,7 @@ export function LearningWorkspace({
   onLearnerInput,
   onWhiteboardActivity,
   onInkSaveHandlerChange,
+  closingInk,
   initialAudio,
   conversationOptions,
   onTurnsChange,
@@ -4261,6 +4263,7 @@ export function LearningWorkspace({
           onPlaceQuestion={placeWhiteboardQuestion}
           onUpdateCourseRegion={updateCourseRegion}
           onInkActivity={onWhiteboardActivity}
+          closingInk={closingInk}
           onInkSaveHandlerChange={onInkSaveHandlerChange}
           onCourseRendered={handleCourseRendered}
           inkMergeSourceSessionId={inkMergeSourceSessionId ?? undefined}

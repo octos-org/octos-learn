@@ -2,7 +2,7 @@ import { tr } from "@/i18n";
 import { beatSpeechActionsPlayed } from "./stage-spotlight";
 import { PlaybackHistoryCapture, type PlaybackHistoryBinding } from "../history/playback-recorder";
 import { createIndexedPlaybackStore } from "../learning-document-store";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type {
   AuthoringStudentTask,
   CanonicalEvent,
@@ -257,6 +257,32 @@ function guardedStudentTaskInput<T>(session: BrowserLessonSession | null, taskId
 
 const EMPTY_TOPICS: OllLessonTopicDefinition[] = [];
 
+// OLL does not notify its subscribers when setSpeed changes the clock.
+// Mirror that external value so the view can follow it without a second state update.
+function createPlaybackClock() {
+  let speed = 1;
+  const listeners = new Set<() => void>();
+  return {
+    getSpeed: () => speed,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    setSessionSpeed(session: BrowserLessonSession, next: number) {
+      session.setSpeed(next);
+      if (speed === next) return;
+      speed = next;
+      listeners.forEach(listener => listener());
+    },
+  };
+}
+
+function installAdvance(session: BrowserLessonSession, advance: BrowserLessonSession["advance"]) {
+  const original = session.advance;
+  session.advance = advance;
+  return () => { session.advance = original; };
+}
+
 export function useOllLessonRuntime({
   source,
   storageKey,
@@ -320,12 +346,9 @@ export function useOllLessonRuntime({
     if (session) capture.bind(session, runtimeBindings.get(session));
   }, [capture, runtimeBindings, session]);
   const [revision, setRevision] = useState(0);
-  // Every speed change goes through here, so the board's view can follow it (`playbackSpeed`).
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const setSessionSpeed = useCallback((target: BrowserLessonSession, speed: number) => {
-    target.setSpeed(speed);
-    setPlaybackSpeed(speed);
-  }, []);
+  const [{ setSessionSpeed, subscribe, getSpeed }] = useState(createPlaybackClock);
+  const playbackSpeed = useSyncExternalStore(subscribe, getSpeed);
+  const checkpointedPause = useRef<BrowserLessonSession | null>(null);
   const acceleratedStartupRef = useRef<{
     session: BrowserLessonSession;
     narrationId: string;
@@ -334,13 +357,16 @@ export function useOllLessonRuntime({
   useEffect(() => {
     if (!session) return;
     const unsubscribe = session.subscribe(() => {
+      checkpointedPause.current = null;
       setRevision((revision) => revision + 1);
     });
     if (startAtEnd) capture.withReason("restore", () => advanceToAvailableEnd(session));
     else if (autoPlay && session.status !== "completed") session.play();
     return () => {
       unsubscribe();
-      session.pause();
+      // pause() persists even if already paused. Don't enqueue a duplicate
+      // after the exit flush unless playback changed in the meantime.
+      if (checkpointedPause.current !== session) session.pause();
       if (acceleratedStartupRef.current?.session === session) {
         acceleratedStartupRef.current = null;
         setSessionSpeed(session, 1);
@@ -429,7 +455,7 @@ export function useOllLessonRuntime({
       session.setDeliverySettled(true);
       setDeliverySettledOverride(true);
     };
-    session.advance = () => {
+    return installAdvance(session, () => {
       if (
         stopCursorRef.current !== null
         && session.projection.cursor >= stopCursorRef.current
@@ -447,7 +473,7 @@ export function useOllLessonRuntime({
         settleTopicStop();
       }
       return frame;
-    };
+    });
   }, [session]);
 
   const setStopCursorForStep = useCallback((stepId: string | undefined) => {
@@ -489,7 +515,11 @@ export function useOllLessonRuntime({
     session.setDeliverySettled(false);
     session.play();
   }, [resolveTopicStopCursor, session]);
-  const pause = useCallback(() => capture.withReason("play", () => session?.pause()), [session, capture]);
+  const pause = useCallback(() => {
+    if (!session) return;
+    capture.withReason("play", () => session.pause());
+    checkpointedPause.current = session;
+  }, [session, capture]);
   const restart = useCallback(() => {
     if (!session) return;
     const currentStepId = session.projection.current_step_id;
@@ -743,6 +773,8 @@ export function useOllLessonRuntime({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, steps, topicsKey]);
 
+  useLayoutEffect(() => { outlineRef.current = outline; }, [outline]);
+
   if (!events || !session || !snapshot) return null;
   const projection: PlaybackProjection = snapshot.projection;
   const beats = beatIds(session.operations);
@@ -768,7 +800,6 @@ export function useOllLessonRuntime({
     projection.current_step_id ??
     session.currentOperation?.step_id ??
     (projection.cursor === 0 ? snapshot.steps[0]?.id : snapshot.steps.at(-1)?.id);
-  outlineRef.current = outline;
 
   return {
     title: events[0]?.lesson?.title ?? events[0]?.lesson_id ?? tr("OLL 课程"),

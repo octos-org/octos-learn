@@ -22,6 +22,9 @@ import {
   promoteLearningSession,
 } from "./learning-session-store";
 import { storeWakeAudio } from "./wake-audio-handoff";
+import * as documentStore from "./learning-document-store";
+import { LearningWhiteboard } from "./oll/oll-lesson-runtime";
+import { mountInkRuntime } from "./oll/oll-ink-runtime";
 import { LearningPage } from "./learning-page";
 import { AppRoutes } from "../App";
 import { AWARDS_EARNED_EVENT, awardsHeld } from "./academy/award-events";
@@ -111,6 +114,7 @@ vi.mock("@/home/voice/native-tts", () => ({
   configureNativeTts: nativeTtsConfigMock.configure,
 }));
 
+vi.mock("./oll/oll-ink-runtime", () => ({ mountInkRuntime: vi.fn() }));
 vi.mock("./learning-workspace", () => ({
   LearningWorkspace: (props: LearningWorkspaceProps) => {
     learningWorkspaceMock.props = props;
@@ -619,6 +623,34 @@ describe("LearningPage", () => {
     expect(navigateMock).not.toHaveBeenCalledWith("/");
     act(() => finishSave?.());
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/"));
+  });
+
+  it("waits for editor destruction that starts during the document flush before navigating", async () => {
+    let finishFlush!: () => void, finishDestroy!: () => void;
+    const flushing = new Promise<void>(resolve => { finishFlush = resolve; });
+    const closing = new Promise<void>(resolve => { finishDestroy = resolve; });
+    const flush = vi.spyOn(documentStore, "flushLearningDocumentWrites").mockReturnValueOnce(flushing);
+    const destroy = vi.fn(() => closing);
+    vi.mocked(mountInkRuntime).mockReturnValueOnce({
+      ready: Promise.resolve(), state: { saved: true }, selectionDrag: undefined,
+      activePointers: new Map(), nativeInkPointers: new Map(), nativeDomPointers: new Map(),
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), destroy,
+    } as unknown as ReturnType<typeof mountInkRuntime>);
+    try {
+      render(<LearningPage />);
+      await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
+      const { closingInk, onInkSaveHandlerChange } = learningWorkspaceMock.props!;
+      const editor = render(<LearningWhiteboard inkSessionId="closing" closingInk={closingInk} onInkSaveHandlerChange={onInkSaveHandlerChange} />);
+      fireEvent.click(screen.getByRole("button", { name: tr("返回首页") }));
+      await waitFor(() => expect(flush).toHaveBeenCalledOnce());
+      editor.unmount();
+      expect(destroy).toHaveBeenCalledOnce();
+      await act(async () => finishFlush());
+      expect(navigateMock).not.toHaveBeenCalled();
+      await act(async () => finishDestroy());
+      expect(flush).toHaveBeenCalledTimes(2);
+      expect(navigateMock).toHaveBeenCalledWith("/");
+    } finally { flush.mockRestore(); }
   });
 
   it.each(["preview", "learn"])("saves ink and returns a %s course to its source collection", async (mode) => {

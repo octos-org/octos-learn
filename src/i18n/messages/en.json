@@ -118,6 +118,7 @@
   "账号已保存 Key；请在这台电视的 API Keys 中录入一次，之后在本机直接调用。": "Your account has a saved key. Enter it once in API Keys on this TV to connect directly from this device.",
   "账号已配置，此设备尚未验证。": "Configured in your account; not yet verified on this device.",
   "Key 已保存在本机，但账号保存失败。请重试保存以同步到账号。": "The key is saved on this device but could not be saved to your account. Try saving again to sync it.",
+  "未能删除本机 Key，也无法保存删除请求。请清理设备存储后重试，暂勿关闭页面。": "Could not delete the local key or save the deletion request. Free up device storage and retry before closing this page.",
   "本机 Key 已移除，但账号保存失败。请重试清除账号 Key。": "The local key was removed but the account update failed. Try clearing the account key again.",
   "本机 Key 已移除，但账号删除失败。请重试删除账号 Key。": "The local key was removed but account deletion failed. Try deleting the account key again.",
   "未能读取模型配置，请稍后重试。": "Could not load model settings. Try again later.",

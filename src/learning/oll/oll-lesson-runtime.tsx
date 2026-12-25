@@ -188,10 +188,20 @@ function inkInput(ink: LearningInkRuntime) {
     activePointers?: ReadonlyMap<number, unknown>;
     nativeInkPointers?: ReadonlyMap<number, unknown>;
     nativeDomPointers?: ReadonlyMap<number, unknown>;
+    nativeInkBridge?: unknown;
+    nativeInkUnheard?: readonly unknown[];
+    nativeInkPresses?: { presses?: readonly { ink: boolean }[] };
   };
-  const buffered = Boolean(input.activePointers?.size || input.nativeInkPointers?.size || input.nativeDomPointers?.size);
+  // lift() removes the DOM pointer, but only take() removes the press when
+  // Android delivers its stroke. Board and excluded UI presses draw no ink.
+  const presses = input.nativeInkPresses?.presses;
+  const buffered = Boolean(input.activePointers?.size || input.nativeInkPointers?.size
+    || input.nativeDomPointers?.size || presses?.some(press => press.ink));
   return {
-    idle: !buffered && "selectionDrag" in input && !input.selectionDrag
+    // Native-first batches can remain in the matching history after commit.
+    // Force a snapshot, but don't wait for an event that may never come.
+    idle: !buffered && (!input.nativeInkBridge || (presses?.length === 0 && !input.nativeInkUnheard?.length))
+      && "selectionDrag" in input && !input.selectionDrag
       && input.activePointers?.size === 0 && input.nativeInkPointers?.size === 0 && input.nativeDomPointers?.size === 0,
     buffered,
   };
@@ -819,6 +829,7 @@ export function LearningWhiteboard({
   onUpdateCourseRegion,
   onInkActivity,
   onInkSaveHandlerChange,
+  closingInk,
   onCourseRendered,
   selectionEnhancements = [],
   selectionSources = [],
@@ -908,6 +919,7 @@ export function LearningWhiteboard({
     >>,
   ) => void;
   onInkActivity?: () => void;
+  closingInk?: Set<Promise<void>>;
   onInkSaveHandlerChange?: (
     handler: (() => Promise<void>) | null,
   ) => void;
@@ -1077,7 +1089,7 @@ export function LearningWhiteboard({
   const inkActivityReportedRef = useRef(false);
   const onInkActivityRef = useRef(onInkActivity);
   const restoredInkRef = useRef<LearningInkRuntime | null>(null);
-  const closingInkRef = useRef(new Set<Promise<void>>());
+  const [closing] = useState(() => closingInk ?? new Set<Promise<void>>());
   const onUpdateCourseRegionRef = useRef(onUpdateCourseRegion);
   const inkSelectionVersionRef = useRef({
     documentVersion: 0,
@@ -2165,9 +2177,10 @@ export function LearningWhiteboard({
 
   useLayoutEffect(() => {
     if (!onInkSaveHandlerChange) return;
-    const closing = closingInkRef.current;
     onInkSaveHandlerChange(async () => {
       handwritingInputRef.current?.pause("tool");
+      // Stage the final playback checkpoint before the page flushes local writes.
+      runtimeRef.current?.pause();
       // Never export the empty editor during hydration. Re-read the active
       // editor after every wait, including a worksheet or replay handoff.
       for (;;) {
@@ -2199,7 +2212,7 @@ export function LearningWhiteboard({
       }
     });
     return () => onInkSaveHandlerChange(null);
-  }, [onInkSaveHandlerChange]);
+  }, [closing, onInkSaveHandlerChange]);
 
   useEffect(() => {
     if (!loadingStateId || !enhancementLayer) return;
@@ -3258,7 +3271,6 @@ export function LearningWhiteboard({
         restoredInkRef.current = null;
       }
       const destruction = ink.destroy();
-      const closing = closingInkRef.current;
       closing.add(destruction);
       void destruction.then(() => closing.delete(destruction), () => {
         // A failed final save must still block exit.
@@ -3500,7 +3512,7 @@ export function LearningWhiteboard({
       androidCoursePreview?.destroy();
       mounted.destroy();
     };
-  }, [flushBoardVariableUpdates, inkSessionId, handwritingInputRef]);
+  }, [closing, flushBoardVariableUpdates, inkSessionId, handwritingInputRef]);
 
   // Submitting hands the board back to its own ink document, and opening a worksheet takes it.
   useLayoutEffect(() => {

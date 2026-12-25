@@ -85,7 +85,6 @@ describe('IndexedDB learning documents', () => {
     });
     const upload = vi.fn(() => new Promise<void>(() => {}));
     const recorder = new LearningHistoryRecorder('board', Promise.resolve({ owner: 'learner', token: 'session' }), queue, upload);
-    const unregister = store.registerPlaybackRecorder(recorder);
     const capture = new PlaybackHistoryCapture('lesson', { recorder, forStep: () => undefined, forTask: () => undefined });
     const playback = await store.createIndexedPlaybackStore('lesson', { onWrite: capture.write });
     playback.save('lesson', { cursor: 3 } as Parameters<typeof playback.save>[1]);
@@ -105,7 +104,6 @@ describe('IndexedDB learning documents', () => {
     await expect(store.flushLearningDocumentWrites()).rejects.toThrow('尚未保存在本机');
     await store.flushLearningDocumentWrites();
     expect(await store.learningDocument.load('lesson')).toBeUndefined();
-    unregister();
   });
 
   it('keeps an ink save pending on quota failure and completes it once after retry', async () => {

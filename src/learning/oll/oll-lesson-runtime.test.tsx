@@ -2226,13 +2226,16 @@ describe("OLL lesson Runtime integration", () => {
     expect(left).toHaveBeenCalledOnce();
   });
 
-  it.each(["selection", "native"])("settles %s input even when the last document revision is saved", async kind => {
+  it.each(["selection", "native", "unmatched press"])("settles %s input even when the last document revision is saved", async kind => {
     let finish!: () => void;
     const pending = new Promise<void>(resolve => { finish = resolve; });
     const ink = {
       ready: Promise.resolve(), state: { saved: true }, activePointers: new Map(), nativeDomPointers: new Map(),
       selectionDrag: kind === "selection" ? {} : undefined,
       nativeInkPointers: kind === "native" ? new Map([[1, {}]]) : new Map(),
+      nativeInkBridge: {},
+      // NativeInkPresses.lift has run, but take has not received the stroke.
+      nativeInkPresses: { down: new Map(), presses: kind === "unmatched press" ? [{ ink: true, pointerId: 1 }] : [] },
       subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
       saveNow: vi.fn(() => kind === "selection" ? pending : Promise.resolve()), destroy: vi.fn(async () => {}),
     };
@@ -2245,9 +2248,10 @@ describe("OLL lesson Runtime integration", () => {
     await waitFor(() => expect(ink.saveNow).toHaveBeenCalledOnce());
     expect(left).not.toHaveBeenCalled();
     ink.nativeInkPointers.clear();
+    ink.nativeInkPresses.presses.length = 0;
     finish();
     await exit;
-    expect(ink.saveNow).toHaveBeenCalledTimes(kind === "native" ? 2 : 1);
+    expect(ink.saveNow).toHaveBeenCalledTimes(kind === "selection" ? 1 : 2);
     expect(left).toHaveBeenCalledOnce();
   });
 

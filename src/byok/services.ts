@@ -1,3 +1,4 @@
+import { indexedNativeClear, nativeClearKey } from "./native-clear-marker";
 import { localizedCatalog, tr } from "@/i18n";
 import { getSelectedProfileId, getToken, request } from "@/api/client";
 
@@ -61,18 +62,33 @@ export function hasServiceCredential(value: ClientService | undefined, capabilit
 function nativeResult(raw: string | undefined): void {
   if (!raw || JSON.parse(raw)?.ok !== true) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
 }
-const nativeClearKey = "octos:byok-pending-native-clear";
+let logoutCleanup: Promise<void> | undefined;
 let pendingNativeClear = false;
 function needsNativeClear() {
   try { return pendingNativeClear || localStorage.getItem(nativeClearKey) === "1"; }
   catch { return true; }
 }
-function clearNativeCredentials(bridge: NonNullable<Window["OctosNativeByok"]>) {
-  pendingNativeClear = true;
-  try { localStorage.setItem(nativeClearKey, "1"); } catch { /* keep the in-memory guard */ }
-  nativeResult(bridge.clearCredentials?.());
+async function removeNativeClearMarkers() {
+  await indexedNativeClear("remove");
   localStorage.removeItem(nativeClearKey);
   pendingNativeClear = false;
+}
+
+async function clearNativeOnLogout(bridge: NonNullable<Window["OctosNativeByok"]>) {
+  pendingNativeClear = true;
+  let fallback: Promise<boolean> | undefined;
+  try { localStorage.setItem(nativeClearKey, "1"); }
+  catch { fallback = indexedNativeClear("set"); }
+  try { nativeResult(bridge.clearCredentials?.()); }
+  catch {
+    // The next login must delete the old copy even for the same owner.
+    try { await fallback; }
+    catch { window.alert(tr("未能删除本机 Key，也无法保存删除请求。请清理设备存储后重试，暂勿关闭页面。")); }
+    return;
+  }
+  // Deletion already succeeded. If cleanup fails, keep the guard for a retry.
+  await fallback?.catch(() => undefined);
+  await removeNativeClearMarkers().catch(() => undefined);
 }
 /** Best effort: delete the Jev copy an earlier app version may have kept on this
  * TV. Nothing reads it any more, so a failure is ignored, never blocks the
@@ -81,11 +97,8 @@ function removeStaleJevCopy(bridge: NonNullable<Window["OctosNativeByok"]>): voi
   try { bridge.removeCredential?.("admission"); } catch { /* see above */ }
 }
 function reconcile(result: Envelope<ServiceMetadata>): Envelope<ServiceMetadata> {
-  const selected = getSelectedProfileId();
-  if (selected && result.profile_id !== selected) throw new DOMException("Profile changed", "AbortError");
   const bridge = window.OctosNativeByok;
   if (!bridge) return result;
-  if (needsNativeClear()) clearNativeCredentials(bridge);
   nativeResult(bridge.bindScope?.(location.origin, result.profile_id));
   removeStaleJevCopy(bridge);
   // The TV keeps speech keys only: the native store is asked about speech, and
@@ -165,8 +178,23 @@ export function prepareClientServices(force = false): Promise<void> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   const task = request<Envelope<ServiceMetadata>>(`${PREFIX}/prepare`, { method: "POST", signal: controller.signal })
-    .then(result => {
-      if (owner !== identity() || version !== generation) return;
+    .then(async result => {
+      const stale = () => owner !== identity() || version !== generation;
+      if (stale()) return;
+      const selected = getSelectedProfileId();
+      if (selected && result.profile_id !== selected) throw new DOMException("Profile changed", "AbortError");
+      const bridge = window.OctosNativeByok;
+      if (bridge) {
+        await logoutCleanup;
+        const marked = await indexedNativeClear("read");
+        if (stale()) return;
+        if (needsNativeClear() || marked) {
+          pendingNativeClear = true;
+          nativeResult(bridge.clearCredentials?.());
+          await removeNativeClearMarkers();
+          if (stale()) return;
+        }
+      }
       const previous = snapshots;
       envelope = reconcile(result);
       snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
@@ -287,11 +315,12 @@ if (typeof window !== "undefined") {
   });
   // Reauthentication keeps the encrypted copy. bindScope clears it on an owner change.
   window.addEventListener("crew:token_cleared", resetClientServices);
-  window.addEventListener("crew:explicit_logout", () => {
+  window.addEventListener("crew:explicit_logout", event => {
     resetClientServices();
     const bridge = window.OctosNativeByok;
     if (bridge) {
-      try { clearNativeCredentials(bridge); } catch { /* Retry before the next native binding. */ }
+      logoutCleanup = clearNativeOnLogout(bridge);
+      if (event instanceof CustomEvent) event.detail?.waitUntil?.(logoutCleanup);
     }
   });
   window.addEventListener("octos:identity-changed", resetClientServices);

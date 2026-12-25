@@ -664,6 +664,8 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     });
   }, []);
 
+  // Outlive workspace replacements, including ones during the last document commit.
+  const [closingInk] = useState(() => new Set<Promise<void>>());
   const inkSaveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const leavingRef = useRef(false);
   const [leaving, setLeaving] = useState(false);
@@ -727,7 +729,10 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     try {
       if (destination.startsWith("/board")) transition = beginTransition();
       await inkSaveHandlerRef.current?.();
-      await flushLearningDocumentWrites();
+      do {
+        if (closingInk.size) await Promise.all(closingInk);
+        await flushLearningDocumentWrites();
+      } while (closingInk.size);
       if (!hereRef.current) return;
       const current = recordRef.current;
       if (complete) {
@@ -753,7 +758,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         transition?.finish();
       }
     }
-  }, [beginTransition, navigate]);
+  }, [beginTransition, closingInk, navigate]);
 
   const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
@@ -857,6 +862,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
               onUseVoiceMode={useVoiceMode}
               onLearnerInput={handleLearnerInput}
               onWhiteboardActivity={handleWhiteboardActivity}
+              closingInk={closingInk}
               onInkSaveHandlerChange={handleInkSaveHandlerChange}
               onTurnsChange={handleTurnsChange}
               onBoardContextChange={handleBoardContextChange}

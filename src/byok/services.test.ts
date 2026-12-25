@@ -282,3 +282,74 @@ describe("Jev on the TV: the account's saved key, never a key on the TV", () => 
     await expect(deleteClientService("admission", "j1")).rejects.toThrow(/^offline$/);
   });
 });
+
+describe("durable native logout", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function fullStorage() {
+    const setItem = Storage.prototype.setItem;
+    return vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+      if (key === "octos:byok-pending-native-clear") throw new DOMException("Full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    });
+  }
+
+  it("reports loss of both marker stores and keeps blocking a stale key in memory", async () => {
+    const { logout } = await import("@/api/auth");
+    const bridge = native();
+    api.request.mockResolvedValue(configured());
+    await prepareClientServices();
+    const old = getService("tts");
+    bridge.clearCredentials.mockReturnValueOnce('{"ok":false}').mockReturnValueOnce('{"ok":false}');
+    bridge.reconcile.mockClear();
+    fullStorage();
+    const database = vi.spyOn(indexedDB, "open").mockImplementation(() => { throw new Error("unavailable"); });
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    await logout();
+    expect(alert).toHaveBeenCalledWith(expect.stringContaining("无法保存删除请求"));
+    database.mockRestore();
+    api.token = "renewed";
+    await expect(prepareClientServices()).rejects.toThrow();
+    expect(hasServiceCredential(old, "tts")).toBe(false);
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+    await prepareClientServices();
+    expect(bridge.clearCredentials).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries deletion before same-owner login after a reload with localStorage full", async () => {
+    const { logout } = await import("@/api/auth");
+    const bridge = native();
+    api.request.mockResolvedValue(configured());
+    await prepareClientServices();
+    expect(hasServiceCredential(getService("tts"), "tts")).toBe(true);
+    bridge.clearCredentials.mockReturnValueOnce('{"ok":false}').mockReturnValueOnce('{"ok":false}');
+    bridge.bindScope.mockClear();
+    bridge.reconcile.mockClear();
+    const writes = fullStorage();
+    await logout();
+    expect(writes).toHaveBeenCalledWith("octos:byok-pending-native-clear", "1");
+    expect(localStorage.getItem("octos:byok-pending-native-clear")).toBeNull();
+    expect(bridge.clearCredentials).toHaveBeenCalledOnce();
+
+    vi.resetModules();
+    const reloaded = await import("./services");
+    api.token = "renewed";
+    await expect(reloaded.prepareClientServices()).rejects.toThrow();
+    expect(bridge.clearCredentials).toHaveBeenCalledTimes(2);
+    expect(bridge.bindScope).not.toHaveBeenCalled();
+    expect(bridge.reconcile).not.toHaveBeenCalled();
+    expect(reloaded.getService("tts")).toBeUndefined();
+
+    bridge.clearCredentials.mockImplementationOnce(() => {
+      bridge.reconcile.mockImplementation(raw => raw);
+      return '{"ok":true}';
+    });
+    await reloaded.prepareClientServices();
+    expect(bridge.clearCredentials).toHaveBeenCalledTimes(3);
+    expect(bridge.reconcile).toHaveBeenCalledOnce();
+    expect(reloaded.hasServiceCredential(reloaded.getService("tts"), "tts")).toBe(false);
+    await reloaded.prepareClientServices(true);
+    expect(bridge.clearCredentials).toHaveBeenCalledTimes(3);
+    reloaded.resetClientServices();
+  });
+});

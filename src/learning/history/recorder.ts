@@ -1,4 +1,5 @@
 import { tr } from "@/i18n";
+import { registerPlaybackRecorder } from "../learning-document-store";
 import { createRequestId } from "../../lib/request-id";
 import { historyId, historySha256 } from "./identifiers";
 import type { HistoryCourse, HistoryEvent, HistoryKind } from '../../../services/learning-history/event-contract.mjs';
@@ -41,6 +42,7 @@ export class LearningHistoryRecorder {
   private stagedDrafts: HistoryDraft[] = [];
   private scheduled = false;
   private running?: Promise<void>;
+  private unregister?: () => void;
   private listeners = new Set<() => void>();
   private status: RecorderStatus = { pendingWrites: 0, error: '' };
   constructor(sessionId: string, identity: Promise<HistoryIdentity> | (() => Promise<HistoryIdentity>), queue: DeviceHistoryQueue, committed: (identity: HistoryIdentity) => void = () => undefined) {
@@ -53,6 +55,13 @@ export class LearningHistoryRecorder {
   getSnapshot = () => this.status;
   private notify(error = this.status.error) {
     this.status = { pendingWrites: this.jobs.length + (this.scheduled ? 1 : 0), error };
+    // A session can stage its last pause checkpoint after React has already
+    // detached the history hook. Track the write through commit, even on retry.
+    if (this.status.pendingWrites) this.unregister ??= registerPlaybackRecorder(this);
+    else {
+      this.unregister?.();
+      this.unregister = undefined;
+    }
     this.listeners.forEach(listener => listener());
   }
   stage(document?: HistoryDocumentWrite, drafts: HistoryDraft[] = []) {
