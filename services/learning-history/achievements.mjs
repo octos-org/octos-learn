@@ -234,34 +234,18 @@ function mistakePapers(events, pending) {
 }
 
 function mistakeAwards(events, pending, award, progress) {
-  const open = new Map(), cleared = new Set(), fiveEvidence = new Set(), balance = new Set();
-  const five = "mistake-five-cleared", target = ACHIEVEMENT_BY_ID.get(five).target;
-  let firstClear = false, zero = false;
+  const open = new Map(), balance = new Set(), clears = [];
   for (const history of mistakePapers(events, pending)) {
     // Test each revision against the same incoming book. Only the final
     // revision advances it, so a paper can never clear its own miss.
     for (const event of history) {
       const outcomes = Object.entries(event.data.family_outcomes ?? {});
-      const gains = outcomes.filter(([family, counts]) => counts.correct && !counts.incorrect && open.has(family));
-      const sources = gains.flatMap(([family]) => open.get(family));
+      const gains = outcomes.filter(([family, counts]) => counts.correct && !counts.incorrect && open.has(family))
+        .map(([family]) => [family, [...open.get(family)]]);
       // Pending grades affect the balance, but only a settlement can earn a medal.
-      for (const [family] of gains) {
-        if (event.kind !== "worksheet_settled" || cleared.size >= target) break;
-        if (cleared.has(family)) continue;
-        cleared.add(family);
-        for (const source of open.get(family)) fiveEvidence.add(source);
-        fiveEvidence.add(event);
-        if (cleared.size === target) award(five, event, { evidence: [...fiveEvidence] });
-      }
-      if (gains.length && event.data.mode === "review") {
-        if (!firstClear) {
-          award("mistake-first-clear", event, { evidence: [...sources, event] });
-          firstClear = true;
-        }
-        if (!zero && gains.length === open.size && !outcomes.some(([, counts]) => counts.incorrect)) {
-          award("mistake-zero", event, { evidence: [...balance, ...sources, event] });
-          zero = true;
-        }
+      if (gains.length && event.kind === "worksheet_settled") {
+        const zero = event.data.mode === "review" && gains.length === open.size && !outcomes.some(([, counts]) => counts.incorrect);
+        clears.push({ event, gains, zeroBalance: zero ? [...balance] : null });
       }
       if (event !== history.at(-1)) continue;
       for (const [family] of gains) open.delete(family);
@@ -273,13 +257,34 @@ function mistakeAwards(events, pending, award, progress) {
       // A new balance starts after the book is empty. Earlier independent
       // clears are not prerequisites for bringing this balance to zero.
       if (!open.size) balance.clear();
-      else if (gains.length && !zero) {
-        for (const source of sources) balance.add(source);
+      else if (gains.length) {
+        for (const [, sources] of gains) for (const source of sources) balance.add(source);
         balance.add(event);
       }
     }
   }
-  if (cleared.size < target) progress.set(five, { current: cleared.size, target });
+
+  // Paper order determines eligibility, but a late correction to an older
+  // paper must not displace an earlier clear on a newer paper.
+  clears.sort((a, b) => byTime(a.event, b.event));
+  const sourcesOf = clear => clear.gains.flatMap(([, sources]) => sources);
+  const first = clears.find(clear => clear.event.data.mode === "review");
+  if (first) award("mistake-first-clear", first.event, { evidence: [...sourcesOf(first), first.event] });
+  const zero = clears.find(clear => clear.zeroBalance);
+  if (zero) award("mistake-zero", zero.event, { evidence: [...zero.zeroBalance, ...sourcesOf(zero), zero.event] });
+
+  const five = "mistake-five-cleared", target = ACHIEVEMENT_BY_ID.get(five).target;
+  const cleared = new Set(), evidence = new Set();
+  for (const { event, gains } of clears) {
+    for (const [family, sources] of gains) {
+      if (cleared.has(family)) continue;
+      cleared.add(family);
+      for (const source of sources) evidence.add(source);
+      evidence.add(event);
+      if (cleared.size === target) return award(five, event, { evidence: [...evidence] });
+    }
+  }
+  progress.set(five, { current: cleared.size, target });
 }
 
 /** Every account-wide rule over all recorded events and the lit map.

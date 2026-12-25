@@ -1322,6 +1322,47 @@ test("a May 29 partial review keeps first-clear in May when the June 2 correctio
   assert.equal(after["mistake-zero"].earned_at, june);
 });
 
+test("correcting the first review on June 2 preserves the second review's May 29 clear, reports and comment", async () => {
+  const may = "2026-05-29T12:00:00.000Z", june = "2026-06-02T12:00:00.000Z";
+  store.now = () => may;
+  await finish(sheetOf("learn-may", "queue-total", "interval-circle").worksheet, 0);
+  const first = (await review("learn-first", { question_count: 2 })).body.worksheet;
+  const { id, submission } = await finish(first, 0);
+  const second = (await review("learn-second", { question_count: 2 })).body.worksheet;
+  await finish(second, 1);
+  const [, failed, cleared] = settledEvents();
+  assert.deepEqual([failed.data.percent, cleared.data.percent], [0, 50]);
+  assert.equal(awards()["mistake-first-clear"].evidence_event_id, cleared.id);
+
+  store.now = () => june;
+  const week = () => queryWeeklyReport(store, "alice", { weekStart: "2026-05-25" });
+  const month = () => queryMonthlyReport(store, "alice", { month: "2026-05" });
+  const beforeWeek = week(), beforeMonth = month();
+  const comments = new ReportCommentStore(store);
+  const [task] = comments.claim("alice", 0).tasks;
+  const execution = { session_id: "learn-report-0123456789abcdef0123456789abcdef#peer-report-1", turn_id: "11111111-2222-3333-4444-555555555555" };
+  assert.ok(comments.execution("alice", task.id, task.lease_id, execution).recorded);
+  const comment = "这周又完成了一份练习卷。";
+  assert.ok(comments.complete("alice", task.id, task.lease_id, { schema: 1, input_sha256: task.input.input_sha256, comment }).recorded);
+  assert.equal(comments.commentFor("alice", beforeWeek, task.teacher_id), comment);
+
+  // Correct the family the second review missed, so both clears qualify.
+  const missed = keysOf(second.worksheet_id).q2.family_id;
+  const [item, key] = Object.entries(keysOf(id)).find(([, value]) => value.family_id === missed);
+  assert.equal((await confirm(id, item, 2, { text: key.accepted[0][0] }, submission)).status, 200);
+  assert.equal(settledEvents().at(-1).data.percent, 50);
+  const award = awards()["mistake-first-clear"];
+  assert.equal(award.earned_at, may);
+  assert.equal(award.evidence_event_id, cleared.id);
+  const afterWeek = week(), afterMonth = month();
+  assert.equal(afterWeek.report_sha256, beforeWeek.report_sha256);
+  assert.equal(afterMonth.report_sha256, beforeMonth.report_sha256);
+  assert.deepEqual(afterWeek.achievements, beforeWeek.achievements);
+  assert.deepEqual(afterMonth.achievements, beforeMonth.achievements);
+  assert.equal(comments.commentFor("alice", afterWeek, task.teacher_id), comment);
+  assert.deepEqual(comments.claim("alice", 0).tasks, []);
+});
+
 test("an unfinished drill already cleared the sole family before a later review", async () => {
   store.now = () => "2026-06-01T12:00:00.000Z";
   const { id } = await finish(sheetOf("learn-source", "interval-circle").worksheet, 0);

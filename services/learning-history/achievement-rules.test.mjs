@@ -412,6 +412,25 @@ test("mistake awards count distinct families across modes, never repeated clears
   assert.deepEqual(medal("mistake-zero").run_ids, events.map(e => e.run_id));
 });
 
+test("mistake medals use the earliest qualifying event and break timestamp ties by sequence", () => {
+  const pass = { correct: 1, incorrect: 0 }, miss = { correct: 0, incorrect: 1 };
+  const source = sheet(0, 0, { family_outcomes: { a: miss } });
+  const failed = sheet(1, 0, { mode: "review", family_outcomes: { a: miss } });
+  const other = sheet(2, 0, { family_outcomes: { b: miss, c: miss, d: miss, e: miss, f: miss } });
+  const correction = sheet(4, 1, { mode: "review", family_outcomes: { a: pass } }, "1");
+  const cleared = sheet(3, 5, { mode: "review", family_outcomes: { b: pass, c: pass, d: pass, e: pass, f: pass } });
+  // Event time wins even when delivery is reversed. For a tie, sequence wins over paper order.
+  for (const pair of [[correction, cleared], [cleared, { ...correction, occurred_at: cleared.occurred_at }]]) {
+    const events = [source, failed, other, ...pair].map((event, seq) => ({ ...event, seq }));
+    const { awards } = run(events);
+    for (const id of ["mistake-first-clear", "mistake-zero", "mistake-five-cleared"]) {
+      const medal = awards.find(a => a.achievement_id === id);
+      assert.equal(medal.event.id, cleared.id, id);
+      assert.deepEqual(medal.run_ids, [other.run_id, cleared.run_id], id);
+    }
+  }
+});
+
 test("a sixth family and a later revision cannot expand the five-family evidence", () => {
   const pass = { correct: 1, incorrect: 0 }, miss = { correct: 0, incorrect: 1 };
   const source = sheet(0, 0, { family_outcomes: { a: miss, b: miss, c: miss, d: miss, e: miss } });
