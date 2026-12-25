@@ -443,6 +443,7 @@
 .academy-medal-button:hover .academy-medal,
 .academy-medal-button:focus-visible .academy-medal { transform: translateY(-3px); }
 .academy-medal-button:focus-visible { outline: 2px solid var(--academy-gold); outline-offset: 4px; border-radius: 8px; }
+.academy-medal-space { width: 100%; max-width: 96px; aspect-ratio: 120 / 126; margin-bottom: 20px; }
 .academy-medal-name { font-size: 13px; line-height: 1.35; }
 .academy-medal-sub { color: var(--academy-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .academy-medal-button[data-locked] .academy-medal-name { color: var(--academy-dim); }
@@ -1008,8 +1009,12 @@
 [data-runtime-platform="android"] :is(.academy-fame-section, .academy-fame-hero, .academy-next .next-step) {
   box-shadow: none;
 }
-[data-runtime-platform="android"] .academy-hall { box-shadow: inset 0 0 0 1px rgba(226, 189, 102, 0.12); }
+[data-runtime-platform="android"] :is(.academy-fame-section, .academy-fame-hero, .academy-detail) {
+  background: #141b40;
+}
+[data-runtime-platform="android"] .academy-hall { background: #121837; box-shadow: inset 0 0 0 1px rgba(226, 189, 102, 0.12); }
 [data-runtime-platform="android"] .academy-primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+[data-runtime-platform="android"] .academy-greeting-art,
 [data-runtime-platform="android"] .academy-greeting-art img { -webkit-mask-image: none; mask-image: none; }
 [data-runtime-platform="android"] .academy-detail-backdrop { background: rgba(4, 6, 18, .82); }
 [data-runtime-platform="android"] .academy-detail-backdrop,

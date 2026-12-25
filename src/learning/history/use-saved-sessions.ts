@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { adoptLearningSession, listLearningSessions, type LearningSessionRecord } from "../learning-session-store";
 import { discoverServerLearningSessions } from "../learning-session-sync";
 import { findWorksheetBoards } from "../worksheet/worksheet-boards";
@@ -26,7 +26,22 @@ export function useSavedSessions(find = true, currentId?: string, entryId?: stri
     let active = true;
     const account = signedInAccount();
     const protectedId = (id: string) => !active || id === currentId || id === entryId;
-    const show = (change: Partial<Shown>) => { if (active && !account.changed()) setShown((before) => ({ ...before, sessions: saved(), ...change })); };
+    // Publish nearby completions together without holding up either list
+    // when the other request is slow or unavailable.
+    let timer: number | undefined;
+    let pending: Partial<Shown> = {};
+    const show = (change: Partial<Shown>) => {
+      if (!active || account.changed()) return;
+      Object.assign(pending, change);
+      if (timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (!active || account.changed()) return;
+        const update = { ...pending, sessions: saved() };
+        pending = {};
+        setShown(before => ({ ...before, ...update }));
+      }, 32);
+    };
     void discoverServerLearningSessions({ account }).then((found) => {
       if (!active) return;
       const owner = account.check() ?? "anonymous";
@@ -34,11 +49,12 @@ export function useSavedSessions(find = true, currentId?: string, entryId?: stri
       show({ search: "done" });
     }).catch(() => show({ search: "failed" }));
     void findWorksheetBoards(undefined, protectedId).then(() => show({ unsure: false })).catch(() => { /* The rest of the list does not depend on it. */ });
-    return () => { active = false; };
+    return () => { active = false; window.clearTimeout(timer); };
   }, [find, profile, token, currentId, entryId]);
+  const refresh = useCallback(() => setShown(before => ({ ...before, sessions: saved() })), []);
   return {
     sessions: current.unsure ? current.sessions.filter((session) => !session.worksheet) : current.sessions,
     search: current.search,
-    refresh: () => setShown((before) => ({ ...before, sessions: saved() })),
+    refresh,
   };
 }

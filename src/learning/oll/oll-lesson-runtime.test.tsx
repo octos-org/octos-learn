@@ -2199,6 +2199,49 @@ describe("OLL lesson Runtime integration", () => {
     expect(ink.saveNow).toHaveBeenCalledOnce();
   });
 
+  it("keeps board nodes on replay and isolates undo and delayed merges by document", async () => {
+    const completed = vi.fn();
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    const editors = Array.from({ length: 3 }, () => ({
+      ready: Promise.resolve(), state: { saved: true },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      undo: vi.fn(), destroy: vi.fn(async () => {}), mergeSavedDocument: vi.fn(async () => {}),
+    }));
+    editors[1]!.mergeSavedDocument.mockReturnValueOnce(pending);
+    for (const editor of editors) mountInkRuntimeMock.mockReturnValueOnce(editor);
+    function Probe({ run, playing }: { run: number; playing: boolean }) {
+      const runtime = useOllLessonRuntime({ source: twoPointsSource, storageKey: "ink-review", startAtEnd: true });
+      return runtime && <OllLessonBoard runtime={{ ...runtime, playing, deliverySettled: !playing }}
+        inkSessionId={run ? "board:replay:" + run : "board"} inkMergeSourceSessionId={run ? "board" : undefined}
+        onInkMergeComplete={completed} />;
+    }
+    const view = await renderLearning(<Probe run={0} playing={false} />);
+    const card = () => view.container.querySelector(".board-node");
+    await waitFor(() => expect(card()).toBeTruthy());
+    const original = card();
+    for (const run of [1, 2]) {
+      view.rerender(<Probe run={run} playing />);
+      await waitFor(() => expect(editors[run - 1]!.destroy).toHaveBeenCalledOnce());
+      expect(card()).toBe(original);
+      expect(mountInkRuntimeMock.mock.calls[run]![0]).toMatchObject({
+        storageKey: "octos-learning-ink:v1:board:replay:" + run,
+        documentId: "learning-session:board:replay:" + run + ":student-ink",
+      });
+      expect(editors[run]!.mergeSavedDocument).not.toHaveBeenCalled();
+      view.rerender(<Probe run={run} playing={false} />);
+      await waitFor(() => expect(editors[run]!.mergeSavedDocument).toHaveBeenCalledWith(
+        "octos-learning-ink:v1:board", "learning-session:board:student-ink",
+      ));
+      fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+      expect(editors[run]!.undo).toHaveBeenCalledOnce();
+    }
+    await act(async () => finish());
+    expect(editors[0]!.undo).not.toHaveBeenCalled();
+    expect(completed).toHaveBeenCalledOnce();
+    expect(completed).toHaveBeenCalledWith("board", "board:replay:2");
+  });
+
   it("awaits the replaced editor's final save when a replay starts during exit paint", async () => {
     let painted!: () => void, close!: () => void;
     const paintDelay = new Promise<void>(resolve => { painted = resolve; });
@@ -2266,12 +2309,11 @@ describe("OLL lesson Runtime integration", () => {
       toolController: { getMatchingTools: () => [{ setEnabled: vi.fn(), setThickness: vi.fn(), getThickness: () => 2 }] },
     };
     const prototype = InkRuntime.prototype as unknown as {
-      createEditor(): typeof editor;
       prepareEditor(): void;
       syncEditorCamera(): void;
       restoreSavedDocument(): Promise<void>;
     };
-    vi.spyOn(prototype, "createEditor").mockReturnValue(editor);
+    vi.spyOn(InkRuntime as unknown as { createEditor(): typeof editor }, "createEditor").mockReturnValue(editor);
     vi.spyOn(prototype, "prepareEditor").mockImplementation(() => {});
     vi.spyOn(prototype, "syncEditorCamera").mockImplementation(() => {});
     vi.spyOn(prototype, "restoreSavedDocument").mockResolvedValue();

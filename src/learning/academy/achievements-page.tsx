@@ -1,8 +1,9 @@
 import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { X } from "lucide-react";
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { createPortal } from "react-dom";
 import { getToken } from "@/api/client";
 
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS, DEFAULT_TITLE, TITLES, type AchievementDefinition } from "@/learning/academy/achievement-catalog";
@@ -11,7 +12,7 @@ import { awardLine, awardPresenter, readAwardTone } from "../map/award-line";
 import { topicLabel } from "../map/taxonomy-labels";
 import { AcademyHeader } from "./academy-header";
 import { localToday, RARITY_NAME, upcomingSeasons } from "./achievement-display";
-import { Medal } from "./medal";
+import { Medal, MedalCollection } from "./medal";
 
 const RARITY_ORDER = { b: 0, s: 1, g: 2, x: 3 } as const;
 const date = (iso: string) => new Date(iso).toLocaleDateString(getLocale());
@@ -25,11 +26,32 @@ function earnedLine(items: EarnedAchievement[]): string {
   return `${count}${teacher ? `${teacher} · ` : ""}${date(latest.earned_at)}`;
 }
 
+// Keep named, searchable button placeholders in tab order. Mount each
+// category's artwork and progress when approaching it, or immediately on focus.
+function MedalGrid({ immediate, render }: { immediate: boolean; render: (ready: boolean) => ReactNode }) {
+  const grid = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
+  const ready = immediate || seen;
+  useEffect(() => {
+    if (ready || !grid.current) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setSeen(true);
+    }, { rootMargin: "320px 0px" });
+    observer.observe(grid.current);
+    return () => observer.disconnect();
+  }, [ready]);
+  return (
+    <div className="academy-medals" ref={grid} onFocus={ready ? undefined : () => setSeen(true)}>
+      {render(ready)}
+    </div>
+  );
+}
+
 const MedalSections = memo(function MedalSections({ filter, earned, progress, setDetail }: {
   filter: string;
   earned: Map<string, EarnedAchievement[]>;
   progress: Map<string, NonNullable<AchievementList["progress"]>[number]>;
-  setDetail: (achievement: AchievementDefinition) => void;
+  setDetail: (achievement: AchievementDefinition, trigger: HTMLButtonElement) => void;
 }) {
   useLocale();
   const today = localToday();
@@ -41,21 +63,21 @@ const MedalSections = memo(function MedalSections({ filter, earned, progress, se
     if (achievement.hidden) return tr("隐藏");
     return achievement.season ?? tr("未获得");
   };
-  const medal = (achievement: AchievementDefinition) => {
+  const medal = (achievement: AchievementDefinition, ready: boolean) => {
     const locked = !earned.has(achievement.id);
     const value = locked ? progress.get(achievement.id) : undefined;
     return (
-      <button key={achievement.id} type="button" className="academy-medal-button" data-locked={locked || undefined} data-rarity={achievement.rarity} onClick={() => setDetail(achievement)}
+      <button key={achievement.id} type="button" className="academy-medal-button" data-locked={locked || undefined} data-rarity={achievement.rarity} onClick={event => setDetail(achievement, event.currentTarget)}
         aria-label={`${locked && achievement.hidden ? tr("隐藏成就") : achievement.name}，${locked ? tr("未获得") : tr("已获得")}`}>
-        <Medal achievement={achievement} locked={locked} />
+        {ready ? <Medal achievement={achievement} locked={locked} compact /> : <span className="academy-medal-space" />}
         <span className="academy-medal-name">{locked && achievement.hidden ? "？？？" : achievement.name}</span>
-        {value
+        {!ready ? null : value
           ? <span className="academy-medal-progress" aria-label={tr("进度 {{v0}} / {{v1}}", { v0: value.current, v1: value.target })}><span><i style={{ width: `${Math.min(100, (value.current / value.target) * 100)}%` }} /></span><b>{value.current}/{value.target}</b></span>
           : <span className="academy-medal-sub">{subtitle(achievement)}</span>}
       </button>
     );
   };
-  return ACHIEVEMENT_CATEGORIES.filter((category) => filter === "all" || filter === category.id).map((category) => {
+  return ACHIEVEMENT_CATEGORIES.filter((category) => filter === "all" || filter === category.id).map((category, index) => {
     const items = ACHIEVEMENTS.filter((item) => item.category === category.id)
       .sort((a, b) => Number(earned.has(b.id)) - Number(earned.has(a.id)) || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity]);
     const got = items.filter((item) => earned.has(item.id)).length;
@@ -77,7 +99,7 @@ const MedalSections = memo(function MedalSections({ filter, earned, progress, se
             ))}
           </ol>
         )}
-        <div className="academy-medals">{items.map(medal)}</div>
+        <MedalGrid immediate={index === 0} render={ready => items.map(item => medal(item, ready))} />
       </section>
     );
   });
@@ -92,6 +114,16 @@ export function AchievementsPage() {
   const [error, setError] = useState(() => !getToken());
   const [filter, setFilter] = useState<string>("all");
   const [detail, setDetail] = useState<AchievementDefinition | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const showDetail = useCallback((achievement: AchievementDefinition, button: HTMLButtonElement) => {
+    trigger.current = button;
+    setDetail(achievement);
+  }, []);
+  const closeDetail = useCallback(() => {
+    setDetail(null);
+    trigger.current?.focus({ preventScroll: true });
+    trigger.current = null;
+  }, []);
   const [title, setTitle] = useState<LearnerTitle>(DEFAULT_TITLE);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -133,7 +165,7 @@ export function AchievementsPage() {
           <h1 id="academy-achievements-title" className="academy-title">{tr("成就")}</h1>
           {error && <p role="status">{tr("暂时读不到成就，请稍后再试。")}</p>}
           {!error && !list && <p role="status">{tr("正在读取成就…")}</p>}
-          {list && <>
+          {list && <MedalCollection>
             <div className="academy-fame-hero">
               <div className="academy-fame-ring" role="img" aria-label={tr("已点亮 {{v0}} / {{v1}} 枚", { v0: earned.size, v1: ACHIEVEMENTS.length })}>
                 <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -156,7 +188,7 @@ export function AchievementsPage() {
                 <ol className="academy-fame-shelf" aria-label={tr("最近获得")}>
                   {recent.map(({ item, definition }) => (
                     <li key={definition.id}>
-                      <button type="button" onClick={() => setDetail(definition)} data-rarity={definition.rarity}>
+                      <button type="button" onClick={event => showDetail(definition, event.currentTarget)} data-rarity={definition.rarity}>
                         <Medal achievement={definition} />
                         <span>{definition.name}</span>
                         <small>{date(item.earned_at)}</small>
@@ -198,11 +230,11 @@ export function AchievementsPage() {
                   })}
                 </div>
               </section>
-            ) : <MedalSections filter={filter} earned={earned} progress={progress} setDetail={setDetail} />}
-          </>}
+            ) : <MedalSections filter={filter} earned={earned} progress={progress} setDetail={showDetail} />}
+          </MedalCollection>}
         </section>
       </div>
-      {detail && <AchievementDetail achievement={detail} earned={earned.get(detail.id)} progress={progress.get(detail.id)} onClose={() => setDetail(null)} />}
+      {detail && createPortal(<AchievementDetail achievement={detail} earned={earned.get(detail.id)} progress={progress.get(detail.id)} onClose={closeDetail} />, document.body)}
     </main>
   );
 }

@@ -1,4 +1,5 @@
 {
+  "显示更多白板": "Show more whiteboards",
   "白板实时连接失败，请检查网络是否允许 WebSocket 连接后刷新页面。": "Whiteboard connection failed. Check that your network allows WebSockets and reload the page.",
   "服务器无法写入白板工作目录，请联系管理员检查权限。": "The server cannot write to the whiteboard workspace. Ask the administrator to check its permissions.",
   "账号的运行环境正忙，请稍后重新打开白板。": "Your account is busy. Try opening the whiteboard again shortly.",

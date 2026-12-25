@@ -39,6 +39,23 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it("coalesces concurrent discovery results into one list refresh", async () => {
+  vi.stubGlobal("WebSocket", ProfileSocket);
+  setToken("session");
+  setSelectedProfileId("profile-a");
+  const lists = new Set();
+  const { result } = renderHook(() => {
+    const saved = useSavedSessions();
+    lists.add(saved.sessions);
+    return saved;
+  });
+  const refresh = result.current.refresh;
+  await waitFor(() => expect(result.current.search).toBe("done"));
+  expect(lists.size).toBe(2);
+  expect(result.current.refresh).toBe(refresh);
+  await stopAuxBridge();
+});
+
 it.each(["board", "auxiliary"])("keeps a stale %s socket's lessons out of the next profile's drawer and index", async kind => {
   vi.stubGlobal("WebSocket", ProfileSocket);
   setToken("session");

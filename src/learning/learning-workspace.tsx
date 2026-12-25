@@ -21,7 +21,8 @@ import { hasStoredInk } from "./learning-document-store";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LearningModelContext, LearningModelIssueContext } from "./setup-state";
 import type { CanonicalEvent } from "octos-lesson-language";
-import { compilePlaybackOperations, HeadlessLessonPlayer } from "octos-lesson-language/player";
+import { createLessonProjection } from "./oll/lesson-projection";
+import { compilePlaybackOperations } from "octos-lesson-language/player";
 import { parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
 import {
   Camera,
@@ -2013,49 +2014,32 @@ export function LearningWorkspace({
       .find((candidate) => candidate.beats.some((beat) => beat.id === beatId));
     markPlaybackCourse(step?.id);
   }, [markPlaybackCourse, ollLesson?.outline]);
-  const fullBoard = useMemo(() => {
-    if (!activeOllEvents || activeOllEvents.length === 0) return null;
-    try {
-      const player = new HeadlessLessonPlayer(activeOllEvents, { allowIncomplete: true });
-      player.playAll();
-      return player.snapshot.board ?? null;
-    } catch {
-      return null;
-    }
-  }, [activeOllEvents]);
-
+  const [projectLesson] = useState(createLessonProjection);
+  const liveBoard = ollLesson?.board;
+  const reviewEvents = liveBoard && !ollLesson.playing && lessonDeliverySettled ? activeOllEvents : null;
+  const fullBoard = useMemo(() => projectLesson(reviewEvents), [projectLesson, reviewEvents]);
   const compositeBoard = useMemo(() => {
-    if (!ollLesson?.board) return null;
-    if (!fullBoard) return ollLesson.board;
-
-    if (ollLesson.playing || !lessonDeliverySettled) {
-      return ollLesson.board;
-    }
-
+    if (!liveBoard || !fullBoard) return liveBoard;
     return {
       ...fullBoard,
       nodes: {
         ...fullBoard.nodes,
-        ...ollLesson.board.nodes,
+        ...liveBoard.nodes,
       },
       groups: {
         ...(fullBoard.groups ?? {}),
-        ...(ollLesson.board.groups ?? {}),
+        ...(liveBoard.groups ?? {}),
       },
       connections: {
         ...(fullBoard.connections ?? {}),
-        ...(ollLesson.board.connections ?? {}),
+        ...(liveBoard.connections ?? {}),
       },
       variables: {
         ...(fullBoard.variables ?? {}),
-        ...(ollLesson.board.variables ?? {}),
+        ...(liveBoard.variables ?? {}),
       },
     };
-  }, [
-    fullBoard,
-    lessonDeliverySettled,
-    ollLesson,
-  ]);
+  }, [fullBoard, liveBoard]);
 
   const controlledOllLesson = useMemo(() => {
     if (!ollLesson) return null;

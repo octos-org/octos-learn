@@ -1080,10 +1080,13 @@ export function LearningWhiteboard({
   /** The worksheet whose ink the board shows, with where that ink is kept: the one wanted, and the one mounted. */
   const worksheetInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
   const mountedInkSheetRef = useRef<{ sheet: Worksheet; key: string } | null>(null);
+  const requestedInkSession = useRef(inkSessionId);
+  const mountedInkSession = useRef<string | undefined>(undefined);
   const remountInkRef = useRef<(() => void) | null>(null);
   /** The ink document that could not be opened: nothing may be handed in from it. */
   const [inkRestoreFailed, setInkRestoreFailed] = useState(false);
   useLayoutEffect(() => {
+    requestedInkSession.current = inkSessionId;
     worksheetControllerRef.current = worksheet?.controller;
     worksheetSheetRef.current = worksheetSheet;
     const owner = worksheet?.controller.owner;
@@ -1943,9 +1946,6 @@ export function LearningWhiteboard({
     spotlightTargets, spotlightComposition, spotlightBoard, spotlightCursor, spotlightOutline, spotlightStepId,
     spotlightDeliverySettled, spotlightWaiting, spotlightCompleted, spotlightSpeechActionsPlayed, zoneOwnerOf,
   ]);
-  // Read by the board effect below, which runs after this layout effect in the same commit.
-  const stageSpotlightRef = useRef<string[]>([]);
-  useLayoutEffect(() => { stageSpotlightRef.current = stageSpotlightIds; }, [stageSpotlightIds]);
   // B1 (owner 2026-12-17): each lesson's takeaway, the cards its close names, once the lesson has reached its end (its
   // last Step committed and really its last, as stage-spotlight.ts reads a finished lesson). The board marks its math,
   // text and note cards on the stage (OLL setTakeaways).
@@ -1957,8 +1957,12 @@ export function LearningWhiteboard({
       return typeof end === "number" && spotlightCursor >= end && lastStepArrived ? topic.closeFocus ?? [] : [];
     });
   }, [spotlightOutline, spotlightCursor, spotlightDeliverySettled]);
-  const stageTakeawayRef = useRef<string[]>([]);
-  useLayoutEffect(() => { stageTakeawayRef.current = stageTakeawayIds; }, [stageTakeawayIds]);
+  const lastProjection = useRef<{
+    view: MountedInfiniteBoard["view"];
+    inputs: string;
+    spotlight: string;
+    takeaways: string;
+  } | null>(null);
   // Each lesson's attachments (docked controls, tasks, thinking and answer cards) with the cards they are docked on.
   const zoneAttachments = [
     ...interactionPlans.flatMap((plan) => {
@@ -3280,6 +3284,8 @@ export function LearningWhiteboard({
       if (!ink || inkDestroyed) return;
       handwritingInputRef.current?.pause("tool");
       inkDestroyed = true;
+      const previous = ink;
+      ink = null;
       worksheetTrackerRef.current?.destroy();
       worksheetTrackerRef.current = null;
       destroyAndroidInkDensity?.();
@@ -3292,11 +3298,11 @@ export function LearningWhiteboard({
       inkCameraGate = null;
       unsubscribeInkRef.current?.();
       unsubscribeInkRef.current = null;
-      if (inkRuntimeRef.current === ink) {
+      if (inkRuntimeRef.current === previous) {
         inkRuntimeRef.current = null;
         restoredInkRef.current = null;
       }
-      const destruction = ink.destroy();
+      const destruction = previous.destroy();
       closing.add(destruction);
       void destruction.then(() => closing.delete(destruction), () => {
         // A failed final save must still block exit.
@@ -3304,8 +3310,9 @@ export function LearningWhiteboard({
       if (mountedInkSheetRef.current) worksheetInkClosing(mountedInkSheetRef.current.key, destruction);
     };
     const mountInk = () => {
-      if (!inkSessionId) return;
+      const session = mountedInkSession.current = requestedInkSession.current;
       const mountedSheet = mountedInkSheetRef.current = worksheetInkSheetRef.current;
+      if (!session) return;
       const sheet = mountedSheet?.sheet;
       inkDestroyed = false;
       const ledger: WorksheetInkLedger = new Map();
@@ -3320,9 +3327,9 @@ export function LearningWhiteboard({
       const current = ink = mountInkRuntime({
         board: inkCameraGate.editorBoard,
         viewport,
-        storageKey: mountedSheet ? mountedSheet.key : `octos-learning-ink:v1:${inkSessionId}`,
+        storageKey: mountedSheet ? mountedSheet.key : `octos-learning-ink:v1:${session}`,
         store: sheet ? worksheetInkStore(indexedInkStore, ledger) : indexedInkStore,
-        documentId: sheet ? worksheetInkDocumentId(sheet) : `learning-session:${inkSessionId}:student-ink`,
+        documentId: sheet ? worksheetInkDocumentId(sheet) : `learning-session:${session}:student-ink`,
         locale: getLocale(),
         inkZones,
         // OLL also checks tool, pointer activity, native capture and settlement.
@@ -3487,6 +3494,12 @@ export function LearningWhiteboard({
     remountInkRef.current = () => {
       destroyInk();
       androidCoursePreview?.destroy();
+      inkActivityReportedRef.current = false;
+      inkMergeAttemptRef.current = null;
+      inkReplayObservedSourceRef.current = null;
+      setInkSupportsColors(false);
+      setPreparedSelection(null);
+      setSelectionQuestionOpen(false);
       setInkAvailable(false);
       setInkState(emptyInkState);
       inkSelectionVersionRef.current = { documentVersion: 0, selectedCount: 0, selectionRevision: 0 };
@@ -3538,13 +3551,18 @@ export function LearningWhiteboard({
       androidCoursePreview?.destroy();
       mounted.destroy();
     };
-  }, [closing, flushBoardVariableUpdates, inkSessionId, handwritingInputRef]);
+  }, [closing, flushBoardVariableUpdates, handwritingInputRef]);
 
-  // Submitting hands the board back to its own ink document, and opening a worksheet takes it.
+  // Replay owns a fresh editor and undo stack, but keeps the board, its
+  // camera and measured cards. Change both document inputs atomically.
   useLayoutEffect(() => {
-    if (mountedInkSheetRef.current?.key !== worksheetInkSheetRef.current?.key) remountInkRef.current?.();
-    else inkRuntimeRef.current?.refreshInkZones?.();
-  }, [worksheetInkActive, worksheetSheet]);
+    if (mountedInkSession.current !== inkSessionId ||
+        mountedInkSheetRef.current?.key !== worksheetInkSheetRef.current?.key) {
+      remountInkRef.current?.();
+    } else {
+      inkRuntimeRef.current?.refreshInkZones?.();
+    }
+  }, [inkSessionId, worksheetInkActive, worksheetSheet]);
 
   // The board animates a tap card's demonstration step as long as the session gives it (OLL #129: 2,000 ms of motion
   // and 600 ms held, both divided by the speed), so it takes the session's speed too, the fast start's included.
@@ -3644,15 +3662,21 @@ export function LearningWhiteboard({
     const mergeKey = `${inkSessionId}\u0000${inkMergeSourceSessionId}`;
     if (inkMergeAttemptRef.current === mergeKey) return;
     inkMergeAttemptRef.current = mergeKey;
-    void ink.mergeSavedDocument(
-      `octos-learning-ink:v1:${inkMergeSourceSessionId}`,
-      `learning-session:${inkMergeSourceSessionId}:student-ink`,
-    ).then(
+    // The outgoing document may still be flushing its final stroke.
+    void Promise.all(closing).then(async () => {
+      if (inkRuntimeRef.current !== ink) return;
+      await ink.mergeSavedDocument(
+        `octos-learning-ink:v1:${inkMergeSourceSessionId}`,
+        `learning-session:${inkMergeSourceSessionId}:student-ink`,
+      );
+    }).then(
       () => {
+        if (inkRuntimeRef.current !== ink) return;
         setInkError("");
         onInkMergeComplete?.(inkMergeSourceSessionId, inkSessionId);
       },
       (cause) => {
+        if (inkRuntimeRef.current !== ink) return;
         setInkError(cause instanceof Error
           ? cause.message
           : tr("上一遍笔迹暂时无法恢复"));
@@ -3660,6 +3684,7 @@ export function LearningWhiteboard({
       },
     );
   }, [
+    closing,
     inkAvailable,
     inkMergeSourceSessionId,
     inkSessionId,
@@ -3711,13 +3736,29 @@ export function LearningWhiteboard({
       : undefined;
     const teachingFocusAllowed = cameraControllerRef.current
       ?.allowsTeachingFocus(teachingCourseId) ?? true;
-    view?.setScene3dViews(activeRuntime.scene3dViews);
-    view?.setActiveRegion(teachingRegionId);
-    view?.setBeatTargets(activeRuntime.compositionTargets, activeRuntime.stepContextTargets);
-    // The spotlight (stage presentation, North Star M1a): see stage-spotlight.ts.
-    view?.setSpotlight?.(stageSpotlightRef.current);
-    view?.setTakeaways?.(stageTakeawayRef.current);
-    view?.render(activeRuntime.board, activeRuntime.currentOperation);
+    if (view) {
+      // Session snapshots can be new objects on a play-state change. Only
+      // compare static cards by value. Interactive cards also read live inputs.
+      const previous = lastProjection.current?.view === view ? lastProjection.current : null;
+      const { board, currentOperation, scene3dViews, compositionTargets, stepContextTargets } = activeRuntime;
+      const interactive = board && Object.values(board.nodes).some(node =>
+        node.kind !== "text" && node.kind !== "math" && node.kind !== "note");
+      const inputs = interactive ? "" : JSON.stringify([
+        board, currentOperation, scene3dViews, teachingRegionId, compositionTargets, stepContextTargets,
+      ]);
+      const spotlight = JSON.stringify(stageSpotlightIds);
+      const takeaways = JSON.stringify(stageTakeawayIds);
+      const changed = !inputs || inputs !== previous?.inputs;
+      if (changed) {
+        view.setScene3dViews(scene3dViews);
+        view.setActiveRegion(teachingRegionId);
+        view.setBeatTargets(compositionTargets, stepContextTargets);
+      }
+      if (previous?.spotlight !== spotlight) view.setSpotlight?.(stageSpotlightIds);
+      if (previous?.takeaways !== takeaways) view.setTakeaways?.(stageTakeawayIds);
+      if (changed) view.render(board, currentOperation);
+      lastProjection.current = { view, inputs, spotlight, takeaways };
+    }
     const renderedCourseNodeIds = new Set(Array.from(
       mounted?.elements.nodes.querySelectorAll<HTMLElement>(
         ".board-node[data-id]",
@@ -3816,6 +3857,9 @@ export function LearningWhiteboard({
     renderedCompositionCursorRef.current = activeRuntime.cursor;
     renderedAnimationActiveRef.current = variableAnimationActive;
   }, [
+    stageSpotlightIds,
+    stageTakeawayIds,
+    runtime?.stepContextTargets,
     runtime?.attentionTargets,
     runtime?.activeVariableAnimation,
     runtime?.board,
@@ -3828,14 +3872,6 @@ export function LearningWhiteboard({
     runtimeRegionIdForTopic,
   ]);
 
-  // The spotlight can change with no new operation (delivery settling at a lesson's end); the effect above sets it
-  // as playback moves.
-  useEffect(() => {
-    mountedRef.current?.view.setSpotlight?.(stageSpotlightIds);
-  }, [stageSpotlightIds]);
-  useEffect(() => {
-    mountedRef.current?.view.setTakeaways?.(stageTakeawayIds);
-  }, [stageTakeawayIds]);
   // Other lessons' docked cards recede with their lessons while the spotlight dims something (North Star M1b,
   // docked-dimming.ts). Read after the board effects above have set the spotlight in this commit.
   const dockedTeachingTopic = spotlightOutline?.find((topic) => topic.steps.some((step) => step.id === spotlightStepId));

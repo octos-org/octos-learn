@@ -83,7 +83,8 @@ describe("CoursePack public catalog", () => {
     expect(supportsCoursePackPlayer("0.30.0")).toBe(true);
     expect(supportsCoursePackPlayer("0.31.0")).toBe(true);
     expect(supportsCoursePackPlayer("0.32.0")).toBe(true);
-    expect(supportsCoursePackPlayer("0.33.0")).toBe(false);
+    expect(supportsCoursePackPlayer("0.33.0")).toBe(true);
+    expect(supportsCoursePackPlayer("0.34.0")).toBe(false);
   });
 
   it("rejects URL injection and duplicate versions", () => {

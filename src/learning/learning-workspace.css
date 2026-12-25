@@ -18,6 +18,11 @@
   backdrop-filter: none !important;
 }
 
+/* Change spotlight contrast in one frame, including when a card becomes lit again. */
+[data-runtime-platform="android"] .presentation-stage :is(.board-node, .board-group, .connection-line, .connection-label-badge, .math-annotation-layer [data-nodes]) {
+  transition: none;
+}
+
 [data-runtime-platform="android"] .oll-board-runtime .board-node,
 [data-runtime-platform="android"] .oll-board-runtime .board-group,
 [data-runtime-platform="android"] .oll-board-runtime .teacher-pointer {

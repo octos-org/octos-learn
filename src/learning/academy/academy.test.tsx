@@ -70,6 +70,61 @@ it("adds the Arcade place when the build turns it on, with or without an account
   }
 });
 
+it("formats all seven weekdays with one formatter per locale", async () => {
+  const formatter = vi.spyOn(Intl, "DateTimeFormat");
+  try {
+    const view = render(<MemoryRouter><HallHero recent={[]} /></MemoryRouter>);
+    await screen.findByText(tr("颗已点亮"));
+    view.rerender(<MemoryRouter><HallHero recent={[]} /></MemoryRouter>);
+    expect(document.querySelectorAll(".academy-week li")).toHaveLength(7);
+    expect(formatter.mock.calls.filter(([, options]) => options?.weekday === "short")).toHaveLength(1);
+  } finally { formatter.mockRestore(); }
+});
+
+it("keeps named placeholders, shares medal resources and restores focus after detail", async () => {
+  const reveal: (() => void)[] = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+      reveal.push(() => callback([{ isIntersecting: true }]));
+    }
+    observe() {}
+    disconnect() {}
+  });
+  try {
+    render(<MemoryRouter><AchievementsPage /></MemoryRouter>);
+    await waitFor(() => expect(reveal.length).toBeGreaterThan(1));
+    const buttons = document.querySelectorAll<HTMLButtonElement>(".academy-medal-button");
+    expect(buttons).toHaveLength(120);
+    const count = () => document.querySelectorAll(".academy-medals .academy-medal").length;
+    const initial = count();
+    expect(initial).toBeGreaterThan(0);
+    expect(initial).toBeLessThan(120);
+    act(() => reveal[0]!());
+    expect(count()).toBeGreaterThan(initial);
+    const last = buttons[119]!;
+    expect(last.getAttribute("aria-label")).toBeTruthy();
+    expect(last.querySelector("svg")).toBeNull();
+    act(() => last.focus());
+    expect(last.querySelector("svg")).toBeTruthy();
+    act(() => reveal.forEach(show => show()));
+    expect(count()).toBe(120);
+    expect(document.querySelectorAll("linearGradient,radialGradient").length).toBeLessThan(30);
+    for (const node of document.querySelectorAll(".academy-medal [fill^='url']")) {
+      expect(document.getElementById(node.getAttribute("fill")!.slice(5, -1))).toBeTruthy();
+    }
+    for (const button of [last, document.querySelector<HTMLButtonElement>(".academy-fame-shelf button")!]) {
+      fireEvent.click(button);
+      const dialog = screen.getByRole("dialog");
+      expect(dialog.parentElement?.parentElement).toBe(document.body);
+      expect(document.activeElement).toBe(dialog.querySelector("button"));
+      if (button === last) fireEvent.keyDown(window, { key: "Escape" });
+      else fireEvent.click(dialog.parentElement!);
+      expect(document.activeElement).toBe(button);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+  } finally { vi.unstubAllGlobals(); }
+});
+
 it("greets with the chosen teacher's own line, offers the last board and sums up the atlas", async () => {
   const latest = { id: "s1", title: "斜率", createdAt: 1, updatedAt: 2, status: "active" } as never;
   const { rerender } = render(<MemoryRouter><HallHero recent={[latest]} /></MemoryRouter>);

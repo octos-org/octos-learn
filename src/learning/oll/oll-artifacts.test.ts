@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { HeadlessLessonPlayer } from "octos-lesson-language/player";
+import { createLessonProjection } from "./lesson-projection";
 import { reduceCanonicalEvents } from "octos-lesson-language";
 import {
   BrowserLessonSession,
@@ -98,6 +100,54 @@ const threeStepAuthoringLesson = {
   })),
   close: { summary: "完成三步讲解", focus: ["answer-third"] },
 };
+
+it("projects only requested revisions and matches replay after appends, edits and recovery", () => {
+  const project = createLessonProjection();
+  const append = vi.spyOn(HeadlessLessonPlayer.prototype, "appendEvents");
+  const consume = vi.spyOn(HeadlessLessonPlayer.prototype, "projectRemaining");
+  const lesson = (id: number, text = "answer") => {
+    const source = structuredClone(authoringLesson);
+    source.steps[0]!.beats[0]!.actions[0]!.content.text = text;
+    return materializeOllLessonWithReport(source as never, {
+      lessonId: "lesson-" + id, boardId: "board", baseRevision: 0, regionIntent: "new_topic",
+    }).events;
+  };
+  const lessons = [1, 2, 3, 4].map(id => lesson(id));
+  try {
+    expect(project(null)).toBeNull();
+    expect(consume).not.toHaveBeenCalled();
+    for (let count = 1; count <= 4; count++) {
+      const events = composeOllClassroomEvents(lessons.slice(0, count), "board");
+      const reference = new HeadlessLessonPlayer(events, { allowIncomplete: true });
+      reference.playAll();
+      const expected = reference.snapshot.board;
+      const board = project(events);
+      expect(board).toEqual(expected);
+      reference.seek(1);
+      reference.resume();
+      reference.playAll();
+      expect(reference.snapshot.board).toEqual(board);
+      expect(project(null)).toBeNull();
+      expect(project(structuredClone(events))).toBe(board);
+      expect(consume).toHaveBeenCalledTimes(count);
+    }
+    expect(append.mock.calls.map(([events]) => events.length)).toEqual([1, 1, 1]);
+    lessons[0] = lesson(1, "edited");
+    const edited = composeOllClassroomEvents(lessons, "board");
+    const reference = new HeadlessLessonPlayer(edited, { allowIncomplete: true });
+    reference.playAll();
+    expect(project(edited)).toEqual(reference.snapshot.board);
+    expect(append).toHaveBeenCalledTimes(3);
+    const truncated = edited.slice(0, 2);
+    expect(project(truncated)).toEqual(createLessonProjection()(truncated));
+    consume.mockImplementationOnce(() => { throw new Error("interrupted"); });
+    expect(project(edited)).toBeNull();
+    expect(project(edited)).toEqual(reference.snapshot.board);
+  } finally {
+    append.mockRestore();
+    consume.mockRestore();
+  }
+});
 
 describe("OLL lesson artifacts", () => {
   it("deterministically removes an unreferenced formula duplicated by a plot", () => {
