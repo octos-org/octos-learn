@@ -232,6 +232,13 @@ describe("worksheet composite", () => {
 });
 
 describe("worksheet lesson request", () => {
+  it("gives the lesson the diagram without the solution or a bitmap", () => {
+    const item: WorksheetItem = { ...sheet.items[1]!, prompt: "再过15分钟，钟面是几时几分？", diagram: { kind: "clock", hour: 11, minute: 55 } };
+    const context = worksheetLessonContext(item, { item_id: "b", status: "unanswered", revision: 1, explanation: "12时10分" }, {});
+    expect(context).toContain("钟面显示11时55分");
+    expect(context).not.toContain("12时10分");
+  });
+
   it("shows the question asked and tells the lesson what the learner answered", () => {
     const [choice, written] = sheet.items;
     expect(worksheetLessonRequest(written!)).toBe("请讲解练习第 2 题：50 − 8");

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LearnerProfileFields } from "../../../services/learning-history/learner-profile-contract.mjs";
 import { rememberChoice, rememberedChoice } from "./worksheet-choice";
 import type { QuizChoice } from "./worksheet-entry";
-import { AgainButton, useWorksheetStart } from "./worksheet-start";
+import { useWorksheetStart } from "./use-worksheet-start";
+import { AgainButton } from "./worksheet-start";
 
 const { ask, connect } = vi.hoisted(() => ({ ask: vi.fn(), connect: vi.fn() }));
 vi.mock("../learner-profile/use-learner-profile-prompt", () => ({ useLearnerProfilePrompt: () => ({ ask, dialog: null }) }));
@@ -36,6 +37,18 @@ describe("starting a worksheet", () => {
     expect(screen.queryByTestId("worksheet-start-panel")).toBeNull();
     await open();
     expect(chosen()).toEqual(["foundation", "mixed"]);
+  });
+
+  it("offers Geometry & Spatial and remembers it for another challenge sheet", async () => {
+    const onStart = vi.fn();
+    render(<Bar onStart={onStart} />);
+    await open();
+    fireEvent.click(screen.getByText("奥赛挑战"));
+    fireEvent.click(screen.getByText("图形与空间"));
+    fireEvent.click(screen.getByTestId("worksheet-start"));
+    expect(onStart).toHaveBeenCalledWith({ style: "challenge", topic: "geometry", question_count: 5, warmup_count: 3 });
+    await open();
+    expect(chosen()).toEqual(["challenge", "geometry"]);
   });
 
   it("starts from the profile's counts, takes any others in range for this one sheet, and says so when they are not", async () => {

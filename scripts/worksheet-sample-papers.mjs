@@ -9,6 +9,7 @@ import { dirname, resolve } from "node:path";
 import { BANK_ID, BANK_VERSION, MIXED, QUESTIONS, TOPICS, instances } from "../services/learning-history/worksheet-bank/index.mjs";
 import { CURATED } from "../services/learning-history/worksheet-bank/curated.mjs";
 import { WARM_UPS } from "../services/learning-history/worksheet-bank/warm-ups.mjs";
+import { describeWorksheetDiagram } from "../services/learning-history/worksheet-request.mjs";
 import { composeSheet, publicWorksheet } from "../services/learning-history/worksheet-packs.mjs";
 
 const [output, seedText = "1"] = process.argv.slice(2);
@@ -20,7 +21,7 @@ const PAPERS = [
   { style: "thinking", topic: MIXED }, { style: "thinking", topic: MIXED }, { style: "foundation", topic: MIXED },
   { style: "thinking", topic: "intervals" }, { style: "challenge", topic: MIXED },
 ];
-const STYLE = { foundation: "夯实基础", thinking: "思维进阶", challenge: "奥赛挑战" }, LEVEL = { 1: "★", 2: "★★", 3: "★★★", 4: "★★★★" };
+const STYLE = { foundation: "夯实基础", thinking: "思维进阶", challenge: "奥赛挑战" }, LEVEL = { 1: "★", 2: "★★", 3: "★★★", 4: "★★★★", 5: "★★★★★" };
 const answerOf = question => question.kind === "choice" ? question.answer
   : question.answer_format === "row" ? question.blanks.map((blank, index) => `${blank} ${question.accepted[0][index]}`).join("，")
     : question.accepted.map(([answer]) => answer).join(" 或 ") + (question.accepted.length > 1 ? "（写出一个就对）" : "");
@@ -46,6 +47,7 @@ const text = [
     `## 第 ${index + 1} 套：${topic === MIXED ? "综合" : TOPICS[topic]}（${STYLE[style]}）`, "",
     ...sections.flatMap(section => [`### ${section.title}`, "", ...questions.filter(question => question.section_id === section.section_id).flatMap(question => [
       `**${question.label}.** ${question.prompt}${Object.hasOwn(TOPICS, question.topic) ? `（${TOPICS[question.topic]} ${LEVEL[question.level]}）` : ""}`, "",
+      ...(question.diagram ? [describeWorksheetDiagram(question.diagram), ""] : []),
       ...(question.kind === "choice" ? [question.options.map((option, which) => `${"ABCD"[which]}. ${option}`).join("　　"), ""]
         : question.blanks ? [question.blanks.map(blank => `${blank}：______`).join("　　"), ""] : []),
     ])]),

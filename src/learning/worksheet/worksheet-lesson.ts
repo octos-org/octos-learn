@@ -1,3 +1,4 @@
+import { describeWorksheetDiagram } from "../../../services/learning-history/worksheet-request.mjs";
 import { tr } from "@/i18n";
 import { clip } from "../clip-text";
 import { answerLine, type WorksheetItem, type WorksheetItemResult } from "./worksheet-contract";
@@ -37,6 +38,7 @@ export function worksheetLessonContext(item: WorksheetItem, result: WorksheetIte
   return [
     tr("学生刚做完一份练习，现在问的是其中一题。"),
     tr("题目：{{v0}}", { v0: clip(item.prompt, 400) }),
+    ...(item.diagram ? [tr("题图数据：{{v0}}", { v0: describeWorksheetDiagram(item.diagram) })] : []),
     ...(item.kind === "choice" ? [tr("选项：{{v0}}", { v0: item.choices.map((choice) => choice.text).join("；") })] : []),
     chosen ? tr("学生的答案：{{v0}}", { v0: clip(chosen, 64) }) : tr("学生没有作答。"),
     ...(grade ? [grade] : []),

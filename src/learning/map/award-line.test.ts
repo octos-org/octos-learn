@@ -42,9 +42,9 @@ it('presents every worksheet award in each teacher’s own voice in both languag
   });
 });
 
-it('uses the English topic picker labels in all six specialist conditions', () => {
+it('uses the English topic picker labels in all seven specialist conditions', () => {
   const topics = ACHIEVEMENTS.filter(item => item.id.startsWith('topic-') && item.id.endsWith('-10'));
-  expect(topics).toHaveLength(6);
+  expect(topics).toHaveLength(7);
   for (const { condition } of topics) {
     const label = condition.match(/“(.+?)”/)![1];
     expect(tr(condition, {}, 'en-US')).toBe(`Get 10 questions right in ${tr(label, {}, 'en-US')}`);

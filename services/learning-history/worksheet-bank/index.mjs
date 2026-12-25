@@ -7,9 +7,9 @@ export { build, instanceId, instances };
 
 /** The question bank for Grade 2, spring term, mainland China. Private to this service: the page gets built questions only. */
 export const BANK_ID = WORKSHEET_BANK_ID;
-export const BANK_VERSION = "1.4.0";
+export const BANK_VERSION = "1.5.0";
 export const TOPICS = Object.freeze({
-  intervals: "间隔与植树", queues: "排队与重叠", equalizing: "移多补少", patterns: "找规律", substitution: "代换与倒推", reasoning: "巧算与推理",
+  intervals: "间隔与植树", queues: "排队与重叠", equalizing: "移多补少", patterns: "找规律", substitution: "代换与倒推", reasoning: "巧算与推理", geometry: "图形与空间",
 });
 export const MIXED = WORKSHEET_MIXED;
 export const QUESTIONS = Object.freeze([...FAMILIES, ...CURATED]);

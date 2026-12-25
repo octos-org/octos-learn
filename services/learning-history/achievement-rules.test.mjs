@@ -13,12 +13,12 @@ const day = (d, hour = 8) => `${d}T${String(hour).padStart(2, "0")}:00:00.000Z`;
 const run = (events, extra = {}) => accountAwards({ events, factsByTopic: new Map(), topics: [], teacherOfRun: () => null, ...extra });
 const earned = result => new Map(result.awards.map(award => [`${award.achievement_id}${award.scope ? `@${award.scope}` : ""}`, award.event.id]));
 
-test("the catalog has 116 achievements in 10 categories, unique titles, and no mastery claims", () => {
-  assert.equal(ACHIEVEMENTS.length, 116);
-  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 116);
-  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 32, 14, 10]);
-  assert.equal(TITLES.length, 47);
-  assert.equal(new Set(TITLES.map(title => title.name)).size, 47);
+test("the catalog has 117 achievements in 10 categories, unique titles, and no mastery claims", () => {
+  assert.equal(ACHIEVEMENTS.length, 117);
+  assert.equal(new Set(ACHIEVEMENTS.map(item => item.id)).size, 117);
+  assert.deepEqual(ACHIEVEMENT_CATEGORIES.map(category => ACHIEVEMENTS.filter(item => item.category === category.id).length), [10, 9, 9, 8, 8, 10, 6, 33, 14, 10]);
+  assert.equal(TITLES.length, 48);
+  assert.equal(new Set(TITLES.map(title => title.name)).size, 48);
   for (const item of ACHIEVEMENTS) {
     assert.ok(["b", "s", "g", "x"].includes(item.rarity), item.id);
     assert.ok(item.flavor?.trim(), item.id);
@@ -170,8 +170,8 @@ const sheet = (index, correct, details = {}, id = String(index)) => ev("workshee
   { run: `worksheet:${id}`, session: `board-${id}` });
 
 test("each worksheet ladder and thinking topic awards the exact crossing sheet and reports unfinished progress", () => {
-  const topics = ["intervals", "queues", "equalizing", "patterns", "substitution", "reasoning"];
-  const events = Array.from({ length: 50 }, (_, i) => sheet(i, 10, { topic_correct: { [topics[i % 6]]: 10 } }));
+  const topics = ["intervals", "queues", "equalizing", "patterns", "substitution", "reasoning", "geometry"];
+  const events = Array.from({ length: 50 }, (_, i) => sheet(i, 10, { topic_correct: { [topics[i % topics.length]]: 10 } }));
   const result = run(events.toReversed()), got = earned(result);
   const milestones = {
     "worksheet-three": 3, "worksheet-five": 5, "worksheet-ten": 10, "worksheet-thirty": 30, "worksheet-fifty": 50,
