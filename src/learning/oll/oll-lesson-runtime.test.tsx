@@ -1,4 +1,5 @@
 import { setLocale, tr } from "@/i18n";
+import * as paint from "../after-paint";
 import { renderLearning } from "../../test/render-learning";
 import {
   act,
@@ -25,6 +26,7 @@ import type {
 import {
   INK_SELECTION_FORMAT,
   INK_SELECTION_FORMAT_VERSION,
+  InkRuntime,
   type InkSelectionSnapshot,
 } from "octos-lesson-language/ink-runtime";
 import {
@@ -169,9 +171,11 @@ function MultiTopicReplayProbe() {
 }
 
 function InkRuntimeProbe({
+  session = "learn-ink-1",
   onInkActivity,
   onInkSaveHandlerChange,
 }: {
+  session?: string;
   onInkActivity?: () => void;
   onInkSaveHandlerChange?: (
     handler: (() => Promise<void>) | null,
@@ -186,7 +190,7 @@ function InkRuntimeProbe({
     <div style={{ width: 1200, height: 800 }}>
       <OllLessonBoard
         runtime={runtime}
-        inkSessionId="learn-ink-1"
+        inkSessionId={session}
         onInkActivity={onInkActivity}
         onInkSaveHandlerChange={onInkSaveHandlerChange}
       />
@@ -1279,6 +1283,7 @@ describe("OLL lesson Runtime integration", () => {
   });
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     localStorage.clear();
     mountInkRuntimeMock.mockReset();
@@ -1716,8 +1721,8 @@ describe("OLL lesson Runtime integration", () => {
     cameraListener.mockClear();
 
     fireEvent.click(screen.getByRole("button", { name: "切换播放" }));
-    await waitFor(() => expect(board.dataset.inkSuspended).toBeUndefined());
-    // Resuming re-syncs the hidden layer to the camera it missed.
+    // Check the synchronous resume before another camera frame can arrive.
+    expect(board.dataset.inkSuspended).toBeUndefined();
     expect(cameraListener).toHaveBeenCalledOnce();
 
     // An explicit tool choice remains available while a lesson is running.
@@ -2153,7 +2158,7 @@ describe("OLL lesson Runtime integration", () => {
   it("switches board controls without replacing the board, ink editor, camera, or playback", async () => {
     setLocale("zh-CN", false);
     const state: InkRuntimeState = { mode: "navigate", component_count: 2, selected_count: 0, selection_revision: 0, document_version: 7, saved: true };
-    const ink = { ready: Promise.resolve(), subscribe: (listener: (state: InkRuntimeState) => void) => { listener(state); return () => undefined; }, setMode: vi.fn(), setLocale: vi.fn(), destroy: vi.fn() };
+    const ink = { ready: Promise.resolve(), subscribe: (listener: (state: InkRuntimeState) => void) => { listener(state); return () => undefined; }, setMode: vi.fn(), setLocale: vi.fn(), destroy: vi.fn(async () => {}) };
     mountInkRuntimeMock.mockReturnValue(ink);
     const boardLocale = vi.spyOn(InfiniteBoardView.prototype, "setLocale");
     await renderLearning(<QuestionPlacementProbe inkSessionId="locale-preservation" onPlaceQuestion={vi.fn()} />);
@@ -2175,6 +2180,7 @@ describe("OLL lesson Runtime integration", () => {
     let restore!: () => void;
     const ink = {
       ready: new Promise<void>((resolve) => { restore = resolve; }),
+      state: { saved: true }, selectionDrag: undefined, activePointers: new Map(), nativeInkPointers: new Map(), nativeDomPointers: new Map(),
       subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
       saveNow: vi.fn(async () => null), destroy: vi.fn(() => Promise.resolve()),
     };
@@ -2186,7 +2192,217 @@ describe("OLL lesson Runtime integration", () => {
     expect(ink.saveNow).not.toHaveBeenCalled();
     await act(async () => restore());
     await act(async () => saveInk?.());
+    expect(ink.saveNow).not.toHaveBeenCalled();
+    ink.state.saved = false;
+    ink.saveNow.mockImplementationOnce(async () => { ink.state.saved = true; return null; });
+    await act(async () => saveInk?.());
     expect(ink.saveNow).toHaveBeenCalledOnce();
+  });
+
+  it("awaits the replaced editor's final save when a replay starts during exit paint", async () => {
+    let painted!: () => void, close!: () => void;
+    const paintDelay = new Promise<void>(resolve => { painted = resolve; });
+    const closing = new Promise<void>(resolve => { close = resolve; });
+    const frame = vi.spyOn(paint, "afterPaint").mockReturnValueOnce(paintDelay);
+    const first = {
+      ready: Promise.resolve(), state: { saved: false },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      saveNow: vi.fn(), destroy: vi.fn(() => closing),
+    };
+    const second = { ...first, state: { saved: false }, saveNow: vi.fn(), destroy: vi.fn(async () => {}) };
+    second.saveNow.mockImplementation(async () => { second.state.saved = true; });
+    mountInkRuntimeMock.mockReturnValueOnce(first).mockReturnValue(second);
+    const register = vi.fn();
+    const view = await renderLearning(<InkRuntimeProbe onInkSaveHandlerChange={register} />);
+    await waitFor(() => expect(mountInkRuntimeMock).toHaveBeenCalledOnce());
+    const left = vi.fn();
+    const exit = register.mock.lastCall![0]().then(left);
+    expect(frame).toHaveBeenCalledOnce();
+    view.rerender(<InkRuntimeProbe session="replay" onInkSaveHandlerChange={register} />);
+    expect(first.destroy).toHaveBeenCalledOnce();
+    await act(async () => painted());
+    expect(left).not.toHaveBeenCalled();
+    expect(first.saveNow).not.toHaveBeenCalled();
+    await act(async () => { close(); await exit; });
+    expect(second.saveNow).toHaveBeenCalledOnce();
+    expect(left).toHaveBeenCalledOnce();
+  });
+
+  it.each(["selection", "native"])("settles %s input even when the last document revision is saved", async kind => {
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => { finish = resolve; });
+    const ink = {
+      ready: Promise.resolve(), state: { saved: true }, activePointers: new Map(), nativeDomPointers: new Map(),
+      selectionDrag: kind === "selection" ? {} : undefined,
+      nativeInkPointers: kind === "native" ? new Map([[1, {}]]) : new Map(),
+      nativeInkBridge: {},
+      nativeInkPresses: { down: new Map(), presses: [] },
+      subscribe: () => () => undefined, setMode: vi.fn(), setLocale: vi.fn(), setPenWidth: vi.fn(),
+      saveNow: vi.fn(() => kind === "selection" ? pending : Promise.resolve()), destroy: vi.fn(async () => {}),
+    };
+    mountInkRuntimeMock.mockReturnValue(ink);
+    const register = vi.fn();
+    await renderLearning(<InkRuntimeProbe onInkSaveHandlerChange={register} />);
+    await waitFor(() => expect(mountInkRuntimeMock).toHaveBeenCalledOnce());
+    const left = vi.fn();
+    const exit = register.mock.lastCall![0]().then(left);
+    await waitFor(() => expect(ink.saveNow).toHaveBeenCalledOnce());
+    expect(left).not.toHaveBeenCalled();
+    ink.nativeInkPointers.clear();
+    finish();
+    await exit;
+    expect(ink.saveNow).toHaveBeenCalledTimes(kind === "selection" ? 1 : 2);
+    expect(left).toHaveBeenCalledOnce();
+  });
+
+  async function nativeInkExit({ withWritingZone = false } = {}) {
+    // Keep OLL's DOM listeners, press matching and native stroke commit. Stub
+    // the canvas editor and record which commits each exit snapshot includes.
+    vi.stubGlobal("OctosNativeInk", { configure: vi.fn(), acknowledge: vi.fn() });
+    const dispatch = vi.fn();
+    const editor = {
+      dispatch, remove: vi.fn(), localization: {},
+      image: { addComponent: (stroke: unknown) => stroke, getAllComponents: () => [] },
+      toolController: { getMatchingTools: () => [{ setEnabled: vi.fn(), setThickness: vi.fn(), getThickness: () => 2 }] },
+    };
+    const prototype = InkRuntime.prototype as unknown as {
+      createEditor(): typeof editor;
+      prepareEditor(): void;
+      syncEditorCamera(): void;
+      restoreSavedDocument(): Promise<void>;
+    };
+    vi.spyOn(prototype, "createEditor").mockReturnValue(editor);
+    vi.spyOn(prototype, "prepareEditor").mockImplementation(() => {});
+    vi.spyOn(prototype, "syncEditorCamera").mockImplementation(() => {});
+    vi.spyOn(prototype, "restoreSavedDocument").mockResolvedValue();
+    const snapshots: number[] = [];
+    mountInkRuntimeMock.mockImplementation(options => {
+      const ink = InkRuntime.mount(withWritingZone ? {
+        ...options, inkZones: () => [{ left: 0, top: 0, right: 1200, bottom: 800 }],
+      } : options);
+      vi.spyOn(ink, "saveNow").mockImplementation(async () => {
+        snapshots.push(dispatch.mock.calls.length);
+        return null;
+      });
+      return ink;
+    });
+    const register = vi.fn();
+    await renderLearning(<InkRuntimeProbe onInkSaveHandlerChange={register} />);
+    const ink = mountInkRuntimeMock.mock.results[0].value;
+    await act(async () => ink.setMode("draw"));
+    const viewport = mountInkRuntimeMock.mock.calls[0][0].viewport;
+    const clock = { now: 1000 };
+    vi.spyOn(performance, "now").mockImplementation(() => clock.now);
+    vi.spyOn(paint, "afterPaint").mockImplementation(async () => { clock.now += 16; });
+    const touch = (type: "pointerdown" | "pointerup", pointerId: number, isPrimary = pointerId === 1) => {
+      const event = new MouseEvent(type, { clientX: isPrimary ? 100 : 200, clientY: 100 });
+      Object.defineProperty(event, "timeStamp", { value: clock.now });
+      viewport.dispatchEvent(Object.assign(event, { pointerId, pointerType: "touch", isPrimary }));
+    };
+    const native = (action: "down" | "up") => {
+      (window as unknown as { __octosNativeInkBatch(batch: unknown): void }).__octosNativeInkBatch({
+        action, pointerId: 1, points: [{ x: action === "down" ? 100 : 120, y: 100 }],
+      });
+    };
+    return { ink, touch, native, clock, dispatch, snapshots, exit: register.mock.lastCall![0] as () => Promise<void> };
+  }
+
+  it.each([200, 0])("saves a native stroke delivered 48 ms after a %i ms primary press lifts", async duration => {
+    const { touch, native, clock, snapshots, exit } = await nativeInkExit();
+    touch("pointerdown", 1);
+    clock.now += duration;
+    touch("pointerup", 1);
+    const start = clock.now;
+    vi.mocked(paint.afterPaint).mockImplementation(async () => {
+      clock.now += 16;
+      if (clock.now - start === 48) native("down");
+      if (clock.now - start === 64) native("up");
+    });
+    await exit();
+    expect(snapshots).toEqual([0, 1]);
+    expect(clock.now - start).toBe(64);
+  });
+
+  it("lets Home exit twice without waiting once a new primary stroke recovers a missed DOM pointer-up", async () => {
+    const { ink, touch, native, clock, dispatch, exit } = await nativeInkExit({ withWritingZone: true });
+    touch("pointerdown", 1);
+    native("down");
+    native("up");
+    // The next primary contact clears OLL's live DOM pointer but not its press history.
+    touch("pointerdown", 2, true);
+    native("down");
+    touch("pointerup", 2, true);
+    native("up");
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(ink.nativeInkPresses.down.get(1)).toMatchObject({ ink: true });
+    expect(ink.nativeInkPresses.presses).toEqual([]);
+    expect(ink.nativeDomPointers.size).toBe(0);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const start = clock.now;
+      await expect(exit()).resolves.toBeUndefined();
+      expect(clock.now - start).toBeLessThanOrEqual(16);
+    }
+  });
+
+  it.each([0, 500])("lets Home exit twice %i ms after Android ignores a second finger during a native stroke", async age => {
+    const { ink, touch, native, clock, snapshots, exit } = await nativeInkExit();
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    touch("pointerdown", 1);
+    native("down");
+    touch("pointerdown", 2);
+    touch("pointerup", 2);
+    touch("pointerup", 1);
+    native("up");
+    expect(ink.nativeInkPresses.presses).toMatchObject([{ pointerId: 2, ink: true }]);
+    expect([ink.nativeDomPointers, ink.activePointers, ink.nativeInkPointers, ink.nativeInkPresses.down]
+      .map(pointers => pointers.size)).toEqual([0, 0, 0, 0]);
+    clock.now += age;
+    const start = clock.now;
+    await expect(exit()).resolves.toBeUndefined();
+    // One paint before saving, then the full delivery grace rounded up to a frame.
+    expect(clock.now - start).toBe(16 + Math.ceil(150 / 16) * 16);
+    expect(snapshots.at(-1)).toBe(1);
+    const retry = clock.now;
+    await expect(exit()).resolves.toBeUndefined();
+    expect(clock.now - retry).toBeLessThanOrEqual(16);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it("saves both strokes when a fresh primary press lifts during a second finger's exit grace period", async () => {
+    const { ink, touch, native, clock, snapshots, exit } = await nativeInkExit();
+    touch("pointerdown", 1);
+    native("down");
+    touch("pointerdown", 2);
+    touch("pointerup", 2);
+    touch("pointerup", 1);
+    native("up");
+    expect(ink.nativeInkPresses.presses).toMatchObject([{ pointerId: 2, ink: true }]);
+
+    const start = clock.now;
+    vi.mocked(paint.afterPaint).mockImplementation(async () => {
+      clock.now += 10;
+      // The entire new press happens between paints, before the old deadline.
+      if (clock.now - start === 140) {
+        touch("pointerdown", 1);
+        touch("pointerup", 1);
+      }
+      if (clock.now - start === 190) {
+        native("down");
+        native("up");
+      }
+    });
+    await exit();
+    expect(snapshots).toEqual([1, 2]);
+    expect(clock.now - start).toBe(190);
+  });
+
+  it("rejects Home after two seconds if the native pointer is still held down", async () => {
+    const { touch, native, clock, exit } = await nativeInkExit();
+    touch("pointerdown", 1);
+    native("down");
+    const start = clock.now;
+    await expect(exit()).rejects.toThrow("Ink input still active");
+    expect(clock.now - start).toBe(16 + 2000);
   });
 
   it("mounts writing as a persistent whiteboard capability", async () => {
@@ -3639,6 +3855,7 @@ function TwoPointProbe() {
 }
 
 describe("mathematical plot interaction", () => {
+  afterEach(cleanup);
   it("closes a plot's enlarged view when its lesson is unmounted", async () => {
     const prototype = HTMLDialogElement.prototype;
     const show = Object.getOwnPropertyDescriptor(prototype, "showModal");

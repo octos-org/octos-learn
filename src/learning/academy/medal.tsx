@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 
 import type { AchievementDefinition } from "@/learning/academy/achievement-catalog";
 
@@ -91,7 +91,7 @@ function milled(count: number, inner: number, outer: number): string {
  * a highlight; the enamel holds the category emblem (or painted art), and a
  * counted achievement shows its number on a plaque. A locked medal is a dim
  * silhouette of the same frame; a hidden one shows only a question mark. */
-export function Medal({ achievement, locked = false, className = "" }: { achievement: AchievementDefinition; locked?: boolean; className?: string }) {
+export const Medal = memo(function Medal({ achievement, locked = false, className = "" }: { achievement: AchievementDefinition; locked?: boolean; className?: string }) {
   const id = useId().replace(/:/g, "");
   const rarity = achievement.rarity;
   const metal = locked ? METAL.locked : METAL[rarity];
@@ -200,4 +200,4 @@ export function Medal({ achievement, locked = false, className = "" }: { achieve
       ))}
     </svg>
   );
-}
+});

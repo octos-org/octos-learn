@@ -1,6 +1,6 @@
 // Warm-ups for Grade 2, spring term (mainland China): plain arithmetic the term expects to go quickly, before the
 // questions that need thought. Made like the families in families.mjs, and solved again in worksheet-bank.test.mjs.
-import { build, lately, range } from "./questions.mjs";
+import { build, grid, lately, range } from "./questions.mjs";
 
 const TWO_DIGITS = range(11, 89).filter(number => number % 10), TABLE = range(2, 9);
 const pairs = (as, bs, keep = () => true) => as.flatMap(a => bs.map(b => ({ a, b }))).filter(keep);
@@ -19,7 +19,7 @@ const ask = sum => `${sum} = ?`;
 const fact = ({ a, b }) => [a, b].sort().join();
 
 /** Questions come from the groups in turn. */
-const GROUPS = [
+const foundation = [
   [
     {
       family_id: "warm-up-add", taxonomy_topic_id: "mt_UQnAFPs83F",
@@ -75,20 +75,88 @@ const GROUPS = [
     },
   ],
 ].map(group => group.map(family => ({ kind: "calculation", level: 1, topic: "arithmetic", ...family })));
-export const WARM_UPS = Object.freeze(GROUPS.flat());
+const round = "mt_oDU_8zMZjp", mixed = "mt_WX30dzi4dt", inverse = "mt_xZvDCYA5Ae";
+const family = (id, taxonomy_topic_id, domain, make) => ({
+  family_id: `warm-up-${id}`, topic: "arithmetic", level: taxonomy_topic_id === mixed ? 2 : 3,
+  kind: "calculation", taxonomy_topic_id, domain, make,
+});
+
+// Pair non-adjacent terms to make a multiple of ten. The other pairing should not also make ten.
+const grouping = [
+  family("group-add", round,
+    () => grid({ a: range(21, 39), b: range(21, 39), c: range(11, 19) },
+      ({ a, b, c }) => (a + c) % 10 === 0 && (a + b) % 10 && (b + c) % 10),
+    ({ a, b, c }) => ({ prompt: ask(`${a} + ${b} + ${c}`), answer: a + b + c,
+      explanation: `先把首尾凑整，${a} + ${c} = ${a + c}。再算 ${a + c} + ${b} = ${a + b + c}。` })),
+  family("group-subtract", round,
+    () => grid({ a: range(71, 89), b: range(21, 29), c: range(21, 29) },
+      ({ a, b, c }) => (b + c) % 10 === 0 && (a - b) % 10),
+    ({ a, b, c }) => ({ prompt: ask(`${a} - ${b} - ${c}`), answer: a - b - c,
+      explanation: `先算一共减去多少，${b} + ${c} = ${b + c}。再算 ${a} - ${b + c} = ${a - b - c}。` })),
+  family("group-difference", round,
+    () => grid({ a: range(41, 59), b: range(11, 29), c: range(11, 19) },
+      ({ a, b, c }) => (a - c) % 10 === 0 && (a + b) % 10 && b !== c),
+    ({ a, b, c }) => ({ prompt: ask(`${a} + ${b} - ${c}`), answer: a + b - c,
+      explanation: `先减到整十，${a} - ${c} = ${a - c}。再算 ${a - c} + ${b} = ${a + b - c}。` })),
+];
+
+// Build division backwards from a table fact so every quotient is exact.
+const large = range(5, 9);
+const difference = () => grid({ a: large, b: large, c: range(5, 9) }, ({ b, c }) => b + c > 10);
+const brackets = [
+  family("sum-divide", mixed,
+    () => grid({ a: large, b: large, c: range(12, 29) }, ({ a, b, c }) => a * b - c >= 11 && c % 10 > a * b % 10),
+    ({ a, b, c }) => ({ prompt: ask(`(${c} + ${a * b - c}) ÷ ${a}`), answer: b,
+      explanation: `先算括号，${c} + ${a * b - c} = ${a * b}。再算 ${a * b} ÷ ${a} = ${b}。` })),
+  family("times-difference", mixed, difference,
+    ({ a, b, c }) => ({ prompt: ask(`${a} × (${b + c} - ${c})`), answer: a * b,
+      explanation: `先算括号，${b + c} - ${c} = ${b}。再算 ${a} × ${b} = ${a * b}。` })),
+  family("divide-difference", mixed, difference,
+    ({ a, b, c }) => ({ prompt: ask(`${a * b} ÷ (${b + c} - ${c})`), answer: a,
+      explanation: `先算括号，${b + c} - ${c} = ${b}。再算 ${a * b} ÷ ${b} = ${a}。` })),
+];
+
+const boxes = [
+  family("missing-factor", inverse,
+    () => grid({ a: large, b: large, c: range(6, 18) }),
+    ({ a, b, c }) => ({ prompt: `□ × ${a} + ${c} = ${a * b + c}`, answer: b,
+      explanation: `倒推乘积，${a * b + c} - ${c} = ${a * b}。再求因数，${a * b} ÷ ${a} = ${b}。` })),
+  family("missing-divisor", inverse,
+    () => grid({ a: large, b: large, c: range(11, 29) }),
+    ({ a, b, c }) => ({ prompt: `${a * b} ÷ □ + ${c} = ${a + c}`, answer: b,
+      explanation: `先求商，${a + c} - ${c} = ${a}。再求除数，${a * b} ÷ ${a} = ${b}。` })),
+  family("missing-product", inverse,
+    () => grid({ a: large, b: large, c: range(61, 99) }, ({ a, b, c }) => c - a * b >= 11),
+    ({ a, b, c }) => ({ prompt: `${c} - □ × ${a} = ${c - a * b}`, answer: b,
+      explanation: `先求减去的数，${c} - ${c - a * b} = ${a * b}。再算 ${a * b} ÷ ${a} = ${b}。` })),
+];
+
+// Narrow an existing family without giving the same sum a new identity in the history.
+const restrict = (source, keep) => ({ ...source, domain: () => source.domain().filter(keep) });
+const [columns, tables, operations] = foundation;
+const carrying = [
+  restrict(columns[0], ({ a, b }) => a % 10 + b % 10 >= 10),
+  restrict(columns[1], ({ a, b }) => a % 10 < b % 10),
+];
+const factors = (group, min) => group.map(source => restrict(source, ({ a, b }) => a >= min && b >= min));
+const thinking = [carrying, factors(operations, 4), brackets, factors(tables, 4)];
+const challenge = [grouping, brackets, factors(operations, 6), boxes];
+const groups = [...foundation, grouping, brackets, boxes];
+export const WARM_UPS = Object.freeze(groups.flat());
 
 /**
- * As many as asked for: adding or subtracting, the tables, and two steps in one, in equal parts and in this order. None
+ * Cycle through the groups for the requested difficulty, beginning with mental arithmetic. None
  * appears twice, a line of the table comes once while there are others, and nothing comes back within seven days while
  * there is more.
  */
-export function pickWarmUps({ count, history = [], now = Date.now(), random = Math.random }) {
+export function pickWarmUps({ count, style = "foundation", history = [], now = Date.now(), random = Math.random }) {
+  const tier = style === "challenge" ? challenge : style === "thinking" ? thinking : foundation;
   const { fresh, oldest } = lately(history, now), any = list => list[Math.floor(random() * list.length)], picked = [];
   const uses = family => picked.filter(entry => entry.family === family).length;
   const taken = ({ instance_id }) => picked.some(entry => entry.instance.instance_id === instance_id);
   const known = (family, { params }) => family.fact && picked.some(entry => entry.family.fact && entry.family.fact(entry.instance.params) === family.fact(params));
   for (let at = 0; at < count; at += 1) {
-    const which = at % GROUPS.length, group = GROUPS[which];
+    const which = at % tier.length, group = tier[which];
     const left = new Map(group.map(family => [family, fresh(family).filter(instance => !taken(instance))]));
     const other = new Map(group.map(family => [family, left.get(family).filter(instance => !known(family, instance))]));
     const open = [other, left].find(some => group.some(family => some.get(family).length));
@@ -104,7 +172,7 @@ export function pickWarmUps({ count, history = [], now = Date.now(), random = Ma
 export function pickWarmUpsAlike({ family_id, instance_id: wrong, size, history = [], now = Date.now(), random = Math.random }) {
   const focus = WARM_UPS.find(family => family.family_id === family_id);
   if (!focus) return null;
-  const { fresh, oldest } = lately(history, now), group = GROUPS.find(families => families.includes(focus)), order = [focus, ...group.filter(family => family !== focus)], picked = [];
+  const { fresh, oldest } = lately(history, now), group = groups.find(families => families.includes(focus)), order = [focus, ...group.filter(family => family !== focus)], picked = [];
   const taken = ({ instance_id }) => instance_id === wrong || picked.some(entry => entry.instance.instance_id === instance_id);
   while (picked.length < size) {
     const [family, left] = order.map(one => [one, fresh(one).filter(instance => !taken(instance))]).find(([, some]) => some.length) ?? [];

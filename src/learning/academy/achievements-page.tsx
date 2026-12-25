@@ -1,7 +1,7 @@
 import { getLocale, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 
 import { getToken } from "@/api/client";
 
@@ -24,6 +24,64 @@ function earnedLine(items: EarnedAchievement[]): string {
   const count = items.length > 1 ? (/^\d{4}$/.test(latest.scope) ? tr("{{v0}} 年 · ", { v0: items.length }) : tr("{{v0}} 个知识点 · ", { v0: items.length })) : "";
   return `${count}${teacher ? `${teacher} · ` : ""}${date(latest.earned_at)}`;
 }
+
+const MedalSections = memo(function MedalSections({ filter, earned, progress, setDetail }: {
+  filter: string;
+  earned: Map<string, EarnedAchievement[]>;
+  progress: Map<string, NonNullable<AchievementList["progress"]>[number]>;
+  setDetail: (achievement: AchievementDefinition) => void;
+}) {
+  useLocale();
+  const today = localToday();
+  const subtitle = (achievement: AchievementDefinition) => {
+    const items = earned.get(achievement.id);
+    if (items) return earnedLine(items);
+    const value = progress.get(achievement.id);
+    if (value) return `${value.current} / ${value.target}`;
+    if (achievement.hidden) return tr("隐藏");
+    return achievement.season ?? tr("未获得");
+  };
+  const medal = (achievement: AchievementDefinition) => {
+    const locked = !earned.has(achievement.id);
+    const value = locked ? progress.get(achievement.id) : undefined;
+    return (
+      <button key={achievement.id} type="button" className="academy-medal-button" data-locked={locked || undefined} data-rarity={achievement.rarity} onClick={() => setDetail(achievement)}
+        aria-label={`${locked && achievement.hidden ? tr("隐藏成就") : achievement.name}，${locked ? tr("未获得") : tr("已获得")}`}>
+        <Medal achievement={achievement} locked={locked} />
+        <span className="academy-medal-name">{locked && achievement.hidden ? "？？？" : achievement.name}</span>
+        {value
+          ? <span className="academy-medal-progress" aria-label={tr("进度 {{v0}} / {{v1}}", { v0: value.current, v1: value.target })}><span><i style={{ width: `${Math.min(100, (value.current / value.target) * 100)}%` }} /></span><b>{value.current}/{value.target}</b></span>
+          : <span className="academy-medal-sub">{subtitle(achievement)}</span>}
+      </button>
+    );
+  };
+  return ACHIEVEMENT_CATEGORIES.filter((category) => filter === "all" || filter === category.id).map((category) => {
+    const items = ACHIEVEMENTS.filter((item) => item.category === category.id)
+      .sort((a, b) => Number(earned.has(b.id)) - Number(earned.has(a.id)) || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity]);
+    const got = items.filter((item) => earned.has(item.id)).length;
+    return (
+      <section key={category.id} className="academy-fame-section" aria-labelledby={`fame-${category.id}`}>
+        <div className="academy-fame-head">
+          <h2 id={`fame-${category.id}`}>{category.name}</h2>
+          <span className="academy-muted">{category.description}</span>
+          <span className="academy-fame-bar" aria-hidden="true"><i style={{ width: `${(got / items.length) * 100}%` }} /></span>
+          <span className="academy-muted">{got} / {items.length}</span>
+        </div>
+        {category.id === "season" && (
+          <ol className="academy-seasons" aria-label={tr("接下来的限时成就")}>
+            {upcomingSeasons(today).map((window, index) => (
+              <li key={`${window.id}-${window.year}`} data-open={window.open || undefined} data-next={index === 0 || undefined}>
+                <b>{window.start.slice(5).replace("-", "/")}</b>{window.label}
+                <span>{window.open ? tr("进行中") : index === 0 ? tr("下一个 · 还有 {{v0}} 天", { v0: window.daysAway }) : tr("{{v0}} 年", { v0: window.year })}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="academy-medals">{items.map(medal)}</div>
+      </section>
+    );
+  });
+});
 
 /** The hall of achievements: every catalog achievement, lit or not, with
  * progress, the seasonal calendar and the learner's titles. */
@@ -61,33 +119,11 @@ export function AchievementsPage() {
   };
 
   const ownedTitles = TITLES.filter((item) => item.id === DEFAULT_TITLE.id || earned.has(item.id));
-  const subtitle = (achievement: AchievementDefinition) => {
-    const items = earned.get(achievement.id);
-    if (items) return earnedLine(items);
-    const value = progress.get(achievement.id);
-    if (value) return `${value.current} / ${value.target}`;
-    if (achievement.hidden) return tr("隐藏");
-    return achievement.season ?? tr("未获得");
-  };
-  const medal = (achievement: AchievementDefinition) => {
-    const locked = !earned.has(achievement.id);
-    const value = locked ? progress.get(achievement.id) : undefined;
-    return (
-      <button key={achievement.id} type="button" className="academy-medal-button" data-locked={locked || undefined} data-rarity={achievement.rarity} onClick={() => setDetail(achievement)}
-        aria-label={`${locked && achievement.hidden ? tr("隐藏成就") : achievement.name}，${locked ? tr("未获得") : tr("已获得")}`}>
-        <Medal achievement={achievement} locked={locked} />
-        <span className="academy-medal-name">{locked && achievement.hidden ? "？？？" : achievement.name}</span>
-        {value
-          ? <span className="academy-medal-progress" aria-label={tr("进度 {{v0}} / {{v1}}", { v0: value.current, v1: value.target })}><span><i style={{ width: `${Math.min(100, (value.current / value.target) * 100)}%` }} /></span><b>{value.current}/{value.target}</b></span>
-          : <span className="academy-medal-sub">{subtitle(achievement)}</span>}
-      </button>
-    );
-  };
   const recent = (list?.achievements ?? []).slice().sort((a, b) => b.earned_at.localeCompare(a.earned_at))
     .filter((item, index, all) => all.findIndex(other => other.achievement_id === item.achievement_id) === index).slice(0, 5)
     .flatMap(item => { const definition = ACHIEVEMENT_BY_ID.get(item.achievement_id); return definition ? [{ item, definition }] : []; });
   const share = ACHIEVEMENTS.length ? earned.size / ACHIEVEMENTS.length : 0;
-  const today = localToday();
+
 
   return (
     <main className="course-launcher academy-page academy-achievements-page">
@@ -162,32 +198,7 @@ export function AchievementsPage() {
                   })}
                 </div>
               </section>
-            ) : ACHIEVEMENT_CATEGORIES.filter((category) => filter === "all" || filter === category.id).map((category) => {
-              const items = ACHIEVEMENTS.filter((item) => item.category === category.id)
-                .sort((a, b) => Number(earned.has(b.id)) - Number(earned.has(a.id)) || RARITY_ORDER[a.rarity] - RARITY_ORDER[b.rarity]);
-              const got = items.filter((item) => earned.has(item.id)).length;
-              return (
-                <section key={category.id} className="academy-fame-section" aria-labelledby={`fame-${category.id}`}>
-                  <div className="academy-fame-head">
-                    <h2 id={`fame-${category.id}`}>{category.name}</h2>
-                    <span className="academy-muted">{category.description}</span>
-                    <span className="academy-fame-bar" aria-hidden="true"><i style={{ width: `${(got / items.length) * 100}%` }} /></span>
-                    <span className="academy-muted">{got} / {items.length}</span>
-                  </div>
-                  {category.id === "season" && (
-                    <ol className="academy-seasons" aria-label={tr("接下来的限时成就")}>
-                      {upcomingSeasons(today).map((window, index) => (
-                        <li key={`${window.id}-${window.year}`} data-open={window.open || undefined} data-next={index === 0 || undefined}>
-                          <b>{window.start.slice(5).replace("-", "/")}</b>{window.label}
-                          <span>{window.open ? tr("进行中") : index === 0 ? tr("下一个 · 还有 {{v0}} 天", { v0: window.daysAway }) : tr("{{v0}} 年", { v0: window.year })}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                  <div className="academy-medals">{items.map(medal)}</div>
-                </section>
-              );
-            })}
+            ) : <MedalSections filter={filter} earned={earned} progress={progress} setDetail={setDetail} />}
           </>}
         </section>
       </div>

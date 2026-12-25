@@ -884,7 +884,7 @@ test("any number of warm-ups: the kinds in equal parts, the quickest first, and 
     assert.deepEqual([0, 1, 2].map(kind => kinds.filter(one => one === kind).length), [2, 1, 0].map(more => Math.floor((count + more) / 3)));
     const lines = warmUps.filter((_, index) => kinds[index] === 1).map(({ explanation }) => /口诀：(.+?)。/u.exec(explanation)[1]);
     assert.equal(new Set(lines).size, lines.length, lines.join());
-    if (count >= 9) assert.equal(new Set(warmUps.map(question => question.family_id)).size, WARM_UPS.length);
+    if (count >= 9) assert.equal(new Set(warmUps.map(question => question.family_id)).size, WARM_UPS.filter(family => family.level === 1).length);
   }
 });
 
@@ -914,12 +914,48 @@ const COUNT = {
 };
 /** What a printed sum comes to: multiplying and dividing before adding and taking away, as the term teaches it. */
 function solveSum(prompt) {
-  const parts = /^(\d+(?: [-+×÷] \d+){1,2}) = \?$/u.exec(prompt)[1].split(" ").map(part => /\d/u.test(part) ? Number(part) : part);
+  const [sum, expected] = prompt.split(" = ");
+  if (sum.includes("□")) {
+    // Substitute every possible positive answer independently of the generating formula.
+    return only(range(1, 100).filter(value => {
+      const trial = sum.replace("□", String(value));
+      const divide = /^(\d+) ÷ (\d+)/u.exec(trial);
+      if (divide && Number(divide[1]) % Number(divide[2])) return false;
+      return solveSum(`${trial} = ?`) === Number(expected);
+    }), prompt);
+  }
+  assert.equal(expected, "?");
+  const plain = sum.replace(/\(([^()]+)\)/gu, (_, inside) => String(solveSum(`${inside} = ?`)));
+  const parts = /^(\d+(?: [-+×÷] \d+){1,2})$/u.exec(plain)[1].split(" ").map(part => /\d/u.test(part) ? Number(part) : part);
   for (const signs of ["×÷", "+-"]) for (let at = 1; at < parts.length;) {
     if (signs.includes(parts[at])) parts.splice(at - 1, 3, COUNT[parts[at]](parts[at - 1], parts[at + 1])); else at += 2;
   }
   return only(parts, prompt);
 }
+
+test("styles select distinct warm-up tiers even when all recent sums are exhausted", () => {
+  for (const history of [[], remember(everyInstance(WARM_UPS), NOW)]) {
+    for (const seed of range(1, history.length ? 1 : 40)) {
+      const pick = style => pickWarmUps({ count: 20, style, history, now: NOW, random: chance(seed) });
+      assert.deepEqual(pick(undefined), pick("foundation"));
+      const thinking = pick("thinking"), challenge = pick("challenge");
+      for (const { prompt, params: { a, b } } of thinking) {
+        if (/^\d+ [×÷] \d+ =/u.test(prompt)) assert.ok(Math.min(a, b) >= 4, prompt);
+        if (/^\d+ \+ \d+ =/u.test(prompt)) assert.ok(a % 10 + b % 10 >= 10, prompt);
+        if (/^\d+ - \d+ =/u.test(prompt)) assert.ok(a % 10 < b % 10, prompt);
+      }
+      assert.equal(thinking.filter(q => q.prompt.includes("(")).length, 5);
+      assert.equal(new Set(challenge.map(q => q.prompt)).size, 20);
+      assert.equal(challenge.filter(q => q.prompt.includes("□")).length, 5);
+      assert.equal(challenge.filter(q => q.prompt.includes("(")).length, 5);
+      assert.equal(challenge.filter(q => q.family_id.startsWith("warm-up-group")).length, 5);
+      for (const { prompt, level, params: { a, b } } of challenge) {
+        assert.equal(prompt.match(/[-+×÷]/gu).length, 2, prompt);
+        if (level === 1) assert.ok(Math.min(a, b) >= 6, prompt);
+      }
+    }
+  }
+});
 
 test("every warm-up is right, within what the term expects at a glance, and explained", () => {
   assert.equal(new Set([...QUESTIONS, ...WARM_UPS].map(family => family.family_id)).size, QUESTIONS.length + WARM_UPS.length);

@@ -114,13 +114,25 @@ it.each(["g", "x"] as const)("refits the finished %s constellation on resize unt
 it.each(["b", "s"] as const)("ends %s on the first clear after the dust fades", (tier) => {
   const { canvas, g } = fixture();
   runAwardParticles(canvas, tier, null);
-  tick(4099);
+  tick(3499);
   expect(g.arc).toHaveBeenCalled();
   g.arc.mockClear();
-  tick(4100);
+  tick(3500);
   expect([canvas.width, canvas.height]).toEqual([0, 0]);
   expect(g.arc).not.toHaveBeenCalled();
   expect(next).toBeUndefined();
+});
+it.each([["android", 300], ["web", 900]] as const)("bursts as the %s medal lands", (platform, landing) => {
+  document.documentElement.dataset.runtimePlatform = platform;
+  const { canvas, g } = fixture();
+  const stop = runAwardParticles(canvas, "s", null);
+  tick(landing);
+  const gathered = g.arc.mock.lastCall![0];
+  expect(g.stroke).not.toHaveBeenCalled();
+  tick(landing + 40);
+  expect(g.arc.mock.lastCall![0]).toBeLessThan(gathered);
+  expect(g.stroke).toHaveBeenCalled();
+  stop();
 });
 it("integrates the same burst trajectory across skipped frames", () => {
   const position = (steps: number[]) => {

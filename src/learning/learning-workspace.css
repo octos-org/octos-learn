@@ -574,6 +574,19 @@
   border-radius: 14px;
 }
 
+/* Keep the list independent of the trigger and the teacher's portrait on short TVs. */
+@media (orientation: landscape) and (min-width: 641px) {
+  [data-runtime-platform="android"] .oll-course-outline .oll-course-outline-panel,
+  [data-runtime-platform="android"] .oll-course-outline[data-portrait="true"] .oll-course-outline-panel {
+    position: fixed;
+    top: 56px;
+    right: 16px;
+    bottom: auto;
+    width: min(300px, calc(100vw - 32px));
+    max-height: calc(100vh - 128px);
+  }
+}
+
 [data-runtime-platform="android"] .oll-course-outline-heading {
   padding: 11px 13px 8px;
 }
@@ -4622,8 +4635,8 @@
   .learning-whiteboard-question-camera-expand, .learning-question-image-preview-backdrop,
   .learning-top-action-button, .board-handwriting-controls, .jev-debug-surface, .oll-variable-controls
 ) {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 [data-runtime-platform="android"] .learning-question-image-preview-backdrop { background: #171f1ded; }
 [data-runtime-platform="android"] :is(

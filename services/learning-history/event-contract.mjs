@@ -65,6 +65,9 @@ geo-perimeter-cut-strips geo-clock-elapsed geo-symmetry-grid geo-grid-area-compo
 geo-matchstick-triangles geo-matchstick-squares
 river-crossing light-coin same-colour-balls warm-up-add warm-up-subtract warm-up-times warm-up-divide
 warm-up-times-then-add warm-up-subtract-times warm-up-divide-then-add
+warm-up-group-add warm-up-group-subtract warm-up-group-difference
+warm-up-sum-divide warm-up-times-difference warm-up-divide-difference
+warm-up-missing-factor warm-up-missing-divisor warm-up-missing-product
 `.trim().split(/\s+/u));
 
 function validateFamilyOutcomes(data) {

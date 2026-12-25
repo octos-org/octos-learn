@@ -15,7 +15,8 @@ const ROW = { height: 193, gap: 10 };
 const CARD_GAP = 10;
 const box = (x, y, width, height) => ({ x, y, width, height });
 
-const textWidth = text => [...text].reduce((sum, character) => sum + (character.charCodeAt(0) < 256 ? .58 : 1), 0);
+// Count spaces at their own advance so a spaced two-step sum still fits a short card.
+const textWidth = text => [...text].reduce((sum, character) => sum + (character === " " ? .28 : character.charCodeAt(0) < 256 ? .58 : 1), 0);
 /** A question for a card: one number to write, and a prompt of one line. */
 const fitsCard = question => question.kind !== "choice" && !question.blanks && !question.diagram && textWidth(question.prompt) <= 9;
 
@@ -89,7 +90,7 @@ const heading = page => box(page.x + 328, page.y + 49, 440, 34);
  * A pack, one for each curriculum and stage of school:
  * - `stages`: whom it is written for, as a learner's profile names them. A pack without any is asked for by name only.
  * - `compose(request, context)`: the title and the questions, or null when the request is not one it can be made from.
- * - `warmUps({ count, ...context })`, optional: so many plain questions of that stage to begin with, in `language`.
+ * - `warmUps({ count, style, ...context })`, optional: so many plain questions of that stage to begin with, in `language`.
  * `context` has this learner's earlier questions, the time, and the source of chance; for practice on one question that
  * went wrong also `focus`, what is stored of that question. Nothing outside the packs knows what a warm-up asks.
  */
@@ -166,7 +167,7 @@ export function composeSheet({ pack_id, warmup_count = 0, diagrams, ...request }
   const made = pack.compose(request, { ...context, diagrams: diagrams === true });
   if (!made) return null;
   const from = warmup_count > 0 && [...packs.filter(candidate => writtenFor(candidate, profile)), pack].find(candidate => candidate.warmUps && candidate.language === made.language);
-  return { pack_id, pack_version: pack.pack_version, ...made, warm_ups: from ? from.warmUps({ ...context, count: warmup_count }).map(question => ({ ...question, pack_id: from.pack_id })) : [] };
+  return { pack_id, pack_version: pack.pack_version, ...made, warm_ups: from ? from.warmUps({ ...context, count: warmup_count, style: request.style }).map(question => ({ ...question, pack_id: from.pack_id })) : [] };
 }
 
 const WARM_UP = { "zh-CN": "热身", "en-US": "Warm-up" }, MAIN = { "zh-CN": "正卷", "en-US": "Main questions" };

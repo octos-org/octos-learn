@@ -427,6 +427,14 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
       expect(probe.hold.releases).toBe(1);
     });
 
+    it("drops an initial arrival still queued when an explanation takes the camera", () => {
+      const probe = controllerProbe();
+      probe.controller.returnToWorksheet({ key: "sheet-open", rect }, false);
+      expect(probe.controller.leaveWorksheet()).toBe(true);
+      probe.flush();
+      expect(probe.apply).not.toHaveBeenCalled();
+    });
+
     it("frames an opened worksheet without keeping lessons away", () => {
       const probe = controllerProbe();
       probe.controller.returnToWorksheet({ key: "sheet-open", rect }, false);

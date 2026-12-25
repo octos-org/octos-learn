@@ -77,6 +77,9 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const g = canvas.getContext("2d");
   if (!g) return () => releaseCanvas(canvas);
   const { glow, dust: dustCount, level } = AWARD_TIERS[rarity];
+  // Match the accelerated medal flip and second shock ring on Android.
+  const landing = document.documentElement.dataset.runtimePlatform === "android" ? 0.3 : 0.9;
+  const dustEnd = landing + 3.2;
   let dpr = effectDpr();
   const points = level >= 3 ? 10 : level >= 2 ? 7 : 0;
   let constellation: { x: number; y: number }[] = [];
@@ -150,7 +153,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const frame = (now: number) => {
     const t = (now - start) / 1000;
     g.clearRect(0, 0, canvas.width, canvas.height);
-    if (!constellation.length && t >= 4.1) {
+    if (!constellation.length && t >= dustEnd) {
       window.removeEventListener("resize", fit);
       releaseCanvas(canvas);
       return;
@@ -158,12 +161,13 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
     g.globalCompositeOperation = "lighter";
     // Integrate the 60 Hz damping recurrence over elapsed time, including
     // fractional frames. Skipping across the burst cannot skip the gather.
-    if (t > 0 && t < 4.1) {
-      const gather = 0.93 ** (Math.min(t, 0.9) * 60);
-      const dt = Math.max(0, t - 0.9) * 60;
+    if (t > 0 && t < dustEnd) {
+      const progress = Math.min(1, t / landing);
+      const gather = 0.93 ** (progress * 54);
+      const dt = Math.max(0, t - landing) * 60;
       const travel = (1 - 0.965 ** dt) / (1 - 0.965);
       const gravity = 0.05 * dpr * (dt - travel) / (1 - 0.965);
-      g.globalAlpha = t < 0.9 ? Math.min(1, t * 2) : (4.1 - t) / 3.2;
+      g.globalAlpha = t < landing ? Math.min(1, progress * 1.8) : (dustEnd - t) / 3.2;
       for (const p of dust) {
         const x = cx() + p.x * gather + p.vx * travel, y = cy() + p.y * gather + p.vy * travel + gravity;
         if (!visible(canvas, x, y, p.r)) continue;
@@ -171,9 +175,10 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
         g.beginPath(); g.arc(x, y, p.r, 0, TAU); g.fill();
       }
     }
-    if (t > 0.92 && t < 1.82 && shards.length) {
-      const travel = (1 - 0.93 ** ((t - 0.92) * 60)) / (1 - 0.93);
-      g.globalAlpha = (1.82 - t) / 0.9; g.strokeStyle = "#fffbe8"; g.lineWidth = 2 * dpr;
+    const shardAge = t - landing - 0.02;
+    if (shardAge > 0 && shardAge < 0.9 && shards.length) {
+      const travel = (1 - 0.93 ** (shardAge * 60)) / (1 - 0.93);
+      g.globalAlpha = 1 - shardAge / 0.9; g.strokeStyle = "#fffbe8"; g.lineWidth = 2 * dpr;
       for (const s of shards) {
         const d = s.speed * travel, x = cx() + s.dx * d, y = cy() + s.dy * d;
         if (!visible(canvas, x, y, s.len + dpr)) continue;

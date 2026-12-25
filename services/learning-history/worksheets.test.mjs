@@ -51,7 +51,7 @@ const count = table => store.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).ge
 
 const SHEET = ["mode", "source_worksheet_id", "focus_family_id", "focus_topic", "tower_floor", "format", "version", "worksheet_id", "session_id", "pack_id", "pack_version", "language", "title", "created_at", "frame", "header", "footer", "pages", "overview", "sections", "items"];
 const ITEM = ["item_id", "label", "section_id", "kind", "prompt", "diagram", "choices", "answer_format", "blanks", "item_bbox", "prompt_bbox", "choices_bbox", "answer_bbox", "scratch_bbox", "result_bbox"];
-const RESULT = ["item_id", "status", "source", "recognized_text", "recognized_texts", "confidence", "lesson_turn_id", "revision", "explanation"];
+const RESULT = ["item_id", "status", "source", "recognized_text", "recognized_texts", "confidence", "lesson_turn_id", "revision", "explanation", "expected_answer"];
 /**
  * A worksheet has the fields that are meant for the page and no other, down to its boxes, which are only measures. What
  * is in the fields is not compared with the answers: a box may well be 200 wide where 200 is right.
@@ -73,15 +73,17 @@ function assertPublic(worksheet) {
 function assertResultsPublic(results) {
   for (const result of results) {
     assert.deepEqual(Object.keys(result).filter(key => !RESULT.includes(key)), []);
+    assert.equal("expected_answer" in result, ["incorrect", "unanswered"].includes(result.status), result.item_id);
     assert.equal("explanation" in result, ["correct", "incorrect", "unanswered"].includes(result.status), result.item_id);
   }
 }
 
-test("a worksheet is created once per board and nothing sent before or after submission carries an answer", async () => {
+test("only settled mistakes and blanks disclose a display answer after submission", async () => {
   const created = await start();
   assert.equal(created.status, 200);
   assert.deepEqual(created.body.worksheet.items.map(item => item.kind), ["choice", "fill_blank", "calculation"]);
   assertPublic(created.body.worksheet);
+  assert.doesNotMatch(created.text, /expected_answer/u);
   const again = await start();
   assert.equal(again.body.worksheet.worksheet_id, created.body.worksheet.worksheet_id);
   assert.deepEqual((await call("?session_id=learn-board")).body.worksheet, created.body.worksheet);
@@ -89,11 +91,13 @@ test("a worksheet is created once per board and nothing sent before or after sub
   const id = created.body.worksheet.worksheet_id;
   const submitted = await submit(id, { choices: { q1: "a" }, ink: ink(stroke("s1", "q2")) });
   assertResultsPublic(submitted.body.submission.results);
+  assert.deepEqual(submitted.body.submission.results.map(result => result.expected_answer), ["6", undefined, "35"]);
   assert.deepEqual(submitted.body.submission.results.map(result => Boolean(result.explanation)), [true, false, true]);
   const graded = await read(id, [{ item_id: "q2", status: "read", text: "41", confidence: "high" }]);
   assert.equal(status(graded, "q2"), "incorrect");
   assert.match(graded.body.submission.results[1].explanation, /50 - 36 = 14/u);
   assertResultsPublic(graded.body.submission.results);
+  assert.equal(graded.body.submission.results[1].expected_answer, "14");
 });
 
 const inside = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width + 1e-6 && a.y + a.height <= b.y + b.height + 1e-6;
@@ -188,6 +192,7 @@ test("a certain reading is graded by value; an uncertain or unreadable one is co
   const unreadable = await confirm("三十五");
   assert.equal(unreadable.body.unreadable, true);
   assert.equal(status(unreadable, "q3"), "unclear");
+  assertResultsPublic(unreadable.body.submission.results);
   const confirmed = await confirm(" 35 ");
   assert.equal(status(confirmed, "q3"), "correct");
   assert.equal(confirmed.body.submission.grading, "complete");
@@ -200,6 +205,7 @@ test("a failed reading keeps the ink and can be tried again; a reading for anoth
   const submitted = await submit(id, { ink: ink(stroke("s1", "q2")) });
   const failed = await read(id, [{ item_id: "q2", status: "service_error" }]);
   assert.equal(status(failed, "q2"), "service_error");
+  assertResultsPublic(failed.body.submission.results);
   assert.deepEqual(failed.body.submission.ink, submitted.body.submission.ink);
   assert.equal(status(await read(id, [{ item_id: "q2", status: "read", text: "14", confidence: "high" }]), "q2"), "correct");
   assert.equal((await call(`/${id}/submissions/sub-1/transcription`, "POST", reading(id, [], "sub-9"))).status, 409);
@@ -339,6 +345,18 @@ test("a question answered wrong comes back in the next quiz with other numbers; 
   }
   const bobs = await Promise.all([1, 2, 3, 4, 5, 6].map(turn => quiz(`learn-bob-${turn}`, {}, "bob")));
   assert.ok(bobs.some(({ body }) => !Object.values(keysOf(body.worksheet.worksheet_id)).some(key => key.family_id === "queue-between")));
+});
+
+test("settled rows name each blank and a correction removes the answer", async () => {
+  const { id, questions } = sheetOf("learn-rows", "divide-share", "divide-share");
+  const submitted = await submit(id, { ink: ink(stroke("s1", "q1")) });
+  const display = ([each, left]) => `每人：${each}，还剩：${left}`;
+  assert.equal(resultOf(submitted, "q2").expected_answer, display(questions[1].accepted[0]));
+  const graded = await read(id, [{ item_id: "q1", status: "read", texts: ["99", "99"], confidence: "high" }]);
+  assert.equal(resultOf(graded, "q1").expected_answer, display(questions[0].accepted[0]));
+  const corrected = await confirm(id, "q1", 2, { texts: questions[0].accepted[0] });
+  assert.equal(status(corrected, "q1"), "correct");
+  assertResultsPublic(corrected.body.submission.results);
 });
 
 test("a row is right only when every blank is; any one of several right answers will do; the question's own unit is no mistake", async () => {
@@ -603,6 +621,22 @@ test("practice on a wrong question: one retry and three other families of its to
   // Only from a marked question of one's own, and with nothing else asked for.
   for (const [item, change, who] of [["q2"], ["q9"], ["constructor"], ["q1", {}, "bob"], ["q1", { question_count: 5 }], ["q1", { warmup_count: 3 }], ["q1", { tower_floor: 1 }], ["q1", { focus: { family_id: "queue-total" } }], ["q1", { source_worksheet_id: "nowhere" }], ["q1", { mode: "constructor" }], ["q1", { source_item_id: undefined }]])
     assert.equal((await drill("learn-refused", id, item, change, who)).status, 400, JSON.stringify([item, change, who]));
+});
+
+test("challenge warm-ups require two operations and support settlement, mistakes and drills", async () => {
+  const warm = async style => (await quiz(`warm-${style}`, { style, warmup_count: 20 })).body.worksheet;
+  const foundation = await warm("foundation"), challenge = await warm("challenge");
+  const sums = sheet => sheet.items.filter(item => item.section_id === "warm_up").map(item => item.prompt);
+  assert.ok(sums(foundation).some(prompt => /^\d+ [×÷] \d+ =/u.test(prompt)));
+  assert.equal(sums(challenge).length, 20);
+  assert.equal(challenge.pages.filter(page => page.section_id === "warm_up").length, 4);
+  for (const prompt of sums(challenge)) assert.equal(prompt.match(/[-+×÷]/gu).length, 2, prompt);
+  const { id } = await finish(challenge, 0);
+  const wrong = keysOf(id).w20;
+  assert.match(wrong.family_id, /^warm-up-missing-/u);
+  const made = (await drill("warm-boxes", id, "w20")).body.worksheet;
+  assert.ok(made.items.every(item => item.prompt.includes("□")));
+  assert.ok((await mistakes()).open.some(row => row.family_id === wrong.family_id));
 });
 
 test("practice on a wrong warm-up is four sums of its kind; a question from before the bank leads to sums too", async () => {

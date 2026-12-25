@@ -57,6 +57,55 @@ describe('IndexedDB learning documents', () => {
     expect((await store.createIndexedPlaybackStore('lesson')).load('lesson')).toBeUndefined();
   });
 
+  it('resolves a clean flush immediately but waits for pending documents', async () => {
+    const store = await import('./learning-document-store');
+    const clean = vi.fn();
+    void store.flushLearningDocumentWrites().then(clean);
+    await Promise.resolve();
+    expect(clean).toHaveBeenCalledOnce();
+    const written = vi.fn();
+    const save = store.learningDocument.save('flush-test', record).then(written);
+    await store.flushLearningDocumentWrites();
+    expect(written).toHaveBeenCalledOnce();
+    await save;
+  });
+
+  it('waits for signed-in playback transactions, including writes staged during exit, without waiting for upload', async () => {
+    const store = await import('./learning-document-store');
+    const { LearningHistoryRecorder } = await import('./history/recorder');
+    const { DeviceHistoryQueue } = await import('./history/device-queue');
+    const { PlaybackHistoryCapture } = await import('./history/playback-recorder');
+    const queue = new DeviceHistoryQueue();
+    const commit = queue.commit.bind(queue);
+    let release!: () => void;
+    const blocked = new Promise<void>(resolve => { release = resolve; });
+    const commits = vi.spyOn(queue, 'commit').mockImplementationOnce(async (...args) => {
+      await blocked;
+      await commit(...args);
+    });
+    const upload = vi.fn(() => new Promise<void>(() => {}));
+    const recorder = new LearningHistoryRecorder('board', Promise.resolve({ owner: 'learner', token: 'session' }), queue, upload);
+    const capture = new PlaybackHistoryCapture('lesson', { recorder, forStep: () => undefined, forTask: () => undefined });
+    const playback = await store.createIndexedPlaybackStore('lesson', { onWrite: capture.write });
+    playback.save('lesson', { cursor: 3 } as Parameters<typeof playback.save>[1]);
+    const left = vi.fn();
+    const exit = store.flushLearningDocumentWrites().then(left);
+    await vi.waitFor(() => expect(commits).toHaveBeenCalledOnce());
+    expect(left).not.toHaveBeenCalled();
+    playback.saveStudentOperations!('lesson', { operations: [] } as never);
+    release();
+    await exit;
+    expect(upload).toHaveBeenCalledTimes(2);
+    const reopened = await store.createIndexedPlaybackStore('lesson');
+    expect(reopened.load('lesson')).toEqual({ cursor: 3 });
+    expect(reopened.loadStudentOperations!('lesson')).toEqual({ operations: [] });
+    commits.mockRejectedValueOnce(new Error('disk full'));
+    playback.remove('lesson');
+    await expect(store.flushLearningDocumentWrites()).rejects.toThrow('尚未保存在本机');
+    await store.flushLearningDocumentWrites();
+    expect(await store.learningDocument.load('lesson')).toBeUndefined();
+  });
+
   it('keeps an ink save pending on quota failure and completes it once after retry', async () => {
     const store = await import('./learning-document-store');
     await store.initializeLearningDocuments();
@@ -68,6 +117,7 @@ describe('IndexedDB learning documents', () => {
     const save = Promise.resolve(store.indexedInkStore.save('octos-learning-ink:v1:test', record)).then(() => { committed++; });
     await vi.waitFor(() => expect(store.learningStorageStatus.getSnapshot()).toContain('保存失败'));
     expect(committed).toBe(0);
+    await expect(store.flushLearningDocumentWrites()).rejects.toThrow('保存失败');
     expect(store.hasStoredInk('octos-learning-ink:v1:test')).toBe(false);
     fail.mockImplementation(original);
     await store.retryLearningDocumentWrites();

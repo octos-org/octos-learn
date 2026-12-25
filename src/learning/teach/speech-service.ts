@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { availableService, speechResource, type LessonVoices } from "@/byok/providers";
 import { tr } from "@/i18n";
-import { getService, prepareClientServices } from "@/byok/services";
+import { getService, prepareClientServices, subscribeServices } from "@/byok/services";
 import { presenterAvatar, presenterVoiceFor } from "./presenters";
 
 export type SpeechAudio = "checking" | "on" | "unavailable";
@@ -15,12 +15,14 @@ export function useSpeechService(): { audio: SpeechAudio; resource: string | und
   const [resource, setResource] = useState<string>();
   useEffect(() => {
     let active = true;
-    void prepareClientServices().catch(() => undefined).then(() => {
+    const refresh = () => {
       if (!active) return;
       setAudio(availableService("tts") ? "on" : "unavailable");
       setResource(speechResource(getService("tts")));
-    });
-    return () => { active = false; };
+    };
+    void prepareClientServices().then(refresh, refresh);
+    const unsubscribe = subscribeServices(refresh);
+    return () => { active = false; unsubscribe(); };
   }, []);
   return { audio, resource };
 }

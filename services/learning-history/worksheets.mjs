@@ -17,6 +17,18 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const LANGUAGES = ["zh-CN", "en-US"];
 const REGIONS = ["answer", "scratch"];
 const CONFIDENCES = ["high", "medium", "low"];
+/** Use the first accepted solution, keeping the blanks of that solution together. */
+function expectedAnswer(key, item) {
+  if (key.kind === "choice") return item?.choices?.find(choice => choice.choice_id === key.choice_id)?.text;
+  const values = key.accepted?.[0];
+  if (!values?.length) return undefined;
+  if (values.length === 1) return String(values[0]);
+  const labels = key.blanks ?? item?.blanks;
+  return labels?.length === values.length
+    ? values.map((value, index) => `${labels[index]}：${value}`).join("，")
+    : values.join("、");
+}
+
 /** An answer still to be settled; any other status is final but for a misreading put right. */
 const OPEN = ["pending", "unclear", "service_error"];
 const MAX_STROKES = 4000;
@@ -405,18 +417,26 @@ export class WorksheetStore {
   read(owner, worksheetId) {
     const row = this.db.prepare("SELECT public_json FROM worksheets WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
     if (!row) return { worksheet: null, submission: null };
-    return { worksheet: JSON.parse(row.public_json), submission: this.submission(owner, worksheetId) };
+    const worksheet = JSON.parse(row.public_json);
+    return { worksheet, submission: this.submission(owner, worksheetId, worksheet.items) };
   }
 
-  submission(owner, worksheetId) {
+  submission(owner, worksheetId, items) {
     const row = this.db.prepare("SELECT submission_id,choices_json,ink_json,submitted_at FROM worksheet_submissions WHERE owner=? AND worksheet_id=?").get(owner, worksheetId);
     if (!row) return null;
     const results = this.db.prepare("SELECT item_id,status,source,recognized_text,recognized_texts,confidence,lesson_turn_id,revision FROM worksheet_results WHERE owner=? AND worksheet_id=? ORDER BY item_id").all(owner, worksheetId)
-      .map(({ recognized_texts: texts, ...result }) => ({
-        ...Object.fromEntries(Object.entries(result).filter(([, value]) => value !== null)), ...(texts ? { recognized_texts: JSON.parse(texts) } : {}),
-        // Only once the answer is settled: until then it would give the answer away.
-        ...(OPEN.includes(result.status) ? {} : { explanation: this.key(owner, worksheetId, result.item_id).explanation }),
-      }));
+      .map(({ recognized_texts: texts, ...result }) => {
+        const visible = Object.fromEntries(Object.entries(result).filter(([, value]) => value !== null));
+        if (texts) visible.recognized_texts = JSON.parse(texts);
+        if (OPEN.includes(result.status)) return visible;
+        const key = this.key(owner, worksheetId, result.item_id);
+        visible.explanation = key.explanation;
+        if (result.status === "incorrect" || result.status === "unanswered") {
+          const answer = expectedAnswer(key, items.find(item => item.item_id === result.item_id));
+          if (answer) visible.expected_answer = answer;
+        }
+        return visible;
+      });
     return {
       submission_id: row.submission_id, submitted_at: row.submitted_at,
       choices: JSON.parse(row.choices_json), ink: JSON.parse(row.ink_json), results,
@@ -500,8 +520,8 @@ export class WorksheetStore {
   }
 
   openSubmission(owner, worksheetId, submissionId) {
-    this.worksheet(owner, worksheetId);
-    const submission = this.submission(owner, worksheetId);
+    const { worksheet, submission } = this.read(owner, id(worksheetId, "Invalid worksheet"));
+    if (!worksheet) invalid("Unknown worksheet");
     if (!submission || submission.submission_id !== submissionId) throw new WorksheetConflict("This submission is not the worksheet's");
     return submission;
   }

@@ -60,7 +60,18 @@ function growCrops(crops: WorksheetCrop[], measure?: (paths: WorksheetInkPath[])
 
 /** Where each crop goes: in rows from left to right, as on the worksheet, each labelled and bordered, all at one scale. */
 export function planComposite(crops: readonly WorksheetCrop[]): WorksheetComposite {
-  const columns = columnsFor(crops.length), rows = Math.ceil(crops.length / columns);
+  const columns = columnsFor(crops.length);
+  const plan = layoutCrops(crops, columns);
+  // Narrow warm-up cards can make two columns too tall. Keep the writing at least as large.
+  if (columns === 2 && plan.height >= 2.2 * plan.width) {
+    const wider = layoutCrops(crops, 3);
+    if (wider.scale >= plan.scale) return wider;
+  }
+  return plan;
+}
+
+function layoutCrops(crops: readonly WorksheetCrop[], columns: number): WorksheetComposite {
+  const rows = Math.ceil(crops.length / columns);
   /** The largest of what stands in one column or row. */
   const largest = (count: number, place: (index: number) => number, size: (crop: WorksheetCrop) => number) =>
     Array.from({ length: count }, (_, at) => Math.max(1, ...crops.filter((_crop, index) => place(index) === at).map(size)));

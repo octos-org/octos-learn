@@ -237,6 +237,9 @@ describe("worksheet composite", () => {
     const of = (width: number, height: number) => ({ ...crop!, source: { x: 0, y: 0, width, height } });
     // Short warm-ups, and questions with one number or a row of two.
     const made = (warmUps: number, main: number) => [...Array.from({ length: warmUps }, () => of(190, 130)), ...Array.from({ length: main }, (_, index) => index % 5 === 4 ? of(440, 200) : of(300, 200))];
+    const narrow = planComposite(Array.from({ length: 15 }, () => of(128, 106)));
+    expect(narrow.height / narrow.width).toBeLessThan(2.2);
+    expect(narrow.scale).toBe(2);
     for (const [warmUps, main, columns, least] of [[0, 1, 1, 2], [0, 5, 1, 2], [3, 5, 2, 1.9], [10, 5, 2, 1.8], [10, 6, 2, 1.8], [10, 10, 3, 1.4], [20, 10, 3, 1.2], [20, 20, 3, .9]] as const) {
       const crops = made(warmUps, main), what = `${warmUps} + ${main}`;
       const plan = planComposite(crops.map((one, index) => ({ ...one, item_id: `i${index}`, label: String(index + 1) })));

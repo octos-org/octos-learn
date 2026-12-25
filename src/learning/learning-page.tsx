@@ -13,6 +13,7 @@ import {
 import {
   ArrowLeft,
   Home,
+  LoaderCircle,
   Menu,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -663,8 +664,11 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     });
   }, []);
 
+  // Outlive workspace replacements, including ones during the last document commit.
+  const [closingInk] = useState(() => new Set<Promise<void>>());
   const inkSaveHandlerRef = useRef<(() => Promise<void>) | null>(null);
   const leavingRef = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   const beginTransition = useAwardTransition();
   /** Until this page is gone: whatever is still being saved then must not take the learner anywhere. */
   const hereRef = useRef(false);
@@ -715,49 +719,50 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     requestedCourseTitle,
   ]);
 
-  const leaveTo = useCallback(async (destination: string) => {
+  const leaveTo = useCallback(async (destination: string, complete = false) => {
     if (leavingRef.current) return;
     leavingRef.current = true;
-    // On success, unmount releases this save's hold after the destination acquires its own.
-    const transition = destination.startsWith("/board") ? beginTransition() : null;
+    setLeaving(true);
+    let transition: ReturnType<typeof beginTransition> | undefined;
+    let navigated = false;
+    let saved = false;
     try {
+      if (destination.startsWith("/board")) transition = beginTransition();
       await inkSaveHandlerRef.current?.();
-      await flushLearningDocumentWrites();
-    } catch {
-      transition?.finish();
+      do {
+        if (closingInk.size) await Promise.all(closingInk);
+        await flushLearningDocumentWrites();
+      } while (closingInk.size);
       if (!hereRef.current) return;
-      leavingRef.current = false;
-      window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
-      return;
+      const current = recordRef.current;
+      if (complete) {
+        const completed = updateLearningSession(current.id, { status: "completed" });
+        if (completed) {
+          recordRef.current = completed;
+          setRecord(completed);
+        }
+      } else if (current.status === "active") {
+        updateLearningSession(current.id, { status: "paused" });
+      }
+      saved = true;
+      const from = window.location.href;
+      await navigate(destination);
+      navigated = window.location.href !== from;
+    } catch {
+      if (hereRef.current) window.alert(saved ? tr("页面跳转失败，请重试。") : tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
+    } finally {
+      // A successful board handoff keeps its hold until unmount. A cancelled navigation stays here.
+      if (!navigated && hereRef.current) {
+        leavingRef.current = false;
+        setLeaving(false);
+        transition?.finish();
+      }
     }
-    if (!hereRef.current) return;
-    const current = recordRef.current;
-    if (current.status === "active") {
-      updateLearningSession(current.id, { status: "paused" });
-    }
-    navigate(destination);
-  }, [beginTransition, navigate]);
+  }, [beginTransition, closingInk, navigate]);
 
   const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
-  const finishAndLeave = useCallback(async () => {
-    if (leavingRef.current) return;
-    leavingRef.current = true;
-    try {
-      await inkSaveHandlerRef.current?.();
-      await flushLearningDocumentWrites();
-    } catch {
-      leavingRef.current = false;
-      window.alert(tr("学习进度或笔迹尚未保存成功，请重试保存后再离开。"));
-      return;
-    }
-    const completed = updateLearningSession(record.id, { status: "completed" });
-    if (completed) {
-      recordRef.current = completed;
-      setRecord(completed);
-    }
-    navigate("/");
-  }, [navigate, record.id]);
+  const finishAndLeave = useCallback(() => leaveTo("/", true), [leaveTo]);
 
   // Child effects run first, so an opening worksheet already has its own hold at handoff.
   const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
@@ -803,12 +808,14 @@ export function LearningPage({ visit }: { visit?: symbol }) {
           <button
             type="button"
             data-air-command="home"
+            disabled={leaving}
+            aria-busy={leaving}
             aria-label={returnLabel}
             title={returnToCollection ? tr("返回课程集") : returnLabel}
             onClick={() => void leaveTo(returnDestination)}
             className="learning-top-action-button flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/80 text-stone-600 shadow-sm backdrop-blur-md hover:text-cyan-800"
           >
-            {returnToCollection ? <ArrowLeft size={20} aria-hidden="true" /> : <Home size={20} />}
+            {leaving ? <LoaderCircle className="animate-spin" size={20} aria-hidden="true" /> : returnToCollection ? <ArrowLeft size={20} aria-hidden="true" /> : <Home size={20} />}
           </button>
           <button
             type="button"
@@ -855,6 +862,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
               onUseVoiceMode={useVoiceMode}
               onLearnerInput={handleLearnerInput}
               onWhiteboardActivity={handleWhiteboardActivity}
+              closingInk={closingInk}
               onInkSaveHandlerChange={handleInkSaveHandlerChange}
               onTurnsChange={handleTurnsChange}
               onBoardContextChange={handleBoardContextChange}

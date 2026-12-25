@@ -480,10 +480,9 @@ describe("admission-fast-gate component question (owner, 2026-11-28)", () => {
       init.signal?.addEventListener("abort", () => { clearTimeout(timer); reject(Object.assign(new Error("aborted"), { name: "AbortError" })); });
     }));
     vi.stubGlobal("fetch", fetch);
-    vi.useFakeTimers();
     try {
-      const prepared = prepareClientServices();
-      await vi.advanceTimersByTimeAsync(0); await prepared;
+      await prepareClientServices();
+      vi.useFakeTimers();
       const ask = () => evaluateAdmissionFastGate({ text: "8 + 5 怎么凑十？", modality: "text", askComponents: true });
       const slow = ask();
       await vi.advanceTimersByTimeAsync(9900);

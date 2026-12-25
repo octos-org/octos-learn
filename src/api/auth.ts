@@ -33,6 +33,15 @@ export async function status(): Promise<AuthStatusResponse> {
 }
 
 export async function logout(): Promise<void> {
+  // Clear local credentials on the user's action, even if the request hangs
+  // or an expired session redirects to sign-in before the response returns.
+  const cleanup: Promise<void>[] = [];
+  window.dispatchEvent(new CustomEvent("crew:explicit_logout", {
+    detail: { waitUntil: (task: Promise<void>) => cleanup.push(task) },
+  }));
+  // An auth error can immediately redirect this page. Commit any pending
+  // device cleanup marker before starting the request.
+  if (cleanup.length) await Promise.allSettled(cleanup);
   await request("/api/auth/logout", { method: "POST" });
 }
 

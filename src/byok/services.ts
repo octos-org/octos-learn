@@ -1,3 +1,4 @@
+import { indexedNativeClear, nativeClearKey } from "./native-clear-marker";
 import { localizedCatalog, tr } from "@/i18n";
 import { getSelectedProfileId, getToken, request } from "@/api/client";
 
@@ -24,7 +25,22 @@ interface Envelope<T> { profile_id: string; services: Partial<Record<Capability,
 export interface CapabilityStatus { state: ServiceState; detail: string }
 let scope = "";
 let generation = 0;
-let loaded = false;
+let loadState: "idle" | "loading" | "ready" | "error" = "idle";
+const retryDelays = [1000, 3000, 10000, 30000];
+let retryCount = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+function resetPreparation() {
+  clearTimeout(retryTimer);
+  retryCount = 0;
+  loadState = "idle";
+}
+
+function retryPreparation() {
+  if (loadState === "error" && getToken() && identity() === scope) {
+    void prepareClientServices().catch(() => undefined);
+  }
+}
 let lessonConfigured: boolean | undefined;
 let snapshots: Partial<Record<Capability, ClientService>> = {};
 let states: Partial<Record<Capability, CapabilityStatus>> = {};
@@ -40,10 +56,39 @@ export function nativeByok(capability: Capability): Window["OctosNativeByok"] {
   return capability === "admission" ? undefined : window.OctosNativeByok;
 }
 export function hasServiceCredential(value: ClientService | undefined, capability: Capability): boolean {
+  if (nativeByok(capability) && needsNativeClear()) return false;
   return !!value && (!!value.key?.trim() || (!!value.has_credential && (!nativeByok(capability) || value.local_credential === true)));
 }
 function nativeResult(raw: string | undefined): void {
-  if (!raw || !JSON.parse(raw).ok) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
+  if (!raw || JSON.parse(raw)?.ok !== true) throw new Error(tr("无法安全保存本机 Key。请更新 APK 或检查设备存储；不会回退到明文存储。"));
+}
+let logoutCleanup: Promise<void> | undefined;
+let pendingNativeClear = false;
+function needsNativeClear() {
+  try { return pendingNativeClear || localStorage.getItem(nativeClearKey) === "1"; }
+  catch { return true; }
+}
+async function removeNativeClearMarkers() {
+  await indexedNativeClear("remove");
+  localStorage.removeItem(nativeClearKey);
+  pendingNativeClear = false;
+}
+
+async function clearNativeOnLogout(bridge: NonNullable<Window["OctosNativeByok"]>) {
+  pendingNativeClear = true;
+  let fallback: Promise<boolean> | undefined;
+  try { localStorage.setItem(nativeClearKey, "1"); }
+  catch { fallback = indexedNativeClear("set"); }
+  try { nativeResult(bridge.clearCredentials?.()); }
+  catch {
+    // The next login must delete the old copy even for the same owner.
+    try { await fallback; }
+    catch { window.alert(tr("未能删除本机 Key，也无法保存删除请求。请清理设备存储后重试，暂勿关闭页面。")); }
+    return;
+  }
+  // Deletion already succeeded. If cleanup fails, keep the guard for a retry.
+  await fallback?.catch(() => undefined);
+  await removeNativeClearMarkers().catch(() => undefined);
 }
 /** Best effort: delete the Jev copy an earlier app version may have kept on this
  * TV. Nothing reads it any more, so a failure is ignored, never blocks the
@@ -73,7 +118,7 @@ function emit() { listeners.forEach(fn => fn()); }
 export function resetClientServices(): void {
   generation++;
   scope = identity();
-  loaded = false;
+  resetPreparation();
   lessonConfigured = undefined;
   snapshots = {};
   envelope = { profile_id: "", services: {} };
@@ -90,7 +135,7 @@ export function resetClientServices(): void {
 function invalidateCapability(capability: Capability): void {
   generation++;
   pending = undefined;
-  loaded = false;
+  resetPreparation();
   delete snapshots[capability];
   delete states[capability];
   requests.forEach((owner, controller) => { if (owner === capability) controller.abort(); });
@@ -109,29 +154,52 @@ export function getService(capability: Capability): ClientService | undefined {
 }
 export function getServiceStatus(capability: Capability): CapabilityStatus {
   ensureIdentity();
+  if (getToken() && loadState === "loading") return { state: "checking", detail: tr("正在检查…") };
+  if (getToken() && loadState === "error") {
+    return { state: "network_error", detail: tr("暂时无法读取服务配置，请检查网络。") };
+  }
   return states[capability] ?? { state: "unconfigured", detail: tr("{{v0}}尚未配置，请在设置中保存本人服务 Key。", { v0: names[capability] }) };
 }
 export function setLessonConfigured(value: boolean): void { ensureIdentity(); lessonConfigured = value; emit(); }
 export function getLessonConfigured(): boolean | undefined { ensureIdentity(); return lessonConfigured; }
-export function clientServicesLoaded(): boolean { ensureIdentity(); return loaded; }
+export function clientServicesLoaded(): boolean { ensureIdentity(); return loadState === "ready"; }
 /** The preparation in flight, if any. A per-request caller may wait on it; it never starts one. */
 export function pendingClientServices(): Promise<void> | undefined { ensureIdentity(); return pending; }
 /** Login / settings lifecycle only. Never call from a per-utterance provider adapter. */
 export function prepareClientServices(force = false): Promise<void> {
   ensureIdentity();
-  if (!force && loaded) return Promise.resolve();
+  if (loadState === "ready" && window.OctosNativeByok && needsNativeClear()) resetClientServices();
+  if (!force && loadState === "ready") return Promise.resolve();
   if (pending) return pending;
+  clearTimeout(retryTimer);
+  loadState = "loading";
   const owner = scope;
   const version = generation;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   const task = request<Envelope<ServiceMetadata>>(`${PREFIX}/prepare`, { method: "POST", signal: controller.signal })
-    .then(result => {
-      if (owner !== identity() || version !== generation) return;
+    .then(async result => {
+      const stale = () => owner !== identity() || version !== generation;
+      if (stale()) return;
+      const selected = getSelectedProfileId();
+      if (selected && result.profile_id !== selected) throw new DOMException("Profile changed", "AbortError");
+      const bridge = window.OctosNativeByok;
+      if (bridge) {
+        await logoutCleanup;
+        const marked = await indexedNativeClear("read");
+        if (stale()) return;
+        if (needsNativeClear() || marked) {
+          pendingNativeClear = true;
+          nativeResult(bridge.clearCredentials?.());
+          await removeNativeClearMarkers();
+          if (stale()) return;
+        }
+      }
       const previous = snapshots;
       envelope = reconcile(result);
       snapshots = Object.fromEntries(Object.entries(envelope.services).map(([capability, value]) => [capability, { ...value, key: "" }]));
-      loaded = true;
+      loadState = "ready";
+      retryCount = 0;
       for (const capability of ["asr", "tts", "admission"] as const) {
         const value = snapshots[capability];
         const old = states[capability];
@@ -145,8 +213,18 @@ export function prepareClientServices(force = false): Promise<void> {
         }
       }
       emit();
+    }).catch(error => {
+      if (version === generation && owner === identity()) {
+        loadState = "error";
+        if (getToken() && retryCount < retryDelays.length) {
+          retryTimer = setTimeout(retryPreparation, retryDelays[retryCount++]);
+        }
+        emit();
+      }
+      throw error;
     }).finally(() => { clearTimeout(timeout); if (pending === task) pending = undefined; });
   pending = task;
+  emit();
   return task;
 }
 /** Explicit settings tests can use saved credentials without persisting test parameters. */
@@ -160,7 +238,11 @@ export async function getServiceForTest(capability: Capability, signal: AbortSig
   return getService(capability);
 }
 export async function listClientServices(): Promise<Envelope<ServiceMetadata>> {
+  ensureIdentity();
+  const owner = scope;
+  const version = generation;
   await prepareClientServices(true);
+  if (owner !== identity() || version !== generation) throw new DOMException("Canceled", "AbortError");
   return envelope;
 }
 export async function saveClientService(capability: Capability, draft: ServiceDraft, revision?: string): Promise<ServiceMetadata | undefined> {
@@ -226,13 +308,26 @@ export function serviceRequest(signal?: AbortSignal, capability?: Capability): {
   return { signal: controller.signal, dispose: () => { requests.delete(controller); signal?.removeEventListener("abort", abort); } };
 }
 if (typeof window !== "undefined") {
-  window.addEventListener("crew:token_cleared", () => {
+  window.addEventListener("online", retryPreparation);
+  window.addEventListener("focus", retryPreparation);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") retryPreparation();
+  });
+  // Reauthentication keeps the encrypted copy. bindScope clears it on an owner change.
+  window.addEventListener("crew:token_cleared", resetClientServices);
+  window.addEventListener("crew:explicit_logout", event => {
     resetClientServices();
-    try { nativeResult(window.OctosNativeByok?.clearCredentials?.()); } catch { /* surface on next preparation; never use a previous identity */ }
+    const bridge = window.OctosNativeByok;
+    if (bridge) {
+      logoutCleanup = clearNativeOnLogout(bridge);
+      if (event instanceof CustomEvent) event.detail?.waitUntil?.(logoutCleanup);
+    }
   });
   window.addEventListener("octos:identity-changed", resetClientServices);
   window.addEventListener("storage", event => {
-    if (event.key === "octos:client-services-revision") {
+    if (event.key === nativeClearKey && event.newValue === "1") {
+      resetClientServices();
+    } else if (event.key === "octos:client-services-revision") {
       try {
         const value = JSON.parse(event.newValue ?? "null") as { capability?: Capability; profile_id?: string } | null;
         if (value?.profile_id !== getSelectedProfileId() || !value?.capability || !["asr", "tts", "admission"].includes(value.capability)) return;

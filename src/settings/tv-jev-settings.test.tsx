@@ -82,7 +82,7 @@ it("finishes an in-flight TV save after leaving API Keys without starting anothe
     return JSON.stringify(result);
   });
   await act(async () => finish());
-  expect(getService("tts")).toMatchObject({ revision: "updated", local_credential: true, account_synced: true });
+  await waitFor(() => expect(getService("tts")).toMatchObject({ revision: "updated", local_credential: true, account_synced: true }));
   expect(calls("asr")).toHaveLength(0);
   expect(native.saveCredential).toHaveBeenCalledOnce();
 });
@@ -169,7 +169,7 @@ it.each([false, undefined])("drops the saved TTS confirmation when ASR reveals a
   await screen.findByText(confirmation);
   expect(tts).toHaveProperty("placeholder", "••••••••");
   await act(async () => finishAsr());
-  expect(getService("tts")?.revision).toBe("rotated");
+  await waitFor(() => expect(getService("tts")?.revision).toBe("rotated"));
   expect(getService("tts")?.local_credential).toBe(local);
   expect(tts).toHaveProperty("placeholder", tr("Enter key on this TV"));
   expect(screen.getByText(tr("TV key needed"))).toBeTruthy();

@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { resetClientServices } from "@/byok/services";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { setLocale } from "@/i18n";
-import { presenterLessonVoices, presenterVoiceNote } from "./speech-service";
+import { presenterLessonVoices, presenterVoiceNote, useSpeechService } from "./speech-service";
 
 beforeEach(() => setLocale("en-US"));
 afterEach(() => setLocale("zh-CN"));
@@ -21,4 +23,28 @@ it("tells the learner when the characters' voices cannot be used", () => {
   expect(presenterVoiceNote("checking", undefined)).toBeNull();
   expect(presenterVoiceNote("on", "custom-resource")).toBe("Your speech service doesn't have these characters' voices, so your lesson will use the voice saved in Settings.");
   expect(presenterVoiceNote("unavailable", undefined)).toMatch(/captions only/);
+});
+
+const request = vi.hoisted(() => vi.fn());
+vi.mock("@/api/client", () => ({ getToken: () => "session", getSelectedProfileId: () => "learner", request }));
+
+it("restores narration and the voice catalog after an automatic retry without remounting", async () => {
+  vi.useFakeTimers();
+  request.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({
+    profile_id: "learner",
+    services: { tts: { enabled: true, provider: "volcano", has_credential: true,
+      params: { resource_id: "seed-tts-2.0", voice: "voice" } } },
+  });
+  const hook = renderHook(useSpeechService);
+  try {
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(hook.result.current.audio).toBe("unavailable");
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(hook.result.current).toEqual({ audio: "on", resource: "seed-tts-2.0" });
+    expect(request).toHaveBeenCalledTimes(2);
+  } finally {
+    hook.unmount();
+    resetClientServices();
+    vi.useRealTimers();
+  }
 });

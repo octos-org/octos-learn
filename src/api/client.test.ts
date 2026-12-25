@@ -30,6 +30,7 @@ import {
   getToken,
   setToken,
 } from "@/api/client";
+import { logout } from "@/api/auth";
 import { TOKEN_KEY, ADMIN_TOKEN_KEY } from "@/lib/constants";
 
 // ---------------------------------------------------------------------------
@@ -139,6 +140,25 @@ beforeEach(() => {
   localStorage.setItem(TOKEN_KEY, "session-token");
   localStorage.setItem(ADMIN_TOKEN_KEY, "admin-token");
   installLocationStub("/app/dashboard");
+});
+
+describe("credential lifetime", () => {
+  it.each([401, 403])("distinguishes auth expiry (%i) from explicit sign-out", async status => {
+    const explicit = vi.fn();
+    window.addEventListener("crew:explicit_logout", explicit);
+    try {
+      mockFetchStatus(status);
+      await expect(request("/api/auth/me")).rejects.toThrow();
+      expect(getToken()).toBeFalsy();
+      expect(explicit).not.toHaveBeenCalled();
+      setToken("next-session");
+      mockFetchStatus(status);
+      await expect(logout()).rejects.toThrow();
+      expect(explicit).toHaveBeenCalledOnce();
+    } finally {
+      window.removeEventListener("crew:explicit_logout", explicit);
+    }
+  });
 });
 
 describe("client.requestBlob", () => {

@@ -1,3 +1,4 @@
+import { afterPaint } from "./after-paint";
 import { getLocale, tr, withLocale, type Locale } from "@/i18n";
 import { LessonText, lessonPlainText } from "@/learning/oll/lesson-text";
 import { useLocale } from "@/i18n/use-locale";
@@ -446,6 +447,7 @@ export interface LearningWorkspaceProps {
   onUseVoiceMode?: () => Promise<void> | void;
   onLearnerInput?: (text: string) => void;
   onWhiteboardActivity?: () => void;
+  closingInk?: Set<Promise<void>>;
   onInkSaveHandlerChange?: (
     handler: (() => Promise<void>) | null,
   ) => void;
@@ -565,6 +567,7 @@ export function LearningWorkspace({
   onLearnerInput,
   onWhiteboardActivity,
   onInkSaveHandlerChange,
+  closingInk,
   initialAudio,
   conversationOptions,
   onTurnsChange,
@@ -787,11 +790,13 @@ export function LearningWorkspace({
   const [lessonToOpen, setLessonToOpen] = useState<string | null>(null);
   /** What going back to the worksheet interrupted. */
   const interruptedLessonRef = useRef<{ playing: boolean; turnId?: string }>({ playing: false });
+  const worksheetLaunch = useRef<{ controller: AbortController; autoOpen: boolean } | null>(null);
   const addWhiteboardQuestion = useCallback((
     question: WhiteboardQuestionRecord,
   ) => {
     // A question asked from the worksheet goes to its own lesson, past anything paused before it.
-    if (leaveWorksheet()) setLessonToOpen(question.id);
+    // Worksheet explanations already moved focus on the initial press, before any upload.
+    if (!question.worksheet && leaveWorksheet()) setLessonToOpen(question.id);
     recordHistoryQuestion(question.id, question.text, question.origin === "selection" ? "selection" : "text", question.createdAt);
     setWhiteboardQuestions((current) => {
       const next = [
@@ -2153,6 +2158,7 @@ export function LearningWorkspace({
   ]);
   // Back to the worksheet: the lesson and its voice stop, and one still being prepared will not start by itself.
   const returnToWorksheet = useCallback(() => {
+    if (worksheetLaunch.current) worksheetLaunch.current.autoOpen = false;
     if (enterWorksheet(!controlledOllLesson)) {
       const pending = whiteboardQuestions.filter((question) => isCourseWhiteboardQuestion(question) && question.status === "pending").at(-1);
       interruptedLessonRef.current = { playing: Boolean(controlledOllLesson?.playing), ...(controlledOllLesson && pending ? { turnId: pending.id } : {}) };
@@ -2160,6 +2166,11 @@ export function LearningWorkspace({
       setLessonToOpen(null);
     }
   }, [controlledOllLesson, enterWorksheet, hasUndeliveredOllEvents, whiteboardQuestions]);
+  const followWorksheetLesson = useCallback(() => {
+    leaveWorksheet();
+    setLearnerCameraHeld(false);
+    setFollowLessonRequest(current => current + 1);
+  }, [leaveWorksheet]);
   const followLessonAgain = useCallback(() => {
     if (leaveWorksheet()) {
       setPausedLessonSource(null);
@@ -2179,12 +2190,13 @@ export function LearningWorkspace({
     queueMicrotask(() => {
       if (cancelled) return;
       setLessonToOpen(null);
+      followWorksheetLesson();
       if (ollLesson.playing && ollLesson.currentStepId && steps.includes(ollLesson.currentStepId)) return;
       setPausedLessonSource(null);
       ollLesson.playStep(first);
     });
     return () => { cancelled = true; };
-  }, [activeOllTopics, lessonToOpen, ollLesson]);
+  }, [activeOllTopics, followWorksheetLesson, lessonToOpen, ollLesson]);
   const handleInkMergeComplete = useCallback((
     sourceSessionId: string,
     targetSessionId: string,
@@ -3697,11 +3709,10 @@ export function LearningWorkspace({
   // An upload is local to this submission. Only link a persistent board question once it can actually launch.
   const latestWorksheet = useRef(worksheet);
   useLayoutEffect(() => { latestWorksheet.current = worksheet; }, [worksheet]);
-  const worksheetLaunch = useRef<AbortController | null>(null);
   const [preparingItem, setPreparingItem] = useState<string | null>(null);
   useLayoutEffect(() => () => {
     if (!worksheetLaunch.current) return;
-    worksheetLaunch.current.abort();
+    worksheetLaunch.current.controller.abort();
     worksheetLaunch.current = null;
     setPreparingItem(null);
     setTextTurnPending(false);
@@ -3714,27 +3725,30 @@ export function LearningWorkspace({
     if (!sheet || !worksheet.submission?.results.some((result) => result.item_id === itemId)
       || worksheetLaunch.current || textTurnPending || ollGenerationSessionId === sessionId) return;
     if (aiUnavailable) { setSendError(aiUnavailableMessage); return; }
-    unlockAudio();
-    setSendError(null);
-    setSendErrorCode(undefined);
-    const language = getLocale();
-    const clientTiming: LearningClientTiming = { submitted_at_epoch_ms: Date.now() };
-    const launch = new AbortController();
-    const token = getToken();
-    const live = () => worksheetLaunch.current === launch && token === getToken() && [null, owner].includes(getSelectedProfileId());
+    const launch = { controller: new AbortController(), autoOpen: true };
     worksheetLaunch.current = launch;
-    worksheet.activate(itemId);
+    setPreparingItem(itemId);
+    setTextTurnPending(true);
     try {
+      followWorksheetLesson();
+      try { unlockAudio(); } catch { /* The lesson can still play with captions. */ }
+      setSendError(null);
+      setSendErrorCode(undefined);
+      const language = getLocale();
+      const clientTiming: LearningClientTiming = { submitted_at_epoch_ms: Date.now() };
+      const token = getToken();
+      const live = () => worksheetLaunch.current === launch && token === getToken() && [null, owner].includes(getSelectedProfileId());
+      worksheet.activate(itemId);
+      await afterPaint();
+      if (!live()) return;
       let mediaPath: string | undefined;
       if (frozenInk && scratchLessonSupported.current) {
         try {
           const snapshot = renderScratchDiagnosis(sheet, frozenInk, itemId);
           if (snapshot) {
-            setPreparingItem(itemId);
-            setTextTurnPending(true);
             const file = await snapshot;
             if (!live()) return;
-            if (scratchLessonSupported.current) mediaPath = await uploadWorksheetSnapshot(file, owner, launch, clientTiming);
+            if (scratchLessonSupported.current) mediaPath = await uploadWorksheetSnapshot(file, owner, launch.controller, clientTiming);
           }
         } catch {
           // A drawing or upload failure still leaves the original text lesson available.
@@ -3765,7 +3779,7 @@ export function LearningWorkspace({
         worksheet: visual ? { ...link, hasScratchImage: true } : link,
       });
       try {
-        if (controlledOllLesson) setLessonToOpen(turnId);
+        if (launch.autoOpen) setLessonToOpen(turnId);
         onLearnerInput?.(text);
         const rejected = await startDirectLessonGeneration(turnId, text, "text", visual, clientTiming, language, context, { subject: "math" });
         if (rejected) {
@@ -3792,7 +3806,7 @@ export function LearningWorkspace({
         setTextTurnPending(false);
       }
     }
-  }, [addWhiteboardQuestion, aiUnavailable, aiUnavailableMessage, controlledOllLesson, historyRecorder, ollGenerationSessionId, onLearnerInput, sessionId, setSendError, setSendErrorCode, updateWhiteboardQuestion, startDirectLessonGeneration, textTurnPending, worksheet]);
+  }, [addWhiteboardQuestion, aiUnavailable, aiUnavailableMessage, followWorksheetLesson, historyRecorder, ollGenerationSessionId, onLearnerInput, sessionId, setSendError, setSendErrorCode, updateWhiteboardQuestion, startDirectLessonGeneration, textTurnPending, worksheet]);
   // The lesson that explains each question: the board's latest question for it, else the one the service remembers.
   const worksheetLessonTurns = useMemo(() => {
     const turns: Record<string, { turnId: string; pending: boolean }> = {};
@@ -3827,15 +3841,16 @@ export function LearningWorkspace({
     const first = activeOllTopics.find((topic) => topic.questionId === turnId)?.stepIds[0];
     if (!first) return;
     unlockAudio();
+    followWorksheetLesson();
     worksheet.activate(itemId);
     controlledOllLesson?.playStep(first);
-  }, [activeOllTopics, controlledOllLesson, worksheet, worksheetLessonTurns]);
+  }, [activeOllTopics, controlledOllLesson, followWorksheetLesson, worksheet, worksheetLessonTurns]);
   // The board is the worksheet's until it is handed in: questions wait, unless the worksheet cannot be reached.
   const worksheetHoldsBoard = worksheet.phase === "answering"
     || ((worksheet.phase === "restoring" || worksheet.phase === "submitting") && !worksheet.problem);
 
   // Where the learner is: at the worksheet, or at a lesson beside it. The mistake book explicitly requests the worksheet.
-  const atWorksheet = Boolean(worksheet.worksheet) && (worksheetFocus.active || (!controlledOllLesson && whiteboardQuestions.length === 0));
+  const atWorksheet = Boolean(worksheet.worksheet) && (worksheetFocus.active || (!preparingItem && !controlledOllLesson && whiteboardQuestions.length === 0));
   // A page of a worksheet is as large as the screen: what lies over the board keeps to the strips it leaves free.
   const atWorksheetPage = atWorksheet && isPaged(worksheet.worksheet);
   // For the buttons of the page around this one, which lie beside the bars.
@@ -4231,7 +4246,7 @@ export function LearningWorkspace({
           inkSessionId={coursePreview ? undefined : inkSessionId}
           worksheet={worksheet.phase === "none" ? undefined : {
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
-            shown: atWorksheet, endAction: worksheetStart.button, again: worksheetStart.again, onSheet: onStartWorksheet,
+            shown: atWorksheet, preparingLesson: Boolean(preparingItem), endAction: worksheetStart.button, again: worksheetStart.again, onSheet: onStartWorksheet,
             explainDisabled: aiUnavailable || textTurnPending || ollGenerationSessionId === sessionId,
             onExplain: (itemId) => void explainWorksheetItem(itemId), onViewLesson: viewWorksheetLesson, onReturn: returnToWorksheet,
           }}
@@ -4248,6 +4263,7 @@ export function LearningWorkspace({
           onPlaceQuestion={placeWhiteboardQuestion}
           onUpdateCourseRegion={updateCourseRegion}
           onInkActivity={onWhiteboardActivity}
+          closingInk={closingInk}
           onInkSaveHandlerChange={onInkSaveHandlerChange}
           onCourseRendered={handleCourseRendered}
           inkMergeSourceSessionId={inkMergeSourceSessionId ?? undefined}

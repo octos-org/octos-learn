@@ -110,7 +110,10 @@ export async function directJson(capability: Capability, config: ClientService, 
 }
 export function requiredService(capability: Capability): ClientService {
   const value = getService(capability);
-  if (!value) throw new ServiceError("unconfigured", getServiceStatus(capability).detail);
+  if (!value) {
+    const { state, detail } = getServiceStatus(capability);
+    throw new ServiceError(state === "checking" || state === "network_error" ? state : "unconfigured", detail);
+  }
   return value;
 }
 export function base64Bytes(data: string): Uint8Array<ArrayBuffer> {
