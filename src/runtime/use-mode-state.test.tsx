@@ -22,13 +22,13 @@ interface Captured {
 
 function Harness({
   sessionId,
-  out,
+  out: outRef,
 }: {
   sessionId: string;
   out: Captured;
 }) {
   const state = useModeState(sessionId);
-  out.current = state;
+  React.useLayoutEffect(() => { outRef.current = state; });
   return null;
 }
 

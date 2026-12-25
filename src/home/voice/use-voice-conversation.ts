@@ -3,6 +3,7 @@ import { createRequestId } from "@/lib/request-id";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -619,7 +620,7 @@ export function useVoiceConversation(
 
   // Read camera-on inside the stable send callback without re-creating it.
   const cameraActiveRef = useRef(false);
-  cameraActiveRef.current = cameraActive;
+  useLayoutEffect(() => { cameraActiveRef.current = cameraActive; });
 
   // The exact frame last sent to the AI, as an object URL (for the bottom
   // thumbnail). We own the URL's lifetime: revoke on replace / hide / unmount.
@@ -668,7 +669,7 @@ export function useVoiceConversation(
   const captureModeRef = useRef<"listening" | "thinking" | "speaking" | null>(null);
   const replyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stateRef = useRef<VoiceState>("idle");
-  stateRef.current = state;
+  useLayoutEffect(() => { stateRef.current = state; });
   const externalSpeechActiveRef = useRef(externalSpeechActive);
   const previousExternalSpeechActiveRef = useRef(false);
   const externalSpeechReleaseTimerRef = useRef<
@@ -677,7 +678,7 @@ export function useVoiceConversation(
   const externalSpeechResumeAtRef = useRef(0);
   // Latest threads, for reading inside stable callbacks without churning deps.
   const threadsRef = useRef(threads);
-  threadsRef.current = threads;
+  useLayoutEffect(() => { threadsRef.current = threads; });
   // Thread count when this voice session started; used to suppress showing the
   // PREVIOUS turn's question/answer until a new turn happens this session.
   const turnBaselineRef = useRef(0);
@@ -713,7 +714,7 @@ export function useVoiceConversation(
   // duplicate events so a stale exit can't re-trigger navigation.
   const consumedExitTurnsRef = useRef<Set<string>>(new Set());
   const onExitRef = useRef<(() => void) | undefined>(undefined);
-  onExitRef.current = onExit;
+  useLayoutEffect(() => { onExitRef.current = onExit; });
   const performExitRef = useRef<() => void>(() => {});
 
   // Cancellation token for start()'s async bridge-connect wait (same idiom
@@ -1282,6 +1283,7 @@ export function useVoiceConversation(
       }
     },
     [
+      allowHesitationAdmission,
       cameraGrab,
       getAdditionalTurnFiles,
       shouldIncludeCameraFrame,
@@ -1691,12 +1693,14 @@ export function useVoiceConversation(
   }, [playOne]);
 
   // Keep refs up to date after every render so closures always call the latest version.
-  beginListeningRef.current = beginListening;
-  recoverPrivateAsrRef.current = recoverPrivateAsr;
-  requestListeningResumeRef.current = requestListeningResume;
-  beginBargeInRef.current = beginBargeIn;
-  sendUtteranceRef.current = sendCapturedUtterance;
-  drainQueueRef.current = drainQueue;
+  useLayoutEffect(() => {
+    beginListeningRef.current = beginListening;
+    recoverPrivateAsrRef.current = recoverPrivateAsr;
+    requestListeningResumeRef.current = requestListeningResume;
+    beginBargeInRef.current = beginBargeIn;
+    sendUtteranceRef.current = sendCapturedUtterance;
+    drainQueueRef.current = drainQueue;
+  });
 
   useEffect(() => {
     const wasActive = previousExternalSpeechActiveRef.current;
@@ -2107,7 +2111,7 @@ export function useVoiceConversation(
     stop();
     onExitRef.current?.();
   }, [stop]);
-  performExitRef.current = performExit;
+  useLayoutEffect(() => { performExitRef.current = performExit; });
 
   const toggleCamera = useCallback(() => {
     if (cameraActiveRef.current) {
@@ -2192,9 +2196,19 @@ export function useVoiceConversation(
     });
   }, [historyTopic, playReplyAudio, sessionId]);
 
+  const [previousCaptureError, setPreviousCaptureError] = useState<string | null>(null);
+  if (captureError !== previousCaptureError) {
+    setPreviousCaptureError(captureError);
+    if (captureError) {
+      setStartupDetail(null);
+      setState("error");
+    }
+  }
   useEffect(() => {
-    if (captureError) endOnMicrophoneFailure();
-  }, [captureError, endOnMicrophoneFailure]);
+    if (!captureError) return;
+    captureModeRef.current = null;
+    void captureStop();
+  }, [captureError, captureStop]);
 
   // Play the assistant's TTS audio as soon as it lands in the thread, decoupled
   // from turn/completed timing (TTS is produced post-reply and can arrive
@@ -2439,7 +2453,7 @@ export function useVoiceConversation(
   // re-renders never re-fires this cleanup (that was tearing the VAD down on
   // every render). `[]` deps → cleanup runs once, at unmount.
   const stopRef = useRef(stop);
-  stopRef.current = stop;
+  useLayoutEffect(() => { stopRef.current = stop; });
   useEffect(() => {
     const reset = () => stopRef.current();
     const changed = (event: Event) => { if ((event as CustomEvent).detail === "asr") reset(); };

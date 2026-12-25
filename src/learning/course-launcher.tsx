@@ -40,7 +40,7 @@ import {
   type LearningSessionRecord,
 } from "./learning-session-store";
 import { useSavedSessions } from "./history/use-saved-sessions";
-import { learningSessionHref } from "./learning-history";
+import { learningSessionHref } from "./learning-session-href";
 import { groupCoursePacks } from "./course-collections";
 import { AcademyHeader } from "./academy/academy-header";
 import { HallHero } from "./academy/hall-hero";

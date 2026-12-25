@@ -1,3 +1,4 @@
+import { shouldUseStaticModelPreview } from "@/components/model-preview";
 import { useEffect, useRef, useState } from "react";
 import type { ModelViewerElement } from "@google/model-viewer";
 
@@ -17,13 +18,6 @@ import "./octos-skin-art.css";
 
 function publicAsset(path: string): string {
   return `${import.meta.env.BASE_URL}${path}`;
-}
-
-export function shouldUseStaticModelPreview(
-  requested: boolean,
-  mode: string,
-): boolean {
-  return requested || mode === "android";
 }
 
 export function OctosSkinArt({

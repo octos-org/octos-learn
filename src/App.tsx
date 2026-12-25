@@ -9,7 +9,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { CapabilitySettingsDialog } from "./byok/settings-dialog";
-import { AuthProvider } from "./auth/auth-context";
+import { AuthProvider } from "./auth/auth-provider";
 import { AuthGuard } from "./auth/auth-guard";
 import { LoginPage } from "./auth/login-page";
 import { CourseLauncher } from "./learning/course-launcher";

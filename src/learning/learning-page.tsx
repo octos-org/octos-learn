@@ -76,7 +76,8 @@ import {
 } from "./learning-session-store";
 import { holdAwards } from "./academy/award-events";
 import { useAwardTransition } from "./academy/use-award-transition";
-import { LearningHistory, learningSessionHref } from "./learning-history";
+import { LearningHistory } from "./learning-history";
+import { learningSessionHref } from "./learning-session-href";
 import { newBoardHref } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
 import { onIdentityChange } from "./history/use-signed-in-token";

@@ -79,7 +79,6 @@ interface PrefetchedSpeech {
   key: string;
   controller: AbortController;
   promise: Promise<Blob | null>;
-  claimed: boolean;
   failure: { cause: unknown } | null;
 }
 
@@ -275,7 +274,7 @@ export function useOllNarrationTts({
       ? prefetchedSpeechRef.current
       : null;
     if (cached) {
-      cached.claimed = true;
+      // Removing it from the prefetch slot transfers ownership to playback.
       prefetchedSpeechRef.current = null;
     }
     const audioRequest = cached?.controller ?? request;
@@ -456,7 +455,7 @@ export function useOllNarrationTts({
     const existing = prefetchedSpeechRef.current;
     const nativeExisting = nativePrefetchRef.current;
     if (resolveAudio || !enabled || !prefetchEnabled) {
-      if ((resolveAudio || !enabled || !prefetchEnabled) && existing && !existing.claimed) {
+      if ((resolveAudio || !enabled || !prefetchEnabled) && existing) {
         existing.controller.abort();
         prefetchedSpeechRef.current = null;
       }
@@ -500,13 +499,12 @@ export function useOllNarrationTts({
       return;
     }
     if (existing?.key === candidateKey) return;
-    if (existing && !existing.claimed) existing.controller.abort();
+    if (existing) existing.controller.abort();
 
     const controller = new AbortController();
     const entry: PrefetchedSpeech = {
       key: candidateKey,
       controller,
-      claimed: false,
       failure: null,
       promise: getVoiceRouting().then(routing => {
         if (controller.signal.aborted || routing.tts === "private"
@@ -540,7 +538,7 @@ export function useOllNarrationTts({
 
   useEffect(() => () => {
     const pending = prefetchedSpeechRef.current;
-    if (pending && !pending.claimed) pending.controller.abort();
+    if (pending) pending.controller.abort();
     prefetchedSpeechRef.current = null;
     nativePrefetchRef.current?.cancel();
     nativePrefetchRef.current = null;

@@ -1,3 +1,4 @@
+import { ICONS } from "./sequence-icons";
 // The order of a recorded card, as a strip under the board, on two compact
 // tracks: what the learner said above, what they did below, one line each.
 // An action sits under the sentence it is done with, or in the gap between two
@@ -7,18 +8,13 @@
 // joined or deleted; an action is deleted there. The strip folds to one line.
 
 import { tr } from "@/i18n";
-import { ArrowUpRight, Box, ChevronDown, ChevronUp, Crosshair, Eraser, Grid3x3, Highlighter, type LucideIcon, Merge, MessageSquare, MousePointer2, MoveHorizontal, PenLine, Play, Pointer, Smile, Sparkles, Trash2, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Merge, MessageSquare, Play, Pointer, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 
-import { cardTracks, deleteAction, deleteSentence, joinWithPrevious, placeAction, SequenceError, splitSentence, type ActionKind, type TrackColumn } from "./card-script";
+import { cardTracks, deleteAction, deleteSentence, joinWithPrevious, placeAction, SequenceError, splitSentence, type TrackColumn } from "./card-script";
 import { correctSentence, type LearnerRecording, type RecordingCard } from "./recording";
-
-export const ICONS: Record<ActionKind, LucideIcon> = {
-  insert: Grid3x3, point: Crosshair, line: TrendingUp, laser: MousePointer2, highlight: Highlighter, arrow: ArrowUpRight,
-  drag: MoveHorizontal, rotate: Box, neat: Sparkles, hide: Eraser, write: PenLine, react: Smile,
-};
 
 const FOLDED_KEY = "octos-learn:teach-sequence-folded";
 /** How far, in pixels, a pointer moves before pressing an action becomes dragging it. */

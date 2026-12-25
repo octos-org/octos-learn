@@ -1,6 +1,6 @@
 import { useLocale } from "@/i18n/use-locale";
 import { tr, translateStatus } from "@/i18n";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { getActiveBridge } from "@/runtime/ui-protocol-runtime";
 import type {
@@ -24,7 +24,11 @@ const OTHER = "__other__";
  * walked one at a time. Answers are collected per question and submitted via
  * `user_question/respond`.
  */
-export function UiProtocolQuestionDialog({
+export function UiProtocolQuestionDialog(props: UiProtocolQuestionDialogProps) {
+  return props.question ? <QuestionForm key={props.question.question_id} {...props} /> : null;
+}
+
+function QuestionForm({
   question,
   sessionId,
   topic,
@@ -32,7 +36,6 @@ export function UiProtocolQuestionDialog({
 }: UiProtocolQuestionDialogProps) {
   useLocale();
   const questions = useMemo(() => question?.questions ?? [], [question]);
-  const questionKey = question?.question_id ?? null;
 
   const [active, setActive] = useState(0);
   // Per-question state: chosen option labels (Set) + free-text.
@@ -40,15 +43,6 @@ export function UiProtocolQuestionDialog({
   const [freeText, setFreeText] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Reset all state when a new question event arrives.
-  useEffect(() => {
-    setActive(0);
-    setChosen({});
-    setFreeText({});
-    setSubmitting(false);
-    setError(null);
-  }, [questionKey]);
 
   if (!question || questions.length === 0) return null;
 

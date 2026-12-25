@@ -1,3 +1,4 @@
+import { teacherArtUsesStaticPreview } from "@/components/model-preview";
 import { useLocale } from "@/i18n/use-locale";
 import { localizedCatalog, tr } from "@/i18n";
 import { useState } from "react";
@@ -17,10 +18,6 @@ const STATE_LABEL: Record<VoiceState, string> = localizedCatalog({
   speaking: "正在讲",
   error: "轻触重试",
 });
-
-export function teacherArtUsesStaticPreview(mode: string): boolean {
-  return mode === "android";
-}
 
 export function OctosTeacher({
   state,

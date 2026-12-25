@@ -200,8 +200,7 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
   const [testStatus, setTestStatus] = useState<TestStatus>("idle");
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [providerModelIds, setProviderModelIds] = useState<Record<string, string[]>>({});
-  const [modelCatalogLoading, setModelCatalogLoading] = useState(false);
-  const [modelCatalogError, setModelCatalogError] = useState<string | null>(null);
+  const [catalogResult, setCatalogResult] = useState<{ key: string; error?: string }>();
 
   // User edits invalidate the saved status; API/catalog hydration does not.
   const setForm: typeof setFormState = (value) => {
@@ -248,21 +247,17 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       ? form.custom_model_id
       : form.model_id;
 
+  const catalogKey = JSON.stringify([selectedProvider?.id, form.base_url, form.model_id, profile.id]);
+  const modelCatalogLoading = selectedProvider && catalogResult?.key !== catalogKey;
+  const modelCatalogError = selectedProvider && catalogResult?.key === catalogKey ? catalogResult.error : null;
   useEffect(() => {
-    if (!selectedProvider) {
-      setModelCatalogLoading(false);
-      setModelCatalogError(null);
-      return;
-    }
-
+    if (!selectedProvider) return;
     const controller = new AbortController();
     const provider = selectedProvider;
     const baseUrl = showsBaseUrl(provider)
       ? form.base_url.trim()
       : provider.defaultBaseUrl;
 
-    setModelCatalogLoading(true);
-    setModelCatalogError(null);
     void fetchProviderModels(
       {
         provider: provider.id,
@@ -275,6 +270,8 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       { signal: controller.signal },
     )
       .then((ids) => {
+        if (controller.signal.aborted) return;
+        setCatalogResult({ key: catalogKey });
         setProviderModelIds((prev) => ({ ...prev, [provider.id]: ids }));
         if (ids.length > 0) {
           setFormState((current) =>
@@ -286,14 +283,12 @@ export function LlmTab({ profile, onProfileUpdated }: LlmTabProps) {
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setModelCatalogError(tr("Live model catalog unavailable; using saved/static options."));
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setModelCatalogLoading(false);
+        if (!controller.signal.aborted) setCatalogResult({ key: catalogKey, error: tr("Live model catalog unavailable; using saved/static options.") });
       });
 
     return () => controller.abort();
   }, [
+    catalogKey,
     form.base_url,
     form.model_id,
     profile.id,

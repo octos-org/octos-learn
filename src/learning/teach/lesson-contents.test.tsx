@@ -4,7 +4,8 @@ import type { CanonicalEvent } from "octos-lesson-language";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { OllLessonRuntimeController } from "../oll/use-oll-lesson-runtime";
-import { LessonContents, lessonContents } from "./lesson-contents";
+import { LessonContents } from "./lesson-contents";
+import { lessonContents } from "./contents-entries";
 
 beforeEach(() => setLocale("en-US"));
 afterEach(() => { cleanup(); setLocale("zh-CN"); });

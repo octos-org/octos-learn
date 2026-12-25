@@ -43,7 +43,8 @@ export function useLiveNarrationAvatar({ enabled, events, voices, language, perf
   const lines = useMemo(() => (events ? lessonNarration(events) : []), [events]);
   const clips = useRef(new Map<string, Promise<LiveClip>>());
   const work = useRef(new AbortController());
-  const [ready, setReady] = useState<Record<string, LiveClip>>({});
+  const revision = useMemo(() => ({ lines, voices, language, enabled }), [lines, voices, language, enabled]);
+  const [ready, setReady] = useState<{ revision: typeof revision; clips: Record<string, LiveClip> }>({ revision, clips: {} });
   const performancesRef = useRef(performances);
   useEffect(() => { performancesRef.current = performances; }, [performances]);
 
@@ -52,9 +53,8 @@ export function useLiveNarrationAvatar({ enabled, events, voices, language, perf
     const controller = new AbortController();
     work.current = controller;
     clips.current = new Map();
-    setReady({});
     return () => controller.abort();
-  }, [lines, voices, language, enabled]);
+  }, [revision]);
 
   const make = useCallback((beatId: string, text: string): Promise<LiveClip> => {
     const key = keyOf(beatId, text);
@@ -69,14 +69,16 @@ export function useLiveNarrationAvatar({ enabled, events, voices, language, perf
       const moves = mouth ? (await performancesRef.current().catch(() => ({} as CardPerformances)))[beatId] : undefined;
       const performance = moves && mouth ? retimePerformance(moves.track, moves.speechSpanMs, { sha256: mouth.audioSha256, durationMs: mouth.durationMs }) : null;
       const made = { audio, mouth, performance };
-      if (clips.current === map) setReady((current) => ({ ...current, [key]: made }));
+      if (clips.current === map) setReady(current => ({
+        revision, clips: { ...(current.revision === revision ? current.clips : {}), [key]: made },
+      }));
       return made;
     })();
     map.set(key, clip);
     // A clip that failed is made again when it is next needed.
     clip.catch(() => { if (map.get(key) === clip) map.delete(key); });
     return clip;
-  }, [voices, language]);
+  }, [voices, language, revision]);
 
   // Makes the clips of the sentences from `index` on, LOOKAHEAD of them, alongside whatever plays.
   const prepareFrom = useCallback((index: number) => {
@@ -94,7 +96,7 @@ export function useLiveNarrationAvatar({ enabled, events, voices, language, perf
     return (await abortable(clip, signal)).audio;
   }, [make, lines, prepareFrom]);
 
-  const clipOf = (beatId: string | undefined, text: string) => (beatId ? ready[keyOf(beatId, text)] : undefined);
+  const clipOf = (beatId: string | undefined, text: string) => (beatId && ready.revision === revision ? ready.clips[keyOf(beatId, text)] : undefined);
   return {
     resolveAudio: enabled ? resolveAudio : undefined,
     mouthTrack: (beatId: string | undefined, text: string) => (enabled ? clipOf(beatId, text)?.mouth ?? null : null),

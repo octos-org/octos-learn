@@ -6,14 +6,6 @@ import { SessionList } from "./history/session-list";
 import type { LearningSessionRecord } from "./learning-session-store";
 import "./learning-history.css";
 
-export function learningSessionHref(session: LearningSessionRecord): string {
-  if (session.source) {
-    const q = new URLSearchParams({ version: session.source.version, title: session.title, mode: "learn", instance: session.id });
-    return `/course/${encodeURIComponent(session.source.packId)}?${q}`;
-  }
-  return `/board?session=${encodeURIComponent(session.id)}`;
-}
-
 /** The board's switcher: pick up another board or lesson without leaving.
  * What happened in each lesson, and deleting it, live on the records page. */
 export function LearningHistory({ currentId, entryId, onClose, onSelect, onNew, onOpenRecords }: {

@@ -8,7 +8,7 @@ import { getToken } from "@/api/client";
 
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS } from "@/learning/academy/achievement-catalog";
 import { openHistoryApi, type EarnedAchievement, type LearningMap } from "../history/history-api";
-import { learningSessionHref } from "../learning-history";
+import { learningSessionHref } from "../learning-session-href";
 import { updateLearningSession, type LearningSessionRecord } from "../learning-session-store";
 import { achievementName } from "../map/award-line";
 import { NextSteps } from "../map/next-steps";

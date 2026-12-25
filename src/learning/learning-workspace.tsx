@@ -1,6 +1,7 @@
 import { afterPaint } from "./after-paint";
 import { getLocale, tr, withLocale, type Locale } from "@/i18n";
-import { LessonText, lessonPlainText } from "@/learning/oll/lesson-text";
+import { LessonText } from "@/learning/oll/lesson-text";
+import { lessonPlainText } from "@/learning/oll/lesson-plain-text";
 import { useLocale } from "@/i18n/use-locale";
 import { useLearningHistoryRecorder } from "./history/use-learning-history";
 import { openHistoryApi } from "./history/history-api";
