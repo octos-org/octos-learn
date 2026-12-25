@@ -1,3 +1,4 @@
+import { releaseCanvas } from "../release-canvas";
 import type { Rarity } from "./award-tiers";
 import { AWARD_TIERS } from "./award-tiers";
 
@@ -41,7 +42,7 @@ function fall(c: Confetto, t: number, dpr: number, frames = 1) {
  * that shows fewer frames. Returns a stop function. */
 export function runConfetti(canvas: HTMLCanvasElement, colors: readonly string[] = STARLIGHT): () => void {
   const g = canvas.getContext("2d");
-  if (!g) return () => undefined;
+  if (!g) return () => releaseCanvas(canvas);
   const dpr = effectDpr();
   canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
   const pieces = confettiFor(canvas, 110, dpr, colors).map((piece, index) => ({ ...piece, vy: piece.vy * 1.5, slip: index % 3 !== 0 }));
@@ -63,10 +64,10 @@ export function runConfetti(canvas: HTMLCanvasElement, colors: readonly string[]
       g.save(); g.translate(piece.x, piece.y); g.rotate(piece.rot); g.scale(1, 0.25 + 0.75 * Math.abs(Math.cos(t * 4 + piece.x)));
       g.fillRect(-piece.s * 0.9, -piece.s * 0.5, piece.s * 1.8, piece.s); g.restore();
     }
-    if (falling && t < 12) raf = requestAnimationFrame(frame); else g.clearRect(0, 0, canvas.width, canvas.height);
+    if (falling && t < 12) raf = requestAnimationFrame(frame); else releaseCanvas(canvas);
   };
   raf = requestAnimationFrame(frame);
-  return () => cancelAnimationFrame(raf);
+  return () => { cancelAnimationFrame(raf); releaseCanvas(canvas); };
 }
 
 /** The canvas layer of a ceremony: dust gathers into the medal and bursts as
@@ -74,7 +75,7 @@ export function runConfetti(canvas: HTMLCanvasElement, colors: readonly string[]
  * starlight rains star confetti. Returns a stop function. */
 export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, medal: HTMLElement | null): () => void {
   const g = canvas.getContext("2d");
-  if (!g) return () => undefined;
+  if (!g) return () => releaseCanvas(canvas);
   const { glow, dust: dustCount, level } = AWARD_TIERS[rarity];
   const dpr = effectDpr();
   // Everything gathers to and bursts from the medal's centre, wherever the
@@ -118,6 +119,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
     g.clearRect(0, 0, canvas.width, canvas.height);
     if (!constellation.length && t >= 4.1) {
       window.removeEventListener("resize", fit);
+      releaseCanvas(canvas);
       return;
     }
     g.globalCompositeOperation = "lighter";
@@ -162,7 +164,8 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
     last = Math.max(t, last);
     g.globalAlpha = 1;
     if (t < 8) raf = requestAnimationFrame(frame);
+    else window.removeEventListener("resize", fit);
   };
   raf = requestAnimationFrame(frame);
-  return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", fit); };
+  return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", fit); releaseCanvas(canvas); };
 }

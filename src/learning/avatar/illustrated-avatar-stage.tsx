@@ -1,3 +1,4 @@
+import { releaseCanvas } from "../release-canvas";
 import { useEffect, useRef, useState } from "react";
 import { tr } from "@/i18n";
 import type { FaceFrame } from "./face-frame";
@@ -23,8 +24,10 @@ export function IllustratedAvatarStage({ frame, active, characterId='star-fox', 
   useEffect(() => {
     const element = canvas.current; if (!element) return;
     const ctx = element.getContext("2d");
-    if (!ctx) { callbacks.current.onError?.(); return; }
+    if (!ctx) { callbacks.current.onError?.(); return () => releaseCanvas(element); }
     let disposed = false, ready = false, failed = false, handle = 0, last = 0, idleAt = 0, lastReport = 0, count = 0;
+    // Do not keep temporary image readback buffers alive for the lifetime of the rig.
+    const buffers: WeakRef<HTMLCanvasElement>[] = [];
     const samples: number[] = [];
     const localEnabled=localRig&&character.id==='star-fox';
     const paths:Record<string,string>={...character.assets,...(transparentBackground&&character.silhouette?{silhouette:character.silhouette}:{}),...(localEnabled?Object.fromEntries(Object.entries(LOCAL_RIG_ASSETS).map(([key,path])=>[`local_${key}`,path])):{})};
@@ -64,6 +67,7 @@ export function IllustratedAvatarStage({ frame, active, characterId='star-fox', 
         try {
           painter = createPaintedFoxPainter(Object.fromEntries(images.map(({ key, image }) => [key, image])) as PaintedFoxImages, (width, height) => {
             const buffer = element.ownerDocument.createElement("canvas"); buffer.width = width; buffer.height = height;
+            if (typeof WeakRef !== "undefined") buffers.push(new WeakRef(buffer));
             const context = buffer.getContext("2d", { willReadFrequently: true }); if (!context) throw new Error("canvas_unavailable");
             return { canvas: buffer, context };
           },character.rig,localEnabled?Object.fromEntries(images.filter(a=>a.key.startsWith('local_')).map(a=>[a.key.slice(6),a.image])) as LocalRigImages:undefined);
@@ -76,7 +80,23 @@ export function IllustratedAvatarStage({ frame, active, characterId='star-fox', 
     const observer = new ResizeObserver(request); observer.observe(element);
     const visibility = () => { if (document.hidden) { cancelAnimationFrame(handle); handle = 0; } else request(); };
     document.addEventListener("visibilitychange", visibility);
-    return () => { disposed = true; clearTimeout(timeout); wake.current = null; cancelAnimationFrame(handle); observer.disconnect(); painter = null; for (const { image } of images) { image.onload = null; image.onerror = null; image.removeAttribute("src"); } document.removeEventListener("visibilitychange", visibility); };
+    return () => {
+      disposed = true;
+      clearTimeout(timeout);
+      wake.current = null;
+      cancelAnimationFrame(handle);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", visibility);
+      painter = null;
+      for (const ref of buffers) {
+        const buffer = ref.deref();
+        if (buffer) releaseCanvas(buffer);
+      }
+      releaseCanvas(element);
+      for (const { image } of images) {
+        image.onload = null; image.onerror = null; image.removeAttribute("src");
+      }
+    };
   }, [character,localRig,transparentBackground]);
   return <div className={`illustrated-avatar ${className}`}><canvas ref={canvas} role="img" aria-label={tr("{{v0}}动画",{v0:character.name()})} />
     {state !== "ready" && <span role="status">{state === "failed" ? tr("二维角色未能载入，请刷新重试。") : tr("正在载入角色…")}</span>}</div>;

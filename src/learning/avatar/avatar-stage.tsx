@@ -1,3 +1,4 @@
+import { releaseCanvas } from "../release-canvas";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { tr } from "@/i18n";
@@ -91,7 +92,10 @@ export function AvatarStage({ frame, fpsLimit, active, onMetrics, onError }: {
       disposed = true; clearTimeout(assetTimeout); assetRequest.abort(); wake.current = null; cancelAnimationFrame(handle); resize.disconnect();
       renderer.domElement.removeEventListener("webglcontextlost", contextLost);
       disposeAvatarModel(scene);
-      renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      releaseCanvas(renderer.domElement);
+      renderer.domElement.remove();
     };
   }, []);
   return <div className="avatar-lab-render" ref={host} role="img" aria-label={tr("星狐三维小样")}>{loading && <span className="avatar-model-loading" role="status">{tr("正在载入星狐…")}</span>}</div>;

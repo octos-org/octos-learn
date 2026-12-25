@@ -33,7 +33,9 @@ it("draws only after loading and releases pending frames when unmounted", () => 
   expect(clear).not.toHaveBeenCalled(); expect(images).toHaveLength(5); expect(images[0]!.src).toContain("painted-v0.2/source.png");
   expect(images.some(image=>image.src.includes('painted-v0.3/portrait-extended.png'))).toBe(true);
   act(() => images.forEach((image) => image.onload!())); advance(100); expect(clear).toHaveBeenCalled();
+  const canvas = page.container.querySelector("canvas")!;
   page.unmount(); expect(raf.size).toBe(0); expect(images[0]!.onload).toBeNull();
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
 });
 
 it('loads local layers only for the explicitly enabled fox and releases them on rollback',()=>{

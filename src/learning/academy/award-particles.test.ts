@@ -40,9 +40,12 @@ it("culls offscreen confetti and caches a single star at Android effect density"
   expect(g.fill).toHaveBeenCalled();
   expect(line).toHaveBeenCalledTimes(10);
   stop();
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
   delete document.documentElement.dataset.runtimePlatform;
-  runConfetti(canvas)();
+  const stopDesktop = runConfetti(canvas);
   expect([canvas.width, canvas.height]).toEqual([1920, 1080]);
+  stopDesktop();
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
 });
 it("submits no expired dust or shards and keeps only the constellation alive through eight seconds", () => {
   const { canvas, g } = fixture();
@@ -55,6 +58,9 @@ it("submits no expired dust or shards and keeps only the constellation alive thr
   tick(8000);
   expect(next).toBeUndefined();
   stop();
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
+  window.dispatchEvent(new Event("resize"));
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
 });
 it.each(["b", "s"] as const)("ends %s on the first clear after the dust fades", (tier) => {
   const { canvas, g } = fixture();
@@ -63,6 +69,7 @@ it.each(["b", "s"] as const)("ends %s on the first clear after the dust fades", 
   expect(g.arc).toHaveBeenCalled();
   g.arc.mockClear();
   tick(4100);
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
   expect(g.arc).not.toHaveBeenCalled();
   expect(next).toBeUndefined();
 });

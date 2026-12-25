@@ -55,6 +55,8 @@
   animation: teacher-portrait-breathe 4.8s ease-in-out infinite;
 }
 
+[data-runtime-platform="android"] .teacher-portrait-pose[data-active],
+.octos-teacher.is-docked .teacher-portrait-pose[data-active],
 .teacher-portrait[data-still] .teacher-portrait-pose[data-active] { animation: none; }
 
 /* ---------- Glow: no frame ---------- */
@@ -174,6 +176,17 @@
   white-space: nowrap;
   transform: translateX(-50%);
 }
+
+/* Keep pose cross-fades and the approving expression without a continuously animated mask. */
+[data-runtime-platform="android"] .teacher-portrait[data-frame="glow"] .teacher-portrait-window {
+  -webkit-mask-image: radial-gradient(ellipse 50% 62% at 50% 38%, #000 80%, transparent);
+  mask-image: radial-gradient(ellipse 50% 62% at 50% 38%, #000 80%, transparent);
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+}
+[data-runtime-platform="android"] .teacher-portrait[data-frame="glow"][data-pose="thinking"] .teacher-portrait-glow i { animation: none; }
+[data-runtime-platform="android"] .teacher-portrait-corners i { filter: none; }
+[data-runtime-platform="android"] .teacher-portrait[data-frame="card"]::after { box-shadow: none; }
 
 @keyframes teacher-portrait-breathe {
   0%, 100% { transform: scale(1); }

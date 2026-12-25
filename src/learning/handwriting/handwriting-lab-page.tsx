@@ -273,7 +273,10 @@ export function HandwritingLabPage() {
       drawHandwritingOverlay(canvas, lastFrameRef.current, penDownRef.current, gestureModeRef.current);
     });
     observer.observe(canvas);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      drawHandwritingOverlay(canvas, null);
+    };
   }, []);
 
   const cameraActive = captureState !== "idle";

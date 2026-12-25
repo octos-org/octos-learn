@@ -1,3 +1,4 @@
+import { releaseCanvas } from "../release-canvas";
 import { HANDWRITING_DEFAULT_MODE, handPalmCenter, validHandLandmarks, type HandwritingGestureMode, type HandwritingInputFrame } from "./handwriting-gesture";
 import { HANDWRITING_CAMERA_REGION } from "./handwriting-map";
 
@@ -29,7 +30,7 @@ export function drawHandwritingOverlay(
   region = HANDWRITING_CAMERA_REGION,
 ): void {
   if (!frame) {
-    canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    releaseCanvas(canvas);
     return;
   }
   const width = canvas.clientWidth;
