@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { URL as NodeURL } from "node:url";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { awardsHeld } from "../academy/award-events";
@@ -17,8 +18,8 @@ const controller = (change: Partial<WorksheetController> = {}): WorksheetControl
 function show(ink: "restoring" | "ready" | "failed", change?: Partial<WorksheetController>, props: Partial<Parameters<typeof WorksheetView>[0]> = {}) {
   const calls = { onSubmit: vi.fn(async () => undefined), onRetryInk: vi.fn(), onTurn: vi.fn(), onShowItem: vi.fn(), onNext: vi.fn(), onExplain: vi.fn(), onViewLesson: vi.fn(), onSheet: vi.fn() };
   const host = document.body.appendChild(document.createElement("div"));
-  render(<WorksheetView host={host} page={0} isAtPage={() => true} shown controller={controller(change)} ink={ink} answered={["b"]} lessons={{}} explainDisabled={false} {...calls} {...props} />);
-  return calls;
+  const { unmount } = render(<WorksheetView host={host} page={0} isAtPage={() => true} shown controller={controller(change)} ink={ink} answered={["b"]} lessons={{}} explainDisabled={false} {...calls} {...props} />);
+  return { ...calls, unmount };
 }
 
 describe("handing in a worksheet", () => {
@@ -473,29 +474,46 @@ describe("Android page window", () => {
   it("hints only the whole submitted sheet during manual Android browsing", () => {
     document.documentElement.dataset.runtimePlatform = "android";
     const { container } = render(<>
-      <style>{readFileSync("src/learning/worksheet/worksheet.css", "utf8")}</style>
+      <style>{readFileSync(new NodeURL("./worksheet.css", import.meta.url), "utf8")}</style>
       <div className="is-at-worksheet-page">
         <div className="learning-oll-board" data-android-ink-mode="navigate">
           <div className="world"><div className="learning-worksheet-layer" /></div>
         </div>
       </div>
     </>);
-    const board = container.querySelector<HTMLElement>(".learning-oll-board")!;
+    const page = container.querySelector<HTMLElement>(".is-at-worksheet-page")!;
+    const board = page.querySelector<HTMLElement>(".learning-oll-board")!;
     const host = board.querySelector<HTMLElement>(".learning-worksheet-layer")!;
     const { submission } = submittedFixture([{ item_id: "w1", status: "correct" }]);
-    show("ready", { worksheet: longSheet(), submission, phase: "submitted", frozenInk: inkFixture(["s", "w1", "answer"]) }, { host });
-    const sheet = screen.getByTestId("learning-worksheet");
-    const hint = () => getComputedStyle(sheet).willChange;
+    const submitted = show("ready", { worksheet: longSheet(), submission, phase: "submitted", frozenInk: inkFixture(["s", "w1", "answer"]) }, { host });
+    const hint = () => getComputedStyle(screen.getByTestId("learning-worksheet")).willChange;
     expect(hint()).not.toBe("transform");
     board.classList.add("manual-navigation");
     expect(hint()).toBe("transform");
     expect(getComputedStyle(screen.getByTestId("worksheet-page-1")).willChange).not.toBe("transform");
     expect(getComputedStyle(screen.getByTestId("worksheet-frozen-ink")).willChange).not.toBe("transform");
+    board.classList.remove("manual-navigation");
+    expect(hint()).not.toBe("transform");
+    board.classList.add("manual-navigation");
+    expect(hint()).toBe("transform");
+    page.classList.remove("is-at-worksheet-page");
+    expect(hint()).not.toBe("transform");
+    page.classList.add("is-at-worksheet-page");
+    expect(hint()).toBe("transform");
     board.dataset.androidInkMode = "draw";
     expect(hint()).not.toBe("transform");
     board.dataset.androidInkMode = "navigate";
     expect(hint()).toBe("transform");
     delete document.documentElement.dataset.runtimePlatform;
+    expect(hint()).not.toBe("transform");
+    document.documentElement.dataset.runtimePlatform = "android";
+    expect(hint()).toBe("transform");
+
+    submitted.unmount();
+    const answering = show("ready", { worksheet: longSheet(), phase: "answering" }, { host });
+    expect(hint()).not.toBe("transform");
+    answering.unmount();
+    show("ready", { ...submittedFixture([{ item_id: "a", status: "correct" }]), phase: "submitted" }, { host });
     expect(hint()).not.toBe("transform");
   });
 

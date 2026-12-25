@@ -47,6 +47,31 @@ it("culls offscreen confetti and caches a single star at Android effect density"
   stopDesktop();
   expect([canvas.width, canvas.height]).toEqual([0, 0]);
 });
+it("keeps dust, shards and falling confetti on the same trajectory across a DPR change", () => {
+  delete document.documentElement.dataset.runtimePlatform;
+  // Start confetti near the top so all three effects are visible before the constellation.
+  vi.mocked(Math.random).mockReturnValue(.01);
+  const sample = (initialDpr: number) => {
+    vi.stubGlobal("devicePixelRatio", initialDpr);
+    const { canvas, g } = fixture();
+    const stop = runAwardParticles(canvas, "x", null);
+    tick(1260);
+    vi.stubGlobal("devicePixelRatio", 1);
+    window.dispatchEvent(new Event("resize"));
+    vi.clearAllMocks();
+    tick(1290);
+    stop();
+    expect(g.arc).toHaveBeenCalled();
+    expect(g.lineTo).toHaveBeenCalled();
+    expect(g.translate).toHaveBeenCalled();
+    return {
+      dust: g.arc.mock.lastCall,
+      shard: [g.moveTo.mock.lastCall, g.lineTo.mock.lastCall],
+      confetti: [g.translate.mock.lastCall, g.scale.mock.lastCall, g.rotate.mock.lastCall],
+    };
+  };
+  expect(sample(2)).toEqual(sample(1));
+});
 it("submits no expired dust or shards and keeps only the constellation alive through eight seconds", () => {
   const { canvas, g } = fixture();
   const stop = runAwardParticles(canvas, "x", null);

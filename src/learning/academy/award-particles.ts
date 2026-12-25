@@ -77,7 +77,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   const g = canvas.getContext("2d");
   if (!g) return () => releaseCanvas(canvas);
   const { glow, dust: dustCount, level } = AWARD_TIERS[rarity];
-  let dpr = 1;
+  let dpr = effectDpr();
   const points = level >= 3 ? 10 : level >= 2 ? 7 : 0;
   let constellation: { x: number; y: number }[] = [];
   let settledAt: number | null = null;
@@ -92,8 +92,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
   // Everything gathers to and bursts from the medal's centre, wherever the
   // layout put it (centred on a wide screen, near the top on a phone).
   let centre = { x: 0, y: 0 };
-  const fit = () => {
-    dpr = effectDpr();
+  const layout = () => {
     canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
     const box = medal?.getBoundingClientRect();
     centre = box && box.width ? { x: (box.left + box.width / 2) * dpr, y: (box.top + box.height / 2) * dpr } : { x: canvas.width / 2, y: canvas.height * 0.42 };
@@ -110,8 +109,7 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
       g.restore();
     }
   };
-  fit();
-  window.addEventListener("resize", fit);
+  layout();
   const cx = () => centre.x, cy = () => centre.y;
   const span = Math.max(window.innerWidth, window.innerHeight) * dpr;
   const random = Math.random;
@@ -127,6 +125,25 @@ export function runAwardParticles(canvas: HTMLCanvasElement, rarity: Rarity, med
     return { dx: Math.cos(angle), dy: Math.sin(angle), speed: (10 + random() * 18) * dpr, len: (20 + random() * 60) * dpr };
   }) : [];
   const confetti = level >= 3 ? confettiFor(canvas, 90, dpr, STARLIGHT) : [];
+  const fit = () => {
+    const nextDpr = effectDpr();
+    if (nextDpr !== dpr && settledAt === null) {
+      // Only lengths and linear velocities use backing pixels. Directions and angles stay fixed.
+      const ratio = nextDpr / dpr;
+      for (const p of dust) {
+        p.x *= ratio; p.y *= ratio; p.vx *= ratio; p.vy *= ratio; p.r *= ratio;
+      }
+      for (const s of shards) {
+        s.speed *= ratio; s.len *= ratio;
+      }
+      for (const c of confetti) {
+        c.x *= ratio; c.y *= ratio; c.vy *= ratio; c.s *= ratio;
+      }
+    }
+    dpr = nextDpr;
+    layout();
+  };
+  window.addEventListener("resize", fit);
 
   const start = performance.now();
   let raf = 0, last = 1.2;
