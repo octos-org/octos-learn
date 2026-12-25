@@ -33,7 +33,29 @@ it("draws only after loading and releases pending frames when unmounted", () => 
   expect(clear).not.toHaveBeenCalled(); expect(images).toHaveLength(5); expect(images[0]!.src).toContain("painted-v0.2/source.png");
   expect(images.some(image=>image.src.includes('painted-v0.3/portrait-extended.png'))).toBe(true);
   act(() => images.forEach((image) => image.onload!())); advance(100); expect(clear).toHaveBeenCalled();
+  const canvas = page.container.querySelector("canvas")!;
   page.unmount(); expect(raf.size).toBe(0); expect(images[0]!.onload).toBeNull();
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
+});
+
+it("keeps the last frame visible while a replacement rig loads and releases it on unmount", () => {
+  const page = render(<IllustratedAvatarStage frame={neutralFrame} active />);
+  const canvas = page.container.querySelector("canvas")!;
+  Object.defineProperties(canvas, { clientWidth: { value: 320 }, clientHeight: { value: 240 } });
+  act(() => images.forEach(image => image.onload!()));
+  advance(100);
+  expect(clear).toHaveBeenCalledWith(0, 0, 320, 240);
+  const loaded = images.length;
+  page.rerender(<IllustratedAvatarStage frame={neutralFrame} active localRig />);
+  advance(200);
+  expect(page.container.querySelector("canvas")).toBe(canvas);
+  expect([canvas.width, canvas.height]).toEqual([320, 240]);
+  expect(clear).toHaveBeenCalledTimes(1);
+  act(() => images.slice(loaded).forEach(image => image.onload!()));
+  advance(300);
+  expect(clear).toHaveBeenCalledTimes(2);
+  page.unmount();
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
 });
 
 it('loads local layers only for the explicitly enabled fox and releases them on rollback',()=>{

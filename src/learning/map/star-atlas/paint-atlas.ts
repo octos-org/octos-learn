@@ -18,7 +18,7 @@ export interface PaintState {
   igniteFrom: number | null;
 }
 
-export const toScreen = (s: PaintState, x: number, y: number): [number, number] => [(x + s.view.x) * s.view.k + s.width / 2, (y + s.view.y) * s.view.k + s.height / 2];
+export const toScreen = (s: Pick<PaintState, "view" | "width" | "height">, x: number, y: number): [number, number] => [(x + s.view.x) * s.view.k + s.width / 2, (y + s.view.y) * s.view.k + s.height / 2];
 export const toWorld = (s: Pick<PaintState, "view" | "width" | "height">, sx: number, sy: number): [number, number] => [(sx - s.width / 2) / s.view.k - s.view.x, (sy - s.height / 2) / s.view.k - s.view.y];
 
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, alpha: number) {
@@ -107,14 +107,22 @@ function star(ctx: CanvasRenderingContext2D, atlas: Atlas, s: PaintState, i: num
   }
 }
 
+// Keep the same sky at every viewport size without recomputing 500 points per frame.
+const backgroundStars = Array.from({ length: 500 }, (_, k) => ({
+  x: ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1,
+  y: ((Math.sin(k * 78.233) * 12345.678) % 1 + 1) % 1,
+  size: ((k * 7) % 10) / 10 + 0.3,
+  color: `rgba(220,226,255,${((k * 13) % 10) / 20 + 0.08})`,
+}));
+
 export function paintAtlas(ctx: CanvasRenderingContext2D, atlas: Atlas, s: PaintState) {
   const { width: w, height: h } = s;
   const sky = ctx.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h / 2, Math.max(w, h) * 0.8);
   sky.addColorStop(0, "#14204a"); sky.addColorStop(1, "#070b1c");
   ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-  for (let k = 0; k < 500; k++) {
-    const x = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1, y = ((Math.sin(k * 78.233) * 12345.678) % 1 + 1) % 1;
-    ctx.fillStyle = `rgba(220,226,255,${((k * 13) % 10) / 20 + 0.08})`; ctx.fillRect(x * w, y * h, ((k * 7) % 10) / 10 + 0.3, ((k * 7) % 10) / 10 + 0.3);
+  for (const point of backgroundStars) {
+    ctx.fillStyle = point.color;
+    ctx.fillRect(point.x * w, point.y * h, point.size, point.size);
   }
 
   // Academy rings; the outermost is drawn dashed until its stars are charted.
@@ -146,6 +154,7 @@ export function paintAtlas(ctx: CanvasRenderingContext2D, atlas: Atlas, s: Paint
   // when a prerequisite crosses domains, so it does not cut across the sky.
   for (const [a, b] of atlas.edges) {
     const la = s.lit.has(a), lb = s.lit.has(b);
+    if (!la && !lb && !s.unveil) continue;
     const [x1, y1] = toScreen(s, atlas.stars[a].x, atlas.stars[a].y), [x2, y2] = toScreen(s, atlas.stars[b].x, atlas.stars[b].y);
     if (atlas.stars[a].domain !== atlas.stars[b].domain) {
       if (!(la && lb) && !s.unveil) continue;
@@ -154,7 +163,6 @@ export function paintAtlas(ctx: CanvasRenderingContext2D, atlas: Atlas, s: Paint
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx + (cx - mx) * 0.45, my + (cy - my) * 0.45, x2, y2); ctx.stroke();
       continue;
     }
-    if (!(la || lb) && !s.unveil) continue;
     if (la && lb) { ctx.strokeStyle = "rgba(242,199,102,0.55)"; ctx.lineWidth = 1.2; }
     else if (la || lb) { ctx.strokeStyle = "rgba(142,161,200,0.28)"; ctx.lineWidth = 1; ctx.setLineDash([2, 4]); }
     else { ctx.strokeStyle = "rgba(142,161,200,0.06)"; ctx.lineWidth = 0.6; }
@@ -183,6 +191,8 @@ export function paintAtlas(ctx: CanvasRenderingContext2D, atlas: Atlas, s: Paint
     const box = [x - half, ly, x + half, ly + size + 4];
     if (placed.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3])) return;
     placed.push(box);
+    // Offscreen labels still block lower-priority labels at the viewport edge.
+    if (x + half < -6 || x - half > w + 6 || ly + size < -6 || ly > h + 6) return;
     ctx.font = `${size}px ${FONT_BODY}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
     ctx.fillStyle = strong ? "rgba(246,220,155,0.95)" : topic ? "rgba(233,228,212,0.88)" : "rgba(165,169,194,0.85)";
     ctx.shadowColor = "rgba(7,11,28,0.9)"; ctx.shadowBlur = 6; ctx.fillText(text, x, ly); ctx.shadowBlur = 0;

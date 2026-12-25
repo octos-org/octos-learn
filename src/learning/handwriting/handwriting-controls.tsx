@@ -1,3 +1,4 @@
+import { releaseCanvas } from "../release-canvas";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Hand, Minus, Pause, Play, Plus, Settings2, X } from "lucide-react";
@@ -45,6 +46,10 @@ export function HandwritingControls(input: Input & { canResume: boolean; childre
   const settingsButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  useEffect(() => {
+    const canvas = overlayRef.current;
+    if (canvas) return () => releaseCanvas(canvas);
+  }, [overlayRef]);
   useEffect(() => {
     if (!settingsOpen) return;
     menu.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();

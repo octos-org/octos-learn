@@ -254,28 +254,56 @@
 @keyframes award-slide { from { opacity: 0; transform: translateX(80px); } to { opacity: 1; transform: none; } }
 @keyframes award-banner { from { opacity: 0; transform: scaleX(0.05); } to { opacity: 1; transform: none; } }
 
-[data-runtime-platform="android"] .award-aurora {
-  inset: 0;
-  filter: none;
-  background: radial-gradient(ellipse at 67% 38%, #785aff55, transparent 66%),
-    radial-gradient(ellipse at 24% 70%, #3cdcd23d, transparent 64%);
-  animation: award-fade 1600ms 900ms ease both;
+/* Paint the starlight colors into the backdrop. Keep the burst local to
+   the medal and let every composited entrance finish while the dialog stays open. */
+[data-runtime-platform="android"] .award-ceremony { animation: none; }
+[data-runtime-platform="android"] .award-ceremony[data-rarity="x"] {
+  background:
+    radial-gradient(ellipse at 67% 38%, #785aff55, transparent 66%),
+    radial-gradient(ellipse at 24% 70%, #3cdcd23d, transparent 64%),
+    radial-gradient(circle at 50% 42%, rgba(26, 22, 60, 0.6), rgba(3, 4, 14, 0.94) 70%);
+}
+[data-runtime-platform="android"] .award-aurora,
+[data-runtime-platform="android"] .award-rays.is-inner { display: none; animation: none; filter: none; }
+[data-runtime-platform="android"] :is(.award-flash, .award-flare, .award-pillar, .award-halo, .award-sheen) {
+  mix-blend-mode: normal;
+}
+[data-runtime-platform="android"] .award-stage { animation-fill-mode: backwards; }
+[data-runtime-platform="android"] .award-shock { opacity: 0; animation-fill-mode: none; }
+[data-runtime-platform="android"] .award-flash { inset: 15% 25% 31%; animation-fill-mode: backwards; }
+[data-runtime-platform="android"] .award-flare { width: 80%; margin-left: -40%; filter: none; animation-fill-mode: backwards; }
+[data-runtime-platform="android"] .award-pillar {
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: radial-gradient(ellipse at 50% 75%, #fff8da99, transparent 68%);
 }
 [data-runtime-platform="android"] .award-rays {
-  width: 480px;
-  height: 480px;
-  margin: -110px 0 0 -240px;
-  animation: award-fade 900ms 900ms ease both, award-spin 12s linear 1;
+  width: 360px;
+  height: 360px;
+  margin: -50px 0 0 -180px;
+  animation: award-fade 900ms 900ms ease backwards;
 }
-@media (max-height: 620px) {
-  [data-runtime-platform="android"] .award-rays { margin-top: -166px; }
+[data-runtime-platform="android"] .award-halo {
+  width: 320px;
+  height: 320px;
+  margin: -30px 0 0 -160px;
+  opacity: 0.5;
+  animation: award-halo 2400ms 950ms ease-in-out backwards;
 }
-[data-runtime-platform="android"] .award-rays.is-inner { display: none; }
+@media (max-height: 620px) and (min-width: 641px) {
+  [data-runtime-platform="android"] .award-rays { margin-top: -106px; }
+  [data-runtime-platform="android"] .award-halo { margin-top: -86px; }
+}
+[data-runtime-platform="android"] .award-medal {
+  transform-style: flat;
+  animation: award-flip 1100ms cubic-bezier(.2, 1.4, .4, 1) 250ms backwards;
+}
 [data-runtime-platform="android"] .award-name {
   animation-name: award-up;
   text-shadow: 0 0 6px var(--award-glow);
 }
-[data-runtime-platform="android"] .award-medal svg { filter: drop-shadow(0 0 6px var(--award-glow)); }
+[data-runtime-platform="android"] .award-medal svg,
+[data-runtime-platform="android"] .award-more button svg { filter: none; }
 [data-runtime-platform="android"] .award-sheen::before,
 [data-runtime-platform="android"] .award-sheen::after { animation-name: award-glint; }
 [data-runtime-platform="android"] .award-sheen::after { --glint-travel: 1360%; }

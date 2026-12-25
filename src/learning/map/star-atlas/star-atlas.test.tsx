@@ -1,0 +1,215 @@
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import type { LearningMapTopic } from "../../history/history-api";
+import { buildAtlas } from "./atlas-model";
+import { igniteDuration, paintAtlas } from "./paint-atlas";
+import { StarAtlas } from "./star-atlas";
+
+vi.mock("./paint-atlas", async (original) => ({
+  ...await original<typeof import("./paint-atlas")>(),
+  paintAtlas: vi.fn(),
+}));
+
+const topics: LearningMapTopic[] = buildAtlas().stars.slice(0, 10).map(({ id }) => ({
+  topic_id: id, subject: "Mathematics", domain: "Algebra", name: id, state: "explored",
+  evidence: { played_beats: 1, runs: 1, task_attempts: 0, unassisted_successes: 0,
+    assisted_successes: 0, days: [], first_at: null, last_at: null },
+}));
+const frames = new Map<number, FrameRequestCallback>();
+const transform = vi.fn();
+let resize: () => void;
+let now: number;
+const atlas = (data = topics) => <MemoryRouter><StarAtlas topics={data} /></MemoryRouter>;
+
+function tick(time = now + 16) {
+  expect(frames.size).toBe(1);
+  const [callback] = frames.values();
+  frames.clear();
+  now = time;
+  const count = vi.mocked(paintAtlas).mock.calls.length;
+  callback(now);
+  expect(paintAtlas).toHaveBeenCalledTimes(count + 1);
+  return vi.mocked(paintAtlas).mock.calls[count][2];
+}
+
+beforeEach(() => {
+  document.documentElement.dataset.runtimePlatform = "android";
+  now = 0;
+  let id = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
+  vi.stubGlobal("devicePixelRatio", 4);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    frames.set(++id, callback);
+    return id;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (handle: number) => frames.delete(handle));
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockReturnValue(960);
+  vi.spyOn(HTMLCanvasElement.prototype, "clientHeight", "get").mockReturnValue(540);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ setTransform: transform } as unknown as CanvasRenderingContext2D);
+});
+
+afterEach(() => {
+  cleanup();
+  frames.clear();
+  delete document.documentElement.dataset.runtimePlatform;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it("caps Android at DPR 1, waits for ignition after flight, and releases a pending frame and canvas", () => {
+  const { container, unmount } = render(atlas());
+  const canvas = container.querySelector("canvas")!;
+  expect([canvas.width, canvas.height]).toEqual([960, 540]);
+  expect(transform).toHaveBeenCalledWith(1, 0, 0, 1, 0, 0);
+  const opening = tick();
+  const arrived = tick(2400);
+  expect(arrived.view).not.toEqual(opening.view);
+  expect(arrived.igniteFrom).toBe(0);
+  expect(tick(igniteDuration(topics.length)).igniteFrom).toBeNull();
+  expect(frames.size).toBe(0);
+  resize();
+  expect(frames.size).toBe(1);
+  unmount();
+  expect(frames.size).toBe(0);
+  expect([canvas.width, canvas.height]).toEqual([0, 0]);
+  fireEvent(document, new Event("visibilitychange"));
+  expect(frames.size).toBe(0);
+});
+
+it("restores the DPR transform and repaints an idle atlas only while mounted", () => {
+  delete document.documentElement.dataset.runtimePlatform;
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  const { container, unmount } = render(atlas());
+  const canvas = container.querySelector("canvas")!;
+  const initial = tick();
+  expect(frames.size).toBe(0);
+  transform.mockClear();
+  fireEvent(canvas, new Event("contextrestored"));
+  expect(transform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+  expect(tick().view).toEqual(initial.view);
+  expect(frames.size).toBe(0);
+  unmount();
+  fireEvent(canvas, new Event("contextrestored"));
+  expect(transform).toHaveBeenCalledTimes(1);
+  expect(frames.size).toBe(0);
+});
+
+it("keeps a visible label when a one-pixel pan moves its indirect blocker offscreen", async () => {
+  const { paintAtlas: paint } = await vi.importActual<typeof import("./paint-atlas")>("./paint-atlas");
+  const fillText = vi.fn();
+  const noop = () => {};
+  const ctx = {
+    createRadialGradient: () => ({ addColorStop: noop }), fillRect: noop, fillText,
+    beginPath: noop, arc: noop, fill: noop, stroke: noop,
+  } as unknown as CanvasRenderingContext2D;
+  // Each label extends 17px either side. AA blocks BB, which would otherwise hide CC.
+  const chart = buildAtlas({ rings: [], domains: ["Algebra"], edges: [],
+    topics: [["AA", 0, 0, -23, 0], ["BB", 0, 0, 0, 0], ["CC", 0, 0, 24, 0]] });
+  const labels = (pan: number) => {
+    fillText.mockClear();
+    paint(ctx, chart, {
+      view: { x: -50 + pan, y: 0, k: 1 }, width: 100, height: 100, time: 0, reduceMotion: true,
+      selected: 0, hover: 1, lit: new Map([[2, { ...topics[0], topic_id: "CC", name: "CC" }]]),
+      near: new Set(), unveil: false, igniteFrom: null,
+    });
+    return fillText.mock.calls.map(([text]) => text);
+  };
+  expect(labels(0)).toContain("CC");
+  const panned = labels(-1);
+  expect(panned).toContain("CC");
+  expect(panned).not.toContain("AA");
+  expect(panned).not.toContain("BB");
+});
+
+it("wakes for hover, selection, pan, wheel, pinch, resize and updated topics, then sleeps", () => {
+  const { container, rerender } = render(atlas(topics.slice(0, 1)));
+  const canvas = container.querySelector("canvas")!;
+  canvas.setPointerCapture = vi.fn();
+  const pointer = (type: string, x: number, pointerId = 1) => {
+    fireEvent(canvas, Object.assign(new MouseEvent(type, { clientX: x, clientY: 270 }), { pointerId }));
+  };
+  const initial = tick(2400);
+  expect(frames.size).toBe(0);
+  pointer("pointermove", 480);
+  expect(tick().hover).toBe(0);
+  pointer("pointerleave", 480);
+  expect(tick().hover).toBeNull();
+  pointer("pointerdown", 480);
+  pointer("pointerup", 480);
+  expect(tick().selected).toBe(0);
+  fireEvent.click(container.querySelector(".star-atlas-close")!);
+  expect(tick().selected).toBeNull();
+  expect(frames.size).toBe(0);
+
+  pointer("pointerdown", 480);
+  pointer("pointermove", 490);
+  pointer("pointermove", 520);
+  expect(tick().view.x).toBeCloseTo(initial.view.x + 40 / initial.view.k);
+  pointer("pointerup", 520);
+  expect(tick().selected).toBeNull();
+  expect(frames.size).toBe(0);
+  fireEvent.wheel(canvas, { clientX: 480, clientY: 270, deltaY: 100 });
+  const zoomed = tick();
+  expect(zoomed.view.k).toBeLessThan(initial.view.k);
+  pointer("pointerdown", 480);
+  pointer("pointerdown", 500, 2);
+  pointer("pointermove", 510, 2);
+  pointer("pointermove", 525, 2);
+  pointer("pointercancel", 525, 2);
+  pointer("pointerup", 480);
+  expect(tick().view.k).toBeCloseTo(zoomed.view.k * 1.5);
+  expect(frames.size).toBe(0);
+
+  Object.defineProperty(canvas, "clientWidth", { value: 800 });
+  resize();
+  expect(tick().width).toBe(800);
+  expect(canvas.width).toBe(800);
+  rerender(atlas());
+  expect(tick().lit.size).toBe(topics.length);
+  expect(frames.size).toBe(0);
+});
+
+it("resumes a button flight on visibility change and stops after the final paint", () => {
+  const { container } = render(atlas());
+  tick(4000);
+  fireEvent.click(container.querySelector(".star-atlas-chip")!);
+  expect(tick().unveil).toBe(true);
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  fireEvent(document, new Event("visibilitychange"));
+  expect(frames.size).toBe(0);
+  hidden.mockReturnValue(false);
+  fireEvent(document, new Event("visibilitychange"));
+  tick(4900);
+  expect(frames.size).toBe(0);
+});
+
+it("draws reduced motion desktop once per change, including instant zoom", () => {
+  delete document.documentElement.dataset.runtimePlatform;
+  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  const { container } = render(atlas());
+  const first = tick();
+  expect(first.igniteFrom).toBeNull();
+  expect(frames.size).toBe(0);
+  fireEvent.click(container.querySelector(".star-atlas-zoom button")!);
+  expect(tick().view.k).toBeGreaterThan(first.view.k);
+  expect(frames.size).toBe(0);
+});
+
+it("retains desktop DPR 2 and ambient animation after the opening", () => {
+  delete document.documentElement.dataset.runtimePlatform;
+  const { container } = render(atlas());
+  const canvas = container.querySelector("canvas")!;
+  expect([canvas.width, canvas.height]).toEqual([1920, 1080]);
+  expect(tick(4000).reduceMotion).toBe(false);
+  tick();
+  expect(frames.size).toBe(1);
+});

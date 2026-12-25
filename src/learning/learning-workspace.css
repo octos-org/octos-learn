@@ -4571,7 +4571,7 @@
 .octos-teacher.is-docked .octos-teacher-avatar[data-portrait="true"] .octos-teacher-avatar-art,
 [data-runtime-platform="android"] .octos-teacher.is-docked .octos-teacher-avatar[data-portrait="true"] .octos-teacher-avatar-art { position: absolute; inset: 0; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; }
 .octos-teacher.is-docked .teacher-portrait-glow { display: none; }
-.octos-teacher.is-docked .teacher-portrait .teacher-portrait-window { -webkit-mask-image: none; mask-image: none; }
+.octos-teacher.is-docked .teacher-portrait[data-frame="glow"] .teacher-portrait-window { -webkit-mask-image: none; mask-image: none; }
 /* The face alone: twice the size, from the top of the hair down. */
 .octos-teacher.is-docked .teacher-portrait-pose { top: 0; bottom: auto; left: calc(50% - var(--bust-head, .5) * 200%); width: 200%; }
 .octos-teacher.is-docked .octos-teacher-avatar .octos-teacher-halo { inset: -5px; border-radius: 50%; }
@@ -4607,6 +4607,7 @@
 :root:not([data-runtime-platform="android"]) .is-at-worksheet:not(.is-at-worksheet-page) .learning-history-sync-status { bottom: 134px; }
 
 [data-runtime-platform="android"] :is(
+  .learning-trace-panel, .learning-student-tasks,
   .oll-course-outline-trigger, .oll-course-outline-panel, .learning-voice-startup,
   .learning-whiteboard-question-camera-expand, .learning-question-image-preview-backdrop,
   .learning-top-action-button, .board-handwriting-controls, .jev-debug-surface, .oll-variable-controls
@@ -4623,8 +4624,14 @@
   .learning-variable-controls:not(.is-world), .learning-student-tasks:not(.is-world),
   .learning-camera-dialog, .learning-camera-monitor, .octos-teacher-avatar:not([data-portrait="true"])
 ) { box-shadow: 0 3px 8px #302b2226; }
-[data-runtime-platform="android"] .learning-whiteboard-loading-block::before { filter: none; }
-[data-runtime-platform="android"] .learning-whiteboard-loading-glow > span { box-shadow: none; }
+/* One beam is enough to signal loading. Keep the microphone and startup indicators. */
+[data-runtime-platform="android"] .learning-whiteboard-loading-block::before,
+[data-runtime-platform="android"] .learning-whiteboard-loading-glow,
+[data-runtime-platform="android"] .learning-whiteboard-loading-lines > i::after { display: none; }
+[data-runtime-platform="android"] .octos-teacher-avatar:not([data-state="listening"]) .octos-teacher-halo,
+[data-runtime-platform="android"] .octos-teacher-avatar[data-preparing="true"]:not([data-portrait="true"]) .octos-teacher-avatar-art {
+  animation: none;
+}
 [data-runtime-platform="android"] .learning-whiteboard-loading-beam {
   filter: none;
   background-size: 100% 100%;
