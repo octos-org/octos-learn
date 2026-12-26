@@ -1,13 +1,9 @@
 import { useLocale } from "@/i18n/use-locale";
 import { tr } from "@/i18n";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { CourseAccess } from "./course-access";
 import { useAuth } from "./auth-context";
-import {
-  isEmbeddedCourseLocation,
-  isKnownEmbeddedCourseLocation,
-  parseCoursePackRouteParams,
-} from "./embedded-course-access";
+import { parseCoursePackRouteParams } from "./embedded-course-access";
 
 const skipAuth = import.meta.env.VITE_SKIP_AUTH === "true";
 
@@ -15,31 +11,11 @@ export function AuthGuard() {
   useLocale();
   const { token, loading } = useAuth();
   const location = useLocation();
-  const isCoursePackRoute =
-    location.pathname === "/board" && Boolean(parseCoursePackRouteParams(location.search));
+  if (skipAuth) return <Outlet />;
+  const course = location.pathname === "/board" && parseCoursePackRouteParams(location.search);
+  if (course) return <CourseAccess {...course}><Outlet /></CourseAccess>;
 
-  const [checked, setChecked] = useState<{ search: string; allowed: boolean }>();
-  // A decision for a previous course must never authorize a newly navigated URL.
-  const embeddedAllowed = isKnownEmbeddedCourseLocation(location)
-    || (checked?.search === location.search ? checked.allowed : null);
-
-  useEffect(() => {
-    if (!isCoursePackRoute) return;
-    let active = true;
-    void isEmbeddedCourseLocation(location).then((allowed) => {
-      if (active) setChecked({ search: location.search, allowed });
-    });
-    return () => {
-      active = false;
-    };
-  }, [isCoursePackRoute, location]);
-
-  // Trusted embedded CoursePacks play offline without requiring an account.
-  // The loader still verifies the digest-locked archive. Blank whiteboards,
-  // settings, and cloud-backed routes retain the ordinary authentication boundary.
-  if (skipAuth || (isCoursePackRoute && embeddedAllowed === true)) return <Outlet />;
-
-  if (loading || (isCoursePackRoute && embeddedAllowed === null)) {
+  if (loading) {
     // Branded splash while the stored token is validated against /me —
     // replaces the old bare "Loading..." on a hard-coded dark background
     // (which also ignored the user's theme).

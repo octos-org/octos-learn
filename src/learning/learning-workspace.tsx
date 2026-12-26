@@ -95,7 +95,6 @@ import { reflectionQuestionRequest } from "./reflection-question";
 import { isLessonDeliverySettled } from "./oll/lesson-delivery";
 import { useOllNarrationTts } from "./oll/use-oll-narration-tts";
 import { useOllStageNarration } from "./oll/use-oll-stage-narration";
-import type { AudioPlaybackClock } from "@/home/voice/audio-playback";
 import {
   buildOllLessonTopics,
   courseReplayStartStep,
@@ -507,8 +506,6 @@ export function LearningWorkspace({
   const [trialOpen, setTrialOpen] = useState(false);
   const [showHint, setShowHint] = useState(true);
   const [courseSpeed, setCourseSpeed] = useState(1);
-  const clip = useRef<AudioPlaybackClock | null>(null);
-  useEffect(() => { clip.current?.setRate?.(courseSpeed); }, [courseSpeed]);
   const history = useLearningHistoryRecorder(sessionId, !coursePreview && !ollFixture);
   const historyRecorder = history.recorder;
   const recordedQuestions = useRef(new Set<string>());
@@ -2760,13 +2757,6 @@ export function LearningWorkspace({
     }
     completeOllNarration(narrationId, playbackKey);
   }, [completeOllNarration]);
-  const attachOllStageClock = stageNarration.onStageClock;
-  const handleStageClock = useCallback((narrationId: string, clock: AudioPlaybackClock | null, playbackKey?: number) => {
-    if (narrationId.startsWith("plain-reply:")) return;
-    clip.current = clock;
-    clock?.setRate?.(courseSpeed);
-    attachOllStageClock(narrationId, clock, playbackKey);
-  }, [attachOllStageClock, courseSpeed]);
   const resolvePackagedNarration = useCallback((narrationId: string) =>
     coursePack ? coursePackNarrationBlob(coursePack, narrationId) : null,
   [coursePack]);
@@ -2799,6 +2789,10 @@ export function LearningWorkspace({
   });
   const ollNarrationTts = useOllNarrationTts({
     recordedOnly: guestCourse,
+    playbackRate: guestCourse ? courseSpeed : 1,
+    recordingDurationMs: guestCourse
+      ? coursePack?.pack.manifest.narration.segments.find(segment => segment.beatId === ollLesson?.currentBeatId)?.durationMs
+      : undefined,
     language: lessonOwnsNarration ? ollLesson?.language : undefined,
     upcomingLanguage: ollLesson?.nextNarration?.language,
     prewarmLanguage: startupNarration?.language,
@@ -2836,7 +2830,7 @@ export function LearningWorkspace({
     onPlaybackEnd: recordOllNarrationEnd,
     playbackKey: lessonOwnsNarration ? stageNarration.playbackKey : undefined,
     readStartOffsetMs: lessonOwnsNarration ? stageNarration.readStartOffsetMs : undefined,
-    onStageClock: lessonOwnsNarration ? handleStageClock : undefined,
+    onStageClock: lessonOwnsNarration ? stageNarration.onStageClock : undefined,
   });
 
   const narrationError = guestCourse ? null : ollNarrationTts.error;

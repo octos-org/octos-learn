@@ -132,6 +132,7 @@ async function loadInstalledCoursePack(
   version: string,
   signal?: AbortSignal,
   expectedDigest?: string,
+  readOnly = false,
 ): Promise<CoursePackPlaybackSource | null> {
   const stored = await readStoredCoursePack(id, version);
   throwIfAborted(signal);
@@ -143,7 +144,7 @@ async function loadInstalledCoursePack(
     return playbackSource(id, pack);
   } catch (error) {
     throwIfAborted(signal);
-    await deleteStoredCoursePack(id, version);
+    if (!readOnly) await deleteStoredCoursePack(id, version);
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     return null;
   }
@@ -204,9 +205,20 @@ export async function loadPublishedCoursePack(
     throw new Error(tr("此课程需要更新版本的 Octos Learn"));
   }
   const url = embedded ? embeddedCoursePackArchiveUrl(id, version) : release.archiveUrl;
-  const response = await fetch(url, { signal, cache: "no-store" });
-  if (!response.ok) throw new Error(tr("课程包下载失败（HTTP {{v0}}）", { v0: response.status }));
-  const archive = await response.arrayBuffer();
+  let archive: ArrayBuffer;
+  try {
+    const response = await fetch(url, { signal, cache: "no-store" });
+    if (!response.ok) throw new Error(tr("课程包下载失败（HTTP {{v0}}）", { v0: response.status }));
+    archive = await response.arrayBuffer();
+  } catch (error) {
+    throwIfAborted(signal);
+    // Guest access still requires a reviewed catalog pin. Never install or evict on a preview.
+    if (guestPreview && embedded && !packaged) {
+      const installed = await loadInstalledCoursePack(id, version, signal, embedded.archiveSha256, true);
+      if (installed) return { ...installed, isEmbedded: true };
+    }
+    throw error;
+  }
   if (archive.byteLength !== release.archiveBytes) {
     throw new Error(embedded ? tr("内置课程包大小与目录不一致") : tr("课程包大小与公开目录不一致"));
   }

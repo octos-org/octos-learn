@@ -12,7 +12,7 @@ describe("sandbox widget host policy", () => {
     vi.stubGlobal("navigator", { userAgent });
     expect(canEnableSandboxWidgets()).toBe(true);
   });
-  it.each(["", "  ", "Mozilla/5.0 (Linux; Android 14)", "Mozilla/5.0 (Linux; wv)"])("rejects UA %s", userAgent => {
+  it.each(["", "  ", "Mozilla/5.0 (Linux; Android 14)", "Mozilla/5.0 (Linux; wv)", "Mozilla/5.0 WebView/130", "iPhone WKWebView/1"])("rejects UA %s", userAgent => {
     vi.stubGlobal("navigator", { userAgent });
     expect(canEnableSandboxWidgets()).toBe(false);
   });

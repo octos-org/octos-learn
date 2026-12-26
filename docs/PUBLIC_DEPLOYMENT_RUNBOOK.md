@@ -69,8 +69,9 @@ catalog before publishing. The same preparation runs for development.
 A complete local archive cache also works. With neither source nor cache,
 a default source checkout builds with the three local examples and a warning.
 Missing or changed archives in an explicitly supplied release fail the build.
-For browser verification after preparing the packs, run
-`pnpm exec playwright test -c playwright.showcase.config.ts`.
+To verify the prepared release archives in the browser, run
+`OCTOS_TEST_RELEASE_SHOWCASE=1 pnpm exec playwright test -c playwright.showcase.config.ts`.
+Omit the flag to run with the tracked test fixture.
 
 Trials are off by default. Configure only the product service environment.
 Keep credentials out of build inputs, profiles, client configuration and logs.

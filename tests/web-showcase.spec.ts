@@ -97,6 +97,42 @@ for (const [width, height, dpr] of [[390, 844, 1], [844, 390, 1], [960, 540, 4],
   });
 }
 
+test("a recording decode failure leaves readable captions without an alert", async ({ page }) => {
+  await page.addInitScript(() => {
+    AudioContext.prototype.decodeAudioData = async () => {
+      document.documentElement.dataset.decodeFailed = String(performance.now());
+      throw new DOMException("Invalid recording", "EncodingError");
+    };
+  });
+  await page.goto("/");
+  await page.getByText("立即免费试听").tap();
+  await page.getByRole("button", { name: "重新播放 OLL 课程" }).tap();
+  const caption = page.locator(".octos-teacher-caption-content");
+  await expect(page.locator("html")).toHaveAttribute("data-decode-failed", /.+/);
+  await expect(caption).toBeVisible();
+  const text = await caption.innerText();
+  await page.waitForFunction(() => performance.now() - Number(document.documentElement.dataset.decodeFailed) >= 1500);
+  await expect(caption).toHaveText(text);
+  await expect(page.locator(".learning-error")).toHaveCount(0);
+});
+
+test("a public-only collection entry keeps its exact version and mode through login", async ({ page }) => {
+  const packId = "slope-and-intercept";
+  for (const [url, version] of [
+    ["**/course-packs/embedded/catalog.json", "0.1.1"],
+    ["**/api/learn/course-packs", "0.1.2"],
+  ]) {
+    await page.route(url, route => route.fulfill({
+      json: { schemaVersion: 1, generatedAt: "fixture", packs: [showcaseEntry(packId, version)] },
+    }));
+  }
+  await page.goto("/?collection=linear-functions");
+  await page.getByRole("button", { name: "开始互动" }).tap();
+  await expect(page).toHaveURL(/login\?redirect=/);
+  const redirect = new URL(page.url()).searchParams.get("redirect");
+  expect(redirect).toBe(`/course/${packId}?version=0.1.2&title=${packId}&mode=learn&collection=linear-functions`);
+});
+
 test("unavailable shared versions stay public while blank boards require sign-in", async ({ page }) => {
   await page.goto("/course/physics-smoke?version=9.9.9");
   await expect(page.getByRole("button", { name: "重试" })).toBeVisible();

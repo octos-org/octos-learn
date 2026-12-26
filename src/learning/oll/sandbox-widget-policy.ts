@@ -14,7 +14,7 @@ export function canEnableSandboxWidgets(): boolean {
       || typeof navigator === "undefined" || isAndroidRuntime()) return false;
     const ua = navigator.userAgent;
     return typeof ua === "string" && Boolean(ua.trim())
-      && !/android|;\s*wv\)/iu.test(ua)
+      && !/android|webview\b|;\s*wv\)/iu.test(ua)
       && !nativeMarkers.some(name => name in window);
   } catch {
     return false;

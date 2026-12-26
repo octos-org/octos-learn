@@ -10,12 +10,12 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { CapabilitySettingsDialog } from "./byok/settings-dialog";
-import { useAuth } from "./auth/auth-context";
+import { CourseAccess, UnavailableCourse } from "./auth/course-access";
 import { AuthProvider } from "./auth/auth-provider";
 import { AuthGuard } from "./auth/auth-guard";
 import { LoginPage } from "./auth/login-page";
 import { CourseLauncher } from "./learning/course-launcher";
-import { findEmbeddedCoursePackEntry, isCoursePackIdentity, resetEmbeddedCoursePackCatalogCache } from "./learning/course-pack/course-pack-catalog";
+import { isCoursePackIdentity } from "./learning/course-pack/course-pack-catalog";
 import { LearningSetupGate, SetupWhiteboard } from "./learning/setup-whiteboard";
 import { AdminSettingsPage } from "./settings/settings-page";
 import { AtlasPage } from "./learning/academy/atlas-page";
@@ -26,7 +26,7 @@ import { TeachLessonsPage } from "./learning/teach/teach-lessons-page";
 import { AwardHost } from "./learning/academy/award-host";
 import { acquireAwardHold, holdAwards } from "./learning/academy/award-events";
 import { LearnerProfileSender } from "./learning/learner-profile/use-learner-profile";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo } from "react";
 import { tr } from "./i18n";
 import { useLocale } from "./i18n/use-locale";
 
@@ -61,38 +61,9 @@ function CourseRoute() {
   const { packId } = useParams();
   const [query] = useSearchParams();
   const version = query.get("version");
-  const { token, loading } = useAuth();
   const navigate = useNavigate();
-  const [attempt, setAttempt] = useState(0);
-  const [checked, setChecked] = useState<{ key: string; available: boolean }>();
-  const valid = Boolean(packId && version && isCoursePackIdentity(packId, version));
-  const key = JSON.stringify([packId, version, attempt]);
-  useEffect(() => {
-    if ((token && !loading) || !valid || !packId || !version) return;
-    let active = true;
-    void findEmbeddedCoursePackEntry(packId, version).then(entry => {
-      if (active) setChecked({ key, available: Boolean(entry) });
-    });
-    return () => { active = false; };
-  }, [token, loading, valid, packId, version, key]);
-
-  // Reviewed courses can play while account validation is still pending offline.
-  const reviewed = checked?.key === key && checked.available;
-  if (valid && ((loading && !reviewed) || (!token && checked?.key !== key))) {
-    return <main className="workbench-shell grid h-full place-items-center" role="status">{tr("Loading…")}</main>;
-  }
-  if (!packId || !version || !valid || (!token && !reviewed)) {
-    return <main className="workbench-shell flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
-      <h1 className="text-xl font-semibold">{tr("这节课暂时无法打开")}</h1>
-      <p>{tr("请检查课程链接，或返回首页选择其他课程。")}</p>
-      <div className="flex gap-4">
-        <button className="rounded-lg bg-teal-700 px-5 py-3 text-white" onClick={() => {
-          resetEmbeddedCoursePackCatalogCache();
-          setAttempt(value => value + 1);
-        }}>{tr("重试")}</button>
-        <button className="rounded-lg border px-5 py-3" onClick={() => navigate("/", { replace: true })}>{tr("返回首页")}</button>
-      </div>
-    </main>;
+  if (!packId || !version || !isCoursePackIdentity(packId, version)) {
+    return <UnavailableCourse onRetry={() => navigate(0)} />;
   }
   const courseMode = query.get("mode") === "learn" ? "learn" : "preview";
   const instanceId = query.get("instance");
@@ -109,7 +80,9 @@ function CourseRoute() {
     boardQuery.set("course-instance", instanceId);
   }
   const search = `?${boardQuery.toString()}`;
-  return <Navigate to={{ pathname: "/board", search }} replace />;
+  return <CourseAccess packId={packId} version={version}>
+    <Navigate to={{ pathname: "/board", search }} replace />
+  </CourseAccess>;
 }
 
 export function AppRoutes() {
