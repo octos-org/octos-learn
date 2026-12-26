@@ -2,7 +2,7 @@ import { useLocale } from "@/i18n/use-locale";
 import { tr, translateStatus } from "@/i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { request, setSelectedProfileId } from "@/api/client";
+import { getToken, request, setSelectedProfileId } from "@/api/client";
 import { refreshOminixRuntimeSummary } from "@/home/use-ominix-runtime-summary";
 import {
   getMyProfile,
@@ -45,6 +45,10 @@ export function LearningSetupGate({ children }: { children: ReactNode }) {
     void isEmbeddedCourseLocation(location).then((isEmbedded) => {
       if (!active) return;
       setEmbeddedCourse(isEmbedded);
+      if (isEmbedded && !getToken()) {
+        setModelConfigured(false);
+        return;
+      }
       getMyProfile()
         .then((p) => {
           if (active) {

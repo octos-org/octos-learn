@@ -1,3 +1,4 @@
+import { isAndroidRuntime } from "../oll/board-chrome-insets";
 import { tr } from "@/i18n";
 import {
   coursePackFileBlob,
@@ -7,6 +8,7 @@ import {
 import type { AuthoringLesson, CanonicalEvent } from "octos-lesson-language";
 import { assertOllMaterializationParity } from "../oll/oll-materialization";
 import {
+  EMBEDDED_COURSE_PACK_ROOT,
   embeddedCoursePackArchiveUrl,
   fetchCoursePackCatalog,
   getEmbeddedCoursePackCatalog,
@@ -130,19 +132,19 @@ async function loadInstalledCoursePack(
   version: string,
   signal?: AbortSignal,
   expectedDigest?: string,
+  readOnly = false,
 ): Promise<CoursePackPlaybackSource | null> {
   const stored = await readStoredCoursePack(id, version);
   throwIfAborted(signal);
-  if (!stored) return null;
+  if (!stored || (expectedDigest && stored.archiveSha256 !== expectedDigest)) return null;
   try {
     const pack = await loadCoursePackArchive(stored.archive);
     throwIfAborted(signal);
     validatePackIdentity(pack, id, version, expectedDigest ?? stored.archiveSha256);
-    if (expectedDigest && stored.archiveSha256 !== expectedDigest) return null;
     return playbackSource(id, pack);
   } catch (error) {
-    await deleteStoredCoursePack(id, version);
     throwIfAborted(signal);
+    if (!readOnly) await deleteStoredCoursePack(id, version);
     if (error instanceof DOMException && error.name === "AbortError") throw error;
     return null;
   }
@@ -167,58 +169,34 @@ export async function loadBuiltinCoursePack(
   return playbackSource(id, pack);
 }
 
-async function loadEmbeddedCoursePack(
-  id: string,
-  version: string,
-  signal?: AbortSignal,
-  expectedDigest?: string,
-): Promise<CoursePackPlaybackSource | null> {
-  const catalog = await getEmbeddedCoursePackCatalog(signal);
-  const release = catalog?.packs.find((entry) => entry.packId === id && entry.version === version);
-  if (!release) return null;
-  if (expectedDigest && release.archiveSha256 !== expectedDigest) {
-    throw new Error(tr("课程实例锁定的版本与内置课程不一致"));
-  }
-  if (!supportsCoursePackPlayer(release.minimumPlayerVersion)) {
-    throw new Error(tr("此课程需要更新版本的 Octos Learn"));
-  }
-  const archiveUrl = embeddedCoursePackArchiveUrl(id, version);
-  const response = await fetch(archiveUrl, { signal, cache: "no-store" });
-  if (!response.ok) return null;
-  const archive = await response.arrayBuffer();
-  if (archive.byteLength !== release.archiveBytes) {
-    throw new Error(tr("内置课程包大小与目录不一致"));
-  }
-  const pack = await loadCoursePackArchive(archive);
-  throwIfAborted(signal);
-  validatePackIdentity(pack, id, version, release.archiveSha256);
-  return {
-    ...playbackSource(id, pack),
-    isEmbedded: true,
-  };
-}
-
 export async function loadPublishedCoursePack(
   id: string,
   version: string,
   signal?: AbortSignal,
   expectedDigest?: string,
+  guestPreview = false,
 ): Promise<CoursePackPlaybackSource> {
   if (!isCoursePackIdentity(id, version)) throw new Error(tr("课程包身份无效"));
-
-  // Tier 1: Embedded archive in APK assets (local-first, never persists duplicate to IndexedDB)
-  const embedded = await loadEmbeddedCoursePack(id, version, signal, expectedDigest);
-  if (embedded) return embedded;
-
-  // Tier 2: Installed / cached archive in IndexedDB
-  const installed = await loadInstalledCoursePack(id, version, signal, expectedDigest);
-  if (installed) return installed;
-
-  // Tier 3: Network download from public server
+  const catalog = await getEmbeddedCoursePackCatalog(signal);
   throwIfAborted(signal);
-  const catalog = await fetchCoursePackCatalog(signal);
-  const release = catalog.packs.find((entry) => entry.packId === id
-    && entry.version === version);
+  const embedded = catalog?.packs.find(entry => entry.packId === id && entry.version === version);
+  if (guestPreview && !embedded) throw new Error(tr("这节课暂时无法打开"));
+  if (embedded && expectedDigest && embedded.archiveSha256 !== expectedDigest) {
+    throw new Error(tr("课程实例锁定的版本与内置课程不一致"));
+  }
+  if (embedded && !supportsCoursePackPlayer(embedded.minimumPlayerVersion)) {
+    throw new Error(tr("此课程需要更新版本的 Octos Learn"));
+  }
+  const packaged = embedded && (import.meta.env.MODE === "android" || isAndroidRuntime());
+  const installable = !packaged && !guestPreview;
+  if (installable) {
+    const installed = await loadInstalledCoursePack(id, version, signal, embedded?.archiveSha256 ?? expectedDigest);
+    if (installed) return embedded ? { ...installed, isEmbedded: true } : installed;
+  }
+
+  throwIfAborted(signal);
+  const release = embedded ?? (await fetchCoursePackCatalog(signal)).packs.find(entry =>
+    entry.packId === id && entry.version === version);
   if (!release) throw new Error(tr("此课程版本不在当前公开目录中"));
   if (expectedDigest && release.archiveSha256 !== expectedDigest) {
     throw new Error(tr("课程实例锁定的版本与当前公开课程不一致"));
@@ -226,16 +204,38 @@ export async function loadPublishedCoursePack(
   if (!supportsCoursePackPlayer(release.minimumPlayerVersion)) {
     throw new Error(tr("此课程需要更新版本的 Octos Learn"));
   }
-  const response = await fetch(release.archiveUrl, { signal, cache: "no-store" });
-  if (!response.ok) throw new Error(tr("课程包下载失败（HTTP {{v0}}）", { v0: response.status }));
-  const archive = await response.arrayBuffer();
+  const url = embedded ? embeddedCoursePackArchiveUrl(id, version) : release.archiveUrl;
+  let archive: ArrayBuffer;
+  try {
+    const response = await fetch(url, { signal, cache: "no-store" });
+    if (!response.ok) throw new Error(tr("课程包下载失败（HTTP {{v0}}）", { v0: response.status }));
+    archive = await response.arrayBuffer();
+  } catch (error) {
+    throwIfAborted(signal);
+    // Guest access still requires a reviewed catalog pin. Never install or evict on a preview.
+    if (guestPreview && embedded && !packaged) {
+      const installed = await loadInstalledCoursePack(id, version, signal, embedded.archiveSha256, true);
+      if (installed) return { ...installed, isEmbedded: true };
+    }
+    throw error;
+  }
   if (archive.byteLength !== release.archiveBytes) {
-    throw new Error(tr("课程包大小与公开目录不一致"));
+    throw new Error(embedded ? tr("内置课程包大小与目录不一致") : tr("课程包大小与公开目录不一致"));
   }
   const pack = await loadCoursePackArchive(archive);
   throwIfAborted(signal);
   validatePackIdentity(pack, id, version, release.archiveSha256);
 
+  const source = playbackSource(id, pack);
+  if (embedded) source.isEmbedded = true;
+  if (!installable) return source;
+
+  // The store validates the original API-relative catalog URLs, not the
+  // thumbnail URL rewritten for display in the embedded catalog.
+  const catalogEntry = embedded ? {
+    ...release,
+    thumbnailUrl: release.thumbnailUrl.replace(EMBEDDED_COURSE_PACK_ROOT, "/api/learn/course-packs"),
+  } : release;
   const now = Date.now();
   await writeStoredCoursePack({
     identity: `${id}@${version}`,
@@ -248,9 +248,9 @@ export async function loadPublishedCoursePack(
     lastOpenedAt: now,
     archive,
     thumbnail: coursePackFileBlob(pack, pack.manifest.thumbnail),
-    catalogEntry: release,
+    catalogEntry,
   });
-  return playbackSource(id, pack);
+  return source;
 }
 
 export function loadCoursePack(
@@ -258,12 +258,13 @@ export function loadCoursePack(
   version: string | undefined,
   signal?: AbortSignal,
   expectedDigest?: string,
+  guestPreview = false,
 ): Promise<CoursePackPlaybackSource> {
   if (id === "contract-smoke" && !version) {
     return loadBuiltinCoursePack(id, signal);
   }
   if (!version) return Promise.reject(new Error(tr("课程包链接缺少版本")));
-  return loadPublishedCoursePack(id, version, signal, expectedDigest);
+  return loadPublishedCoursePack(id, version, signal, expectedDigest, guestPreview);
 }
 
 export function coursePackNarrationBlob(

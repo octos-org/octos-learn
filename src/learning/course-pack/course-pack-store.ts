@@ -108,11 +108,17 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   });
 }
 
-function openDatabase(): Promise<IDBDatabase | null> {
+function openDatabase(mode: IDBTransactionMode): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
     request.onupgradeneeded = () => {
+      // A read on a fresh browser must not create an empty installation database.
+      if (mode === "readonly") {
+        request.transaction?.abort();
+        resolve(null);
+        return;
+      }
       if (!request.result.objectStoreNames.contains(ARCHIVE_STORE)) {
         request.result.createObjectStore(ARCHIVE_STORE, { keyPath: "identity" });
       }
@@ -129,7 +135,7 @@ async function executeStore<T>(
 ): Promise<T | null> {
   let database: IDBDatabase | null = null;
   try {
-    database = await openDatabase();
+    database = await openDatabase(mode);
     if (!database) return null;
     const transaction = database.transaction(ARCHIVE_STORE, mode);
     const done = transactionDone(transaction);

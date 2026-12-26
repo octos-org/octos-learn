@@ -58,6 +58,62 @@ The original Android 8.0 pre-deployment gate was deferred by the user's explicit
 evidence of Android 8.0 or real-provider TV acceptance. Keep PR #59 as Draft
 until its remaining acceptance is completed; no main merge was performed.
 
+## Guest showcase and optional trial codes
+
+The guest catalog uses reviewed, digest-locked archives. For a release build,
+set `OCTOS_WEB_COURSE_PACK_DIR` to the reviewed release directory containing
+`<packId>/<version>/archive.ocpack` for each entry in the embedded lock.
+Use `OCTOS_EMBEDDED_PACKS_JSON` to select a different reviewed lock.
+Run `pnpm build:public` and verify the expected titles in the generated embedded
+catalog before publishing. The same preparation runs for development.
+A complete local archive cache also works. With neither source nor cache,
+a default source checkout builds with the three local examples and a warning.
+Missing or changed archives in an explicitly supplied release fail the build.
+To verify the prepared release archives in the browser, run
+`OCTOS_TEST_RELEASE_SHOWCASE=1 pnpm exec playwright test -c playwright.showcase.config.ts`.
+Omit the flag to run with the tracked test fixture.
+
+Trials are off by default. Configure only the product service environment.
+Keep credentials out of build inputs, profiles, client configuration and logs.
+
+| Setting | Purpose |
+| --- | --- |
+| `OCTOS_TRIAL_LLM_API_KEY` | Dedicated server credential |
+| `OCTOS_TRIAL_LLM_BASE_URL` | Trusted HTTPS API base including its version prefix |
+| `OCTOS_TRIAL_LLM_MODEL` | Model supporting structured JSON responses |
+| `OCTOS_TRIAL_LLM_FAMILY` | `openai` for Chat Completions compatibility |
+| `OCTOS_TRIAL_DAILY_LIMIT` | Global dispatches per UTC day, default 50, zero pauses spending |
+| `OCTOS_TRIAL_DB` | Private writable SQLite file, defaults to `trials.sqlite` beside the history database |
+| `OCTOS_TRIAL_TRUST_PROXY` | Set to `true` only behind the example loopback proxy which overwrites the client IP and scheme |
+
+Serve the trial endpoints over HTTPS. Keep the product listener private.
+The proxy must preserve Host and Origin. All workers must use the same
+database and daily limit. The service accepts five redemption attempts per
+client IP in a 60-second window. Sessions expire after seven days or when
+the code expires or is revoked. Clearing a session invalidates its cookie.
+Redeeming the same code on another device shares the remaining credits.
+
+Set `OCTOS_TRIAL_DB=/var/lib/octos-learn/learning/trials.sqlite` in the
+production service environment. Run the CLI from the release root as the
+service account with that same path, even when the shell has no service settings.
+Capture newly issued codes privately. Only their hashes are stored.
+
+```bash
+DB=/var/lib/octos-learn/learning/trials.sqlite
+node scripts/trial-codes.mjs create --db "$DB" --count 10 --credits 3 --campaign launch --expires-days 7
+node scripts/trial-codes.mjs list --db "$DB"
+node scripts/trial-codes.mjs stats --db "$DB"
+node scripts/trial-codes.mjs revoke --db "$DB" --code "$TRIAL_CODE"
+```
+
+Each accepted lesson or request for AI feedback reserves one credit from both
+budgets in a single transaction before calling the provider. Invalid input,
+unavailable configuration and refused reservations cost nothing. Once the
+reservation commits, errors and timeouts count because the provider may have
+received the request. There are no automatic retries. Guest lessons use
+text-only OLL cards and recorded courses use bundled narration. Trial
+sessions grant no access to account data, saved whiteboards or BYOK settings.
+
 ## 1. Server layout
 
 Use a dedicated, non-login service account and keep code, configuration, and
@@ -323,7 +379,7 @@ status are tracked in [the phase-two implementation record](personalized-teacher
    ```bash
    RELEASE=/opt/octos-learn
    tar -cf - --exclude '*.test.mjs' --exclude '*.fixture.sql' --exclude '*.d.mts' \
-     services/product-server.mjs services/byok services/learning-history services/learner-lessons \
+     services/product-server.mjs services/byok services/learning-history services/learner-lessons scripts/trial-codes.mjs \
      src/learning/map/topic-names-zh.json src/learning/map/topic-names-en.json src/i18n/messages/en.json \
      | tar -xf - -C "$RELEASE"
    ```

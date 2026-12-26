@@ -53,6 +53,7 @@ import type {
 } from "@/home/voice/use-voice-conversation";
 import { buildLearningSessionContext, buildLearningTurnContext } from "./learning-context";
 import { LearningWorkspace } from "./learning-workspace";
+import { getCachedEmbeddedCatalog, selectLatestCoursePacks } from "./course-pack/course-pack-catalog";
 import { parseCoursePackId } from "./course-pack/course-pack-loader";
 import { useCoursePack } from "./course-pack/use-course-pack";
 import type { LearningBoardContext } from "./learning-board-context";
@@ -80,7 +81,8 @@ import { LearningHistory } from "./learning-history";
 import { learningSessionHref } from "./learning-session-href";
 import { newBoardHref } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
-import { onIdentityChange } from "./history/use-signed-in-token";
+import { isAndroidRuntime } from "./oll/board-chrome-insets";
+import { onIdentityChange, useSignedInToken } from "./history/use-signed-in-token";
 import { signedInAccount } from "./history/signed-in-account";
 import { discoverServerLearningSessions } from "./learning-session-sync";
 import { consumeWakeAudio } from "./wake-audio-handoff";
@@ -170,9 +172,11 @@ async function requestLearningDevices(autoCamera: boolean): Promise<{
 }
 
 function LearningSessionScope({
+  offline,
   record,
   children,
 }: {
+  offline: boolean;
   record: LearningSessionRecord;
   children: ReactNode;
 }) {
@@ -218,7 +222,7 @@ function LearningSessionScope({
 
   return (
     <SessionContext.Provider value={sessionValue}>
-      <ScopedRuntimeBridge>{children}</ScopedRuntimeBridge>
+      {offline ? children : <ScopedRuntimeBridge>{children}</ScopedRuntimeBridge>}
     </SessionContext.Provider>
   );
 }
@@ -294,10 +298,10 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   const requestedCoursePack = useMemo(() => new URLSearchParams(
     window.location.search,
   ).get("course-pack"), []);
-  const requestedCourseVersion = useMemo(() => new URLSearchParams(
-    window.location.search,
-  ).get("course-version") ?? undefined, []);
-  const requestedCourseMode = useMemo<"preview" | "instance">(() =>
+  const requestedCourseVersion = useMemo(() => new URLSearchParams(window.location.search).get("course-version")
+    ?? selectLatestCoursePacks(getCachedEmbeddedCatalog()?.packs ?? []).find(pack => pack.packId === requestedCoursePack)?.version,
+  [requestedCoursePack]);
+  const linkCourseMode = useMemo<"preview" | "instance">(() =>
     new URLSearchParams(window.location.search).get("course-mode") === "learn"
       ? "instance"
       : "preview", []);
@@ -330,11 +334,14 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     : "/";
   const returnLabel = returnToCollection ? tr("返回") : tr("返回首页");
   const staticPlayback = Boolean(ollFixture || coursePackId);
+  const signedIn = useSignedInToken();
+  const guestCourse = Boolean(coursePackId && !signedIn && !isAndroidRuntime());
+  const requestedCourseMode = guestCourse ? "preview" : linkCourseMode;
   useEffect(() => {
     // Never retain credentials distributed by the old platform sidecar.
     if (nativeTtsBridgeAvailable()) configureNativeTts({ version: 1, enabled: false });
-    void prepareClientServices().catch(() => undefined);
-  }, []);
+    if (!guestCourse) void prepareClientServices().catch(() => undefined);
+  }, [guestCourse]);
   const [hasTabLease] = useState(() =>
     acquireLearningTabLease(LEARNING_TAB_ID),
   );
@@ -429,6 +436,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     coursePackId,
     requestedCourseVersion,
     lockedCourseDigest,
+    guestCourse,
   );
   const [reviewSessionId, setReviewSessionId] = useState<string | null>(() =>
     (coursePackId && requestedCourseMode === "instance") || initialEntry.record.status === "provisional"
@@ -807,7 +815,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   }
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-black text-white">
+    <div className="flex h-screen w-screen overflow-hidden bg-black text-white" data-guest-course={guestCourse || undefined}>
       {historyOpen && <LearningHistory currentId={record.id} entryId={freshBoard ? initialEntry.record.id : undefined} onClose={() => setHistoryOpen(false)}
         onNew={draft => void leaveTo(newBoardHref(draft))}
         onOpenRecords={() => void leaveTo("/records?tab=facts")}
@@ -832,7 +840,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
           >
             {leaving ? <LoaderCircle className="animate-spin" size={20} aria-hidden="true" /> : returnToCollection ? <ArrowLeft size={20} aria-hidden="true" /> : <Home size={20} />}
           </button>
-          <button
+          {!guestCourse && <button
             type="button"
             data-air-command="history"
             aria-label={tr("打开学习记录")}
@@ -841,9 +849,9 @@ export function LearningPage({ visit }: { visit?: symbol }) {
             className="learning-top-action-button flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/80 text-stone-600 shadow-sm backdrop-blur-md hover:text-cyan-800"
           >
             <Menu size={19} />
-          </button>
+          </button>}
         </div>
-        <LearningSessionScope record={record}>
+        <LearningSessionScope record={record} offline={guestCourse}>
           {!staticPlayback && <LearningServerSync onDone={handleServerSync} />}
           {requestedCoursePack && !coursePackId ? (
             <div className="flex h-full items-center justify-center text-sm text-red-200">
@@ -868,9 +876,9 @@ export function LearningPage({ visit }: { visit?: symbol }) {
                 wakeSessionId === record.id ? wakeAudio : null
               }
               conversationOptions={conversationOptions}
-              voiceEnabled={courseAccessMode !== "preview" && devicePreferences.voiceEnabled}
+              voiceEnabled={!guestCourse && courseAccessMode !== "preview" && devicePreferences.voiceEnabled}
               courseAccessMode={courseAccessMode}
-              onStartCourseInteraction={courseAccessMode === "preview"
+              onStartCourseInteraction={!guestCourse && courseAccessMode === "preview"
                 ? startCourseInteraction
                 : undefined}
               onUseTextMode={useTextMode}
@@ -891,7 +899,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
               {coursePackLoad.loading ? tr("正在准备课程包…") : tr("正在恢复学习会话…")}
             </div>
           )}
-          <UiProtocolQuestionHost />
+          {!guestCourse && <UiProtocolQuestionHost />}
         </LearningSessionScope>
       </main>
     </div>

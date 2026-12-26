@@ -5,10 +5,12 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
 import { CapabilitySettingsDialog } from "./byok/settings-dialog";
+import { CourseAccess, UnavailableCourse } from "./auth/course-access";
 import { AuthProvider } from "./auth/auth-provider";
 import { AuthGuard } from "./auth/auth-guard";
 import { LoginPage } from "./auth/login-page";
@@ -59,8 +61,9 @@ function CourseRoute() {
   const { packId } = useParams();
   const [query] = useSearchParams();
   const version = query.get("version");
+  const navigate = useNavigate();
   if (!packId || !version || !isCoursePackIdentity(packId, version)) {
-    return <Navigate to="/" replace />;
+    return <UnavailableCourse onRetry={() => navigate(0)} />;
   }
   const courseMode = query.get("mode") === "learn" ? "learn" : "preview";
   const instanceId = query.get("instance");
@@ -77,7 +80,9 @@ function CourseRoute() {
     boardQuery.set("course-instance", instanceId);
   }
   const search = `?${boardQuery.toString()}`;
-  return <Navigate to={{ pathname: "/board", search }} replace />;
+  return <CourseAccess packId={packId} version={version}>
+    <Navigate to={{ pathname: "/board", search }} replace />
+  </CourseAccess>;
 }
 
 export function AppRoutes() {

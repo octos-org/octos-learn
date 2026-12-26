@@ -98,7 +98,7 @@ const sessionFilesMock = vi.hoisted(() => ({
   listSkillActions: vi.fn(async () => [] as unknown[]),
 }));
 const lessonActionsWithContext = ["learning.lesson.generate", "learning.lesson.generate-from-camera", "learning.lesson.generate-from-selection"]
-  .map((id) => ({ id, input_schema: { properties: { learner_request: {}, teacher_profile: {}, learner_background: {} } } }));
+  .map((id) => ({ id, input_schema: { properties: { learner_request: {}, teacher_profile: {}, learner_background: {}, sandbox_widgets_enabled: { type: "boolean" } } } }));
 const backgroundMock = vi.hoisted(() => ({
   getMyMemory: vi.fn(async () => ({ long_term: "学生说过以后讲新内容先看图。" })),
   connected: vi.fn(() => false),
@@ -520,6 +520,24 @@ describe("LearningWorkspace", () => {
     expect(conversationMock.toggleCamera).not.toHaveBeenCalled();
   });
 
+  it("offers guest help without credentials, service warnings or live inputs", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ enabled: false, active: false })));
+    narrationTtsMock.useOllNarrationTts.mockReturnValue({ error: "recording unavailable", preparing: false });
+    const checkpoints = vi.spyOn(documents, "createIndexedPlaybackStore");
+    await renderLearning(<LearningWorkspace sessionId="guest-pack" courseAccessMode="instance" onBack={vi.fn()}
+      coursePack={{ isEmbedded: true, id: "math-two-points", pack: {
+        archiveSha256: "a".repeat(64), events: parseCanonicalJsonl(mathTwoPointsSource),
+        manifest: { packId: "math-two-points", version: "1.0.0", narration: { segments: [] } },
+      } } as never} />);
+    expect(await screen.findByText(tr("问老师"))).toBeTruthy();
+    expect(checkpoints).not.toHaveBeenCalled();
+    expect(document.querySelectorAll(".learning-error")).toHaveLength(0);
+    expect(document.querySelector(".guest-orientation")?.textContent).toContain(tr("横屏观看，图形更清晰，拖动互动控件更方便"));
+    expect(screen.queryByText(/API Key|TTS|ASR/u)).toBeNull();
+    expect(document.querySelector(".learning-runtime-warning")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("keeps a CoursePack preview read-only until the learner opts in", async () => {
     const onStartCourseInteraction = vi.fn();
     await renderLearning(
@@ -843,7 +861,8 @@ describe("LearningWorkspace", () => {
     expect(screen.queryByText(/白板暂未更新/)).toBeNull();
   });
 
-  it("routes an admitted voice lesson directly to the background lesson action", async () => {
+  it.each(["web", "android"])("routes an admitted voice lesson directly to the background lesson action on %s", async host => {
+    if (host === "android") vi.stubGlobal("Android", {});
     historyRecordingMock.enabled = true;
     sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({
       action_id: "learning.lesson.generate",
@@ -920,6 +939,7 @@ describe("LearningWorkspace", () => {
       }));
     });
     expect(await screen.findByText(tr("已回答"))).toBeTruthy();
+    expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]?.sandbox_widgets_enabled).toBe(host === "web" ? true : undefined);
   });
 
   it("shows a clarification instead of a guessed lesson for ambiguous admitted speech", async () => {
@@ -1436,7 +1456,8 @@ describe("LearningWorkspace", () => {
     expect(new SelectionRequestState("learn-direct-selection-voice").status("success-turn")).toBe("accepted");
   });
 
-  it("uses an active ink selection when a text-only learner asks for a lesson", async () => {
+  it.each(["web", "android"])("uses an active ink selection when a text-only learner asks for a lesson on %s", async host => {
+    if (host === "android") vi.stubGlobal("Android", {});
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -1549,6 +1570,7 @@ describe("LearningWorkspace", () => {
     await waitFor(() => expect(localStorage.getItem(
       "octos-learning-questions:v1:learn-selection-text",
     )).toContain('"imagePath":"uploads/selected-formula.png"'));
+    expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]?.sandbox_widgets_enabled).toBe(host === "web" ? true : undefined);
   });
 
   it("captures and displays one current frame for a text question when the camera is active", async () => {
@@ -2510,6 +2532,24 @@ describe("LearningWorkspace", () => {
       return sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2] as Record<string, unknown>;
     };
 
+    it.each(["web", "android", "legacy", "incompatible"])("negotiates widget support for %s lesson requests", async host => {
+      historyRecordingMock.enabled = true;
+      const gate = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted());
+      const incompatible = lessonActionsWithContext.map(({ id }) => ({
+        id, input_schema: { properties: { sandbox_widgets_enabled: { type: "string" } } },
+      }));
+      sessionFilesMock.listSkillActions.mockResolvedValue(host === "legacy" ? [] : host === "incompatible" ? incompatible : lessonActionsWithContext);
+      if (host === "android") vi.stubGlobal("Android", {});
+      try {
+        const params = await sendText("learn-widget-policy", "Explain fractions");
+        if (host === "web") expect(params.sandbox_widgets_enabled).toBe(true);
+        else expect(params).not.toHaveProperty("sandbox_widgets_enabled");
+      } finally {
+        vi.unstubAllGlobals();
+        gate.mockRestore();
+      }
+    });
+
     it("asks Jev and sends its scores with a typed lesson request, and the trace says which field was sent", async () => {
       historyRecordingMock.enabled = true;
       const traced = vi.spyOn(LearnTraceRecorder.prototype, "recordOnce");
@@ -2540,7 +2580,8 @@ describe("LearningWorkspace", () => {
       gateSpy.mockRestore();
     });
 
-    it("sends the scores with a spoken camera lesson request", async () => {
+    it.each(["web", "android"])("sends the scores with a spoken camera lesson request on %s", async host => {
+      if (host === "android") vi.stubGlobal("Android", {});
       const gateSpy = vi.spyOn(admissionFastGate, "evaluateAdmissionFastGate").mockResolvedValue(admitted({ component_scores: scores }));
       sessionFilesMock.listSkillActions.mockResolvedValue(componentActions);
       sessionFilesMock.invokeSkillAction.mockResolvedValueOnce({ action_id: "learning.lesson.generate-from-camera", ok: true, queued: 0, jobs: [], results: [] });
@@ -2556,6 +2597,7 @@ describe("LearningWorkspace", () => {
         expect.objectContaining({ component_scores: scores }));
       expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]).not.toHaveProperty("component_scores_unavailable");
       gateSpy.mockRestore();
+      expect(sessionFilesMock.invokeSkillAction.mock.calls[0]?.[2]?.sandbox_widgets_enabled).toBe(host === "web" ? true : undefined);
     });
 
     it("sends neither field for a typed turn whose gate did not ask (the Coach's support arrived after the gate)", async () => {
@@ -2787,6 +2829,7 @@ describe("LearningWorkspace", () => {
         learner_request: "请解释勾股定理",
         request_source: "self_contained",
         language: "zh-CN",
+        sandbox_widgets_enabled: true,
         input_modality: "text",
       }),
     ));

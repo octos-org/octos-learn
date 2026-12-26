@@ -233,6 +233,7 @@ describe("CoursePack loader", () => {
   });
 
   it("loads an embedded archive from APK assets without persisting a duplicate", async () => {
+    vi.stubEnv("MODE", "android");
     const expectedDigest = "a".repeat(64);
     const release = {
       packId: "grade-3-math",

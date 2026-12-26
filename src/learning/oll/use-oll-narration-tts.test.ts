@@ -45,7 +45,66 @@ describe("useOllNarrationTts", () => {
 
   afterEach(() => {
     delete window.OctosNativeTts;
+    vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it.each(["missing", "decode", "unplayable", "resolver"])("continues with captions and zero narration alerts for %s guest audio", async failure => {
+    vi.useFakeTimers();
+    const complete = vi.fn();
+    const start = vi.fn();
+    if (failure === "decode") mocks.playAudioBlob.mockRejectedValue(new Error("decode"));
+    if (failure === "unplayable") mocks.playAudioBlob.mockResolvedValue(false);
+    const resolveAudio = () => {
+      if (failure === "resolver") throw new Error("recording unavailable");
+      return failure === "missing" ? null : new Blob(["audio"]);
+    };
+    const alerts: string[] = [];
+    const { unmount } = renderHook(() => {
+      const state = useOllNarrationTts({
+        enabled: true, playing: true, recordedOnly: true, narrationId: "recorded", text: "a".repeat(45),
+        resolveAudio, onPlaybackStart: start, onPlaybackComplete: complete,
+      });
+      if (state.error) alerts.push(state.error);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(7199));
+    expect(start).toHaveBeenCalledOnce();
+    expect(complete).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(complete).toHaveBeenCalledOnce();
+    expect(alerts).toHaveLength(0);
+    if (failure === "decode" || failure === "unplayable") expect(mocks.playAudioBlob).toHaveBeenCalledOnce();
+    expect(mocks.synthesizeSpeech).not.toHaveBeenCalled();
+    expect(mocks.playPrivateSpeech).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it("cancels a failed recording's caption timer on pause, seek and unmount", async () => {
+    vi.useFakeTimers();
+    mocks.playAudioBlob.mockRejectedValue(new Error("decode"));
+    const complete = vi.fn();
+    const resolveAudio = () => new Blob(["audio"]);
+    const { rerender, unmount } = renderHook(({ playing, playbackKey, playbackRate }) => useOllNarrationTts({
+      enabled: true, playing, playbackKey, playbackRate, recordedOnly: true, narrationId: "beat",
+      recordingDurationMs: 9050, text: "a".repeat(45), resolveAudio, onPlaybackComplete: complete,
+    }), { initialProps: { playing: true, playbackKey: 1, playbackRate: 2 } });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    rerender({ playing: false, playbackKey: 2, playbackRate: 2 });
+    await act(() => vi.advanceTimersByTimeAsync(10000));
+    expect(complete).not.toHaveBeenCalled();
+    rerender({ playing: true, playbackKey: 2, playbackRate: 2 });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    rerender({ playing: true, playbackKey: 3, playbackRate: 2 });
+    await act(() => vi.advanceTimersByTimeAsync(4524));
+    expect(complete).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(complete).toHaveBeenCalledExactlyOnceWith("beat", 3);
+    rerender({ playing: true, playbackKey: 4, playbackRate: 1 });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    unmount();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(complete).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("keeps active audio stable on a UI switch and prefetches the next course in its own language", async () => {

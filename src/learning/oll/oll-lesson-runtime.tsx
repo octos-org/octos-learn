@@ -93,9 +93,9 @@ import {
   isAndroidRuntime,
   boardChromeInsets,
   teachingCameraCeiling,
-  teachingCameraFloor,
-  teachingReadingScale,
+  teachingLayout,
 } from "./board-chrome-insets";
+import { canEnableSandboxWidgets } from "./sandbox-widget-policy";
 import { SelectionEnhancementLayer } from "../selection-enhancement-layer";
 import {
   WhiteboardQuestionCard,
@@ -593,13 +593,17 @@ function InkColorControl({
   );
 }
 
+function viewportLayout(viewport: HTMLElement) {
+  return teachingLayout(viewport.clientWidth, viewport.clientHeight, Boolean(viewport.closest("[data-guest-course]")));
+}
+
 function learningBoardInsets(viewport: HTMLElement): ViewportInsets & {
   occlusions: Array<{ x: number; y: number; width: number; height: number }>;
 } {
   const embedded = viewport.hasAttribute("data-embedded-lesson");
   const androidRuntime = viewport.ownerDocument.documentElement
     .dataset.runtimePlatform === "android";
-  const compact = viewport.clientWidth <= 900;
+  const { compact, compactGuest: guest } = viewportLayout(viewport);
   const viewportRect = viewport.getBoundingClientRect();
   const chrome = [
     ...viewport.ownerDocument.querySelectorAll<HTMLElement>(boardOcclusionSelector),
@@ -619,11 +623,11 @@ function learningBoardInsets(viewport: HTMLElement): ViewportInsets & {
     // Desktop keeps a modest band for the dock area as a floor; Android's
     // bands come only from its actual chrome so a 540px display is not
     // double-counted. Both layout and camera use these same insets.
-    top: Math.round(Math.max(embedded ? 12 : androidRuntime ? 0 : compact ? 78 : 92, bands.top)),
+    top: Math.round(Math.max(guest ? 56 : embedded ? 12 : androidRuntime ? 0 : compact ? 78 : 92, bands.top)),
     right: embedded ? 12 : androidRuntime ? 0 : compact ? 18 : 28,
-    bottom: Math.round(Math.max(embedded ? 12 : androidRuntime ? 0 : compact ? 180 : 120, bands.bottom)),
+    bottom: Math.round(Math.max(guest ? 60 : embedded ? 12 : androidRuntime ? 0 : compact ? 180 : 120, bands.bottom)),
     left: embedded ? 12 : androidRuntime ? 0 : compact ? 18 : 28,
-    ...(androidRuntime || embedded ? { focusMargin: 24 } : {}),
+    ...(androidRuntime || embedded || guest ? { focusMargin: 24 } : {}),
     occlusions: bands.occlusions,
   };
 }
@@ -3161,6 +3165,8 @@ export function LearningWhiteboard({
     const viewport = viewportRef.current;
     if (!viewport) return;
     const mounted = mountInfiniteBoard(viewport, (id) => resolveAssetRef.current?.(id));
+    // Android exposes native interfaces to every subframe. Only Web may run widget pages.
+    mounted.view.setSandboxWidgetsEnabled(canEnableSandboxWidgets());
     (mounted.view as unknown as { setLocale?: (locale: string) => void }).setLocale?.(getLocale());
     // Taps on a card the learner works on (decision 0023): live only while that card's task is open.
     mounted.view.setCardTapHandler({
@@ -3173,7 +3179,8 @@ export function LearningWhiteboard({
     // Automatic framing must not reduce teaching cards to an unreadable
     // thumbnail: large compositions are cropped instead. Meeting displays are
     // viewed from farther away and keep their own floor.
-    mounted.view.setAutomaticCameraMinimumScale(teachingCameraFloor());
+    const cameraFloor = () => viewportLayout(viewport).cameraFloor;
+    mounted.view.setAutomaticCameraMinimumScale(cameraFloor());
     // Keep automatic close-ups near the teaching layout's reading scale so a
     // single diagram is never magnified until the rest of its row is cut off.
     mounted.view.setAutomaticCameraMaximumScale(teachingCameraCeiling());
@@ -3245,7 +3252,7 @@ export function LearningWhiteboard({
             parts: cardFrame ? [cardFrame] : request.parts,
           });
         } finally {
-          if (cardFrame) mounted.view.setAutomaticCameraMinimumScale(teachingCameraFloor());
+          if (cardFrame) mounted.view.setAutomaticCameraMinimumScale(cameraFloor());
         }
         // A course region's persisted bounds are a placement footprint, not a
         // camera target. Remember the complete world area exposed by the final
@@ -4467,10 +4474,12 @@ export function LearningWhiteboard({
         animationFrame = 0;
         const mounted = mountedRef.current;
         if (!mounted) return;
-        if (viewport.clientWidth > 0) setTeachingWidth(Math.max(480, Math.min(1300, viewport.clientWidth - 64)));
+        const { teachingWidth, readingScale, cameraFloor } = viewportLayout(viewport);
+        mounted.view.setAutomaticCameraMinimumScale(cameraFloor);
+        if (viewport.clientWidth > 0) setTeachingWidth(teachingWidth);
         const insets = learningBoardInsets(viewport);
         if (viewport.clientWidth > 0 && viewport.clientHeight > 0) {
-          const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale:teachingReadingScale()};
+          const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale};
           setTeachingViewport(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);
         }
         const signature = JSON.stringify(insets);

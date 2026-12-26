@@ -72,3 +72,17 @@ export function boardChromeInsets(
   }
   return { top, bottom, occlusions };
 }
+
+// Keep this breakpoint aligned with the compact controls in learning-workspace.css.
+export function teachingLayout(width: number, height: number, guest: boolean, android = isAndroidRuntime()) {
+  const compact = width <= 900;
+  const compactGuest = compact && guest;
+  const phoneLandscape = compactGuest && height <= 540 && width > height;
+  return {
+    compact,
+    compactGuest,
+    teachingWidth: phoneLandscape ? 1300 : Math.max(480, Math.min(1300, width - 64)),
+    readingScale: phoneLandscape ? .55 : teachingReadingScale(android),
+    cameraFloor: compactGuest ? .45 : teachingCameraFloor(android),
+  };
+}
