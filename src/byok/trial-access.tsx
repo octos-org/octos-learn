@@ -20,7 +20,6 @@ interface Result {
   title?: string;
   steps?: string[];
   feedback?: string;
-  correct?: boolean;
 }
 
 async function trial<T>(action: string, body?: Record<string, string>): Promise<T> {
@@ -45,8 +44,8 @@ function message(error: string) {
   }
 }
 
-export function TrialAccess({ open, onOpenChange, board = false }: {
-  open: boolean; onOpenChange: (open: boolean) => void; board?: boolean;
+export function TrialAccess({ open, onOpenChange, loginRedirect, board = false }: {
+  open: boolean; onOpenChange: (open: boolean) => void; board?: boolean; loginRedirect?: string;
 }) {
   const locale = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -119,11 +118,11 @@ export function TrialAccess({ open, onOpenChange, board = false }: {
         <label><input type="checkbox" checked={grading} disabled={busy} onChange={event => {
           setGrading(event.target.checked);
           setResult(undefined);
-        }} /> {tr("批改练习题")}</label>
+        }} /> {tr("分析解题思路")}</label>
         <textarea name="question" required maxLength={600} placeholder={tr("写下你的问题")} aria-label={tr("写下你的问题")} />
         {grading && <input name="answer" required maxLength={300} placeholder={tr("你的答案")} aria-label={tr("你的答案")} />}
         <small>{tr("每次请求扣 1 次，发送后即使失败也会计次。")}</small>
-        <button disabled={busy}>{grading ? tr("提交批改") : tr("生成小课")}</button>
+        <button disabled={busy}>{grading ? tr("获取参考反馈") : tr("生成小课")}</button>
       </form>}
       {busy && <p role="status">{tr("请稍候…")}</p>}
       {result && <section aria-live="polite">
@@ -139,12 +138,14 @@ export function TrialAccess({ open, onOpenChange, board = false }: {
             <button disabled={step === result.steps.length - 1} onClick={() => setStep(step + 1)}>{tr("下一步")}</button>
           </div>
         </>}
-        {result.correct !== undefined && <strong>{result.correct ? tr("回答正确") : tr("再试一次")}</strong>}
-        {result.feedback && <LessonText text={result.feedback} />}
+        {result.feedback && <>
+          <h3>{tr("AI 参考反馈")}</h3>
+          <LessonText text={result.feedback} />
+        </>}
       </section>}
       {issue && <p role="status">{message(issue)}</p>}
       <footer>
-        <Link to="/login">{tr("登录账号")}</Link>
+        <Link to={loginRedirect ? `/login?redirect=${encodeURIComponent(loginRedirect)}` : "/login"}>{tr("登录账号")}</Link>
         <Link to="/settings?tab=llm">{tr("高级：自带 API Key")}</Link>
         {(status?.active || status?.error) && <button disabled={busy} onClick={() => void submit("clear", {})}>{tr("退出体验")}</button>}
       </footer>

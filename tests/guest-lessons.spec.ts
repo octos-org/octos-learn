@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test.use({ locale: "en-US" });
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/course-packs/embedded/catalog.json", route => route.fulfill({ status: 404 }));
+  await page.route("**/api/trial/status", route => route.fulfill({ json: { enabled: false, active: false } }));
   await page.route("**/api/auth/status", route => route.fulfill({ json: {
     email_login_enabled: true, allow_self_registration: true, admin_token_login_enabled: true,
   } }));
@@ -62,9 +64,10 @@ test("all three sample lessons work without a session, provider, or saved progre
   expect(await page.evaluate(() => [localStorage.getItem("octos_session_token"),
     localStorage.getItem("octos_learning_sessions_v2:anonymous")])).toEqual([null, null]);
   expect(unexpected).toEqual([]);
-  await page.getByRole("button", { name: "Trial code" }).click();
+  await page.getByRole("link", { name: "New whiteboard" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\?redirect=/);
+  expect(new URL(page.url()).searchParams.get("redirect")).toBe("/board?new-board=1");
   await expect(page.getByRole("heading", { name: "Octos Learn", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send code" })).toBeDisabled();
 });

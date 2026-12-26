@@ -48,13 +48,25 @@ describe("useOllNarrationTts", () => {
     vi.restoreAllMocks();
   });
 
-  it("never synthesizes missing audio for a guest recording", async () => {
+  it.each(["missing", "decode", "unplayable", "resolver"])("continues with captions and zero narration alerts for %s guest audio", async failure => {
     const complete = vi.fn();
-    const { unmount } = renderHook(() => useOllNarrationTts({
-      enabled: true, playing: true, recordedOnly: true, narrationId: "recorded", text: "A lesson",
-      resolveAudio: () => null, onPlaybackComplete: complete,
-    }));
-    await waitFor(() => expect(complete).toHaveBeenCalled());
+    if (failure === "decode") mocks.playAudioBlob.mockRejectedValue(new Error("decode"));
+    if (failure === "unplayable") mocks.playAudioBlob.mockResolvedValue(false);
+    const alerts: string[] = [];
+    const { unmount } = renderHook(() => {
+      const state = useOllNarrationTts({
+        enabled: true, playing: true, recordedOnly: true, narrationId: "recorded", text: "A lesson",
+        resolveAudio: () => {
+          if (failure === "resolver") throw new Error("recording unavailable");
+          return failure === "missing" ? null : new Blob(["audio"]);
+        },
+        onPlaybackComplete: complete,
+      });
+      if (state.error) alerts.push(state.error);
+    });
+    await waitFor(() => expect(complete).toHaveBeenCalledOnce());
+    expect(alerts).toHaveLength(0);
+    if (failure === "decode" || failure === "unplayable") expect(mocks.playAudioBlob).toHaveBeenCalled();
     expect(mocks.synthesizeSpeech).not.toHaveBeenCalled();
     expect(mocks.playPrivateSpeech).not.toHaveBeenCalled();
     unmount();

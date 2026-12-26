@@ -1,5 +1,6 @@
 import { TrialAccess } from "@/byok/trial-access";
 import { useSignedInToken } from "./history/use-signed-in-token";
+import { canEnableSandboxWidgets } from "./oll/sandbox-widget-policy";
 import { isAndroidRuntime } from "./oll/board-chrome-insets";
 import { afterPaint } from "./after-paint";
 import { getLocale, tr, withLocale, type Locale } from "@/i18n";
@@ -1155,6 +1156,7 @@ export function LearningWorkspace({
     autoPlay: Boolean(activeOllEvents) && playbackMode === "live" && !autoPlayHeld,
     incremental: Boolean(activeOllEvents),
     narrationTiming: "external",
+    transient: guestCourse,
     startupSpeed: guestCourse ? 1 : 6,
     courseSpeed: guestCourse ? courseSpeed : undefined,
     startupNarrationId: startupNarration?.beatId,
@@ -1295,6 +1297,7 @@ export function LearningWorkspace({
   // never on the path between submitting a question and the first lesson.
   const lessonContextFields = useRef(new Map<string, Set<LessonContextField>>());
   const scratchLessonSupported = useRef(false);
+  const widgetActions = useRef(new Set<string>());
   // Subject plugins each lesson action declares (subject plan P2), and each
   // turn's Jev subject answer until its lesson request is sent.
   const subjectPluginFields = useRef(new Map<string, string[]>());
@@ -1315,6 +1318,7 @@ export function LearningWorkspace({
     let cancelled = false, latest = 0;
     const lists: Record<string, SkillActionDefinition[]> = {};
     const readSupport = () => {
+      widgetActions.current.clear();
       const read = ++latest;
       // Upload ink only after a fresh selection lookup, independently of composer availability.
       scratchLessonSupported.current = false;
@@ -1322,6 +1326,14 @@ export function LearningWorkspace({
         void listSkillActions(sessionId, surface).then((list) => {
           if (cancelled || read !== latest) return;
           lists[surface] = list;
+          for (const action of list) {
+            const properties = action.input_schema?.properties as Record<string, unknown> | undefined;
+            const widget = properties?.sandbox_widgets_enabled;
+            if (action.available !== false && (widget === true || (widget && typeof widget === "object"
+              && (!("type" in widget) || widget.type === "boolean")))) {
+              widgetActions.current.add(action.id);
+            }
+          }
           const actions = [...(lists["learning.composer"] ?? []), ...(lists["learning.selection"] ?? [])];
           lessonContextFields.current = lessonContextSupport(actions);
           if (surface === "learning.selection") {
@@ -1332,7 +1344,7 @@ export function LearningWorkspace({
           subjectPluginFields.current = subjectPluginSupport(actions);
           componentScoresActions.current = componentScoresSupport(actions);
           languageAwareActions.current = new Set(actions.filter(action => "language" in ((action.input_schema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {})).map(action => action.id));
-        }).catch(() => { /* keep known context fields; scratch stays disabled on lookup failure */ });
+        }).catch(() => { /* Keep known context fields, but require fresh widget and scratch support. */ });
       }
     };
     const onConnected = () => {
@@ -1463,6 +1475,8 @@ export function LearningWorkspace({
           learner_request: learnerRequest,
           request_source: requestSource === "camera" ? "current_image" : requestSource,
           language: lessonLanguage,
+          ...(widgetActions.current.has(actionId) && canEnableSandboxWidgets()
+            ? { sandbox_widgets_enabled: true } : {}),
           ...(teacherProfileText ? { teacher_profile: teacherProfileText } : {}),
           ...(learnerBackgroundText ? { learner_background: learnerBackgroundText } : {}),
           ...(currentLessonText ? { current_lesson: currentLessonText } : {}),
@@ -2825,6 +2839,8 @@ export function LearningWorkspace({
     onStageClock: lessonOwnsNarration ? handleStageClock : undefined,
   });
 
+  const narrationError = guestCourse ? null : ollNarrationTts.error;
+
   const buildTurnText = useCallback(
     (turnId: string, mediaPaths: string[], visibleText: string) => {
       const context =
@@ -4103,7 +4119,7 @@ export function LearningWorkspace({
         </div>
       </header>
       {guestCourse && showHint && <button className="guest-orientation" data-learning-board-occlusion=""
-        onClick={() => setShowHint(false)}>{tr("横屏观看或使用平板电脑，手写更方便")} ×</button>}
+        onClick={() => setShowHint(false)}>{tr("横屏观看，图形更清晰，拖动互动控件更方便")} ×</button>}
 
       {voiceEnabled && conv.state === "starting" ? (
         <div
@@ -4290,7 +4306,7 @@ export function LearningWorkspace({
         ollLesson?.failure ||
         conv.error ||
         conv.cameraError ||
-        ollNarrationTts.error) && (
+        narrationError) && (
         <div className="learning-error" role="alert">
           {sendError ??
             fileListError ??
@@ -4298,13 +4314,13 @@ export function LearningWorkspace({
             activeOllCompilation.error ??
             (ollLesson?.failure ? tr("课程已暂停：{{v0}}", { v0: ollLesson.failure.message }) : null) ??
             conv.error ??
-            ollNarrationTts.error}
+            narrationError}
           {/* The camera has its own button, so no other message may hide why it stayed off. */}
           {conv.cameraError ? ` ${conv.cameraError}` : null}
           {sendError && lessonModelErrorMessage(sendErrorCode) && (
             <> <button onClick={() => openCapabilitySettings("lesson")}>{tr("前往设置")}</button></>
           )}
-          {!guestCourse && !sendError && ollNarrationTts.error && (
+          {!sendError && narrationError && (
             <> <button onClick={() => openCapabilitySettings("tts")}>{tr("检查旁白设置")}</button></>
           )}
         </div>

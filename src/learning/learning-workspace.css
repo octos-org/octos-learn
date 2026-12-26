@@ -4736,6 +4736,7 @@
     color: #345960;
     border-radius: 20px;
     background: #f7fffbeb;
-    white-space: nowrap;
+    width: max-content;
+    max-width: calc(100% - 24px);
   }
 }

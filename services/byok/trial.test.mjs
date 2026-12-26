@@ -1,7 +1,11 @@
 import test from "node:test";
+import { Worker } from "node:worker_threads";
+import { connect, createServer } from "node:http2";
+import { createTrialHandler } from "./trial.mjs";
+import { checkNumericAnswer } from "../learning-history/numeric-answer.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -75,7 +79,7 @@ test("hashed codes and scoped sessions authorize only metered operations", async
   assert.equal((await request("lesson", lesson, token, { origin: "https://elsewhere.invalid" })).status, 403);
   assert.equal((await request("lesson", { ...lesson, url: "https://elsewhere.invalid" }, token)).status, 400);
   assert.deepEqual((await request("lesson", lesson, token)).body, steps);
-  assert.equal((await request("grade", { ...lesson, answer: "0.5" }, token)).body.correct, true);
+  assert.deepEqual((await request("grade", { ...lesson, answer: "0.5" }, token)).body, { feedback: "One half" });
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, "https://provider.invalid/v1/chat/completions");
   assert.ok(calls[0].init.headers.authorization === "Bearer " + secret);
@@ -147,4 +151,95 @@ test("attempted calls are charged and supplier errors and echoes never escape", 
     assert.deepEqual((await request("lesson", { ...lesson, question }, token)).body, { error: "unavailable" });
   }
   assert.equal((await request("status", undefined, token)).body.remainingCredits, 0);
+});
+
+test("CI runs the BYOK and trial suite", () => {
+  const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.match(workflow, /^ +- run: pnpm test:byok$/mu);
+});
+
+test("model-only feedback carries no verdict, even for equivalent fractions", async t => {
+  const { request, store, redeem, calls } = await fixture(t);
+  const token = await redeem(store.create(3, "feedback"));
+  for (const answer of ["2/4", "1/2", "3/4"]) {
+    const result = await request("grade", { ...lesson, answer }, token);
+    assert.deepEqual(result.body, { feedback: "One half" });
+  }
+  assert.doesNotMatch(JSON.parse(calls[0].init.body).messages[0].content, /expected/u);
+  const spec = { kind: "numeric_answer", answer: "1/2", form: "simplest_fraction", tolerance: 0 };
+  assert.equal(checkNumericAnswer(spec, "2/4").reason, "form");
+  assert.equal(checkNumericAnswer(spec, "1/2").succeeded, true);
+  assert.equal(checkNumericAnswer({ ...spec, tolerance: .005 }, "49/100").succeeded, false);
+  assert.equal(checkNumericAnswer({ ...spec, tolerance: .02 }, "49/100").succeeded, true);
+});
+
+test("HTTP/2 POST accepts same-origin :authority without Host and checks scheme and port", async t => {
+  const handler = createTrialHandler({ trialEnv: { OCTOS_TRIAL_TRUST_PROXY: "true" } });
+  const server = createServer((req, res) => {
+    assert.equal(req.headers.host, undefined);
+    void handler(req, res);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const authority = "127.0.0.1:" + server.address().port;
+  const client = connect("http://" + authority);
+  t.after(() => { client.destroy(); server.close(); handler.close(); });
+  for (const [origin, status] of [["https://" + authority, 200], ["http://" + authority, 403], ["https://127.0.0.1", 403]]) {
+    const req = client.request({ ":method": "POST", ":path": "/api/trial/clear", ":authority": authority,
+      origin, "x-forwarded-proto": "https" });
+    req.end();
+    const [headers] = await once(req, "response");
+    assert.equal(headers[":status"], status);
+    req.resume();
+  }
+});
+
+test("independent WAL workers serialize the last credit, daily cap and CLI revocation", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "trial-race-"));
+  const path = join(dir, "trials.sqlite");
+  const store = new TrialStore(path);
+  t.after(() => {
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  assert.equal(store.db.prepare("PRAGMA journal_mode").get().journal_mode, "wal");
+  const used = () => store.db.prepare("SELECT sum(used) n FROM trial_daily_usage").get().n;
+  const charged = () => store.db.prepare("SELECT sum(used_credits) n FROM trial_codes").get().n;
+  async function race(jobs, limit = 50) {
+    const start = new Int32Array(new SharedArrayBuffer(4));
+    const workers = jobs.map(job => new Worker(new URL("../../tests/fixtures/trial-reservation.mjs", import.meta.url), {
+      workerData: { path, start, limit, ...job },
+    }));
+    try {
+      await Promise.all(workers.map(async worker => assert.deepEqual(await once(worker, "message"), ["ready"])));
+      const results = workers.map(async worker => (await once(worker, "message"))[0]);
+      Atomics.store(start, 0, 1);
+      Atomics.notify(start, 0);
+      return await Promise.all(results);
+    } finally {
+      await Promise.all(workers.map(worker => worker.terminate()));
+    }
+  }
+
+  const last = store.create(1, "last");
+  const sessions = code => Array.from({ length: 4 }, () => ({ token: store.redeem(code).token }));
+  assert.deepEqual((await race(sessions(last))).sort(), ["exhausted", "exhausted", "exhausted", "spent"]);
+  assert.equal(used(), 1);
+  assert.equal(charged(), 1);
+
+  const separate = Array.from({ length: 4 }, () => ({ token: store.redeem(store.create(3, "daily")).token }));
+  assert.deepEqual((await race(separate, 2)).sort(), ["daily_cap", "daily_cap", "daily_cap", "spent"]);
+  assert.equal(used(), 2);
+  assert.equal(charged(), 2);
+
+  const code = store.create(5, "revoke");
+  const contenders = sessions(code);
+  const outcomes = await race([{ code }, ...contenders]);
+  assert.equal(outcomes.shift(), "revoked");
+  const spent = outcomes.filter(result => result === "spent").length;
+  assert.ok(outcomes.every(result => ["spent", "invalid"].includes(result)));
+  assert.equal(store.redeem(code).error, "invalid");
+  assert.deepEqual(await race(contenders), Array(4).fill("invalid"));
+  assert.equal(used(), 2 + spent);
+  assert.equal(charged(), 2 + spent);
 });

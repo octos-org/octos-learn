@@ -39,8 +39,11 @@ it("offers login and BYOK, handles a rejected code, then spends and clears trial
     fireEvent.click(modal.getByRole("checkbox"));
     fireEvent.change(modal.getByPlaceholderText(tr("写下你的问题")), { target: { value: "1/2" } });
     fireEvent.change(modal.getByPlaceholderText(tr("你的答案")), { target: { value: "0.5" } });
-    fireEvent.click(modal.getByText(tr("提交批改")));
-    expect(await modal.findByText(tr("回答正确"))).toBeTruthy();
+    fireEvent.click(modal.getByText(tr("获取参考反馈")));
+    expect(await modal.findByText(tr("AI 参考反馈"))).toBeTruthy();
+    expect(modal.getByText("One half")).toBeTruthy();
+    expect(modal.queryByText(tr("回答正确"))).toBeNull();
+    expect(modal.queryByText(tr("再试一次"))).toBeNull();
     expect(await modal.findByText(tr("剩余 {{count}} 次", { count: 1 }))).toBeTruthy();
     fireEvent.click(modal.getByText(tr("退出体验")));
     expect(await modal.findByText(tr("立即兑换"))).toBeTruthy();

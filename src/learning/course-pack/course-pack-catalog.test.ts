@@ -139,6 +139,17 @@ describe("CoursePack public catalog", () => {
     );
   });
 
+  it("evicts failed shared lookups without requiring a manual reset", async () => {
+    resetEmbeddedCoursePackCatalogCache();
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json(sampleCatalog()));
+    vi.stubGlobal("fetch", fetchMock);
+    const find = () => findEmbeddedCoursePackEntry("grade-3-math", "1.0.0");
+    expect(await Promise.all([find(), find()])).toEqual([null, null]);
+    expect((await find())?.version).toBe("1.0.0");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("finds embedded course entries using cached catalog lookup", async () => {
     resetEmbeddedCoursePackCatalogCache();
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(sampleCatalog()), {

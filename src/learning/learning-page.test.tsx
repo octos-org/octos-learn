@@ -288,6 +288,22 @@ describe("LearningPage", () => {
     expect(learningWorkspaceMock.props?.voiceEnabled).toBe(false);
   });
 
+  it("keeps repeated anonymous learn links transient, even with a requested instance", async () => {
+    coursePackLibraryMock.load.mockResolvedValue({
+      manifest: { packId: "contract-smoke", version: "0.0.2" }, archiveSha256: "a".repeat(64),
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(new ArrayBuffer(8)));
+    for (let i = 0; i < 2; i++) {
+      window.history.replaceState({}, "", "/board?course-pack=contract-smoke&course-mode=learn&course-instance=learn-stale");
+      learningWorkspaceMock.props = null;
+      const page = render(<LearningPage />);
+      await waitFor(() => expect(learningWorkspaceMock.props?.courseAccessMode).toBe("preview"));
+      expect(learningWorkspaceMock.props?.onStartCourseInteraction).toBeUndefined();
+      expect(listCoursePackLearningInstances({ packId: "contract-smoke", version: "0.0.2" })).toEqual([]);
+      page.unmount();
+    }
+  });
+
   it("opens a verified local CoursePack without server sync or TTS configuration", async () => {
     window.history.replaceState({}, "", "/learn?course-pack=contract-smoke");
     const source = {
@@ -318,11 +334,12 @@ describe("LearningPage", () => {
     expect(nativeTtsConfigMock.fetch).not.toHaveBeenCalled();
     expect(learningWorkspaceMock.props?.courseAccessMode).toBe("preview");
     expect(learningWorkspaceMock.props?.voiceEnabled).toBe(false);
-    expect(learningWorkspaceMock.props?.onStartCourseInteraction).toBeTypeOf("function");
+    expect(learningWorkspaceMock.props?.onStartCourseInteraction).toBeUndefined();
     expect(screen.getByRole("button", { name: tr("返回首页") })).toBeTruthy();
   });
 
   it("creates an isolated instance only when a preview starts interactive learning", async () => {
+    localStorage.setItem("octos_session_token", "session");
     window.history.replaceState(
       {},
       "",
@@ -356,6 +373,7 @@ describe("LearningPage", () => {
   });
 
   it("continues the explicitly selected CoursePack instance", async () => {
+    localStorage.setItem("octos_session_token", "session");
     const digest = "a".repeat(64);
     const instance = createCoursePackLearningInstance({
       packId: "contract-smoke",
@@ -383,6 +401,7 @@ describe("LearningPage", () => {
   });
 
   it("makes the CoursePack instance with newly saved ink the latest resumable instance", async () => {
+    localStorage.setItem("octos_session_token", "session");
     const digest = "a".repeat(64);
     const source = {
       packId: "contract-smoke",
@@ -654,6 +673,7 @@ describe("LearningPage", () => {
   });
 
   it.each(["preview", "learn"])("saves ink and returns a %s course to its source collection", async (mode) => {
+    localStorage.setItem("octos_session_token", "session");
     window.history.replaceState({}, "", `/board?course-pack=contract-smoke&course-mode=${mode}&collection=linear-functions`);
     coursePackLibraryMock.load.mockResolvedValue({
       manifest: { packId: "contract-smoke", version: "0.0.2" },

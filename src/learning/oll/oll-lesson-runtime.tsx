@@ -93,9 +93,9 @@ import {
   isAndroidRuntime,
   boardChromeInsets,
   teachingCameraCeiling,
-  teachingCameraFloor,
-  teachingReadingScale,
+  teachingLayout,
 } from "./board-chrome-insets";
+import { canEnableSandboxWidgets } from "./sandbox-widget-policy";
 import { SelectionEnhancementLayer } from "../selection-enhancement-layer";
 import {
   WhiteboardQuestionCard,
@@ -593,14 +593,17 @@ function InkColorControl({
   );
 }
 
+function viewportLayout(viewport: HTMLElement) {
+  return teachingLayout(viewport.clientWidth, viewport.clientHeight, Boolean(viewport.closest("[data-guest-course]")));
+}
+
 function learningBoardInsets(viewport: HTMLElement): ViewportInsets & {
   occlusions: Array<{ x: number; y: number; width: number; height: number }>;
 } {
   const embedded = viewport.hasAttribute("data-embedded-lesson");
   const androidRuntime = viewport.ownerDocument.documentElement
     .dataset.runtimePlatform === "android";
-  const compact = viewport.clientWidth <= 900;
-  const guest = compact && viewport.closest("[data-guest-course]");
+  const { compact, compactGuest: guest } = viewportLayout(viewport);
   const viewportRect = viewport.getBoundingClientRect();
   const chrome = [
     ...viewport.ownerDocument.querySelectorAll<HTMLElement>(boardOcclusionSelector),
@@ -3163,7 +3166,7 @@ export function LearningWhiteboard({
     if (!viewport) return;
     const mounted = mountInfiniteBoard(viewport, (id) => resolveAssetRef.current?.(id));
     // Android exposes native interfaces to every subframe. Only Web may run widget pages.
-    mounted.view.setSandboxWidgetsEnabled(!isAndroidRuntime());
+    mounted.view.setSandboxWidgetsEnabled(canEnableSandboxWidgets());
     (mounted.view as unknown as { setLocale?: (locale: string) => void }).setLocale?.(getLocale());
     // Taps on a card the learner works on (decision 0023): live only while that card's task is open.
     mounted.view.setCardTapHandler({
@@ -3176,8 +3179,7 @@ export function LearningWhiteboard({
     // Automatic framing must not reduce teaching cards to an unreadable
     // thumbnail: large compositions are cropped instead. Meeting displays are
     // viewed from farther away and keep their own floor.
-    const cameraFloor = () => viewport.closest("[data-guest-course]") && viewport.clientWidth <= 900
-      ? .45 : teachingCameraFloor();
+    const cameraFloor = () => viewportLayout(viewport).cameraFloor;
     mounted.view.setAutomaticCameraMinimumScale(cameraFloor());
     // Keep automatic close-ups near the teaching layout's reading scale so a
     // single diagram is never magnified until the rest of its row is cut off.
@@ -4472,11 +4474,9 @@ export function LearningWhiteboard({
         animationFrame = 0;
         const mounted = mountedRef.current;
         if (!mounted) return;
-        // Let side-by-side diagrams share a short landscape screen instead of stacking beyond it.
-        const landscape = viewport.clientHeight <= 540 && viewport.clientWidth > viewport.clientHeight
-          && viewport.closest("[data-guest-course]");
-        const readingScale = landscape ? .55 : teachingReadingScale();
-        if (viewport.clientWidth > 0) setTeachingWidth(landscape ? 1300 : Math.max(480, Math.min(1300, viewport.clientWidth - 64)));
+        const { teachingWidth, readingScale, cameraFloor } = viewportLayout(viewport);
+        mounted.view.setAutomaticCameraMinimumScale(cameraFloor);
+        if (viewport.clientWidth > 0) setTeachingWidth(teachingWidth);
         const insets = learningBoardInsets(viewport);
         if (viewport.clientWidth > 0 && viewport.clientHeight > 0) {
           const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale};

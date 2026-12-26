@@ -301,7 +301,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   const requestedCourseVersion = useMemo(() => new URLSearchParams(window.location.search).get("course-version")
     ?? selectLatestCoursePacks(getCachedEmbeddedCatalog()?.packs ?? []).find(pack => pack.packId === requestedCoursePack)?.version,
   [requestedCoursePack]);
-  const requestedCourseMode = useMemo<"preview" | "instance">(() =>
+  const linkCourseMode = useMemo<"preview" | "instance">(() =>
     new URLSearchParams(window.location.search).get("course-mode") === "learn"
       ? "instance"
       : "preview", []);
@@ -336,6 +336,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   const staticPlayback = Boolean(ollFixture || coursePackId);
   const signedIn = useSignedInToken();
   const guestCourse = Boolean(coursePackId && !signedIn && !isAndroidRuntime());
+  const requestedCourseMode = guestCourse ? "preview" : linkCourseMode;
   useEffect(() => {
     // Never retain credentials distributed by the old platform sidecar.
     if (nativeTtsBridgeAvailable()) configureNativeTts({ version: 1, enabled: false });
@@ -435,6 +436,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     coursePackId,
     requestedCourseVersion,
     lockedCourseDigest,
+    guestCourse,
   );
   const [reviewSessionId, setReviewSessionId] = useState<string | null>(() =>
     (coursePackId && requestedCourseMode === "instance") || initialEntry.record.status === "provisional"
@@ -876,7 +878,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
               conversationOptions={conversationOptions}
               voiceEnabled={!guestCourse && courseAccessMode !== "preview" && devicePreferences.voiceEnabled}
               courseAccessMode={courseAccessMode}
-              onStartCourseInteraction={courseAccessMode === "preview"
+              onStartCourseInteraction={!guestCourse && courseAccessMode === "preview"
                 ? startCourseInteraction
                 : undefined}
               onUseTextMode={useTextMode}

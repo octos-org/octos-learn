@@ -1,7 +1,6 @@
 import { isIP } from "node:net";
 import { limitedText } from "./server.mjs";
 import { TrialStore, trialPath } from "./trial-store.mjs";
-import { checkNumericAnswer, parseNumericAnswer } from "../learning-history/numeric-answer.mjs";
 
 const disabled = { enabled: false, active: false, remainingCredits: 0, maxCredits: 0, dailyCapReached: false };
 const routes = new Set(["redeem", "lesson", "grade", "clear"]);
@@ -39,7 +38,7 @@ function task(action, body) {
   const fields = grading ? ["question", "answer", "locale"] : ["question", "locale"];
   if (Object.keys(body).some(key => !fields.includes(key)) || (grading && !text(body.answer, 300))) return;
   const instructions = grading
-    ? 'Check the worksheet answer. Explain the solution briefly. Return JSON {"feedback":"...","expected":"numeric result as a string or empty if nonnumeric"}.'
+    ? 'Analyze the reasoning briefly. Suggest how to verify the answer, including any required form or precision. Do not grade it or give a correct/incorrect verdict. Return JSON {"feedback":"..."}.'
     : 'Teach a short lesson with a worked example. Return JSON {"title":"...","steps":["...","...","..."]} with 2 to 5 short steps.';
   return [
     { role: "system", content: `You are a K–12 tutor. Respond in ${body.locale}. Use plain text. ${instructions}` },
@@ -47,7 +46,7 @@ function task(action, body) {
   ];
 }
 
-async function dispatch(config, messages, answer, supplierFetch) {
+async function dispatch(config, messages, action, supplierFetch) {
   const signal = AbortSignal.timeout(30000);
   const result = await supplierFetch(config.url.href, {
     method: "POST", redirect: "error", signal,
@@ -57,10 +56,10 @@ async function dispatch(config, messages, answer, supplierFetch) {
   if (!result.ok) { await result.body?.cancel(); return; }
   const payload = JSON.parse(await limitedText(result, 128 * 1024, signal));
   const content = JSON.parse(payload.choices[0].message.content);
-  if (answer !== undefined) {
+  if (action === "grade") {
     if (!text(content.feedback, 2000)) return;
-    const check = parseNumericAnswer(content.expected) && checkNumericAnswer({ kind: "numeric_answer", answer: content.expected }, answer);
-    return { feedback: content.feedback, correct: check?.readable ? check.succeeded : undefined };
+    // Freeform questions have no independently authored answer specification.
+    return { feedback: content.feedback };
   }
   if (text(content.title, 120) && Array.isArray(content.steps) && content.steps.length >= 2 &&
       content.steps.length <= 5 && content.steps.every(step => text(step, 700))) {
@@ -89,7 +88,7 @@ export function createTrialHandler({ trialEnv = process.env, trialDatabasePath, 
       const peer = req.socket.remoteAddress;
       const proxy = trialEnv.OCTOS_TRIAL_TRUST_PROXY === "true" && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(peer);
       const secure = req.socket.encrypted || (proxy && req.headers["x-forwarded-proto"] === "https");
-      const host = req.headers.host;
+      const host = req.headers.host ?? req.headers[":authority"];
       const origin = req.headers.origin;
       if ((origin && origin !== `${secure ? "https" : "http"}://${host}`) ||
           (req.headers["sec-fetch-site"] && !["same-origin", "none"].includes(req.headers["sec-fetch-site"]))) {
@@ -126,7 +125,7 @@ export function createTrialHandler({ trialEnv = process.env, trialDatabasePath, 
       if (!messages) return send(400, { error: "request" });
       const error = store.spend(token);
       if (error) return send(error === "daily_cap" ? 429 : 403, { error });
-      const data = await dispatch(config, messages, body.answer, supplierFetch);
+      const data = await dispatch(config, messages, action, supplierFetch);
       return data ? send(200, data) : send(502, { error: "unavailable" });
     } catch {
       // Never forward supplier errors, headers, diagnostics or stack traces.

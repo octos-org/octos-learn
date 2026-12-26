@@ -92,18 +92,20 @@ client IP in a 60-second window. Sessions expire after seven days or when
 the code expires or is revoked. Clearing a session invalidates its cookie.
 Redeeming the same code on another device shares the remaining credits.
 
-Run the CLI with the service account and the same database setting. The
-optional `--db` argument overrides the database path for each command.
+Set `OCTOS_TRIAL_DB=/var/lib/octos-learn/learning/trials.sqlite` in the
+production service environment. Run the CLI from the release root as the
+service account with that same path, even when the shell has no service settings.
 Capture newly issued codes privately. Only their hashes are stored.
 
 ```bash
-node scripts/trial-codes.mjs create --count 10 --credits 3 --campaign launch --expires-days 7
-node scripts/trial-codes.mjs list
-node scripts/trial-codes.mjs stats
-node scripts/trial-codes.mjs revoke --code "$TRIAL_CODE"
+DB=/var/lib/octos-learn/learning/trials.sqlite
+node scripts/trial-codes.mjs create --db "$DB" --count 10 --credits 3 --campaign launch --expires-days 7
+node scripts/trial-codes.mjs list --db "$DB"
+node scripts/trial-codes.mjs stats --db "$DB"
+node scripts/trial-codes.mjs revoke --db "$DB" --code "$TRIAL_CODE"
 ```
 
-Each accepted lesson or worksheet check reserves one credit from both
+Each accepted lesson or request for AI feedback reserves one credit from both
 budgets in a single transaction before calling the provider. Invalid input,
 unavailable configuration and refused reservations cost nothing. Once the
 reservation commits, errors and timeouts count because the provider may have
@@ -376,7 +378,7 @@ status are tracked in [the phase-two implementation record](personalized-teacher
    ```bash
    RELEASE=/opt/octos-learn
    tar -cf - --exclude '*.test.mjs' --exclude '*.fixture.sql' --exclude '*.d.mts' \
-     services/product-server.mjs services/byok services/learning-history services/learner-lessons \
+     services/product-server.mjs services/byok services/learning-history services/learner-lessons scripts/trial-codes.mjs \
      src/learning/map/topic-names-zh.json src/learning/map/topic-names-en.json src/i18n/messages/en.json \
      | tar -xf - -C "$RELEASE"
    ```

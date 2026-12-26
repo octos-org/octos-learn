@@ -54,6 +54,7 @@ import { GuestLessons, GuestFooter } from "./guest-lessons";
 type CatalogState = {
   catalog: CoursePackCatalog | null;
   embeddedIdentities: Set<string>;
+  guestPacks?: CoursePackCatalogEntry[];
   live: boolean;
   loading: boolean;
   error: string | null;
@@ -95,23 +96,22 @@ function useLauncherCatalog(showcase: boolean): CatalogState {
     let cancelled = false;
 
     async function load() {
-      const [embedded, publicCatalogResult] = await Promise.all([
-        getEmbeddedCoursePackCatalog(controller.signal),
-        fetchCoursePackCatalog(controller.signal).catch((err: unknown) => {
-          return err instanceof Error ? err : new Error(String(err));
-        }),
-      ]);
-
-      if (cancelled || controller.signal.aborted) return;
+      const published = fetchCoursePackCatalog(controller.signal).catch((err: unknown) =>
+        err instanceof Error ? err : new Error(String(err)));
+      const embedded = await getEmbeddedCoursePackCatalog(controller.signal);
+      if (cancelled) return;
 
       const embeddedPacks = embedded?.packs ?? [];
       const embeddedSet = new Set(embeddedPacks.map((p) => `${p.packId}@${p.version}`));
 
-      if (showcase && embeddedPacks.length && (publicCatalogResult instanceof Error || !publicCatalogResult.packs.length)) {
-        // Public builds also ship a curated guest catalog, independent of the optional network library.
-        setState({ catalog: embedded, embeddedIdentities: embeddedSet, live: true, loading: false, error: null });
-        return;
+      // A slow or unconfigured public library must not hold up the reviewed showcase.
+      const reviewed = showcase ? selectLatestCoursePacks(embeddedPacks.filter(pack => pack.recommended)) : [];
+      if (reviewed.length) {
+        setState({ catalog: embedded, guestPacks: reviewed, embeddedIdentities: embeddedSet, live: true, loading: false, error: null });
       }
+      const publicCatalogResult = await published;
+      if (cancelled) return;
+      if (reviewed.length && (publicCatalogResult instanceof Error || !publicCatalogResult.packs.length)) return;
       if (publicCatalogResult instanceof Error) {
         if (embeddedPacks.length > 0) {
           const latestEmbedded = selectLatestCoursePacks(embeddedPacks, {
@@ -139,12 +139,12 @@ function useLauncherCatalog(showcase: boolean): CatalogState {
         }
       } else {
         saveCoursePackCatalog(publicCatalogResult);
+        const publishedIds = new Set(selectLatestCoursePacks(publicCatalogResult.packs)
+          .filter(pack => pack.recommended).map(pack => pack.packId));
         const mergedPacks = selectLatestCoursePacks(
           // A successful public catalog is authoritative about withdrawn courses.
           // Keep embedded archives available for existing records/offline playback.
-          [...embeddedPacks.filter(pack => publicCatalogResult.packs.some(
-            published => published.packId === pack.packId && published.recommended,
-          )), ...publicCatalogResult.packs],
+          [...embeddedPacks.filter(pack => publishedIds.has(pack.packId)), ...publicCatalogResult.packs],
           { isEmbedded: (entry) => embeddedSet.has(`${entry.packId}@${entry.version}`) },
         );
         setState({
@@ -153,6 +153,7 @@ function useLauncherCatalog(showcase: boolean): CatalogState {
             generatedAt: publicCatalogResult.generatedAt,
             packs: mergedPacks,
           },
+          guestPacks: reviewed.filter(pack => publishedIds.has(pack.packId)),
           embeddedIdentities: embeddedSet,
           live: true,
           loading: false,
@@ -210,8 +211,8 @@ function CourseCard({
       + `&collection=${encodeURIComponent(collectionId)}`
       + (instanceId ? `&instance=${encodeURIComponent(instanceId)}` : "");
   const startNewInstance = () => {
-    if (!authenticated && !embedded) {
-      navigate(destination("learn"));
+    if (!authenticated && !(embedded && isAndroidRuntime())) {
+      navigate(destination(embedded ? "preview" : "learn"));
       return;
     }
     const instance = createCoursePackLearningInstance(source, entry.title);
@@ -256,7 +257,7 @@ function CourseCard({
         <p>{tr(entry.description)}</p>
         <div className="course-launcher-facts">
           <span><Clock3 size={14} aria-hidden="true" /> {Math.max(1, Math.ceil(entry.durationSeconds / 60))} {tr("分钟")}</span>
-          <span>{embedded ? tr("内置课程 · 可离线") : installed ? tr("已下载 · 可离线") : tr("尚未下载")}</span>
+          <span>{embedded && isAndroidRuntime() ? tr("内置课程 · 可离线") : installed ? tr("已下载 · 可离线") : tr("尚未下载")}</span>
         </div>
         <div className="course-launcher-card-footer">
           {playable ? (
@@ -371,7 +372,7 @@ export function CourseLauncher() {
   const [searchParams] = useSearchParams();
   const collectionId = searchParams.get("collection");
   const showcase = !token && !collectionId && !isAndroidRuntime();
-  const [trialOpen, setTrialOpen] = useState(false);
+  const [trial, setTrial] = useState<"ask" | "board" | null>(null);
   const state = useLauncherCatalog(showcase);
   // Boards and course lessons to pick up; course previews are not lessons.
   const { sessions, refresh: refreshWhiteboards } = useSavedSessions(Boolean(token));
@@ -425,7 +426,7 @@ export function CourseLauncher() {
   const visiblePacks = selectLatestCoursePacks(candidatePacks, {
     isEmbedded: (entry) => state.embeddedIdentities.has(`${entry.packId}@${entry.version}`),
   });
-  const guestPacks = showcase ? visiblePacks.filter(pack => state.embeddedIdentities.has(`${pack.packId}@${pack.version}`)) : [];
+  const guestPacks = showcase ? state.guestPacks ?? [] : [];
   const flagship = guestPacks.find(pack => pack.featured) ?? guestPacks[0];
   const collections = groupCoursePacks(visiblePacks);
   const showLibrary = collectionId || visiblePacks.length > 0 || (token && state.error);
@@ -437,11 +438,14 @@ export function CourseLauncher() {
     <main className="course-launcher">
       {history.status.cleanupPending > 0 && <p role="status">{tr("白板删除请求已保存，清理结果仍待确认。")}<button onClick={() => { void history.coordinator?.retry(); }}>{tr("重试清理")}</button></p>}
       <div className={token ? "course-launcher-inner academy-wide" : "course-launcher-inner guest-home"}>
-        <AcademyHeader guestAction={showcase && <TrialAccess open={trialOpen} onOpenChange={setTrialOpen} />} />
+        <AcademyHeader guestAction={showcase && <TrialAccess
+          open={trial !== null}
+          loginRedirect={trial === "board" ? "/board?new-board=1" : undefined}
+          onOpenChange={open => setTrial(open ? "ask" : null)} />} />
 
         {!collectionId && token && <HallHero recent={sessions} />}
         {!collectionId && !token && <GuestLessons featured={flagship && courseLink(flagship)}
-          onAsk={showcase ? () => setTrialOpen(true) : undefined}>
+          onAsk={showcase ? setTrial : undefined}>
           {guestPacks.length > 0 && <GuestShowcase packs={guestPacks} />}
         </GuestLessons>}
 
@@ -521,7 +525,7 @@ export function CourseLauncher() {
                     index={index}
                     collectionId={selected.id}
                     live={state.live}
-                    installed={installedByIdentity.has(identity)}
+                    installed={installedByIdentity.get(identity)?.archiveSha256 === entry.archiveSha256}
                     installedThumbnail={installedThumbnails.get(identity)}
                     authenticated={Boolean(token)}
                     embedded={state.embeddedIdentities.has(identity)}

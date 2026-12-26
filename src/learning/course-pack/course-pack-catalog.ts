@@ -191,16 +191,17 @@ export async function getEmbeddedCoursePackCatalog(
   if (cachedEmbeddedCatalogPromise) return cachedEmbeddedCatalogPromise;
   // A shared lookup must survive the first caller unmounting (including StrictMode).
   if (signal?.aborted) return null;
-  cachedEmbeddedCatalogPromise = fetchEmbeddedCoursePackCatalog()
+  const lookup = fetchEmbeddedCoursePackCatalog()
     .then((catalog) => {
-      cachedEmbeddedCatalog = catalog;
+      if (cachedEmbeddedCatalogPromise === lookup) cachedEmbeddedCatalog = catalog;
       return catalog;
     })
     .catch(() => {
-      cachedEmbeddedCatalog = null;
+      if (cachedEmbeddedCatalogPromise === lookup) cachedEmbeddedCatalogPromise = null;
       return null;
     });
-  return cachedEmbeddedCatalogPromise;
+  cachedEmbeddedCatalogPromise = lookup;
+  return lookup;
 }
 
 export function isKnownEmbeddedCourse(packId: string, version?: string): boolean {

@@ -290,11 +290,11 @@ export function useOllNarrationTts({
     window.addEventListener("octos:client-services-reset", invalidate);
     window.addEventListener("octos:client-service-changed", configChanged);
     const packagedAudio = usePackagedAudio && narrationId
-      ? Promise.resolve(resolveAudio?.(
+      ? Promise.resolve().then(() => resolveAudio?.(
           narrationId,
           normalizedText,
           audioRequest.signal,
-        ) ?? null).then((audio) => audio ?? null)
+        ) ?? null)
       : null;
     const finishAudio = () => {
       if (!current) return;
@@ -409,7 +409,7 @@ export function useOllNarrationTts({
         if (!started && current) {
           setStartedKey(null);
           callbacksRef.current.onSpeakingChange?.(false);
-          setFailure(tr("当前设备无法播放课程语音，旁白仍会显示。"));
+          if (!recordedOnly) setFailure(tr("当前设备无法播放课程语音，旁白仍会显示。"));
           completePlayback("failed");
         }
       })
@@ -424,7 +424,7 @@ export function useOllNarrationTts({
         setPreparing(false);
         setStartedKey(null);
         callbacksRef.current.onSpeakingChange?.(false);
-        setFailure(narrationFailure(cause));
+        if (!recordedOnly) setFailure(narrationFailure(cause));
         completePlayback("failed");
       });
 
@@ -457,12 +457,12 @@ export function useOllNarrationTts({
   useEffect(() => {
     const existing = prefetchedSpeechRef.current;
     const nativeExisting = nativePrefetchRef.current;
-    if (resolveAudio || !enabled || !prefetchEnabled) {
-      if ((resolveAudio || !enabled || !prefetchEnabled) && existing) {
+    if (recordedOnly || resolveAudio || !enabled || !prefetchEnabled) {
+      if (existing) {
         existing.controller.abort();
         prefetchedSpeechRef.current = null;
       }
-      if ((resolveAudio || !enabled || !prefetchEnabled) && nativeExisting) {
+      if (nativeExisting) {
         nativeExisting.cancel();
         nativePrefetchRef.current = null;
       }
@@ -528,6 +528,7 @@ export function useOllNarrationTts({
     normalizedPrewarmText,
     normalizedUpcomingText,
     prefetchEnabled,
+    recordedOnly,
     prewarmKey,
     playing,
     startedKey,
@@ -548,7 +549,7 @@ export function useOllNarrationTts({
   }, []);
 
   return {
-    error: enabled ? failure : null,
+    error: enabled && !recordedOnly ? failure : null,
     preparing,
   };
 }

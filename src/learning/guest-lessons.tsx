@@ -147,7 +147,7 @@ function SampleBoard({ example, value, change, quiz }: {
   </section>;
 }
 
-export function GuestLessons({ featured, onAsk, children }: { featured?: string; onAsk?: () => void; children?: ReactNode }) {
+export function GuestLessons({ featured, onAsk, children }: { featured?: string; onAsk?: (intent: "ask" | "board") => void; children?: ReactNode }) {
   useLocale();
   const [index, setIndex] = useState(0);
   const example = examples[index];
@@ -182,10 +182,10 @@ export function GuestLessons({ featured, onAsk, children }: { featured?: string;
           <div className="sample-actions">
             {featured ? <>
               <Link className="sample-primary" to={featured}>{tr("立即免费试听")} <ArrowRight size={18}/></Link>
-              <button className="sample-back" onClick={onAsk}>{tr("向 AI 老师提问")} <ArrowUpRight size={16}/></button>
+              <button className="sample-back" onClick={() => onAsk("ask")}>{tr("向 AI 老师提问")} <ArrowUpRight size={16}/></button>
             </> : <>
               <button type="button" className="sample-primary" onClick={() => open(index)}>{tr("立即免费试听")} <ArrowRight size={18}/></button>
-              <Link to="/board?new-board=1" onClick={event => { event.preventDefault(); onAsk(); }}>{tr("新建空白白板")} <ArrowUpRight size={16}/></Link>
+              <Link to="/board?new-board=1" onClick={event => { event.preventDefault(); onAsk("board"); }}>{tr("新建空白白板")} <ArrowUpRight size={16}/></Link>
             </>}
           </div>
         </> : <>

@@ -1,5 +1,6 @@
 import { tr } from "@/i18n";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { showcaseCatalog, showcaseEntry } from "@/test/showcase-catalog";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { webcrypto } from "node:crypto";
 import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -109,6 +110,7 @@ describe("shared course launcher", () => {
 
   afterEach(() => {
     cleanup();
+    delete document.documentElement.dataset.runtimePlatform;
     localStorage.clear();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
@@ -126,6 +128,24 @@ describe("shared course launcher", () => {
     expect(screen.getByText(tr("返回首页"))).toBeTruthy();
     const samples = screen.getByRole("region", { name: tr("互动示例课") });
     expect(within(samples).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it.each(["empty", "matching", "featured newer", "all newer"])("keeps all nine reviewed versions with a %s public library", async variant => {
+    const embedded = showcaseCatalog();
+    const packs = variant === "empty" ? [] : embedded.packs.map(pack =>
+      variant === "all newer" || (variant === "featured newer" && pack.featured)
+        ? showcaseEntry(pack.packId, "0.1.4") : pack);
+    let publish!: (response: Response) => void;
+    const pending = new Promise<Response>(resolve => { publish = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs" ? pending : Response.json(embedded)));
+    showLauncher("/");
+    const check = () => {
+      expect(document.querySelectorAll(".showcase-grid a")).toHaveLength(9);
+      expect(screen.getByRole("link", { name: tr("立即免费试听") }).getAttribute("href")).toBe("/course/course-5?version=0.1.3");
+    };
+    await waitFor(check);
+    await act(async () => publish(Response.json(catalog(packs))));
+    check();
   });
 
   it("filters trusted guest lessons and links directly to the featured version", async () => {
@@ -200,7 +220,8 @@ describe("shared course launcher", () => {
     expect(screen.getByText("三年级数学")).toBeTruthy();
   });
 
-  it("offers embedded courses offline without claiming a download", async () => {
+  it("offers Android embedded courses offline without claiming a download", async () => {
+    document.documentElement.dataset.runtimePlatform = "android";
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/course-packs/embedded/catalog.json")) {
@@ -221,6 +242,15 @@ describe("shared course launcher", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(tr("开始互动").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") }));
     expect(localStorage.getItem("octos_learning_sessions_v2:anonymous"))
       .toContain('"mode":"instance"');
+  });
+
+  it("opens a web guest collection as a preview without claiming offline installation", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(catalog([release]))));
+    showLauncher();
+    expect(await screen.findByText(tr("尚未下载"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(tr("开始互动")) }));
+    expect(screen.getByTestId("location").textContent).toContain("mode=preview");
+    expect(localStorage.getItem("octos_learning_sessions_v2:anonymous")).toBeNull();
   });
 
   it("does not resurrect withdrawn embedded courses in the online catalog", async () => {
@@ -303,6 +333,7 @@ describe("shared course launcher", () => {
       packId: "grade-3-math",
       version: "1.0.0",
       thumbnail: null,
+      archiveSha256: release.archiveSha256,
       catalogEntry: release,
     }]);
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));
@@ -320,6 +351,7 @@ describe("shared course launcher", () => {
       packId: "grade-3-math",
       version: "1.0.0",
       thumbnail: null,
+      archiveSha256: release.archiveSha256,
       catalogEntry: release,
     }]);
     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("network down"); }));

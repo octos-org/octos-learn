@@ -15,26 +15,27 @@ export function useCoursePack(
   id: string | undefined,
   version?: string,
   expectedDigest?: string,
+  guestPreview = false,
 ): CoursePackLoadState {
   const [result, setResult] = useState<{
     key: string;
     state: CoursePackLoadState;
   } | null>(null);
-  const key = id ? `${id}@${version ?? ""}:${expectedDigest ?? ""}` : null;
+  const key = `${id}@${version ?? ""}:${expectedDigest ?? ""}:${guestPreview}`;
 
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
-    void loadCoursePack(id, version, controller.signal, expectedDigest)
+    void loadCoursePack(id, version, controller.signal, expectedDigest, guestPreview)
       .then((source) => {
         if (!controller.signal.aborted) {
-          setResult({ key: `${id}@${version ?? ""}:${expectedDigest ?? ""}`, state: { source, loading: false, error: null } });
+          setResult({ key, state: { source, loading: false, error: null } });
         }
       })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
         setResult({
-          key: `${id}@${version ?? ""}:${expectedDigest ?? ""}`,
+          key,
           state: {
             source: null,
             loading: false,
@@ -43,7 +44,7 @@ export function useCoursePack(
         });
       });
     return () => controller.abort();
-  }, [expectedDigest, id, version]);
+  }, [expectedDigest, guestPreview, id, key, version]);
 
   if (!id) return { source: null, loading: false, error: null };
   return result?.key === key
