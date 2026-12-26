@@ -520,6 +520,19 @@ describe("LearningWorkspace", () => {
     expect(conversationMock.toggleCamera).not.toHaveBeenCalled();
   });
 
+  it("offers guest help without credentials, service warnings or live inputs", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ enabled: false, active: false })));
+    await renderLearning(<LearningWorkspace sessionId="guest-pack" courseAccessMode="instance" onBack={vi.fn()}
+      coursePack={{ isEmbedded: true, id: "math-two-points", pack: {
+        archiveSha256: "a".repeat(64), events: parseCanonicalJsonl(mathTwoPointsSource),
+        manifest: { packId: "math-two-points", version: "1.0.0", narration: { segments: [] } },
+      } } as never} />);
+    expect(await screen.findByText(tr("问老师"))).toBeTruthy();
+    expect(screen.queryByText(/API Key|TTS|ASR/u)).toBeNull();
+    expect(document.querySelector(".learning-runtime-warning")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("keeps a CoursePack preview read-only until the learner opts in", async () => {
     const onStartCourseInteraction = vi.fn();
     await renderLearning(

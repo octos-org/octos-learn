@@ -121,11 +121,32 @@ describe("shared course launcher", () => {
     await waitFor(() => expect(storage.list).toHaveBeenCalled());
     expect(screen.queryByText(tr("课程包还在准备中"))).toBeNull();
     expect(screen.getByRole("slider")).toBeTruthy();
+    expect(screen.getByText(tr("探索 K–12 知识"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: tr("立即免费试听") }));
+    expect(screen.getByText(tr("返回首页"))).toBeTruthy();
     const samples = screen.getByRole("region", { name: tr("互动示例课") });
     expect(within(samples).getAllByRole("button")).toHaveLength(3);
   });
 
+  it("filters trusted guest lessons and links directly to the featured version", async () => {
+    const embedded = catalog([release, { ...release, featured: true, subject: "physics", gradeStage: "high",
+      packId: "motion", title: "Motion", archiveUrl: release.archiveUrl.replace("grade-3-math", "motion"),
+      manifestUrl: release.manifestUrl.replace("grade-3-math", "motion"),
+      thumbnailUrl: release.thumbnailUrl.replace("grade-3-math", "motion") }]);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(embedded)));
+    showLauncher("/");
+    const link = await screen.findByRole("link", { name: tr("立即免费试听") });
+    expect(link.getAttribute("href")).toBe("/course/motion?version=1.0.0");
+    fireEvent.click(screen.getByRole("button", { name: tr("小学") }));
+    expect(screen.queryByText("Motion")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: tr("物理") }));
+    expect(screen.getByText(tr("这个分类的课程正在准备中，敬请期待。"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: tr("高中") }));
+    expect(screen.getByText("Motion")).toBeTruthy();
+  });
+
   it("shows collections first and opens their ordered courses with back navigation", async () => {
+    auth.token = "signed-in";
     const packs = [
       { ...release, packId: "surface-saddle-point-analysis", title: "鞍点" },
       { ...release, packId: "surface-paraboloid-level-sets", title: "等高线" },

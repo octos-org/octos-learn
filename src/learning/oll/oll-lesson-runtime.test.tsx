@@ -1237,6 +1237,21 @@ function AcceleratedStartupRuntimeProbe({ board = false }: { board?: boolean }) 
 }
 
 describe("OLL lesson Runtime integration", () => {
+  it.each([["web", true], ["android", false]] as const)("sets the widget policy on %s before rendering", async (platform, enabled) => {
+    const policy = vi.spyOn(InfiniteBoardView.prototype, "setSandboxWidgetsEnabled");
+    const root = document.documentElement;
+    const original = root.dataset.runtimePlatform;
+    try {
+      root.dataset.runtimePlatform = platform;
+      await renderLearning(<RuntimeProbe />);
+      await waitFor(() => expect(policy).toHaveBeenCalledWith(enabled));
+      expect(policy).not.toHaveBeenCalledWith(!enabled);
+    } finally {
+      if (original === undefined) delete root.dataset.runtimePlatform;
+      else root.dataset.runtimePlatform = original;
+    }
+  });
+
   it("uses compact insets only for an embedded lesson board and keeps workspace toolbar space", async () => {
     const insets = vi.spyOn(InfiniteBoardView.prototype, "setViewportInsets");
     await renderLearning(<><OllLessonBoard embedded runtime={null} /><OllLessonBoard runtime={null} /></>);

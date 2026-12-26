@@ -43,8 +43,9 @@ function endSoon(onEnded: () => void, signal?: AbortSignal): void {
   signal?.addEventListener("abort", entry.onAbort, { once: true });
 }
 
-/** Read-only media time; null after this particular clip ends, stops or is replaced. */
+/** Media time is unavailable after this clip ends, stops or is replaced. */
 export interface AudioPlaybackClock {
+  setRate?(rate: number): void;
   read(): { positionMs: number; durationMs: number } | null;
 }
 /** Where a clip should start, and where it actually started (milliseconds). A clip that cannot start there starts
@@ -355,12 +356,24 @@ export async function playAudioBlob(
   };
   current = src;
   currentOnEnded = onEnded;
-  const startedAt = c.currentTime - offsetSeconds;
+  let anchor = c.currentTime;
+  let position = offsetSeconds;
+  let rate = 1;
+  const elapsed = () => position + (c.currentTime - anchor) * rate;
   src.start(0, offsetSeconds);
   reportStart(start, offsetSeconds * 1000);
-  if (onClock) publishClock(onClock, { read: () => {
-    if (current !== src || signal?.aborted || c.state === "closed" || !Number.isFinite(audioBuf.duration) || !Number.isFinite(c.currentTime)) return null;
-    return { positionMs: Math.max(0, Math.min(audioBuf.duration, c.currentTime - startedAt)) * 1000, durationMs: audioBuf.duration * 1000 };
-  } });
+  if (onClock) publishClock(onClock, {
+    setRate(next) {
+      if (current !== src || next === rate || !(next >= .5 && next <= 2)) return;
+      position = elapsed();
+      anchor = c.currentTime;
+      rate = next;
+      src.playbackRate.value = next;
+    },
+    read: () => {
+      if (current !== src || signal?.aborted || c.state === "closed" || !Number.isFinite(audioBuf.duration) || !Number.isFinite(c.currentTime)) return null;
+      return { positionMs: Math.max(0, Math.min(audioBuf.duration, elapsed())) * 1000, durationMs: audioBuf.duration * 1000 };
+    },
+  });
   return true;
 }

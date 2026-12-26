@@ -4681,3 +4681,61 @@
   [data-runtime-platform="android"] .learning-mic-button.is-listening,
   [data-runtime-platform="android"] .learning-whiteboard-loading-beam { animation: none; }
 }
+
+.guest-orientation { display: none; }
+[data-guest-course] { height: 100dvh; }
+[data-guest-course] .learning-workspace-topbar { left: 62px; }
+[data-guest-course] .learning-demo-controls select {
+  font: 600 14px var(--font-body);
+  color: #215f6c;
+  height: 44px;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  [data-guest-course] .learning-top-action-group { left: 6px; top: 8px; }
+  [data-guest-course] .learning-workspace-topbar {
+    display: flex;
+    justify-content: space-between;
+    left: 52px;
+    right: 6px;
+    top: 5px;
+    padding: 2px 4px;
+    min-height: 48px;
+    gap: 2px;
+  }
+  [data-guest-course] .learning-workspace-topbar > div:first-child { display: none; }
+  [data-guest-course] .learning-demo-controls { gap: 0; }
+  [data-guest-course] .learning-demo-controls > button { display: grid; width: 44px; height: 44px; }
+  [data-guest-course] .trial-trigger { font-size: 13px; padding: 0 9px; white-space: nowrap; }
+  [data-guest-course] .oll-course-outline { right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); }
+  [data-guest-course] .oll-course-outline .oll-course-outline-panel {
+    right: 0; max-height: calc(100dvh - 128px); width: min(360px, calc(100vw - 20px));
+  }
+  [data-guest-course] .oll-course-outline-help { display: none; }
+  [data-guest-course] .octos-teacher-avatar { display: none; }
+  [data-guest-course] .octos-teacher { left: 10px; right: 66px; bottom: 8px; width: auto; }
+  [data-guest-course] .octos-teacher-caption {
+    position: static; width: auto; max-width: 100%; max-height: 48px; overflow-y: auto;
+    padding: 5px 10px; font-size: 13px; line-height: 18px;
+  }
+  [data-guest-course] .octos-teacher-voice-note { display: none; }
+}
+@media (max-width: 410px) {
+  [data-guest-course] .learning-demo-controls > button:nth-child(2) { display: none; }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  .guest-orientation {
+    display: block;
+    position: absolute;
+    z-index: 8;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #345960;
+    border-radius: 20px;
+    background: #f7fffbeb;
+    white-space: nowrap;
+  }
+}

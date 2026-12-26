@@ -184,7 +184,7 @@ async function loadEmbeddedCoursePack(
   }
   const archiveUrl = embeddedCoursePackArchiveUrl(id, version);
   const response = await fetch(archiveUrl, { signal, cache: "no-store" });
-  if (!response.ok) return null;
+  if (!response.ok) throw new Error(tr("课程包下载失败（HTTP {{v0}}）", { v0: response.status }));
   const archive = await response.arrayBuffer();
   if (archive.byteLength !== release.archiveBytes) {
     throw new Error(tr("内置课程包大小与目录不一致"));

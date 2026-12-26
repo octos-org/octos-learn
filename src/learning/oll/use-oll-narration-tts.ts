@@ -19,6 +19,7 @@ import {
 } from "@/home/voice/native-tts";
 
 export interface OllNarrationTtsOptions {
+  recordedOnly?: boolean;
   language?: string;
   upcomingLanguage?: string;
   prewarmLanguage?: string;
@@ -108,6 +109,7 @@ function speechKey(narrationId: string | undefined, text: string, voiceTag: stri
  * therefore share this exact synthesis, cancellation, and playback path.
  */
 export function useOllNarrationTts({
+  recordedOnly = false,
   language,
   upcomingLanguage,
   prewarmLanguage,
@@ -381,13 +383,13 @@ export function useOllNarrationTts({
     const playback = packagedAudio
       ? packagedAudio.then((audio) => {
           if (!audio) {
-            return playFallbackTts();
+            return recordedOnly ? false : playFallbackTts();
           }
           return nativePackagedAudioAvailable()
             ? playNativeAudioBlob(audio, finishAudio, audioRequest.signal)
             : playWebAudio(audio, true);
         })
-      : playFallbackTts();
+      : recordedOnly ? Promise.resolve(false) : playFallbackTts();
 
     void playback
       .then((started) => {
@@ -441,6 +443,7 @@ export function useOllNarrationTts({
     enabled,
     narrationId,
     playbackId,
+    recordedOnly,
     playbackKey,
     normalizedText,
     currentKey,

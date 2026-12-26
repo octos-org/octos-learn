@@ -1,13 +1,23 @@
 import { tr } from "@/i18n";
 import { OLL_PLAYER_EXECUTION_VERSION } from "octos-lesson-language";
 
+export type GradeStage = "primary" | "middle" | "high" | "general";
+export type CurriculumSubject = "math" | "physics" | "chemistry" | "science" | "english" | "general";
+
 export interface CoursePackCatalogEntry {
   packId: string;
   version: string;
   title: string;
   description: string;
   locale: string;
-  subject: string;
+  // Older manifests use open subject identifiers such as mathematics and earth-space.
+  subject?: CurriculumSubject;
+  legacySubject?: string;
+  gradeStage?: GradeStage;
+  topics?: string[];
+  featured?: boolean;
+  hasInteractiveWidget?: boolean;
+  durationMinutes?: number;
   grade: string;
   durationSeconds: number;
   minimumPlayerVersion: string;
@@ -74,8 +84,14 @@ function parseEntry(value: unknown): CoursePackCatalogEntry {
   if (entry.archiveUrl !== `${base}/archive.ocpack`
     || entry.manifestUrl !== `${base}/manifest.json`
     || !safeThumbnailUrl(entry.thumbnailUrl, base)
-    || ["title", "description", "locale", "subject", "grade", "minimumPlayerVersion"]
+    || ["title", "description", "locale", "grade", "minimumPlayerVersion"]
       .some((field) => typeof entry[field] !== "string" || !entry[field])
+    || (entry.subject !== undefined && typeof entry.subject !== "string")
+    || (entry.gradeStage !== undefined && (typeof entry.gradeStage !== "string" || !["primary", "middle", "high", "general"].includes(entry.gradeStage)))
+    || (entry.topics !== undefined && (!Array.isArray(entry.topics) || entry.topics.some(topic => typeof topic !== "string")))
+    || (entry.featured !== undefined && typeof entry.featured !== "boolean")
+    || (entry.hasInteractiveWidget !== undefined && typeof entry.hasInteractiveWidget !== "boolean")
+    || (entry.durationMinutes !== undefined && (typeof entry.durationMinutes !== "number" || !Number.isFinite(entry.durationMinutes) || entry.durationMinutes <= 0))
     || typeof entry.durationSeconds !== "number" || entry.durationSeconds < 0
     || typeof entry.archiveBytes !== "number" || entry.archiveBytes < 0
     || typeof entry.recommended !== "boolean"
@@ -85,7 +101,15 @@ function parseEntry(value: unknown): CoursePackCatalogEntry {
     || !["none", "optional", "required"].includes(String(capability.liveAi))) {
     throw new Error(tr("课程目录中存在无效的课程元数据"));
   }
-  return entry as unknown as CoursePackCatalogEntry;
+  const parsed = entry as unknown as CoursePackCatalogEntry;
+  const raw = typeof entry.legacySubject === "string" ? entry.legacySubject : entry.subject;
+  switch (raw) {
+    case "mathematics": return { ...parsed, subject: "math", legacySubject: raw };
+    case "biology": case "earth-space": return { ...parsed, subject: "science", legacySubject: raw };
+    case "math": case "physics": case "chemistry": case "science": case "english": case "general":
+      return { ...parsed, subject: raw };
+    default: return { ...parsed, subject: "general", legacySubject: typeof raw === "string" ? raw : undefined };
+  }
 }
 
 export function parseCoursePackCatalog(value: unknown): CoursePackCatalog {
@@ -165,7 +189,9 @@ export async function getEmbeddedCoursePackCatalog(
 ): Promise<CoursePackCatalog | null> {
   if (cachedEmbeddedCatalog) return cachedEmbeddedCatalog;
   if (cachedEmbeddedCatalogPromise) return cachedEmbeddedCatalogPromise;
-  cachedEmbeddedCatalogPromise = fetchEmbeddedCoursePackCatalog(signal)
+  // A shared lookup must survive the first caller unmounting (including StrictMode).
+  if (signal?.aborted) return null;
+  cachedEmbeddedCatalogPromise = fetchEmbeddedCoursePackCatalog()
     .then((catalog) => {
       cachedEmbeddedCatalog = catalog;
       return catalog;
@@ -282,4 +308,8 @@ export function selectLatestCoursePacks(
     }
   }
   return Array.from(latestByPackId.values());
+}
+
+export function courseLink(pack: CoursePackCatalogEntry) {
+  return `/course/${pack.packId}?version=${pack.version}`;
 }

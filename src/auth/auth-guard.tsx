@@ -18,16 +18,16 @@ export function AuthGuard() {
   const isCoursePackRoute =
     location.pathname === "/board" && Boolean(parseCoursePackRouteParams(location.search));
 
-  const [embeddedAllowed, setEmbeddedAllowed] = useState<boolean | null>(() => {
-    if (!isCoursePackRoute) return false;
-    return isKnownEmbeddedCourseLocation(location) ? true : null;
-  });
+  const [checked, setChecked] = useState<{ search: string; allowed: boolean }>();
+  // A decision for a previous course must never authorize a newly navigated URL.
+  const embeddedAllowed = isKnownEmbeddedCourseLocation(location)
+    || (checked?.search === location.search ? checked.allowed : null);
 
   useEffect(() => {
     if (!isCoursePackRoute) return;
     let active = true;
     void isEmbeddedCourseLocation(location).then((allowed) => {
-      if (active) setEmbeddedAllowed(allowed);
+      if (active) setChecked({ search: location.search, allowed });
     });
     return () => {
       active = false;

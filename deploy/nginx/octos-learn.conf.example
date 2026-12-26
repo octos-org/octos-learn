@@ -64,6 +64,17 @@ server {
     # Withdrawn Octos extension: never expose the old raw-key sync route.
     location ^~ /api/my/client-services { return 410; }
 
+    # Trust these overwritten headers only on the loopback product service.
+    location ^~ /api/trial/ {
+        proxy_pass http://127.0.0.1:50081;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 8k;
+        proxy_read_timeout 40s;
+        proxy_cache off;
+    }
+
     # Product-owned metadata / save / relay; no saved-key export.
     location ^~ /api/learn/byok {
         proxy_pass http://127.0.0.1:50081;

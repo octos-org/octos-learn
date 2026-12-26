@@ -48,6 +48,18 @@ describe("useOllNarrationTts", () => {
     vi.restoreAllMocks();
   });
 
+  it("never synthesizes missing audio for a guest recording", async () => {
+    const complete = vi.fn();
+    const { unmount } = renderHook(() => useOllNarrationTts({
+      enabled: true, playing: true, recordedOnly: true, narrationId: "recorded", text: "A lesson",
+      resolveAudio: () => null, onPlaybackComplete: complete,
+    }));
+    await waitFor(() => expect(complete).toHaveBeenCalled());
+    expect(mocks.synthesizeSpeech).not.toHaveBeenCalled();
+    expect(mocks.playPrivateSpeech).not.toHaveBeenCalled();
+    unmount();
+  });
+
   it("keeps active audio stable on a UI switch and prefetches the next course in its own language", async () => {
     setLocale("en-US", false);
     let started: ((value: boolean) => void) | undefined;

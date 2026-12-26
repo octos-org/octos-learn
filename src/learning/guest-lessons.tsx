@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type PointerEvent } from "react";
+import { memo, useRef, useState, type ReactNode, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { plotPathData, samplePlotExpression } from "octos-lesson-language/web-runtime";
@@ -147,7 +147,7 @@ function SampleBoard({ example, value, change, quiz }: {
   </section>;
 }
 
-export function GuestLessons() {
+export function GuestLessons({ featured, onAsk, children }: { featured?: string; onAsk?: () => void; children?: ReactNode }) {
   useLocale();
   const [index, setIndex] = useState(0);
   const example = examples[index];
@@ -175,6 +175,20 @@ export function GuestLessons() {
   return <>
     <div className="sample-stage" ref={lesson} tabIndex={-1}>
       {!guided ? <section className="sample-intro">
+        {onAsk ? <>
+          <strong className="showcase-kicker">{tr("免登录免费试听")}</strong>
+          <h1>{tr("和 AI 老师在互动白板上")}<em>{tr("探索 K–12 知识")}</em></h1>
+          <p>{tr("听老师逐步讲解，拖动图形，看看公式里的数字怎样改变曲线。")}</p>
+          <div className="sample-actions">
+            {featured ? <>
+              <Link className="sample-primary" to={featured}>{tr("立即免费试听")} <ArrowRight size={18}/></Link>
+              <button className="sample-back" onClick={onAsk}>{tr("向 AI 老师提问")} <ArrowUpRight size={16}/></button>
+            </> : <>
+              <button type="button" className="sample-primary" onClick={() => open(index)}>{tr("立即免费试听")} <ArrowRight size={18}/></button>
+              <Link to="/board?new-board=1" onClick={event => { event.preventDefault(); onAsk(); }}>{tr("新建空白白板")} <ArrowUpRight size={16}/></Link>
+            </>}
+          </div>
+        </> : <>
         <h1>{tr("和 AI 老师一起，")} <em>{tr("动手学数学。")}</em></h1>
         <p>{tr("写下算式、说出问题，或拍下习题。Octos Learn 的 AI 老师会在无限白板上逐步讲解，让你边听边画、边调整图形边理解。")}</p>
         <div className="sample-actions">
@@ -182,7 +196,7 @@ export function GuestLessons() {
           <Link to="/board?new-board=1">{tr("新建空白白板")} <ArrowUpRight size={16}/></Link>
         </div>
         <small>{tr("示例课无需注册，也无需 API Key。")}</small>
-      </section> : <section className="sample-guide">
+      </>}</section> : <section className="sample-guide">
         <button type="button" className="sample-back" onClick={close}><ArrowLeft size={16}/>{tr("返回首页")}</button>
         <h1>{tr(example.title)}</h1>
         <p>{tr(example.rule)}</p>
@@ -202,6 +216,7 @@ export function GuestLessons() {
       <SampleBoard key={example.id} example={example} value={value} change={change}
         quiz={guided && reached && !answer}/>
     </div>
+    {children}
     <section className="sample-list" aria-labelledby="sample-title">
       <h2 id="sample-title">{tr("互动示例课")}</h2>
       <div>{examples.map((item, i) => <button type="button" key={item.id} className={`sample-choice ${item.id}`} aria-pressed={guided && i === index} onClick={() => open(i)}>

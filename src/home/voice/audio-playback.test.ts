@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MEDIA_SEEK_TIMEOUT_MS, playAudioBlob, stopAudio, unlockAudio, type AudioPlaybackClock } from "./audio-playback";
 
 class FakeSource {
+  playbackRate = { value: 1 };
   buffer: unknown = null;
   onended: ((ev: Event) => void) | null = null;
   connect = vi.fn();
@@ -190,6 +191,22 @@ describe("playAudioBlob / stopAudio", () => {
     // The second clip still completes normally.
     sources[1].onended?.(new Event("ended"));
     expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the stage clock continuous across changes of recorded lesson speed", async () => {
+    let clock!: AudioPlaybackClock;
+    const ctx = contexts[0];
+    const start = ctx.currentTime;
+    await playAudioBlob(makeBlob(), vi.fn(), undefined, value => { clock = value; });
+    ctx.currentTime = start + 1;
+    clock.setRate?.(1.5);
+    expect(sources[0].playbackRate.value).toBe(1.5);
+    expect(clock.read()?.positionMs).toBeCloseTo(1000);
+    ctx.currentTime += 1;
+    expect(clock.read()?.positionMs).toBeCloseTo(2500);
+    clock.setRate?.(.75);
+    ctx.currentTime += 1;
+    expect(clock.read()?.positionMs).toBeCloseTo(3250);
   });
 
   it("stopAudio is a no-op when nothing is playing", () => {

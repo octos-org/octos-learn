@@ -1,3 +1,4 @@
+import { createTrialHandler } from "./byok/trial.mjs";
 import { createServer } from "node:http";
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
@@ -7,6 +8,7 @@ import { HistoryStore } from "./learning-history/store.mjs";
 import { createLearnerLessonsHandler } from "./learner-lessons/server.mjs";
 
 export function createProductHandler(options = {}) {
+  const trial = createTrialHandler(options);
   const byok = createByokHandler(options);
   // Saved learner lessons record "taught" facts in the same history the map and achievements read.
   const historyDatabasePath = options.historyDatabasePath ?? join(homedir(), ".octos-learn/learning/history.sqlite");
@@ -15,8 +17,8 @@ export function createProductHandler(options = {}) {
   const history = createHistoryHandler({ ...options, databasePath: historyDatabasePath, sharedStore: sharedHistory });
   const lessons = createLearnerLessonsHandler({ ...options, store: undefined,
     databasePath: options.lessonsDatabasePath ?? join(dirname(historyDatabasePath), "learner-lessons.sqlite"), history: sharedHistory });
-  const handler = async (request, response) => await history(request, response) || await lessons(request, response) || await byok(request, response);
-  handler.close = () => { history.close(); lessons.close(); historyStore?.close(); };
+  const handler = async (request, response) => await trial(request, response) || await history(request, response) || await lessons(request, response) || await byok(request, response);
+  handler.close = () => { trial.close(); history.close(); lessons.close(); historyStore?.close(); };
   return handler;
 }
 

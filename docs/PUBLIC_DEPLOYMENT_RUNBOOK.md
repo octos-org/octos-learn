@@ -58,6 +58,59 @@ The original Android 8.0 pre-deployment gate was deferred by the user's explicit
 evidence of Android 8.0 or real-provider TV acceptance. Keep PR #59 as Draft
 until its remaining acceptance is completed; no main merge was performed.
 
+## Guest showcase and optional trial codes
+
+The guest catalog uses reviewed, digest-locked archives. For a release build,
+set `OCTOS_WEB_COURSE_PACK_DIR` to the reviewed release directory containing
+`<packId>/<version>/archive.ocpack` for each entry in the embedded lock.
+Use `OCTOS_EMBEDDED_PACKS_JSON` to select a different reviewed lock.
+Run `pnpm build:public` and verify the expected titles in the generated embedded
+catalog before publishing. The same preparation runs for development.
+A complete local archive cache also works. With neither source nor cache,
+a default source checkout builds with the three local examples and a warning.
+Missing or changed archives in an explicitly supplied release fail the build.
+For browser verification after preparing the packs, run
+`pnpm exec playwright test -c playwright.showcase.config.ts`.
+
+Trials are off by default. Configure only the product service environment.
+Keep credentials out of build inputs, profiles, client configuration and logs.
+
+| Setting | Purpose |
+| --- | --- |
+| `OCTOS_TRIAL_LLM_API_KEY` | Dedicated server credential |
+| `OCTOS_TRIAL_LLM_BASE_URL` | Trusted HTTPS API base including its version prefix |
+| `OCTOS_TRIAL_LLM_MODEL` | Model supporting structured JSON responses |
+| `OCTOS_TRIAL_LLM_FAMILY` | `openai` for Chat Completions compatibility |
+| `OCTOS_TRIAL_DAILY_LIMIT` | Global dispatches per UTC day, default 50, zero pauses spending |
+| `OCTOS_TRIAL_DB` | Private writable SQLite file, defaults to `trials.sqlite` beside the history database |
+| `OCTOS_TRIAL_TRUST_PROXY` | Set to `true` only behind the example loopback proxy which overwrites the client IP and scheme |
+
+Serve the trial endpoints over HTTPS. Keep the product listener private.
+The proxy must preserve Host and Origin. All workers must use the same
+database and daily limit. The service accepts five redemption attempts per
+client IP in a 60-second window. Sessions expire after seven days or when
+the code expires or is revoked. Clearing a session invalidates its cookie.
+Redeeming the same code on another device shares the remaining credits.
+
+Run the CLI with the service account and the same database setting. The
+optional `--db` argument overrides the database path for each command.
+Capture newly issued codes privately. Only their hashes are stored.
+
+```bash
+node scripts/trial-codes.mjs create --count 10 --credits 3 --campaign launch --expires-days 7
+node scripts/trial-codes.mjs list
+node scripts/trial-codes.mjs stats
+node scripts/trial-codes.mjs revoke --code "$TRIAL_CODE"
+```
+
+Each accepted lesson or worksheet check reserves one credit from both
+budgets in a single transaction before calling the provider. Invalid input,
+unavailable configuration and refused reservations cost nothing. Once the
+reservation commits, errors and timeouts count because the provider may have
+received the request. There are no automatic retries. Guest lessons use
+text-only OLL cards and recorded courses use bundled narration. Trial
+sessions grant no access to account data, saved whiteboards or BYOK settings.
+
 ## 1. Server layout
 
 Use a dedicated, non-login service account and keep code, configuration, and

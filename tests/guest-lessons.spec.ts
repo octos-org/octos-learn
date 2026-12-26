@@ -16,7 +16,7 @@ test("all three sample lessons work without a session, provider, or saved progre
   page.on("request", request => {
     const url = new URL(request.url());
     if (request.method() !== "GET" || (url.pathname.startsWith("/api/")
-      && !["/api/auth/status", "/api/learn/course-packs"].includes(url.pathname))
+      && !["/api/auth/status", "/api/learn/course-packs", "/api/trial/status"].includes(url.pathname))
       || (url.protocol.startsWith("http") && url.origin !== new URL(page.url()).origin && page.url() !== "about:blank")) {
       unexpected.push(url.pathname);
     }
@@ -26,7 +26,7 @@ test("all three sample lessons work without a session, provider, or saved progre
   await expect(page.getByRole("heading", { level: 1 })).toContainText("AI tutor");
   await expect(page.locator(".sample-choice")).toHaveCount(3);
   await expect(page.locator('a[href="mailto:yy@pitun.cc"]')).toBeVisible();
-  await page.getByRole("button", { name: "Try a sample lesson" }).click();
+  await page.locator(".sample-choice").first().click();
   const slider = page.getByRole("slider");
   const curve = page.locator(".sample-plot .sample-graph g[stroke='var(--line)'] path");
   const initialCurve = await curve.getAttribute("d");
@@ -62,8 +62,9 @@ test("all three sample lessons work without a session, provider, or saved progre
   expect(await page.evaluate(() => [localStorage.getItem("octos_session_token"),
     localStorage.getItem("octos_learning_sessions_v2:anonymous")])).toEqual([null, null]);
   expect(unexpected).toEqual([]);
-  await page.getByRole("link", { name: "New whiteboard" }).click();
-  await expect(page).toHaveURL(/\/login\?redirect=%2Fboard%3Fnew-board%3D1$/);
+  await page.getByRole("button", { name: "Trial code" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "Octos Learn", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send code" })).toBeDisabled();
 });
