@@ -77,6 +77,17 @@ for (const [width, height, dpr] of [[390, 844, 1], [844, 390, 1], [960, 540, 4],
       else await expect(page.getByText(/横屏观看/)).toBeHidden();
       await controls.getByRole("button", { name: "重新播放 OLL 课程" }).tap();
       await expect(page.locator(".board-node").first()).toBeInViewport();
+      if (width === 390) {
+        // Some courses show the board before narration starts. Wait for the caption before pausing.
+        const caption = page.locator(".octos-teacher-caption");
+        const outline = page.locator(".oll-course-outline-trigger");
+        await expect(caption).toBeInViewport();
+        await expect(outline).toBeInViewport();
+        const box = await caption.boundingBox();
+        const button = await outline.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(width * 0.68);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(button!.x);
+      }
       await controls.getByRole("button", { name: "暂停 OLL 课程" }).tap();
       const slider = page.locator(".learning-variable-control input:visible").first();
       await expect(slider).toBeInViewport();
@@ -149,7 +160,7 @@ test("sandboxed widget receives board state and responds to touch without CSP vi
   page.on("console", message => { if (/Content Security Policy|Content-Security-Policy/iu.test(message.text())) errors.push(message.text()); });
   await page.goto("/tests/fixtures/widget.html");
   await expect(page.locator("iframe.sandbox-widget-frame")).toHaveAttribute("sandbox", "allow-scripts");
-  await page.locator(".sandbox-widget-try").tap();
+  await expect(page.locator("iframe.sandbox-widget-frame")).toHaveAttribute("tabindex", "0");
   const widget = page.frameLocator("iframe.sandbox-widget-frame");
   await expect(widget.locator("#value")).toHaveText("1");
   await widget.getByRole("button", { name: "Double" }).tap();

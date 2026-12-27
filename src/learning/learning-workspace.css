@@ -4720,6 +4720,24 @@
   }
   [data-guest-course] .octos-teacher-voice-note { display: none; }
 }
+@media (max-width: 640px) and (orientation: portrait) {
+  /* The guest avatar is hidden but still matches the portrait bust selector.
+     Size the caption from the space between the edge and the outline button. */
+  [data-guest-course] .octos-teacher {
+    left: 12px;
+    right: 76px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  [data-guest-course] .octos-teacher .octos-teacher-caption {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    max-height: calc(6.5em + 18px);
+  }
+}
 @media (max-width: 410px) {
   [data-guest-course] .learning-demo-controls > button:nth-child(2) { display: none; }
 }
