@@ -1,0 +1,38 @@
+.trial-dialog {
+  width: min(440px, calc(100vw - 28px));
+  margin: auto;
+  border-radius: 22px;
+  background: #fffef9;
+  color: #183942;
+  max-height: 90dvh;
+  padding: 26px;
+  box-shadow: 0 22px 70px #06232d40;
+  overflow-wrap: anywhere;
+}
+.trial-dialog::backdrop { background: #081f3066; }
+.trial-close { position: absolute; top: 12px; right: 12px; padding: 12px; }
+.trial-dialog h2 { font-size: 22px; font-weight: 650; margin: 0 32px 12px 0; }
+.trial-dialog form, .trial-dialog section { display: grid; gap: 12px; margin: 18px 0; }
+.trial-dialog section { border-radius: 14px; padding: 16px; background: #eef6ef; }
+.trial-board { position: relative; height: min(320px, 42dvh); overflow: hidden; border-radius: 10px; }
+.trial-dialog section { grid-template-columns: minmax(0, 1fr); }
+.trial-dialog h3 { font-weight: 650; }
+.trial-dialog input:not([type=checkbox]), .trial-dialog textarea {
+  width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #9fb9ba; font-size: 16px;
+}
+.trial-dialog button { cursor: pointer; }
+.trial-dialog form button, .trial-trigger {
+  border-radius: 12px;
+  background: #126977;
+  color: white;
+  padding: 10px 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.trial-dialog footer, .trial-steps {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  font-size: 14px; color: #126977;
+}
+.trial-dialog footer { margin-top: 16px; }
+.trial-dialog footer a, .trial-dialog footer button, .trial-steps button { padding: 10px 0; }
+.trial-dialog button:disabled { opacity: .5; cursor: default; }

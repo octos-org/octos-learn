@@ -1237,6 +1237,59 @@ function AcceleratedStartupRuntimeProbe({ board = false }: { board?: boolean }) 
 }
 
 describe("OLL lesson Runtime integration", () => {
+  it.each([["web", true], ["android", false]] as const)("sets the widget policy on %s before rendering", async (platform, enabled) => {
+    const policy = vi.spyOn(InfiniteBoardView.prototype, "setSandboxWidgetsEnabled");
+    const root = document.documentElement;
+    const original = root.dataset.runtimePlatform;
+    try {
+      root.dataset.runtimePlatform = platform;
+      await renderLearning(<RuntimeProbe />);
+      await waitFor(() => expect(policy).toHaveBeenCalledWith(enabled));
+      expect(policy).not.toHaveBeenCalledWith(!enabled);
+    } finally {
+      if (original === undefined) delete root.dataset.runtimePlatform;
+      else root.dataset.runtimePlatform = original;
+    }
+  });
+
+  it("keeps widgets off when a Web build mounts inside an Android bridge", async () => {
+    vi.stubGlobal("OctosNativeAudio", {});
+    const policy = vi.spyOn(InfiniteBoardView.prototype, "setSandboxWidgetsEnabled");
+    await renderLearning(<RuntimeProbe />);
+    await waitFor(() => expect(policy).toHaveBeenCalledWith(false));
+    expect(policy).not.toHaveBeenCalledWith(true);
+  });
+
+  it("updates the guest camera floor and insets together when resizing from phone to TV", async () => {
+    const observers = new Set<() => void>();
+    vi.stubGlobal("ResizeObserver", class {
+      private callback: () => void;
+      constructor(callback: () => void) { this.callback = callback; }
+      observe(target: Element) {
+        if (target.classList.contains("learning-oll-board")) observers.add(this.callback);
+      }
+      unobserve() {}
+      disconnect() { observers.delete(this.callback); }
+    });
+    const floor = vi.spyOn(InfiniteBoardView.prototype, "setAutomaticCameraMinimumScale");
+    const insets = vi.spyOn(InfiniteBoardView.prototype, "setViewportInsets");
+    await renderLearning(<div data-guest-course=""><OllLessonBoard runtime={null} /></div>);
+    const board = screen.getByTestId("oll-lesson-board");
+    const resize = (width: number, height: number) => {
+      Object.defineProperties(board, {
+        clientWidth: { value: width, configurable: true },
+        clientHeight: { value: height, configurable: true },
+      });
+      observers.forEach(refresh => refresh());
+    };
+    resize(844, 390);
+    await waitFor(() => expect(insets).toHaveBeenLastCalledWith(expect.objectContaining({ top: 56, bottom: 60 })));
+    expect(floor).toHaveBeenLastCalledWith(.45);
+    resize(960, 540);
+    await waitFor(() => expect(insets).toHaveBeenLastCalledWith(expect.objectContaining({ top: 92, bottom: 120 })));
+    expect(floor).toHaveBeenLastCalledWith(.9);
+  });
+
   it("uses compact insets only for an embedded lesson board and keeps workspace toolbar space", async () => {
     const insets = vi.spyOn(InfiniteBoardView.prototype, "setViewportInsets");
     await renderLearning(<><OllLessonBoard embedded runtime={null} /><OllLessonBoard runtime={null} /></>);

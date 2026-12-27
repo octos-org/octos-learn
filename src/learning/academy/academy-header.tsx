@@ -1,7 +1,7 @@
 import { useLocale } from "@/i18n/use-locale";
 import { localizedCatalog, tr } from "@/i18n";
 import { Award, Gamepad2, Landmark, LogOut, ScrollText, Settings, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 
 import { useAuth } from "@/auth/auth-context";
@@ -27,7 +27,7 @@ export const ACADEMY_PLACES = localizedCatalog([
  */
 export const ARCADE_ENTRY_ENABLED = import.meta.env.VITE_ARCADE_ENTRY === "true";
 
-export function AcademyHeader({ arcadeEntry = ARCADE_ENTRY_ENABLED }: { arcadeEntry?: boolean } = {}) {
+export function AcademyHeader({ arcadeEntry = ARCADE_ENTRY_ENABLED, guestAction }: { arcadeEntry?: boolean; guestAction?: ReactNode } = {}) {
   useLocale();
   const { token, logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -63,7 +63,7 @@ export function AcademyHeader({ arcadeEntry = ARCADE_ENTRY_ENABLED }: { arcadeEn
             </button>
           </>
         ) : (
-          <Link to="/login">{tr("登录")}</Link>
+          <>{guestAction}<Link to="/login">{tr("登录")}</Link></>
         )}
       </nav>
     </header>

@@ -20,7 +20,7 @@ export function useOllStageNarration(runtime: StageRuntime | null | undefined) {
   const onPlaybackComplete = useCallback((beatId: string, playbackKey?: number) => {
     runtimeRef.current?.completeNarration(beatId, playbackKey);
   }, []);
-  // The clip's clock, attached before its start is reported: while it plays, the stage keeps the voice's time.
+  // While a clip plays, its clock drives the stage for this playback request.
   const onStageClock = useCallback((beatId: string, clock: AudioPlaybackClock | null, playbackKey?: number) => {
     if (playbackKey === undefined) return;
     runtimeRef.current?.attachMediaClock(beatId, playbackKey, clock);

@@ -1,4 +1,4 @@
-// Prepares locked CoursePack archives for offline local-first playback in APK builds.
+// Prepares locked CoursePack archives for offline local-first playback in app and showcase builds.
 
 import { createHash } from "node:crypto";
 import {
@@ -18,6 +18,9 @@ const lockPath = process.env.OCTOS_EMBEDDED_PACKS_JSON?.trim()
 const outputRoot = join(root, "public", "course-packs", "embedded");
 
 if (!existsSync(lockPath)) {
+  if (process.argv.includes("--web") && (process.env.OCTOS_EMBEDDED_PACKS_JSON || process.env.OCTOS_WEB_COURSE_PACK_DIR)) {
+    throw new Error("Missing showcase CoursePack lock");
+  }
   console.log(`[prepare-embedded] no lock file at ${lockPath}, skipping embedded course assets`);
   rmSync(outputRoot, { recursive: true, force: true });
   process.exit(0);
@@ -48,6 +51,17 @@ function encodedPath(path) {
 // Clean target directory before writing
 rmSync(outputRoot, { recursive: true, force: true });
 
+const web = process.argv.includes("--web");
+const cacheDir = join(root, "node_modules", ".cache", "course-packs");
+const archiveDirectory = web && process.env.OCTOS_WEB_COURSE_PACK_DIR?.trim();
+const cacheName = pack => `${pack.packId}-${pack.version}-${pack.archiveSha256}.ocpack`;
+// A source checkout does not include the separately distributed course library.
+// Explicit release inputs are mandatory once selected. Never publish a partial set.
+if (web && !archiveDirectory && !process.env.OCTOS_EMBEDDED_PACKS_JSON
+  && !lock.packs.some(pack => existsSync(join(cacheDir, cacheName(pack))))) {
+  console.warn("[prepare-embedded] No reviewed archives. Showing local sample lessons only. Set OCTOS_WEB_COURSE_PACK_DIR to include the locked showcase.");
+  process.exit(0);
+}
 const entries = [];
 for (const pinned of lock.packs) {
   if (!identity.test(pinned.packId) || !version.test(pinned.version)
@@ -56,11 +70,15 @@ for (const pinned of lock.packs) {
     throw new Error(`Invalid pinned CoursePack identity: ${JSON.stringify(pinned)}`);
   }
   const base = `/api/learn/course-packs/${pinned.packId}/${pinned.version}`;
-  const cacheDir = join(root, "node_modules", ".cache", "course-packs");
   mkdirSync(cacheDir, { recursive: true });
-  const cacheFile = join(cacheDir, `${pinned.packId}-${pinned.version}-${pinned.archiveSha256}.ocpack`);
+  const cacheFile = join(cacheDir, cacheName(pinned));
   let archive;
-  if (existsSync(cacheFile)) {
+  if (archiveDirectory) {
+    archive = new Uint8Array(readFileSync(join(archiveDirectory, pinned.packId, pinned.version, "archive.ocpack")));
+    if (archive.byteLength !== pinned.archiveBytes || sha256(archive) !== pinned.archiveSha256) {
+      throw new Error(`Pinned archive changed: ${pinned.packId}@${pinned.version}`);
+    }
+  } else if (existsSync(cacheFile)) {
     const cachedBytes = readFileSync(cacheFile);
     if (cachedBytes.byteLength === pinned.archiveBytes && sha256(cachedBytes) === pinned.archiveSha256) {
       archive = new Uint8Array(cachedBytes);
@@ -114,6 +132,14 @@ for (const pinned of lock.packs) {
     locale: pack.manifest.locale,
     subject: pack.manifest.subject,
     grade: pack.manifest.grade,
+    ...(web && {
+      gradeStage: pinned.gradeStage ?? ({ "secondary-age-12-14": "middle", "highschool-mathematics": "high",
+        "primary-age-8-9": "primary", "college-calculus": "general" })[pack.manifest.grade],
+      topics: pinned.topics ?? [pack.manifest.title],
+      featured: pinned.featured ?? pinned.packId === "trig-unit-circle-to-sine",
+      hasInteractiveWidget: pack.manifest.capabilities.interactiveWhiteboard,
+      durationMinutes: Math.ceil(pack.manifest.durationSeconds / 60),
+    }),
     durationSeconds: pack.manifest.durationSeconds,
     minimumPlayerVersion: pack.manifest.minimumPlayerVersion,
     capabilities: pack.manifest.capabilities,

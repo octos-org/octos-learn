@@ -1,5 +1,8 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Outlet, useLocation } from "react-router-dom";
+import { showcaseCatalog, showcaseEntry } from "./test/showcase-catalog";
+import { resetEmbeddedCoursePackCatalogCache } from "./learning/course-pack/course-pack-catalog";
+import { tr } from "./i18n";
+import { fireEvent, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppRoutes } from "./App";
@@ -16,18 +19,20 @@ vi.mock("./settings/settings-api", () => ({
   })),
 }));
 
+const auth = vi.hoisted(() => ({ token: "signed-in" as string | null }));
+vi.mock("./auth/auth-context", () => ({ useAuth: () => auth }));
+
 beforeEach(() => {
+  auth.token = "signed-in";
+  resetEmbeddedCoursePackCatalogCache();
   localStorage.setItem("octos-learn:setup-skipped:configured", "yes");
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
-
-vi.mock("./auth/auth-guard", () => ({
-  AuthGuard: () => <Outlet />,
-}));
 
 vi.mock("./auth/login-page", () => ({
   LoginPage: () => <div>login-page</div>,
@@ -112,6 +117,78 @@ describe("Octos Learn routes", () => {
       "/board?course-pack=contract-smoke",
     ));
     expect(screen.getByText("learning-page")).toBeTruthy();
+  });
+
+  function mockCatalogs() {
+    auth.token = null;
+    const lookup = vi.fn(async (url: string) => Response.json({
+      schemaVersion: 1, generatedAt: "fixture",
+      packs: [showcaseEntry("math", url === "/api/learn/course-packs" ? "0.1.2" : "0.1.1")],
+    }));
+    vi.stubGlobal("fetch", lookup);
+    return lookup;
+  }
+
+  it("opens a reviewed guest version without waiting for the public catalog", async () => {
+    const lookup = mockCatalogs();
+    renderRoute("/course/math?version=0.1.1");
+    expect(await screen.findByText("learning-page")).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toBe("/board?course-pack=math&course-version=0.1.1&course-mode=preview");
+    expect(lookup).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    "/course/math?version=0.1.2&mode=learn&collection=linear-functions",
+    "/board?course-pack=math&course-version=0.1.2&course-mode=preview",
+  ])("preserves the exact public-only destination through sign-in for %s", async path => {
+    mockCatalogs();
+    const view = renderRoute(path);
+    expect(await screen.findByText("login-page")).toBeTruthy();
+    const redirect = new URL(screen.getByTestId("location").textContent!, "https://example.org").searchParams.get("redirect");
+    expect(redirect).toBe(path);
+    view.unmount();
+    auth.token = "signed-in";
+    renderRoute(redirect!);
+    expect(await screen.findByText("learning-page")).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toContain("/board?course-pack=math&course-version=0.1.2");
+  });
+
+  it.each([
+    "/course/math?version=9.9.9",
+    "/board?course-pack=math&course-version=9.9.9&course-mode=preview",
+  ])("offers retry and home for an obsolete version at %s", async path => {
+    const lookup = mockCatalogs();
+    renderRoute(path);
+    fireEvent.click(await screen.findByRole("button", { name: tr("重试") }));
+    expect(await screen.findByRole("heading", { name: tr("这节课暂时无法打开") })).toBeTruthy();
+    expect(lookup).toHaveBeenCalledTimes(4);
+    expect(screen.getByTestId("location").textContent).toBe(path);
+    fireEvent.click(screen.getByRole("button", { name: tr("返回首页") }));
+    expect(await screen.findByText("course-launcher")).toBeTruthy();
+  });
+
+  it.each(["course-5?version=9.9.9", "unknown?version=0.1.3", "course-5?version=invalid", "course-5"])(
+    "keeps unavailable guest shares at /course/%s until the learner returns home", async share => {
+      auth.token = null;
+      vi.stubGlobal("fetch", vi.fn(async () => Response.json(showcaseCatalog())));
+      renderRoute("/course/" + share);
+      expect(await screen.findByRole("button", { name: tr("重试") })).toBeTruthy();
+      expect(screen.getByTestId("location").textContent).toBe("/course/" + share);
+      fireEvent.click(screen.getByRole("button", { name: tr("返回首页") }));
+      expect(await screen.findByText("course-launcher")).toBeTruthy();
+    });
+
+  it("re-fetches a failed guest catalog and opens only the reviewed version", async () => {
+    auth.token = null;
+    const lookup = vi.fn().mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json(showcaseCatalog()));
+    vi.stubGlobal("fetch", lookup);
+    renderRoute("/course/course-5?version=0.1.3");
+    fireEvent.click(await screen.findByRole("button", { name: tr("重试") }));
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(
+      "/board?course-pack=course-5&course-version=0.1.3&course-mode=preview",
+    ));
+    expect(lookup).toHaveBeenCalledTimes(3);
   });
 
   it("opens a version-pinned catalog course on the existing board", async () => {

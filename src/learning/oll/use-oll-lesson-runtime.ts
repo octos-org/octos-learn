@@ -203,6 +203,7 @@ interface OllLessonRuntimeOptions {
   history?: PlaybackHistoryBinding;
   source: string | null;
   storageKey: string;
+  transient?: boolean;
   autoPlay?: boolean;
   incremental?: boolean;
   narrationTiming?: "estimated" | "external";
@@ -213,6 +214,7 @@ interface OllLessonRuntimeOptions {
    * first course in the BrowserLessonSession.
    */
   startupSpeed?: number;
+  courseSpeed?: number;
   startupNarrationId?: string;
   startAtEnd?: boolean;
   topics?: OllLessonTopicDefinition[];
@@ -292,11 +294,13 @@ let nextVariableHandle = 0;
 export function useOllLessonRuntime({
   source,
   storageKey,
+  transient = false,
   history,
   autoPlay = false,
   incremental = false,
   narrationTiming = "estimated",
   startupSpeed = 1,
+  courseSpeed,
   startupNarrationId,
   startAtEnd = false,
   topics = EMPTY_TOPICS,
@@ -317,12 +321,15 @@ export function useOllLessonRuntime({
   const [storageError, setStorageError] = useState<Error | null>(null);
   useEffect(() => {
     let active = true;
-    void createIndexedPlaybackStore(storageKey, historyEnabled ? { onWrite: capture.write } : undefined).then(
+    const ready = transient
+      ? Promise.resolve<PlaybackStore>({ load: () => undefined, save() {}, remove() {} })
+      : createIndexedPlaybackStore(storageKey, historyEnabled ? { onWrite: capture.write } : undefined);
+    void ready.then(
       store => { if (active) setHydratedStore({ key: storageKey, store }); },
       error => { if (active) setStorageError(error instanceof Error ? error : new Error(String(error))); },
     );
     return () => { active = false; };
-  }, [storageKey, capture, historyEnabled]);
+  }, [storageKey, capture, historyEnabled, transient]);
   if (storageError) throw storageError;
   const playbackStore = hydratedStore?.key === storageKey ? hydratedStore.store : null;
   const session = useMemo(
@@ -416,6 +423,10 @@ export function useOllLessonRuntime({
     acceleratedStartupRef.current = null;
     setSessionSpeed(session, 1);
   }, [activeNarrationBeatId, session, setSessionSpeed]);
+
+  useEffect(() => {
+    if (session && courseSpeed !== undefined) setSessionSpeed(session, courseSpeed);
+  }, [session, courseSpeed, setSessionSpeed]);
 
   const stopCursorRef = useRef<number | null>(null);
   const outlineRef = useRef<OllLessonOutlineTopic[]>([]);

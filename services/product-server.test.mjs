@@ -42,6 +42,15 @@ test("the files the runbook installs are enough to start the service, with works
   const octosPort = await listen(octos);
   try {
     execFileSync("sh", ["-ec", command.replace(/RELEASE=.*/u, 'RELEASE="$1"'), "sh", release], { cwd: repository });
+    assert.match(runbook, /OCTOS_TRIAL_DB=\/var\/lib\/octos-learn\/learning\/trials.sqlite/u);
+    const trialDb = join(root, "learning", "trials.sqlite");
+    const cli = (...args) => execFileSync(process.execPath, ["scripts/trial-codes.mjs", ...args, "--db", trialDb],
+      { cwd: release, encoding: "utf8", env: { HOME: root, NODE_NO_WARNINGS: "1" } }).trim();
+    const code = cli("create", "--credits", "1", "--campaign", "staging");
+    assert.match(cli("list"), /staging/u);
+    assert.match(cli("stats"), /staging/u);
+    assert.equal(cli("revoke", "--code", code), "Revoked");
+    assert.ok((await readFile(trialDb)).length > 0);
     for (const worksheets of [false, true]) {
       const spare = createServer(), port = await listen(spare);
       await new Promise(resolve => spare.close(resolve));

@@ -111,7 +111,7 @@ function authHeaders(request) {
   if (!headers.authorization && !headers.cookie) throw new HttpError(401, "Authentication required.");
   return headers;
 }
-async function limitedText(response, limit, signal) {
+export async function limitedText(response, limit, signal) {
   return (await limitedBytes(response, limit, signal)).toString("utf8");
 }
 async function limitedBytes(response, limit, signal) {

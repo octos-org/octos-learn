@@ -1,3 +1,7 @@
+import { TrialAccess } from "@/byok/trial-access";
+import { useSignedInToken } from "./history/use-signed-in-token";
+import { canEnableSandboxWidgets } from "./oll/sandbox-widget-policy";
+import { isAndroidRuntime } from "./oll/board-chrome-insets";
 import { afterPaint } from "./after-paint";
 import { getLocale, tr, withLocale, type Locale } from "@/i18n";
 import { LessonText } from "@/learning/oll/lesson-text";
@@ -91,7 +95,6 @@ import { reflectionQuestionRequest } from "./reflection-question";
 import { isLessonDeliverySettled } from "./oll/lesson-delivery";
 import { useOllNarrationTts } from "./oll/use-oll-narration-tts";
 import { useOllStageNarration } from "./oll/use-oll-stage-narration";
-import type { AudioPlaybackClock } from "@/home/voice/audio-playback";
 import {
   buildOllLessonTopics,
   courseReplayStartStep,
@@ -497,7 +500,12 @@ export function LearningWorkspace({
 }: LearningWorkspaceProps) {
   useLocale();
   const { isJevDebuggerVisible, isTraceInspectorVisible } = useDebugSettings();
-  const coursePreview = Boolean(coursePack && courseAccessMode === "preview");
+  const signedIn = useSignedInToken();
+  const guestCourse = Boolean(coursePack?.isEmbedded && !signedIn && !isAndroidRuntime());
+  const coursePreview = guestCourse || Boolean(coursePack && courseAccessMode === "preview");
+  const [trialOpen, setTrialOpen] = useState(false);
+  const [showHint, setShowHint] = useState(true);
+  const [courseSpeed, setCourseSpeed] = useState(1);
   const history = useLearningHistoryRecorder(sessionId, !coursePreview && !ollFixture);
   const historyRecorder = history.recorder;
   const recordedQuestions = useRef(new Set<string>());
@@ -545,7 +553,7 @@ export function LearningWorkspace({
     return { memory: memory.status === "fulfilled" ? memory.value : null, runs: runs.status === "fulfilled" ? runs.value.runs : null,
       map: map.status === "fulfilled" ? map.value : null };
   }, { currentAccount: getToken, loadProfile: async (token, show) => readLearnerProfile(await openHistoryApi(token), show) }), []);
-  const runtime = useOminixRuntimeSummary();
+  const runtime = useOminixRuntimeSummary(!guestCourse);
   const modelConfigured = useContext(LearningModelContext);
   // Voice readiness also reports false before the profile runtime starts.
   // That is not a missing model configuration and must not block text input.
@@ -1145,7 +1153,9 @@ export function LearningWorkspace({
     autoPlay: Boolean(activeOllEvents) && playbackMode === "live" && !autoPlayHeld,
     incremental: Boolean(activeOllEvents),
     narrationTiming: "external",
-    startupSpeed: 6,
+    transient: guestCourse,
+    startupSpeed: guestCourse ? 1 : 6,
+    courseSpeed: guestCourse ? courseSpeed : undefined,
     startupNarrationId: startupNarration?.beatId,
     startAtEnd: Boolean(activeOllEvents) && playbackMode === "review",
     topics: activeOllTopics,
@@ -1284,6 +1294,7 @@ export function LearningWorkspace({
   // never on the path between submitting a question and the first lesson.
   const lessonContextFields = useRef(new Map<string, Set<LessonContextField>>());
   const scratchLessonSupported = useRef(false);
+  const widgetActions = useRef(new Set<string>());
   // Subject plugins each lesson action declares (subject plan P2), and each
   // turn's Jev subject answer until its lesson request is sent.
   const subjectPluginFields = useRef(new Map<string, string[]>());
@@ -1304,6 +1315,7 @@ export function LearningWorkspace({
     let cancelled = false, latest = 0;
     const lists: Record<string, SkillActionDefinition[]> = {};
     const readSupport = () => {
+      widgetActions.current.clear();
       const read = ++latest;
       // Upload ink only after a fresh selection lookup, independently of composer availability.
       scratchLessonSupported.current = false;
@@ -1311,6 +1323,14 @@ export function LearningWorkspace({
         void listSkillActions(sessionId, surface).then((list) => {
           if (cancelled || read !== latest) return;
           lists[surface] = list;
+          for (const action of list) {
+            const properties = action.input_schema?.properties as Record<string, unknown> | undefined;
+            const widget = properties?.sandbox_widgets_enabled;
+            if (action.available !== false && (widget === true || (widget && typeof widget === "object"
+              && (!("type" in widget) || widget.type === "boolean")))) {
+              widgetActions.current.add(action.id);
+            }
+          }
           const actions = [...(lists["learning.composer"] ?? []), ...(lists["learning.selection"] ?? [])];
           lessonContextFields.current = lessonContextSupport(actions);
           if (surface === "learning.selection") {
@@ -1321,7 +1341,7 @@ export function LearningWorkspace({
           subjectPluginFields.current = subjectPluginSupport(actions);
           componentScoresActions.current = componentScoresSupport(actions);
           languageAwareActions.current = new Set(actions.filter(action => "language" in ((action.input_schema as { properties?: Record<string, unknown> } | undefined)?.properties ?? {})).map(action => action.id));
-        }).catch(() => { /* keep known context fields; scratch stays disabled on lookup failure */ });
+        }).catch(() => { /* Keep known context fields, but require fresh widget and scratch support. */ });
       }
     };
     const onConnected = () => {
@@ -1452,6 +1472,8 @@ export function LearningWorkspace({
           learner_request: learnerRequest,
           request_source: requestSource === "camera" ? "current_image" : requestSource,
           language: lessonLanguage,
+          ...(widgetActions.current.has(actionId) && canEnableSandboxWidgets()
+            ? { sandbox_widgets_enabled: true } : {}),
           ...(teacherProfileText ? { teacher_profile: teacherProfileText } : {}),
           ...(learnerBackgroundText ? { learner_background: learnerBackgroundText } : {}),
           ...(currentLessonText ? { current_lesson: currentLessonText } : {}),
@@ -2183,7 +2205,7 @@ export function LearningWorkspace({
     const loadPersistedArtifacts = async () => {
       const version = ++requestVersion;
       try {
-        const files = await getSessionFiles(sessionId);
+        const files = guestCourse ? [] : await getSessionFiles(sessionId);
         if (cancelled || version !== requestVersion) return;
         setPersistedOllArtifacts(collectPersistedOllLessonArtifacts(files));
         setPersistedSelectionArtifacts(
@@ -2405,6 +2427,7 @@ export function LearningWorkspace({
     historyRecorder,
     learnTrace,
     packagedPlayback,
+    guestCourse,
     sessionId,
   ]);
 
@@ -2734,11 +2757,6 @@ export function LearningWorkspace({
     }
     completeOllNarration(narrationId, playbackKey);
   }, [completeOllNarration]);
-  const attachOllStageClock = stageNarration.onStageClock;
-  const handleStageClock = useCallback((narrationId: string, clock: AudioPlaybackClock | null, playbackKey?: number) => {
-    if (narrationId.startsWith("plain-reply:")) return;
-    attachOllStageClock(narrationId, clock, playbackKey);
-  }, [attachOllStageClock]);
   const resolvePackagedNarration = useCallback((narrationId: string) =>
     coursePack ? coursePackNarrationBlob(coursePack, narrationId) : null,
   [coursePack]);
@@ -2770,6 +2788,11 @@ export function LearningWorkspace({
     settled: lessonTeachersSettled,
   });
   const ollNarrationTts = useOllNarrationTts({
+    recordedOnly: guestCourse,
+    playbackRate: guestCourse ? courseSpeed : 1,
+    recordingDurationMs: guestCourse
+      ? coursePack?.pack.manifest.narration.segments.find(segment => segment.beatId === ollLesson?.currentBeatId)?.durationMs
+      : undefined,
     language: lessonOwnsNarration ? ollLesson?.language : undefined,
     upcomingLanguage: ollLesson?.nextNarration?.language,
     prewarmLanguage: startupNarration?.language,
@@ -2807,8 +2830,10 @@ export function LearningWorkspace({
     onPlaybackEnd: recordOllNarrationEnd,
     playbackKey: lessonOwnsNarration ? stageNarration.playbackKey : undefined,
     readStartOffsetMs: lessonOwnsNarration ? stageNarration.readStartOffsetMs : undefined,
-    onStageClock: lessonOwnsNarration ? handleStageClock : undefined,
+    onStageClock: lessonOwnsNarration ? stageNarration.onStageClock : undefined,
   });
+
+  const narrationError = guestCourse ? null : ollNarrationTts.error;
 
   const buildTurnText = useCallback(
     (turnId: string, mediaPaths: string[], visibleText: string) => {
@@ -3960,11 +3985,12 @@ export function LearningWorkspace({
               type="button"
               onClick={() => {
                 unlockAudio();
-                if (controlledOllLesson?.playing) controlledOllLesson.pause();
+                if (guestCourse && lessonDeliverySettled) controlledOllLesson?.restart();
+                else if (controlledOllLesson?.playing) controlledOllLesson.pause();
                 else controlledOllLesson?.play();
               }}
               aria-label={ollLesson.playing ? tr("暂停 OLL 课程") : tr("播放 OLL 课程")}
-              disabled={lessonDeliverySettled}
+              disabled={!guestCourse && lessonDeliverySettled}
             >
               {ollLesson.playing ? <Pause size={17} /> : <Play size={17} />}
             </button>
@@ -4006,6 +4032,10 @@ export function LearningWorkspace({
                 ? <Volume2 size={16} />
                 : <VolumeX size={16} />}
             </button>
+            {guestCourse && <select aria-label={tr("播放速度")} value={courseSpeed}
+              onChange={event => setCourseSpeed(Number(event.target.value))}>
+              {[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+            </select>}
             {backToWorksheet}
             {learnerCameraHeld || worksheetFocus.active ? (
               <button
@@ -4031,7 +4061,10 @@ export function LearningWorkspace({
           </div>
         ) : null}
         <div className="learning-workspace-actions">
-          {coursePreview ? (
+          {guestCourse ? <TrialAccess board open={trialOpen} onOpenChange={open => {
+            if (open && controlledOllLesson?.playing) controlledOllLesson.pause();
+            setTrialOpen(open);
+          }} /> : coursePreview ? (
             <button
               type="button"
               className="learning-mode-button is-active"
@@ -4079,6 +4112,8 @@ export function LearningWorkspace({
           )}
         </div>
       </header>
+      {guestCourse && showHint && <button className="guest-orientation" data-learning-board-occlusion=""
+        onClick={() => setShowHint(false)}>{tr("横屏观看，图形更清晰，拖动互动控件更方便")} ×</button>}
 
       {voiceEnabled && conv.state === "starting" ? (
         <div
@@ -4265,7 +4300,7 @@ export function LearningWorkspace({
         ollLesson?.failure ||
         conv.error ||
         conv.cameraError ||
-        ollNarrationTts.error) && (
+        narrationError) && (
         <div className="learning-error" role="alert">
           {sendError ??
             fileListError ??
@@ -4273,13 +4308,13 @@ export function LearningWorkspace({
             activeOllCompilation.error ??
             (ollLesson?.failure ? tr("课程已暂停：{{v0}}", { v0: ollLesson.failure.message }) : null) ??
             conv.error ??
-            ollNarrationTts.error}
+            narrationError}
           {/* The camera has its own button, so no other message may hide why it stayed off. */}
           {conv.cameraError ? ` ${conv.cameraError}` : null}
           {sendError && lessonModelErrorMessage(sendErrorCode) && (
             <> <button onClick={() => openCapabilitySettings("lesson")}>{tr("前往设置")}</button></>
           )}
-          {!sendError && ollNarrationTts.error && (
+          {!sendError && narrationError && (
             <> <button onClick={() => openCapabilitySettings("tts")}>{tr("检查旁白设置")}</button></>
           )}
         </div>
@@ -4291,7 +4326,7 @@ export function LearningWorkspace({
             : <>{tr("连接模型后即可生成课程和使用小章鱼辅助；手写和已有课程不受影响。") + " "}<button onClick={() => openCapabilitySettings("lesson")}>{tr("去连接模型")}</button></>}
         </div>
       )}
-      {!aiUnavailable && voiceEnabled && !runtime.inputReady && !runtime.loading && (
+      {!guestCourse && !aiUnavailable && voiceEnabled && !runtime.inputReady && !runtime.loading && (
         <div className="learning-runtime-warning" data-learning-board-occlusion="">
           {tr("语音暂不可用，你可以继续打字、上传题目和阅读课程。") + " "}<button onClick={() => openCapabilitySettings("asr")}>{tr("配置语音输入")}</button>
         </div>

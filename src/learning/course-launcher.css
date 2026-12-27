@@ -250,3 +250,52 @@
 @media (max-width: 540px) {
   .course-launcher-session-grid, [data-runtime-platform="android"] .course-launcher-session-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.guest-home .sample-actions a.sample-primary {
+  background: var(--teal);
+  color: white;
+  min-height: 50px;
+}
+.guest-home .sample-actions a.sample-primary:hover { background: #094e5b; }
+.showcase-kicker { display: block; color: var(--teal); margin-bottom: 14px; }
+.showcase { margin-bottom: 52px; }
+.showcase h2 { font-size: 26px; font-weight: 650; margin-bottom: 16px; }
+.showcase-filters {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+  padding: 4px 0;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.course-launcher:has(.showcase) { touch-action: auto; }
+.showcase-filters strong { margin-right: 12px; }
+.showcase-filters button { min-height: 42px; border-radius: 24px; padding: 0 18px; }
+.showcase-filters button[aria-pressed="true"] { color: white; background: var(--teal); }
+.showcase-filters button:hover:not([aria-pressed="true"]) { background: #e5ece5; }
+.showcase-grid {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 22px;
+}
+.showcase-grid a {
+  border: 1px solid #dadfd8;
+  background: #fffef9;
+  border-radius: 18px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+.showcase-grid a:hover { border-color: #669499; box-shadow: 0 5px 18px #1a564c13; }
+.showcase-grid img { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+.showcase-grid a > div { padding: 16px 20px 22px; }
+.showcase-grid small { color: var(--teal); font-weight: 600; }
+.showcase-grid h3 { font-size: 18px; font-weight: 600; margin: 6px 0 0; }
+.showcase-grid svg { display: inline; color: var(--teal); }
+@media (max-width: 540px) {
+  .guest-home .academy-brand span { display: none; }
+  .guest-home .academy-account { flex-wrap: wrap; }
+  .showcase-filters button { padding: 0 14px; }
+}

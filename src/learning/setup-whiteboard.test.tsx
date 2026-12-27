@@ -31,6 +31,7 @@ vi.mock("@/settings/settings-api", async () => {
   };
 });
 vi.mock("@/api/client", () => ({
+  getToken: () => "signed-in",
   request: mocks.request,
   setSelectedProfileId: mocks.selectProfile,
 }));

@@ -169,11 +169,12 @@ export function refreshOminixRuntimeSummary(): Promise<void> {
   return inFlight;
 }
 
-export function useOminixRuntimeSummary() {
+export function useOminixRuntimeSummary(enabled = true) {
   useLocale();
   const [summary, setSummary] = useState<OminixRuntimeSnapshot>(cachedSummary);
 
   useEffect(() => {
+    if (!enabled) return;
     listeners.add(setSummary);
     const unsubscribe = subscribeServices(() => { void refreshOminixRuntimeSummary(); });
     void refreshOminixRuntimeSummary();
@@ -198,7 +199,7 @@ export function useOminixRuntimeSummary() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("octos:native-speech-configured", onSpeechConfigured);
     };
-  }, []);
+  }, [enabled]);
 
   return {
     ...summary,
