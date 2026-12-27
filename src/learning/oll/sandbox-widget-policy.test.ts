@@ -16,6 +16,20 @@ describe("sandbox widget host policy", () => {
     vi.stubGlobal("navigator", { userAgent });
     expect(canEnableSandboxWidgets()).toBe(false);
   });
+  it.each(["Android", "aNdRoId"])("rejects %s Client Hints even with a desktop UA", platform => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0",
+      userAgentData: { platform },
+    });
+    expect(canEnableSandboxWidgets()).toBe(false);
+  });
+  it("allows desktop Chrome with non-Android Client Hints", () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0",
+      userAgentData: { platform: "Windows" },
+    });
+    expect(canEnableSandboxWidgets()).toBe(true);
+  });
   it.each(["window", "document", "navigator"])("fails closed without %s", name => {
     vi.stubGlobal(name, undefined);
     expect(canEnableSandboxWidgets()).toBe(false);

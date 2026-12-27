@@ -12,6 +12,8 @@ export function canEnableSandboxWidgets(): boolean {
     if (import.meta.env.MODE === "android" || typeof window === "undefined"
       || typeof document === "undefined" || !document.documentElement
       || typeof navigator === "undefined" || isAndroidRuntime()) return false;
+    const platform = (navigator as Navigator & { userAgentData?: { platform?: unknown } }).userAgentData?.platform;
+    if (typeof platform === "string" && /android/iu.test(platform)) return false;
     const ua = navigator.userAgent;
     return typeof ua === "string" && Boolean(ua.trim())
       && !/android|webview\b|;\s*wv\)/iu.test(ua)
