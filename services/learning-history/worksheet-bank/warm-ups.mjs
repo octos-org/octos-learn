@@ -22,7 +22,7 @@ const fact = ({ a, b }) => [a, b].sort().join();
 const foundation = [
   [
     {
-      family_id: "warm-up-add", taxonomy_topic_id: "mt_UQnAFPs83F",
+      family_id: "warm-up-add", taxonomy_topic_id: "cn:math:g2:column-sums",
       domain: () => pairs(TWO_DIGITS, TWO_DIGITS, ({ a, b }) => a + b <= 100),
       make({ a, b }) {
         const [tensA, tensB] = [a, b].map(number => Math.floor(number / 10)), ones = a % 10 + b % 10;
@@ -32,7 +32,7 @@ const foundation = [
       },
     },
     {
-      family_id: "warm-up-subtract", taxonomy_topic_id: "mt_cChv2j_-Da",
+      family_id: "warm-up-subtract", taxonomy_topic_id: "cn:math:g2:column-sums",
       domain: () => pairs(range(31, 99).filter(number => number % 10), TWO_DIGITS, ({ a, b }) => a - b >= 10),
       make({ a, b }) {
         const [tensA, tensB] = [a, b].map(number => Math.floor(number / 10)), [onesA, onesB] = [a % 10, b % 10];
@@ -44,38 +44,40 @@ const foundation = [
   ],
   [
     {
-      family_id: "warm-up-times", taxonomy_topic_id: "mt_wQ89AEXhz3", fact,
+      family_id: "warm-up-times", taxonomy_topic_id: "cn:math:g2:tables-seven-to-nine", fact,
       domain: () => pairs(TABLE, TABLE),
-      make: ({ a, b }) => ({ prompt: ask(`${a} × ${b}`), answer: a * b, explanation: `想口诀：${rhyme(a, b)}。所以 ${a} × ${b} = ${a * b}。` }),
+      make: ({ a, b }) => ({
+        taxonomy_topic_id: Math.max(a, b) <= 6 ? "cn:math:g2:tables-six" : "cn:math:g2:tables-seven-to-nine",
+        prompt: ask(`${a} × ${b}`), answer: a * b, explanation: `想口诀：${rhyme(a, b)}。所以 ${a} × ${b} = ${a * b}。` }),
     },
     {
-      family_id: "warm-up-divide", taxonomy_topic_id: "mt_WX30dzi4dt", fact,
+      family_id: "warm-up-divide", taxonomy_topic_id: "cn:math:g2:quotient", fact,
       domain: () => pairs(TABLE, TABLE),
       make: ({ a, b }) => ({ prompt: ask(`${a * b} ÷ ${a}`), answer: b, explanation: `想口诀：${rhyme(a, b)}。所以 ${a * b} ÷ ${a} = ${b}。` }),
     },
   ],
   [
     {
-      family_id: "warm-up-times-then-add", taxonomy_topic_id: "mt_WX30dzi4dt",
+      family_id: "warm-up-times-then-add", taxonomy_topic_id: "cn:math:g2:mixed-operations",
       domain: () => triples(range(2, 19), ({ a, b, c }) => a * b >= 10 && a * b + c <= 100),
       make: ({ a, b, c }) => ({ prompt: ask(`${a} × ${b} + ${c}`), answer: a * b + c,
         explanation: `先算乘法，${a} × ${b} = ${a * b}。再算加法，${a * b} + ${c} = ${a * b + c}。` }),
     },
     {
-      family_id: "warm-up-subtract-times", taxonomy_topic_id: "mt_WX30dzi4dt",
+      family_id: "warm-up-subtract-times", taxonomy_topic_id: "cn:math:g2:mixed-operations",
       domain: () => triples(range(30, 99), ({ a, b, c }) => a * b >= 10 && c - a * b >= 2 && c - a * b <= 40),
       make: ({ a, b, c }) => ({ prompt: ask(`${c} - ${a} × ${b}`), answer: c - a * b,
         explanation: `先算乘法，${a} × ${b} = ${a * b}。再算减法，${c} - ${a * b} = ${c - a * b}。` }),
     },
     {
-      family_id: "warm-up-divide-then-add", taxonomy_topic_id: "mt_WX30dzi4dt",
+      family_id: "warm-up-divide-then-add", taxonomy_topic_id: "cn:math:g2:mixed-operations",
       domain: () => triples(range(11, 49), ({ a, b }) => a * b >= 10),
       make: ({ a, b, c }) => ({ prompt: ask(`${a * b} ÷ ${a} + ${c}`), answer: b + c,
         explanation: `先算除法，${a * b} ÷ ${a} = ${b}。再算加法，${b} + ${c} = ${b + c}。` }),
     },
   ],
 ].map(group => group.map(family => ({ kind: "calculation", level: 1, topic: "arithmetic", ...family })));
-const round = "mt_oDU_8zMZjp", mixed = "mt_WX30dzi4dt", inverse = "mt_xZvDCYA5Ae";
+const round = "cn:math:g2:round-sums", mixed = "cn:math:g2:mixed-operations", inverse = "cn:math:g3:working-backward";
 const family = (id, taxonomy_topic_id, domain, make) => ({
   family_id: `warm-up-${id}`, topic: "arithmetic", level: taxonomy_topic_id === mixed ? 2 : 3,
   kind: "calculation", taxonomy_topic_id, domain, make,

@@ -1,0 +1,4242 @@
+{
+  "subject": "Physics",
+  "topics": [
+    {
+      "id": "cn:phys:g8:reference",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第一章·机械运动",
+      "name": "机械运动的参照物与时空测量",
+      "nameEn": "Reference Objects and Measurements of Motion",
+      "description": "选定参照物，用长度和时间记录位置变化。",
+      "keywords": [
+        "参照物",
+        "相对运动",
+        "刻度尺",
+        "停表"
+      ],
+      "evidence": [
+        "分别以站台和车厢判断乘客的运动状态",
+        "根据分度值记录物体长度及单位"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:reference#choose-a-reference-object",
+          "name": "选择参照物",
+          "nameEn": "Choose a reference object"
+        },
+        {
+          "id": "cn:phys:g8:reference#read-a-ruler",
+          "name": "估读长度",
+          "nameEn": "Read a ruler"
+        },
+        {
+          "id": "cn:phys:g8:reference#time-an-interval",
+          "name": "测量时间间隔",
+          "nameEn": "Time an interval"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:phys:g8:speed",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第一章·机械运动",
+      "name": "路程时间图与平均速度测量",
+      "nameEn": "Distance–Time Graphs and Average Speed Measurements",
+      "description": "用总路程和总时间比较分段运动的快慢。",
+      "keywords": [
+        "平均速度",
+        "路程",
+        "时间",
+        "匀速直线运动"
+      ],
+      "evidence": [
+        "从图线找出停车时段",
+        "用斜面实验数据计算全程平均速度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:speed#convert-speed-units",
+          "name": "换算速度单位",
+          "nameEn": "Convert speed units"
+        },
+        {
+          "id": "cn:phys:g8:speed#read-distance-graphs",
+          "name": "读取路程图",
+          "nameEn": "Read distance graphs"
+        },
+        {
+          "id": "cn:phys:g8:speed#calculate-average-speed",
+          "name": "计算平均速度",
+          "nameEn": "Calculate average speed"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:reference",
+          "strength": "hard",
+          "reason": "路程和时间须对应同一参照物和过程"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:acoustics",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第二章·声现象",
+      "name": "声速、回声与声音的三种特性",
+      "nameEn": "Sound Speed, Echoes and the Three Properties of Sound",
+      "description": "用振动特征解释听觉差异，用往返时间处理回声测距。",
+      "keywords": [
+        "声速",
+        "回声",
+        "音调",
+        "响度",
+        "音色"
+      ],
+      "evidence": [
+        "从波形辨认频率和振幅的差异",
+        "由回声到达时间估算障碍物距离"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:acoustics#identify-transmission-conditions",
+          "name": "判断传声条件",
+          "nameEn": "Identify transmission conditions"
+        },
+        {
+          "id": "cn:phys:g8:acoustics#distinguish-sound-properties",
+          "name": "区分声音特性",
+          "nameEn": "Distinguish sound properties"
+        },
+        {
+          "id": "cn:phys:g8:acoustics#calculate-echo-distance",
+          "name": "计算回声距离",
+          "nameEn": "Calculate echo distance"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:speed",
+          "strength": "hard",
+          "reason": "回声测距需要速度与时间的关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:phases",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第三章·物态变化",
+      "name": "物态变化的吸放热与温度曲线",
+      "nameEn": "Heat Exchange and Temperature Curves During Phase Changes",
+      "description": "对照温度曲线和实验现象判断物态变化及热量传递方向。",
+      "keywords": [
+        "熔化",
+        "凝固",
+        "汽化",
+        "液化",
+        "升华",
+        "凝华"
+      ],
+      "evidence": [
+        "标出晶体熔化时持续吸热的区间",
+        "判断露和霜形成时的初末状态"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:phases#read-a-thermometer",
+          "name": "读取温度计",
+          "nameEn": "Read a thermometer"
+        },
+        {
+          "id": "cn:phys:g8:phases#classify-phase-changes",
+          "name": "识别六种变化",
+          "nameEn": "Classify phase changes"
+        },
+        {
+          "id": "cn:phys:g8:phases#interpret-temperature-plateaus",
+          "name": "分析恒温段",
+          "nameEn": "Interpret temperature plateaus"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:reference",
+          "strength": "soft",
+          "reason": "按固定时间间隔采集温度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:mirrors",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第四章·光现象",
+      "name": "光的反射定律与平面镜成像作图",
+      "nameEn": "Law of Reflection and Plane Mirror Ray Diagrams",
+      "description": "用反射定律和轴对称关系确定反射光线和虚像位置。",
+      "keywords": [
+        "法线",
+        "反射角",
+        "平面镜",
+        "虚像"
+      ],
+      "evidence": [
+        "过入射点作法线并标对反射角",
+        "用两条反射光线的反向延长线确定像点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:mirrors#draw-a-normal",
+          "name": "画法线",
+          "nameEn": "Draw a normal"
+        },
+        {
+          "id": "cn:phys:g8:mirrors#compare-incidence-and-reflection-angles",
+          "name": "比较入射角与反射角",
+          "nameEn": "Compare incidence and reflection angles"
+        },
+        {
+          "id": "cn:phys:g8:mirrors#locate-mirror-images",
+          "name": "定位镜像",
+          "nameEn": "Locate mirror images"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:phys:g8:bending",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第四章·光现象",
+      "name": "跨介质光路偏折与白光色散",
+      "nameEn": "Ray Bending Across Media and White Light Dispersion",
+      "description": "用光线跨越空气和水时的偏折解释视深及分光现象。",
+      "keywords": [
+        "光的折射",
+        "光路可逆",
+        "色散",
+        "光谱"
+      ],
+      "evidence": [
+        "画出光从空气斜射入水的偏折方向",
+        "解释棱镜后出现彩色光带的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:bending#predict-ray-bending",
+          "name": "判断偏折方向",
+          "nameEn": "Predict ray bending"
+        },
+        {
+          "id": "cn:phys:g8:bending#reverse-a-light-path",
+          "name": "反推入射光路",
+          "nameEn": "Reverse a light path"
+        },
+        {
+          "id": "cn:phys:g8:bending#recognize-dispersion",
+          "name": "辨认色散",
+          "nameEn": "Recognize dispersion"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:mirrors",
+          "strength": "hard",
+          "reason": "用界面法线作角度基准"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:lens",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第五章·透镜及其应用",
+      "name": "凸透镜成像规律与光具座实验",
+      "nameEn": "Convex Lens Imaging on an Optical Bench",
+      "description": "改变物距归纳像的大小、正倒和虚实，联系照相与放大。",
+      "keywords": [
+        "焦距",
+        "物距",
+        "像距",
+        "实像",
+        "虚像"
+      ],
+      "evidence": [
+        "调节烛焰、透镜和光屏中心至同一高度",
+        "预测物体从二倍焦距外移向焦点时实像的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:lens#measure-focal-length",
+          "name": "测定焦距",
+          "nameEn": "Measure focal length"
+        },
+        {
+          "id": "cn:phys:g8:lens#focus-a-screen",
+          "name": "调节光屏",
+          "nameEn": "Focus a screen"
+        },
+        {
+          "id": "cn:phys:g8:lens#classify-imaging-ranges",
+          "name": "归纳成像区间",
+          "nameEn": "Classify imaging ranges"
+        },
+        {
+          "id": "cn:phys:g8:lens#explain-vision-correction",
+          "name": "解释视力矫正",
+          "nameEn": "Explain vision correction"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:bending",
+          "strength": "hard",
+          "reason": "透镜借折射改变光束方向"
+        },
+        {
+          "id": "cn:phys:g8:mirrors",
+          "strength": "soft",
+          "reason": "区分实际会聚和反向延长相交"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:density",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第六章·质量与密度",
+      "name": "质量体积关系与密度图像",
+      "nameEn": "Mass–Volume Relations and Density Graphs",
+      "description": "从同种均匀物质的质量与体积比值建立密度概念。",
+      "keywords": [
+        "质量",
+        "体积",
+        "密度",
+        "斜率"
+      ],
+      "evidence": [
+        "解释切去一半后剩余部分密度的变化",
+        "在质量为纵轴的图中比较两种材料密度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:density#distinguish-mass-from-density",
+          "name": "区分质量与密度",
+          "nameEn": "Distinguish mass from density"
+        },
+        {
+          "id": "cn:phys:g8:density#convert-density-units",
+          "name": "换算密度单位",
+          "nameEn": "Convert density units"
+        },
+        {
+          "id": "cn:phys:g8:density#interpret-graph-slopes",
+          "name": "解释图线斜率",
+          "nameEn": "Interpret graph slopes"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:speed",
+          "strength": "soft",
+          "reason": "借用速度的比值定义理解密度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:density-lab",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版八上物理·第六章·质量与密度",
+      "name": "天平量筒测密度与实验误差",
+      "nameEn": "Measuring Density with a Balance and Graduated Cylinder",
+      "description": "根据物体形态安排称量和测体积的先后顺序。",
+      "keywords": [
+        "天平",
+        "量筒",
+        "排水法",
+        "测量误差"
+      ],
+      "evidence": [
+        "用排水前后示数差求沉底石块体积",
+        "判断量筒中液体残留对转移称量结果的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:density-lab#level-a-balance",
+          "name": "调平天平",
+          "nameEn": "Level a balance"
+        },
+        {
+          "id": "cn:phys:g8:density-lab#read-a-meniscus",
+          "name": "读取液面",
+          "nameEn": "Read a meniscus"
+        },
+        {
+          "id": "cn:phys:g8:density-lab#analyze-transfer-losses",
+          "name": "分析残留误差",
+          "nameEn": "Analyze transfer losses"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:density",
+          "strength": "hard",
+          "reason": "将独立测得的质量与体积代入密度关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:forces",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第七章·力",
+      "name": "力的示意图、弹力与重力测量",
+      "nameEn": "Force Diagrams and Measurements of Elastic Force and Weight",
+      "description": "用带箭头线段表示力，探究重力与质量的关系。",
+      "keywords": [
+        "力的三要素",
+        "弹力",
+        "重力",
+        "测力计"
+      ],
+      "evidence": [
+        "在斜面物体上画出竖直向下的重力",
+        "根据多组读数估算重力与质量之比"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:forces#mark-application-points",
+          "name": "标出作用点",
+          "nameEn": "Mark application points"
+        },
+        {
+          "id": "cn:phys:g8:forces#read-a-spring-scale",
+          "name": "读弹簧测力计",
+          "nameEn": "Read a spring scale"
+        },
+        {
+          "id": "cn:phys:g8:forces#find-weight-per-unit-mass",
+          "name": "求重力质量比",
+          "nameEn": "Find weight per unit mass"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:density",
+          "strength": "soft",
+          "reason": "联系质量比较物体所受的重力"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:inertia",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第八章·运动和力",
+      "name": "牛顿第一定律、惯性与二力平衡",
+      "nameEn": "Newton’s First Law, Inertia and Two-Force Equilibrium",
+      "description": "从阻力逐步减小的实验推理无外力情形，判断二力平衡条件。",
+      "keywords": [
+        "惯性",
+        "阻力",
+        "二力平衡",
+        "运动状态"
+      ],
+      "evidence": [
+        "说明小车实验中为何保持释放高度相同",
+        "辨别一对平衡力和一对相互作用力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:inertia#infer-ideal-motion",
+          "name": "推理理想运动",
+          "nameEn": "Infer ideal motion"
+        },
+        {
+          "id": "cn:phys:g8:inertia#explain-inertia",
+          "name": "解释惯性现象",
+          "nameEn": "Explain inertia"
+        },
+        {
+          "id": "cn:phys:g8:inertia#check-two-force-balance",
+          "name": "判别二力平衡",
+          "nameEn": "Check two-force balance"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:forces",
+          "strength": "hard",
+          "reason": "根据受力物体和方向判断平衡"
+        },
+        {
+          "id": "cn:phys:g8:speed",
+          "strength": "hard",
+          "reason": "识别匀速直线运动"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:friction",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第八章·运动和力",
+      "name": "滑动摩擦力的变量控制实验",
+      "nameEn": "Controlled Experiments on Sliding Friction",
+      "description": "用水平匀速拉动时的拉力间接测量滑动摩擦力。",
+      "keywords": [
+        "滑动摩擦力",
+        "压力",
+        "粗糙程度",
+        "匀速拉动"
+      ],
+      "evidence": [
+        "从实验表中选出只改变压力的两组",
+        "解释加速拉动时不能直接用拉力替代摩擦力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:friction#determine-friction-direction",
+          "name": "确定摩擦方向",
+          "nameEn": "Determine friction direction"
+        },
+        {
+          "id": "cn:phys:g8:friction#control-contact-conditions",
+          "name": "控制接触条件",
+          "nameEn": "Control contact conditions"
+        },
+        {
+          "id": "cn:phys:g8:friction#measure-force-through-equilibrium",
+          "name": "用平衡测力",
+          "nameEn": "Measure force through equilibrium"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:inertia",
+          "strength": "hard",
+          "reason": "二力平衡给出等大关系"
+        },
+        {
+          "id": "cn:phys:g8:forces",
+          "strength": "hard",
+          "reason": "用测力计记录拉力"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:pressure",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第九章·压强",
+      "name": "固体压力、受力面积与压强计算",
+      "nameEn": "Pressure Exerted by Solids and the Role of Contact Area",
+      "description": "结合放置方式确定实际受力面积，比较压力的作用效果。",
+      "keywords": [
+        "压力",
+        "压强",
+        "受力面积",
+        "帕斯卡"
+      ],
+      "evidence": [
+        "求多只支脚的总接触面积",
+        "解释同一砖块平放与侧放的压强差别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:pressure#identify-normal-force",
+          "name": "辨认正压力",
+          "nameEn": "Identify normal force"
+        },
+        {
+          "id": "cn:phys:g8:pressure#convert-area-units",
+          "name": "换算面积",
+          "nameEn": "Convert area units"
+        },
+        {
+          "id": "cn:phys:g8:pressure#compute-contact-pressure",
+          "name": "计算接触压强",
+          "nameEn": "Compute contact pressure"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:forces",
+          "strength": "hard",
+          "reason": "先确定垂直作用于接触面的力"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:hydrostatics",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第九章·压强",
+      "name": "液体压强的深度规律与连通器",
+      "nameEn": "Hydrostatic Pressure, Depth and Communicating Vessels",
+      "description": "用液体密度和竖直深度比较静止液体内部的压强。",
+      "keywords": [
+        "液体压强",
+        "深度",
+        "液体密度",
+        "连通器"
+      ],
+      "evidence": [
+        "从液面量出测点的竖直深度",
+        "解释同种液体静止时开口连通器液面相平的条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:hydrostatics#read-a-manometer",
+          "name": "读取压强计",
+          "nameEn": "Read a manometer"
+        },
+        {
+          "id": "cn:phys:g8:hydrostatics#determine-vertical-depth",
+          "name": "确定竖直深度",
+          "nameEn": "Determine vertical depth"
+        },
+        {
+          "id": "cn:phys:g8:hydrostatics#compare-hydrostatic-pressures",
+          "name": "比较液体压强",
+          "nameEn": "Compare hydrostatic pressures"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:pressure",
+          "strength": "hard",
+          "reason": "把液柱重力折算到单位面积"
+        },
+        {
+          "id": "cn:phys:g8:density",
+          "strength": "hard",
+          "reason": "由液体密度确定等体积液体的质量"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:atmosphere",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第九章·压强",
+      "name": "大气压强测定与流速压强关系",
+      "nameEn": "Measuring Atmospheric Pressure and Relating Fluid Speed to Pressure",
+      "description": "用液柱平衡理解气压测量，在适用条件下比较流速与静压。",
+      "keywords": [
+        "大气压",
+        "气压计",
+        "流速",
+        "流体压强"
+      ],
+      "evidence": [
+        "由气压计液柱高度计算外界气压",
+        "解释向两纸片间吹气时纸片靠近的现象"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:atmosphere#identify-atmospheric-forces",
+          "name": "辨认气压作用",
+          "nameEn": "Identify atmospheric forces"
+        },
+        {
+          "id": "cn:phys:g8:atmosphere#convert-column-height-to-pressure",
+          "name": "换算液柱压强",
+          "nameEn": "Convert column height to pressure"
+        },
+        {
+          "id": "cn:phys:g8:atmosphere#analyze-flow-pressure-differences",
+          "name": "分析流体压差",
+          "nameEn": "Analyze flow pressure differences"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:hydrostatics",
+          "strength": "hard",
+          "reason": "液柱产生的压强可与大气压平衡"
+        },
+        {
+          "id": "cn:phys:g8:speed",
+          "strength": "soft",
+          "reason": "比较不同区域的流动快慢"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:buoyancy",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第十章·浮力",
+      "name": "阿基米德原理与物体浮沉条件",
+      "nameEn": "Archimedes’ Principle and Conditions for Floating and Sinking",
+      "description": "比较浮力与排开液体的重力，结合受力判断浮沉。",
+      "keywords": [
+        "浮力",
+        "排开液体",
+        "称重法",
+        "漂浮",
+        "悬浮"
+      ],
+      "evidence": [
+        "由物体在空气中和浸没水中时的测力计读数求浮力",
+        "由漂浮平衡求物体露出水面的体积比例"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:buoyancy#find-buoyancy-by-apparent-weight",
+          "name": "用称重法求浮力",
+          "nameEn": "Find buoyancy by apparent weight"
+        },
+        {
+          "id": "cn:phys:g8:buoyancy#calculate-displaced-fluid-weight",
+          "name": "计算排液重力",
+          "nameEn": "Calculate displaced fluid weight"
+        },
+        {
+          "id": "cn:phys:g8:buoyancy#predict-floating-or-sinking",
+          "name": "判断浮沉",
+          "nameEn": "Predict floating or sinking"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:hydrostatics",
+          "strength": "soft",
+          "reason": "上下表面的压强差有助于解释浮力"
+        },
+        {
+          "id": "cn:phys:g8:inertia",
+          "strength": "hard",
+          "reason": "漂浮和悬浮时受力平衡"
+        },
+        {
+          "id": "cn:phys:g8:density",
+          "strength": "hard",
+          "reason": "由排液体积求排液质量"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:work",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第十一章·功和机械能",
+      "name": "做功条件与机械功率计算",
+      "nameEn": "Conditions for Mechanical Work and Power Calculations",
+      "description": "判断力是否使物体沿力的方向移动，比较做功快慢。",
+      "keywords": [
+        "机械功",
+        "功率",
+        "距离",
+        "瓦特"
+      ],
+      "evidence": [
+        "说明水平搬运时竖直支持力做功情况",
+        "根据爬楼高度、体重和用时估算功率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:work#check-work-conditions",
+          "name": "判断做功条件",
+          "nameEn": "Check work conditions"
+        },
+        {
+          "id": "cn:phys:g8:work#calculate-mechanical-work",
+          "name": "计算机械功",
+          "nameEn": "Calculate mechanical work"
+        },
+        {
+          "id": "cn:phys:g8:work#compare-power-outputs",
+          "name": "比较功率",
+          "nameEn": "Compare power outputs"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:forces",
+          "strength": "hard",
+          "reason": "辨认力的方向"
+        },
+        {
+          "id": "cn:phys:g8:reference",
+          "strength": "hard",
+          "reason": "量取对应距离和时间"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:energy",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第十一章·功和机械能",
+      "name": "动能和势能的影响因素与转化",
+      "nameEn": "Factors Affecting Kinetic and Potential Energy",
+      "description": "用小球推动木块的距离比较动能，追踪摆动中的能量转化。",
+      "keywords": [
+        "动能",
+        "重力势能",
+        "弹性势能",
+        "机械能"
+      ],
+      "evidence": [
+        "选取等质量小球检验速度的作用",
+        "指出摆球从最高点到最低点的能量变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:energy#design-kinetic-energy-comparisons",
+          "name": "设计动能对照",
+          "nameEn": "Design kinetic energy comparisons"
+        },
+        {
+          "id": "cn:phys:g8:energy#compare-gravitational-energy",
+          "name": "比较重力势能",
+          "nameEn": "Compare gravitational energy"
+        },
+        {
+          "id": "cn:phys:g8:energy#track-energy-conversions",
+          "name": "追踪能量转化",
+          "nameEn": "Track energy conversions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:work",
+          "strength": "hard",
+          "reason": "用对木块做功的效果比较能量"
+        },
+        {
+          "id": "cn:phys:g8:speed",
+          "strength": "soft",
+          "reason": "控制或改变小球速度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g8:machines",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版八下物理·第十二章·简单机械",
+      "name": "杠杆平衡与滑轮组机械效率",
+      "nameEn": "Lever Balance and Pulley System Efficiency",
+      "description": "用力臂比较杠杆用力，用有用功和总功评价滑轮组。",
+      "keywords": [
+        "力臂",
+        "杠杆平衡",
+        "滑轮组",
+        "有用功",
+        "机械效率"
+      ],
+      "evidence": [
+        "画出支点到力的作用线的垂线段",
+        "由拉力和绳端位移求实际提升效率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g8:machines#draw-lever-arms",
+          "name": "画力臂",
+          "nameEn": "Draw lever arms"
+        },
+        {
+          "id": "cn:phys:g8:machines#apply-lever-balance",
+          "name": "应用平衡条件",
+          "nameEn": "Apply lever balance"
+        },
+        {
+          "id": "cn:phys:g8:machines#count-supporting-strands",
+          "name": "数承重绳段",
+          "nameEn": "Count supporting strands"
+        },
+        {
+          "id": "cn:phys:g8:machines#calculate-mechanical-efficiency",
+          "name": "求机械效率",
+          "nameEn": "Calculate mechanical efficiency"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:work",
+          "strength": "hard",
+          "reason": "分别计算有用功与总功"
+        },
+        {
+          "id": "cn:phys:g8:friction",
+          "strength": "soft",
+          "reason": "解释额外功的来源"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:internal",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十三章·内能",
+      "name": "分子热运动与内能改变的途径",
+      "nameEn": "Molecular Thermal Motion and Changes in Internal Energy",
+      "description": "用分子的无规则运动解释扩散，区分做功与热传递。",
+      "keywords": [
+        "扩散",
+        "分子热运动",
+        "内能",
+        "做功",
+        "热传递"
+      ],
+      "evidence": [
+        "比较不同温度下扩散快慢",
+        "解释压缩气体和加热气体都可使内能增加"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:internal#recognize-diffusion",
+          "name": "辨认扩散",
+          "nameEn": "Recognize diffusion"
+        },
+        {
+          "id": "cn:phys:g9:internal#relate-temperature-to-thermal-motion",
+          "name": "联系温度与热运动",
+          "nameEn": "Relate temperature to thermal motion"
+        },
+        {
+          "id": "cn:phys:g9:internal#identify-internal-energy-changes",
+          "name": "判断内能变化",
+          "nameEn": "Identify internal energy changes"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:energy",
+          "strength": "soft",
+          "reason": "联系机械能转化"
+        },
+        {
+          "id": "cn:phys:g8:phases",
+          "strength": "soft",
+          "reason": "区分温度变化与吸放热"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:heat-capacity",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十三章·内能",
+      "name": "比热容的实验比较与热量计算",
+      "nameEn": "Comparing Specific Heat Capacities and Calculating Heat",
+      "description": "用相同加热条件下的温升比较物质吸热本领。",
+      "keywords": [
+        "比热容",
+        "热量",
+        "温度变化",
+        "吸热"
+      ],
+      "evidence": [
+        "从加热曲线选择相同质量和温升的区间",
+        "计算一杯水降温放出的热量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:heat-capacity#control-heating-conditions",
+          "name": "控制加热条件",
+          "nameEn": "Control heating conditions"
+        },
+        {
+          "id": "cn:phys:g9:heat-capacity#compare-specific-heat-capacities",
+          "name": "比较比热容",
+          "nameEn": "Compare specific heat capacities"
+        },
+        {
+          "id": "cn:phys:g9:heat-capacity#calculate-sensible-heat",
+          "name": "计算显热",
+          "nameEn": "Calculate sensible heat"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:internal",
+          "strength": "hard",
+          "reason": "区分传递的热量和物体的内能"
+        },
+        {
+          "id": "cn:phys:g8:density",
+          "strength": "soft",
+          "reason": "从体积换算液体质量"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:engines",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十四章·内能的利用",
+      "name": "四冲程热机与燃料利用效率",
+      "nameEn": "Four-Stroke Heat Engines and Fuel Efficiency",
+      "description": "从活塞运动和气门状态识别冲程，追踪燃料能量去向。",
+      "keywords": [
+        "热机",
+        "冲程",
+        "热值",
+        "热机效率"
+      ],
+      "evidence": [
+        "在循环图中找出内能转化为机械能的冲程",
+        "用燃料热值和输出功求热机效率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:engines#identify-the-four-strokes",
+          "name": "辨认四个冲程",
+          "nameEn": "Identify the four strokes"
+        },
+        {
+          "id": "cn:phys:g9:engines#compute-heat-from-fuel",
+          "name": "计算燃烧放热",
+          "nameEn": "Compute heat from fuel"
+        },
+        {
+          "id": "cn:phys:g9:engines#analyze-energy-losses",
+          "name": "分析能量损失",
+          "nameEn": "Analyze energy losses"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:internal",
+          "strength": "hard",
+          "reason": "解释压缩和膨胀中的能量转化"
+        },
+        {
+          "id": "cn:phys:g8:machines",
+          "strength": "hard",
+          "reason": "沿用有用输出与总输入的比值"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:circuit",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十五章·电流和电路",
+      "name": "电荷定向移动与电路图识读",
+      "nameEn": "Charge Flow and Reading Circuit Diagrams",
+      "description": "从电荷运动认识电流，按元件连接关系转换实物图和电路图。",
+      "keywords": [
+        "电荷",
+        "电流",
+        "电流方向",
+        "通路",
+        "断路",
+        "短路"
+      ],
+      "evidence": [
+        "标出外电路中约定电流方向",
+        "找出导线直接跨接电源两极的错误"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:circuit#predict-charge-interactions",
+          "name": "判断电荷作用",
+          "nameEn": "Predict charge interactions"
+        },
+        {
+          "id": "cn:phys:g9:circuit#mark-current-direction",
+          "name": "标注电流方向",
+          "nameEn": "Mark current direction"
+        },
+        {
+          "id": "cn:phys:g9:circuit#translate-circuit-diagrams",
+          "name": "转换电路图",
+          "nameEn": "Translate circuit diagrams"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:phys:g9:meters",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十五至十六章·电流和电路、电压和电阻",
+      "name": "电流表与电压表的接法和读数",
+      "nameEn": "Connecting and Reading Ammeters and Voltmeters",
+      "description": "根据待测支路或元件选择电表接法和量程。",
+      "keywords": [
+        "电流表",
+        "电压表",
+        "量程",
+        "分度值"
+      ],
+      "evidence": [
+        "在低压电路图中接入两种电表",
+        "按选用的接线柱读出带单位的示数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:meters#select-a-meter",
+          "name": "选择电表",
+          "nameEn": "Select a meter"
+        },
+        {
+          "id": "cn:phys:g9:meters#connect-meter-terminals",
+          "name": "连接正负接线柱",
+          "nameEn": "Connect meter terminals"
+        },
+        {
+          "id": "cn:phys:g9:meters#read-meter-scales",
+          "name": "读取刻度",
+          "nameEn": "Read meter scales"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:circuit",
+          "strength": "hard",
+          "reason": "按电流方向和元件位置接表"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:networks",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十五至十六章·电流和电路、电压和电阻",
+      "name": "串联电路与并联电路的电流电压规律",
+      "nameEn": "Current and Voltage Laws for Series and Parallel Circuits",
+      "description": "从多组测量归纳串并联电路的电流和电压关系。",
+      "keywords": [
+        "串联",
+        "并联",
+        "干路",
+        "支路",
+        "电压分配"
+      ],
+      "evidence": [
+        "按节点辨认改画后的并联电路",
+        "由两支路电流求干路电流并核对电压"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:networks#identify-circuit-topology",
+          "name": "辨识连接方式",
+          "nameEn": "Identify circuit topology"
+        },
+        {
+          "id": "cn:phys:g9:networks#infer-current-rules",
+          "name": "归纳电流规律",
+          "nameEn": "Infer current rules"
+        },
+        {
+          "id": "cn:phys:g9:networks#infer-component-voltages",
+          "name": "推算元件电压",
+          "nameEn": "Infer component voltages"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:meters",
+          "strength": "hard",
+          "reason": "用电表记录各位置的电流和电压"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:resistance",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十六章·电压和电阻",
+      "name": "导体电阻的影响因素与滑动变阻器",
+      "nameEn": "Factors Affecting Resistance and Sliding Rheostats",
+      "description": "用对照实验研究导体电阻，按接入电阻丝长度判断变阻效果。",
+      "keywords": [
+        "电阻",
+        "长度",
+        "横截面积",
+        "滑动变阻器"
+      ],
+      "evidence": [
+        "挑出可比较横截面积影响的一对金属丝",
+        "标出滑片移动后接入电路的有效部分"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:resistance#control-wire-properties",
+          "name": "控制导线参数",
+          "nameEn": "Control wire properties"
+        },
+        {
+          "id": "cn:phys:g9:resistance#select-rheostat-terminals",
+          "name": "选择变阻器接线柱",
+          "nameEn": "Select rheostat terminals"
+        },
+        {
+          "id": "cn:phys:g9:resistance#predict-resistance-changes",
+          "name": "判断阻值变化",
+          "nameEn": "Predict resistance changes"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:meters",
+          "strength": "hard",
+          "reason": "相同电压下用电流比较导电能力"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:ohm",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十七章·欧姆定律",
+      "name": "欧姆定律的实验探究与伏安法测电阻",
+      "nameEn": "Testing Ohm’s Law and Measuring Resistance with Two Meters",
+      "description": "控制电阻或电压探究电流关系，利用电压和电流测量未知电阻。",
+      "keywords": [
+        "欧姆定律",
+        "伏安法",
+        "定值电阻",
+        "电流电压图"
+      ],
+      "evidence": [
+        "更换定值电阻后说明怎样恢复原电压",
+        "从多组数据求定值电阻并解释取平均值的条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:ohm#hold-voltage-constant",
+          "name": "控制两端电压",
+          "nameEn": "Hold voltage constant"
+        },
+        {
+          "id": "cn:phys:g9:ohm#interpret-current-voltage-graphs",
+          "name": "分析伏安图线",
+          "nameEn": "Interpret current–voltage graphs"
+        },
+        {
+          "id": "cn:phys:g9:ohm#find-unknown-resistance",
+          "name": "计算未知电阻",
+          "nameEn": "Find unknown resistance"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:resistance",
+          "strength": "hard",
+          "reason": "用变阻器调节电路"
+        },
+        {
+          "id": "cn:phys:g9:meters",
+          "strength": "hard",
+          "reason": "同时测量目标元件的电压和电流"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:dynamic",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十七章·欧姆定律",
+      "name": "动态电路的电表示数与故障判断",
+      "nameEn": "Meter Changes and Fault Diagnosis in Variable Circuits",
+      "description": "把开关或滑片变化转成等效电路，追踪各电表示数。",
+      "keywords": [
+        "动态电路",
+        "等效电阻",
+        "电路故障",
+        "滑片"
+      ],
+      "evidence": [
+        "画出开关闭合前后的两个等效图",
+        "用两只电表的读数排除一种故障假设"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:dynamic#simplify-networks",
+          "name": "化简电路",
+          "nameEn": "Simplify networks"
+        },
+        {
+          "id": "cn:phys:g9:dynamic#predict-meter-changes",
+          "name": "推断示数变化",
+          "nameEn": "Predict meter changes"
+        },
+        {
+          "id": "cn:phys:g9:dynamic#diagnose-circuit-faults",
+          "name": "定位故障",
+          "nameEn": "Diagnose circuit faults"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:ohm",
+          "strength": "hard",
+          "reason": "由电阻变化推断电流"
+        },
+        {
+          "id": "cn:phys:g9:networks",
+          "strength": "hard",
+          "reason": "根据串并联关系分配电压与电流"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:power",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十八章·电功率",
+      "name": "电能表计量与小灯泡实际功率",
+      "nameEn": "Energy Meter Readings and Actual Lamp Power",
+      "description": "由电能表读数计算耗电量，测量不同电压下灯泡的功率。",
+      "keywords": [
+        "电功",
+        "电能表",
+        "电功率",
+        "额定功率",
+        "实际功率"
+      ],
+      "evidence": [
+        "把两次示数之差换算成焦耳",
+        "从灯泡伏安数据找出额定功率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:power#read-energy-meters",
+          "name": "读取电能表",
+          "nameEn": "Read energy meters"
+        },
+        {
+          "id": "cn:phys:g9:power#convert-kilowatt-hours",
+          "name": "换算千瓦时",
+          "nameEn": "Convert kilowatt-hours"
+        },
+        {
+          "id": "cn:phys:g9:power#measure-lamp-power",
+          "name": "测定灯泡功率",
+          "nameEn": "Measure lamp power"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:meters",
+          "strength": "hard",
+          "reason": "测量灯泡两端电压和通过的电流"
+        },
+        {
+          "id": "cn:phys:g8:work",
+          "strength": "hard",
+          "reason": "功率表示单位时间内做的功"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:joule",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十八章·电功率",
+      "name": "焦耳定律与电流热效应辨析",
+      "nameEn": "Joule’s Law and the Heating Effect of Current",
+      "description": "用电流、电阻和时间估算电热，区分电热与总电功。",
+      "keywords": [
+        "焦耳定律",
+        "电热",
+        "电流",
+        "热效应",
+        "纯电阻"
+      ],
+      "evidence": [
+        "解释串联实验中不同电阻发热量的差异",
+        "判断电动机消耗的电能中哪部分变为线圈热量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:joule#compare-resistive-heating",
+          "name": "比较电热",
+          "nameEn": "Compare resistive heating"
+        },
+        {
+          "id": "cn:phys:g9:joule#calculate-joule-heating",
+          "name": "计算焦耳热",
+          "nameEn": "Calculate Joule heating"
+        },
+        {
+          "id": "cn:phys:g9:joule#distinguish-heat-from-electrical-work",
+          "name": "区分电热与电功",
+          "nameEn": "Distinguish heat from electrical work"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:power",
+          "strength": "hard",
+          "reason": "从电能去向辨认热量"
+        },
+        {
+          "id": "cn:phys:g9:networks",
+          "strength": "hard",
+          "reason": "串联保证电流相同"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:household",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第十九章·生活用电",
+      "name": "家庭电路图与过载短路保护",
+      "nameEn": "Household Wiring Diagrams and Overload Protection",
+      "description": "在家庭电路示意图中分析开关、支路与保护装置的作用。",
+      "keywords": [
+        "家庭电路",
+        "火线",
+        "保护接地",
+        "过载",
+        "短路"
+      ],
+      "evidence": [
+        "指出灯具开关在火线一侧的原因",
+        "根据用电器总功率判断可能的过载"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:household#identify-household-wires",
+          "name": "识别三种导线",
+          "nameEn": "Identify household wires"
+        },
+        {
+          "id": "cn:phys:g9:household#estimate-total-current",
+          "name": "估算干路电流",
+          "nameEn": "Estimate total current"
+        },
+        {
+          "id": "cn:phys:g9:household#distinguish-overloads-from-shorts",
+          "name": "区分过载和短路",
+          "nameEn": "Distinguish overloads from shorts"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:joule",
+          "strength": "hard",
+          "reason": "解释电流过大引起的发热"
+        },
+        {
+          "id": "cn:phys:g9:networks",
+          "strength": "hard",
+          "reason": "家庭用电器通常并联"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:magnetism",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第二十章·电与磁",
+      "name": "电流的磁效应与通电螺线管磁极",
+      "nameEn": "Magnetic Effects of Current and Solenoid Polarity",
+      "description": "由小磁针偏转识别电流的磁效应，用绕线方向判断磁极。",
+      "keywords": [
+        "磁场",
+        "磁感线",
+        "电生磁",
+        "安培定则",
+        "电磁铁"
+      ],
+      "evidence": [
+        "标出螺线管外部磁感线方向",
+        "预测电流反向后小磁针北极的指向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:magnetism#sketch-magnetic-fields",
+          "name": "描绘磁场",
+          "nameEn": "Sketch magnetic fields"
+        },
+        {
+          "id": "cn:phys:g9:magnetism#apply-the-right-hand-grip-rule",
+          "name": "应用右手螺旋定则",
+          "nameEn": "Apply the right-hand grip rule"
+        },
+        {
+          "id": "cn:phys:g9:magnetism#compare-electromagnets",
+          "name": "比较电磁铁磁性",
+          "nameEn": "Compare electromagnets"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:circuit",
+          "strength": "hard",
+          "reason": "先判断线圈内电流方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:induction",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第二十章·电与磁",
+      "name": "电动机受力与发电机电磁感应原理",
+      "nameEn": "Motor Forces and Electromagnetic Induction in Generators",
+      "description": "从电路是否供电和能量转化方向分辨电动与发电过程。",
+      "keywords": [
+        "电动机",
+        "发电机",
+        "电磁感应",
+        "切割磁感线"
+      ],
+      "evidence": [
+        "判断导体运动时闭合电路中能否出现感应电流",
+        "预测只改变磁场方向时通电导体受力的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:induction#predict-force-on-a-wire",
+          "name": "判断导体受力",
+          "nameEn": "Predict force on a wire"
+        },
+        {
+          "id": "cn:phys:g9:induction#identify-induction-conditions",
+          "name": "识别感应条件",
+          "nameEn": "Identify induction conditions"
+        },
+        {
+          "id": "cn:phys:g9:induction#compare-motor-and-generator-action",
+          "name": "比较机电转换",
+          "nameEn": "Compare motor and generator action"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:magnetism",
+          "strength": "hard",
+          "reason": "先识别磁场和电流的方向"
+        },
+        {
+          "id": "cn:phys:g9:power",
+          "strength": "soft",
+          "reason": "联系用电器的能量输入与输出"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:electromagnetic-waves",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第二十一章·信息的传递",
+      "name": "电磁波与现代通信",
+      "nameEn": "Electromagnetic Waves and Modern Communication",
+      "description": "比较声音和电磁波的传播条件，沿发送、传输和接收三个环节，追踪信息怎样通过无线电波或光纤中的光传递。",
+      "keywords": [
+        "信息的传递",
+        "电磁波",
+        "无线电波",
+        "卫星通信",
+        "光纤通信"
+      ],
+      "evidence": [
+        "解释航天员在舱外为什么能通过无线电交谈，却听不到对方直接发出的声音",
+        "画出一次跨城手机通话的示意图，标出手机到基站的无线段和光纤传输段"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:electromagnetic-waves#compare-wave-media",
+          "name": "比较声波与电磁波的传播条件",
+          "nameEn": "Compare propagation of sound and electromagnetic waves"
+        },
+        {
+          "id": "cn:phys:g9:electromagnetic-waves#trace-signal-paths",
+          "name": "追踪信号的发射与接收",
+          "nameEn": "Trace signals from transmitter to receiver"
+        },
+        {
+          "id": "cn:phys:g9:electromagnetic-waves#distinguish-communication-links",
+          "name": "辨别无线与光纤传输",
+          "nameEn": "Distinguish wireless and fiber-optic links"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:induction",
+          "strength": "soft",
+          "reason": "从电与磁的相互联系引出电磁波"
+        },
+        {
+          "id": "cn:phys:g8:acoustics",
+          "strength": "soft",
+          "reason": "用声音传播需要介质的现象作对照"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g9:energy-sustainability",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九年级全一册物理·第二十二章·能源与可持续发展",
+      "name": "能源分类、能量转化与可持续发展",
+      "nameEn": "Energy Sources, Energy Conversion and Sustainable Development",
+      "description": "追踪火电、核电和太阳能发电中的能量转化，从资源能否再生、供电条件和环境影响比较能源方案。",
+      "keywords": [
+        "可再生能源",
+        "化石能源",
+        "核能",
+        "太阳能",
+        "能量转化",
+        "可持续发展"
+      ],
+      "evidence": [
+        "把煤、铀和太阳能按能否再生分类，并说明分类依据",
+        "画出核电站从核能到电能的转化过程，指出哪些环节与燃煤发电相似",
+        "根据校园逐时用电量和光伏发电量，找出供电缺口并提出补充方案"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g9:energy-sustainability#classify-sources",
+          "name": "区分可再生与不可再生能源",
+          "nameEn": "Classify renewable and nonrenewable energy sources"
+        },
+        {
+          "id": "cn:phys:g9:energy-sustainability#trace-generation",
+          "name": "追踪发电中的能量转化",
+          "nameEn": "Trace energy conversions in power generation"
+        },
+        {
+          "id": "cn:phys:g9:energy-sustainability#compare-energy-options",
+          "name": "比较供能条件与环境影响",
+          "nameEn": "Compare energy availability and environmental impacts"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:induction",
+          "strength": "hard",
+          "reason": "分析汽轮发电机把机械能转化为电能的过程"
+        },
+        {
+          "id": "cn:phys:g9:engines",
+          "strength": "soft",
+          "reason": "燃料利用效率有助于解释发电过程中的能量损失"
+        },
+        {
+          "id": "cn:phys:g9:power",
+          "strength": "soft",
+          "reason": "比较发电量与用电量要能读懂电能数据"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:kinematics",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第一册·第一章 运动的描述",
+      "name": "质点模型、位移与瞬时速度",
+      "nameEn": "Particle Models, Displacement and Instantaneous Velocity",
+      "description": "用一维坐标和时间间隔描述质点速度及其变化。",
+      "keywords": [
+        "质点",
+        "参考系",
+        "位移",
+        "瞬时速度",
+        "加速度"
+      ],
+      "evidence": [
+        "判断研究车轮转动时能否忽略车的大小",
+        "由折返过程求平均速度和平均速率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:kinematics#choose-a-particle-model",
+          "name": "选择质点模型",
+          "nameEn": "Choose a particle model"
+        },
+        {
+          "id": "cn:phys:g10:kinematics#assign-displacement-signs",
+          "name": "确定位移符号",
+          "nameEn": "Assign displacement signs"
+        },
+        {
+          "id": "cn:phys:g10:kinematics#compute-acceleration",
+          "name": "求速度变化率",
+          "nameEn": "Compute acceleration"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:reference",
+          "strength": "hard",
+          "reason": "建系前先确定参考系"
+        },
+        {
+          "id": "cn:phys:g8:speed",
+          "strength": "hard",
+          "reason": "区分路程平均速率和位移平均速度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:acceleration",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第一册·第二章 匀变速直线运动的研究",
+      "name": "匀变速直线运动公式与图像互译",
+      "nameEn": "Equations and Graphs for Constant Acceleration",
+      "description": "将初始条件、运动公式和图像的斜率与面积对应起来。",
+      "keywords": [
+        "匀变速直线运动",
+        "速度时间图",
+        "位移时间图",
+        "自由落体"
+      ],
+      "evidence": [
+        "由速度图线与时间轴围成的有向面积求位移",
+        "求刹车距离并检查给定时刻是否已停车"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:acceleration#read-kinematic-slopes",
+          "name": "读图线斜率",
+          "nameEn": "Read kinematic slopes"
+        },
+        {
+          "id": "cn:phys:g10:acceleration#calculate-signed-areas",
+          "name": "计算有向面积",
+          "nameEn": "Calculate signed areas"
+        },
+        {
+          "id": "cn:phys:g10:acceleration#select-kinematic-equations",
+          "name": "选择运动公式",
+          "nameEn": "Select kinematic equations"
+        },
+        {
+          "id": "cn:phys:g10:acceleration#analyze-free-fall",
+          "name": "分析自由落体",
+          "nameEn": "Analyze free fall"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:kinematics",
+          "strength": "hard",
+          "reason": "统一位移、速度和加速度的正方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:tape",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第一册·第二章 匀变速直线运动的研究",
+      "name": "纸带逐差法测量匀加速运动",
+      "nameEn": "Measuring Constant Acceleration from Ticker Tape",
+      "description": "从等时间间隔的点迹求速度和加速度并检验运动假设。",
+      "keywords": [
+        "打点计时器",
+        "纸带",
+        "逐差法",
+        "中间时刻"
+      ],
+      "evidence": [
+        "区分打点周期和计数点间隔",
+        "比较多组位移差判断加速度是否近似恒定"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:tape#recover-time-intervals",
+          "name": "还原时间间隔",
+          "nameEn": "Recover time intervals"
+        },
+        {
+          "id": "cn:phys:g10:tape#estimate-midpoint-velocity",
+          "name": "估计中点速度",
+          "nameEn": "Estimate midpoint velocity"
+        },
+        {
+          "id": "cn:phys:g10:tape#compute-grouped-differences",
+          "name": "计算逐差结果",
+          "nameEn": "Compute grouped differences"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:acceleration",
+          "strength": "hard",
+          "reason": "等时段位移之差与加速度成正比"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:equilibrium",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第一册·第三章 相互作用——力",
+      "name": "相互作用力辨析与共点力平衡分析",
+      "nameEn": "Interaction Pairs and Equilibrium of Concurrent Forces",
+      "description": "隔离研究对象，区分作用与反作用后建立平衡方程。",
+      "keywords": [
+        "受力分析",
+        "力的合成",
+        "正交分解",
+        "共点力平衡",
+        "牛顿第三定律"
+      ],
+      "evidence": [
+        "画出斜面上静止物块的受力图",
+        "沿两个正交方向求绳结张力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:equilibrium#isolate-a-body",
+          "name": "隔离物体",
+          "nameEn": "Isolate a body"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium#identify-interaction-pairs",
+          "name": "辨认作用力对",
+          "nameEn": "Identify interaction pairs"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium#resolve-force-components",
+          "name": "正交分解力",
+          "nameEn": "Resolve force components"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium#write-equilibrium-equations",
+          "name": "列平衡方程",
+          "nameEn": "Write equilibrium equations"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:inertia",
+          "strength": "hard",
+          "reason": "从二力平衡推广到合力为零"
+        },
+        {
+          "id": "cn:phys:g8:friction",
+          "strength": "hard",
+          "reason": "判断接触面摩擦力方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:dynamics",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第一册·第四章 运动和力的关系",
+      "name": "牛顿第二定律的实验与动力学方程",
+      "nameEn": "Testing Newton’s Second Law and Writing Equations of Motion",
+      "description": "从实验数据确定合力、质量与加速度关系，再连接受力和运动。",
+      "keywords": [
+        "牛顿运动定律",
+        "合外力",
+        "加速度",
+        "控制变量"
+      ],
+      "evidence": [
+        "解释探究质量影响时如何保持合力一定",
+        "由斜面受力求加速度和下滑时间"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:dynamics#control-net-force",
+          "name": "控制合外力",
+          "nameEn": "Control net force"
+        },
+        {
+          "id": "cn:phys:g10:dynamics#interpret-dynamics-data",
+          "name": "解释实验图线",
+          "nameEn": "Interpret dynamics data"
+        },
+        {
+          "id": "cn:phys:g10:dynamics#write-component-equations",
+          "name": "建立分量方程",
+          "nameEn": "Write component equations"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:equilibrium",
+          "strength": "hard",
+          "reason": "把各力分解并求合力"
+        },
+        {
+          "id": "cn:phys:g10:acceleration",
+          "strength": "hard",
+          "reason": "由加速度求速度和位移"
+        },
+        {
+          "id": "cn:phys:g10:tape",
+          "strength": "soft",
+          "reason": "从纸带求实验加速度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:apparent-weight",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第一册·第四章 运动和力的关系",
+      "name": "升降机中的超重失重与视重图像",
+      "nameEn": "Apparent Weight and Weightlessness in Elevator Graphs",
+      "description": "由支持力与重力之差判断加速度，区分运动方向和超失重。",
+      "keywords": [
+        "超重",
+        "失重",
+        "视重",
+        "支持力"
+      ],
+      "evidence": [
+        "从速度图中标出向下减速的超重阶段",
+        "求自由落体时秤的示数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:apparent-weight#set-a-vertical-axis",
+          "name": "选竖直正方向",
+          "nameEn": "Set a vertical axis"
+        },
+        {
+          "id": "cn:phys:g10:apparent-weight#find-apparent-weight",
+          "name": "求视重",
+          "nameEn": "Find apparent weight"
+        },
+        {
+          "id": "cn:phys:g10:apparent-weight#infer-elevator-acceleration",
+          "name": "反推加速度",
+          "nameEn": "Infer elevator acceleration"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:dynamics",
+          "strength": "hard",
+          "reason": "支持力和重力的合力决定竖直加速度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:coupled",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "人教版高中物理必修第一册·第四章 运动和力的关系",
+      "name": "连接体动力学的整体法与隔离法",
+      "nameEn": "System and Individual Analysis of Coupled Bodies",
+      "description": "利用运动约束选取整体求加速度，再隔离单体求内力。",
+      "keywords": [
+        "连接体",
+        "整体法",
+        "隔离法",
+        "张力",
+        "临界条件"
+      ],
+      "evidence": [
+        "标出整体受力图中消去的相互作用力",
+        "检验两物块共同加速时静摩擦是否足够"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:coupled#identify-motion-constraints",
+          "name": "识别运动约束",
+          "nameEn": "Identify motion constraints"
+        },
+        {
+          "id": "cn:phys:g10:coupled#find-system-acceleration",
+          "name": "整体求加速度",
+          "nameEn": "Find system acceleration"
+        },
+        {
+          "id": "cn:phys:g10:coupled#find-internal-forces",
+          "name": "隔离求内力",
+          "nameEn": "Find internal forces"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:dynamics",
+          "strength": "hard",
+          "reason": "分别给整体和个体列动力学方程"
+        },
+        {
+          "id": "cn:phys:g8:friction",
+          "strength": "hard",
+          "reason": "检查共同运动所需摩擦力"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:projectile",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第二册·第五章 抛体运动",
+      "name": "运动合成分解与平抛轨迹实验",
+      "nameEn": "Resolving Projectile Motion and Mapping Horizontal Launches",
+      "description": "利用水平和竖直分运动的等时性重建抛体轨迹。",
+      "keywords": [
+        "运动合成",
+        "运动分解",
+        "平抛运动",
+        "轨迹"
+      ],
+      "evidence": [
+        "从等水平间隔的落点数据求初速度",
+        "求落地速度方向并与位移方向比较"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:projectile#resolve-launch-velocity",
+          "name": "分解初速度",
+          "nameEn": "Resolve launch velocity"
+        },
+        {
+          "id": "cn:phys:g10:projectile#match-flight-times",
+          "name": "联立等时关系",
+          "nameEn": "Match flight times"
+        },
+        {
+          "id": "cn:phys:g10:projectile#reconstruct-a-trajectory",
+          "name": "重建轨迹",
+          "nameEn": "Reconstruct a trajectory"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:acceleration",
+          "strength": "hard",
+          "reason": "竖直方向可按自由落体处理"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium",
+          "strength": "soft",
+          "reason": "借用矢量分解方法"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:circular",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第二册·第六章 圆周运动",
+      "name": "角速度、向心加速度与圆周运动临界条件",
+      "nameEn": "Angular Speed, Centripetal Acceleration and Circular Motion Limits",
+      "description": "把指向圆心的合力与速度和半径联系起来分析圆周运动。",
+      "keywords": [
+        "线速度",
+        "角速度",
+        "向心力",
+        "向心加速度",
+        "临界速度"
+      ],
+      "evidence": [
+        "比较同轴轮缘两点的线速度",
+        "由最高点绳张力条件求最小通过速度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:circular#convert-angular-speed",
+          "name": "换算角速度",
+          "nameEn": "Convert angular speed"
+        },
+        {
+          "id": "cn:phys:g10:circular#find-radial-net-force",
+          "name": "求径向合力",
+          "nameEn": "Find radial net force"
+        },
+        {
+          "id": "cn:phys:g10:circular#determine-limiting-conditions",
+          "name": "确定临界状态",
+          "nameEn": "Determine limiting conditions"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:dynamics",
+          "strength": "hard",
+          "reason": "径向合力产生向心加速度"
+        },
+        {
+          "id": "cn:phys:g10:projectile",
+          "strength": "soft",
+          "reason": "区分速度方向和加速度方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:orbits",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第二册·第七章 万有引力与宇宙航行",
+      "name": "万有引力定律与卫星轨道参数",
+      "nameEn": "Universal Gravitation and Satellite Orbit Parameters",
+      "description": "以引力提供向心力，联系中心天体质量、轨道半径和周期。",
+      "keywords": [
+        "万有引力",
+        "天体运动",
+        "卫星",
+        "周期",
+        "宇宙速度"
+      ],
+      "evidence": [
+        "由卫星周期与轨道半径估算中心天体质量",
+        "比较不同圆轨道上的速度和加速度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:orbits#determine-orbital-radius",
+          "name": "确定轨道半径",
+          "nameEn": "Determine orbital radius"
+        },
+        {
+          "id": "cn:phys:g10:orbits#set-up-gravitational-balance",
+          "name": "建立引力方程",
+          "nameEn": "Set up gravitational balance"
+        },
+        {
+          "id": "cn:phys:g10:orbits#compare-orbital-periods",
+          "name": "比较卫星周期",
+          "nameEn": "Compare orbital periods"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:circular",
+          "strength": "hard",
+          "reason": "圆轨道模型要求径向合力指向中心天体"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:kinetic",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第二册·第八章 机械能守恒定律",
+      "name": "变速过程的总功与动能定理",
+      "nameEn": "Net Work and the Work–Energy Theorem",
+      "description": "按力与位移夹角判断功的符号，用总功求速率变化。",
+      "keywords": [
+        "正功",
+        "负功",
+        "总功",
+        "动能定理",
+        "瞬时功率"
+      ],
+      "evidence": [
+        "由力位移图计算变力功",
+        "求汽车恒功率加速时的瞬时牵引力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:kinetic#assign-work-signs",
+          "name": "判断功的符号",
+          "nameEn": "Assign work signs"
+        },
+        {
+          "id": "cn:phys:g10:kinetic#sum-work-contributions",
+          "name": "累加各力做功",
+          "nameEn": "Sum work contributions"
+        },
+        {
+          "id": "cn:phys:g10:kinetic#find-kinetic-energy-changes",
+          "name": "求动能变化",
+          "nameEn": "Find kinetic energy changes"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:work",
+          "strength": "hard",
+          "reason": "将同向做功推广至夹角情形"
+        },
+        {
+          "id": "cn:phys:g8:energy",
+          "strength": "hard",
+          "reason": "联系动能与速度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:conservation",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第二册·第八章 机械能守恒定律",
+      "name": "机械能守恒的系统选择与实验验证",
+      "nameEn": "Choosing Systems and Testing Mechanical Energy Conservation",
+      "description": "选定系统和零势能面，检验不同位置机械能是否相等。",
+      "keywords": [
+        "机械能守恒",
+        "重力势能",
+        "弹性势能",
+        "零势能面"
+      ],
+      "evidence": [
+        "用落体纸带比较势能减少量与动能增加量",
+        "指出粗糙轨道中机械能减少的去向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:conservation#define-system-boundaries",
+          "name": "确定系统边界",
+          "nameEn": "Define system boundaries"
+        },
+        {
+          "id": "cn:phys:g10:conservation#choose-a-potential-reference",
+          "name": "选零势能面",
+          "nameEn": "Choose a potential reference"
+        },
+        {
+          "id": "cn:phys:g10:conservation#check-conservation-conditions",
+          "name": "核对守恒条件",
+          "nameEn": "Check conservation conditions"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:kinetic",
+          "strength": "hard",
+          "reason": "联系外力做功和动能变化"
+        },
+        {
+          "id": "cn:phys:g10:tape",
+          "strength": "soft",
+          "reason": "由点迹还原实验速度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g10:tracks",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "人教版高中物理必修第二册·第八章 机械能守恒定律",
+      "name": "多段轨道的能量衔接与脱轨判据",
+      "nameEn": "Energy Matching and Loss of Contact on Curved Tracks",
+      "description": "在轨道接点传递速度，用径向受力检验能否保持接触。",
+      "keywords": [
+        "多过程",
+        "竖直圆周运动",
+        "支持力",
+        "脱离轨道"
+      ],
+      "evidence": [
+        "由释放高度算出圆弧某点的速度",
+        "求支持力恰为零时的临界位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g10:tracks#partition-track-segments",
+          "name": "划分轨道阶段",
+          "nameEn": "Partition track segments"
+        },
+        {
+          "id": "cn:phys:g10:tracks#match-boundary-speeds",
+          "name": "传递边界速率",
+          "nameEn": "Match boundary speeds"
+        },
+        {
+          "id": "cn:phys:g10:tracks#check-track-contact",
+          "name": "检验接触条件",
+          "nameEn": "Check track contact"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:conservation",
+          "strength": "hard",
+          "reason": "光滑轨道上可由高度求速率"
+        },
+        {
+          "id": "cn:phys:g10:circular",
+          "strength": "hard",
+          "reason": "用径向合力确定支持力"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:coulomb",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第九章 静电场及其应用",
+      "name": "点电荷相互作用与电场强度叠加",
+      "nameEn": "Point Charge Forces and Electric Field Superposition",
+      "description": "区分试探电荷受力和场强，用矢量叠加求合场强。",
+      "keywords": [
+        "库仑定律",
+        "点电荷",
+        "电场强度",
+        "电场线"
+      ],
+      "evidence": [
+        "画出两个点电荷在指定点的场强分量",
+        "判断改变试探电荷正负后受力和场强的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:coulomb#apply-coulomb-s-law",
+          "name": "应用库仑定律",
+          "nameEn": "Apply Coulomb’s law"
+        },
+        {
+          "id": "cn:phys:g11:coulomb#define-electric-field-strength",
+          "name": "定义场强",
+          "nameEn": "Define electric field strength"
+        },
+        {
+          "id": "cn:phys:g11:coulomb#add-electric-field-vectors",
+          "name": "叠加场强",
+          "nameEn": "Add electric field vectors"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:circuit",
+          "strength": "hard",
+          "reason": "区分正负电荷的作用"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium",
+          "strength": "hard",
+          "reason": "电场力和场强都按矢量合成"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:potential",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十章 静电场中的能量",
+      "name": "电势差、电场力做功与电势能",
+      "nameEn": "Potential Difference, Electric Work and Potential Energy",
+      "description": "根据场强方向和电荷符号判断电势及电势能的变化。",
+      "keywords": [
+        "电势",
+        "电势差",
+        "等势面",
+        "电势能"
+      ],
+      "evidence": [
+        "标出沿电场线电势降低的方向",
+        "由负电荷移动前后的电势求电场力做功"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:potential#compare-electric-potentials",
+          "name": "比较电势",
+          "nameEn": "Compare electric potentials"
+        },
+        {
+          "id": "cn:phys:g11:potential#calculate-electric-work",
+          "name": "计算电场功",
+          "nameEn": "Calculate electric work"
+        },
+        {
+          "id": "cn:phys:g11:potential#predict-potential-energy-changes",
+          "name": "判断势能变化",
+          "nameEn": "Predict potential energy changes"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:coulomb",
+          "strength": "hard",
+          "reason": "电场方向决定电势沿场线的变化"
+        },
+        {
+          "id": "cn:phys:g10:kinetic",
+          "strength": "hard",
+          "reason": "根据力的方向判断功的正负"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:capacitor",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十章 静电场中的能量",
+      "name": "平行板电容器的充放电与动态变化",
+      "nameEn": "Charging and Varying Parallel-Plate Capacitors",
+      "description": "区分连接电源和断开电源两类约束，分析极板移动后的场强。",
+      "keywords": [
+        "电容",
+        "电荷量",
+        "板间距",
+        "匀强电场"
+      ],
+      "evidence": [
+        "指出两类电路中保持不变的物理量",
+        "比较改变板间距前后的电容与电势差"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:capacitor#read-charging-curves",
+          "name": "读取充放电曲线",
+          "nameEn": "Read charging curves"
+        },
+        {
+          "id": "cn:phys:g11:capacitor#identify-fixed-quantities",
+          "name": "辨别固定量",
+          "nameEn": "Identify fixed quantities"
+        },
+        {
+          "id": "cn:phys:g11:capacitor#infer-the-field-between-plates",
+          "name": "推算板间场强",
+          "nameEn": "Infer the field between plates"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:potential",
+          "strength": "hard",
+          "reason": "由电势差与板距确定匀强电场的场强"
+        },
+        {
+          "id": "cn:phys:g9:dynamic",
+          "strength": "soft",
+          "reason": "分析开关状态带来的条件变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:deflection",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十章 静电场中的能量",
+      "name": "带电粒子的电场加速与偏转",
+      "nameEn": "Acceleration and Deflection of Charges in Electric Fields",
+      "description": "用电场做功求入射速度，再按分运动求粒子侧移量。",
+      "keywords": [
+        "带电粒子",
+        "电场加速",
+        "电场偏转",
+        "类平抛"
+      ],
+      "evidence": [
+        "判断不同电性粒子的偏转方向",
+        "由极板长度和入射速度求出射偏角"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:deflection#find-entry-speed",
+          "name": "求加速末速度",
+          "nameEn": "Find entry speed"
+        },
+        {
+          "id": "cn:phys:g11:deflection#compute-transverse-acceleration",
+          "name": "计算横向加速度",
+          "nameEn": "Compute transverse acceleration"
+        },
+        {
+          "id": "cn:phys:g11:deflection#find-the-deflection-angle",
+          "name": "求偏转角",
+          "nameEn": "Find the deflection angle"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:potential",
+          "strength": "hard",
+          "reason": "由电势差求动能变化"
+        },
+        {
+          "id": "cn:phys:g10:projectile",
+          "strength": "hard",
+          "reason": "正交分运动共用运动时间"
+        },
+        {
+          "id": "cn:phys:g11:capacitor",
+          "strength": "hard",
+          "reason": "由板间条件计算场强"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:resistivity",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十一章 电路及其应用",
+      "name": "电阻率测量与伏安特性曲线",
+      "nameEn": "Resistivity Measurements and Current–Voltage Characteristics",
+      "description": "测量金属丝尺寸和电阻，区分线性与非线性元件。",
+      "keywords": [
+        "电阻率",
+        "电阻定律",
+        "螺旋测微器",
+        "伏安特性"
+      ],
+      "evidence": [
+        "从多处直径读数计算平均截面积",
+        "用灯泡曲线上一点的电压电流比求工作电阻"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:resistivity#read-a-micrometer",
+          "name": "读取测微器",
+          "nameEn": "Read a micrometer"
+        },
+        {
+          "id": "cn:phys:g11:resistivity#calculate-resistivity",
+          "name": "计算电阻率",
+          "nameEn": "Calculate resistivity"
+        },
+        {
+          "id": "cn:phys:g11:resistivity#interpret-nonlinear-characteristics",
+          "name": "分析非线性图线",
+          "nameEn": "Interpret nonlinear characteristics"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:ohm",
+          "strength": "hard",
+          "reason": "利用伏安测量确定工作电阻"
+        },
+        {
+          "id": "cn:phys:g9:resistance",
+          "strength": "hard",
+          "reason": "长度和横截面积进入电阻定律"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:source",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十二章 电能 能量守恒定律",
+      "name": "闭合电路欧姆定律与电源输出功率",
+      "nameEn": "Closed-Circuit Ohm’s Law and Source Output Power",
+      "description": "把内外电路电压与功率分开核算，分析负载变化。",
+      "keywords": [
+        "电动势",
+        "内阻",
+        "路端电压",
+        "输出功率"
+      ],
+      "evidence": [
+        "从路端电压与电流图线求电动势和内阻",
+        "比较外阻改变前后的输出功率和效率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:source#separate-internal-and-terminal-voltages",
+          "name": "区分内外电压",
+          "nameEn": "Separate internal and terminal voltages"
+        },
+        {
+          "id": "cn:phys:g11:source#write-the-complete-circuit-equation",
+          "name": "列闭合电路方程",
+          "nameEn": "Write the complete circuit equation"
+        },
+        {
+          "id": "cn:phys:g11:source#calculate-source-efficiency",
+          "name": "计算电源效率",
+          "nameEn": "Calculate source efficiency"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:dynamic",
+          "strength": "hard",
+          "reason": "分析外电路等效电阻"
+        },
+        {
+          "id": "cn:phys:g9:power",
+          "strength": "hard",
+          "reason": "由电压电流求输出功率"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:lab",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十一至十二章 电路及其应用、电能 能量守恒定律",
+      "name": "电流表内外接法与电源参数测定",
+      "nameEn": "Meter Placement and Experimental Source Characterization",
+      "description": "根据量程和内阻选择测量电路，用多组数据拟合电源参数。",
+      "keywords": [
+        "电学实验",
+        "内接法",
+        "外接法",
+        "分压限流",
+        "电动势",
+        "内阻"
+      ],
+      "evidence": [
+        "比较电流表分压和电压表分流造成的误差",
+        "在测电源图线中标出截距和斜率的含义"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:lab#choose-voltage-or-current-control",
+          "name": "选择分压或限流",
+          "nameEn": "Choose voltage or current control"
+        },
+        {
+          "id": "cn:phys:g11:lab#evaluate-meter-loading",
+          "name": "分析电表影响",
+          "nameEn": "Evaluate meter loading"
+        },
+        {
+          "id": "cn:phys:g11:lab#fit-source-parameters",
+          "name": "拟合电源参数",
+          "nameEn": "Fit source parameters"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:source",
+          "strength": "hard",
+          "reason": "拟合依据是路端电压关系"
+        },
+        {
+          "id": "cn:phys:g11:resistivity",
+          "strength": "hard",
+          "reason": "比较不同测量接法引入的偏差"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:flux",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理必修第三册·第十三章 电磁感应与电磁波初步",
+      "name": "磁感应强度、磁通量与电磁波初步",
+      "nameEn": "Magnetic Flux Density, Magnetic Flux and Electromagnetic Waves",
+      "description": "用垂直于磁场的投影面积判断磁通量，认识变化电磁场的传播。",
+      "keywords": [
+        "磁感应强度",
+        "磁通量",
+        "有效面积",
+        "电磁波"
+      ],
+      "evidence": [
+        "比较线圈转动前后穿过线圈的磁通量",
+        "按波长给几种电磁波排序"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:flux#represent-magnetic-flux-density",
+          "name": "表示磁感应强度",
+          "nameEn": "Represent magnetic flux density"
+        },
+        {
+          "id": "cn:phys:g11:flux#find-projected-area",
+          "name": "求有效面积",
+          "nameEn": "Find projected area"
+        },
+        {
+          "id": "cn:phys:g11:flux#identify-spectrum-regions",
+          "name": "辨认电磁波谱",
+          "nameEn": "Identify spectrum regions"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:magnetism",
+          "strength": "hard",
+          "reason": "由磁感线判断磁场方向"
+        },
+        {
+          "id": "cn:phys:g9:induction",
+          "strength": "hard",
+          "reason": "从切割磁感线过渡到磁通量变化"
+        },
+        {
+          "id": "cn:phys:g9:electromagnetic-waves",
+          "strength": "soft",
+          "reason": "从无线通信实例过渡到变化电磁场的传播"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:impulse",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第一册·第一章 动量守恒定律",
+      "name": "冲量、动量定理与力时图像",
+      "nameEn": "Impulse, Momentum Change and Force–Time Graphs",
+      "description": "由合力随时间的有向面积求动量变化，解释缓冲作用。",
+      "keywords": [
+        "冲量",
+        "动量",
+        "动量定理",
+        "平均力"
+      ],
+      "evidence": [
+        "计算小球反弹时的矢量动量变化",
+        "由接触时间估算碰撞平均力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:impulse#set-momentum-signs",
+          "name": "规定动量正方向",
+          "nameEn": "Set momentum signs"
+        },
+        {
+          "id": "cn:phys:g11:impulse#compute-net-impulse",
+          "name": "求合冲量",
+          "nameEn": "Compute net impulse"
+        },
+        {
+          "id": "cn:phys:g11:impulse#infer-average-force",
+          "name": "反求平均力",
+          "nameEn": "Infer average force"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:dynamics",
+          "strength": "hard",
+          "reason": "合力在时间内积累产生动量变化"
+        },
+        {
+          "id": "cn:phys:g10:acceleration",
+          "strength": "soft",
+          "reason": "沿用图线有向面积的读法"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:collisions",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第一册·第一章 动量守恒定律",
+      "name": "动量守恒与一维碰撞反冲模型",
+      "nameEn": "Momentum Conservation in Collisions and Recoil",
+      "description": "比较内外力冲量确定守恒系统，用动能约束检验碰撞结果。",
+      "keywords": [
+        "动量守恒",
+        "弹性碰撞",
+        "非弹性碰撞",
+        "反冲"
+      ],
+      "evidence": [
+        "求碰后粘合物体的共同速度",
+        "排除动能增加或碰后不能分离的不合理解"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:collisions#choose-a-collision-system",
+          "name": "选择碰撞系统",
+          "nameEn": "Choose a collision system"
+        },
+        {
+          "id": "cn:phys:g11:collisions#conserve-linear-momentum",
+          "name": "列动量守恒式",
+          "nameEn": "Conserve linear momentum"
+        },
+        {
+          "id": "cn:phys:g11:collisions#check-post-collision-states",
+          "name": "核验碰后状态",
+          "nameEn": "Check post-collision states"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:impulse",
+          "strength": "hard",
+          "reason": "合外力冲量决定系统动量变化"
+        },
+        {
+          "id": "cn:phys:g10:kinetic",
+          "strength": "hard",
+          "reason": "比较碰撞前后的总动能"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:oscillation",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第一册·第二章 机械振动",
+      "name": "简谐运动图像与单摆周期实验",
+      "nameEn": "Harmonic Motion Graphs and Simple Pendulum Periods",
+      "description": "以平衡位置为原点，联系位移、回复力和速度随时间的变化。",
+      "keywords": [
+        "简谐运动",
+        "回复力",
+        "振幅",
+        "周期",
+        "单摆"
+      ],
+      "evidence": [
+        "由位移图判断质点速度方向",
+        "用多次全振动时间和摆长估算重力加速度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:oscillation#locate-equilibrium",
+          "name": "确定平衡位置",
+          "nameEn": "Locate equilibrium"
+        },
+        {
+          "id": "cn:phys:g11:oscillation#read-amplitude-and-period",
+          "name": "读取振幅周期",
+          "nameEn": "Read amplitude and period"
+        },
+        {
+          "id": "cn:phys:g11:oscillation#measure-pendulum-periods",
+          "name": "测量单摆周期",
+          "nameEn": "Measure pendulum periods"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:dynamics",
+          "strength": "hard",
+          "reason": "回复力决定加速度"
+        },
+        {
+          "id": "cn:phys:g10:conservation",
+          "strength": "soft",
+          "reason": "比较各位置的动能和势能"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:waves",
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第一册·第三章 机械波",
+      "name": "机械波传播、波形图与振动图",
+      "nameEn": "Mechanical Waves on Displacement–Position and Displacement–Time Graphs",
+      "description": "区分同一时刻不同质点和同一质点不同时刻的位移。",
+      "keywords": [
+        "机械波",
+        "波长",
+        "波速",
+        "振动图",
+        "波形图"
+      ],
+      "evidence": [
+        "根据传播方向判断某点下一瞬间的振动方向",
+        "结合波长和周期计算传播距离"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:waves#distinguish-wave-and-vibration-plots",
+          "name": "区分两类图像",
+          "nameEn": "Distinguish wave and vibration plots"
+        },
+        {
+          "id": "cn:phys:g11:waves#predict-particle-motion",
+          "name": "判断振动方向",
+          "nameEn": "Predict particle motion"
+        },
+        {
+          "id": "cn:phys:g11:waves#find-wave-speed",
+          "name": "求传播速度",
+          "nameEn": "Find wave speed"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:oscillation",
+          "strength": "hard",
+          "reason": "各质点按时间作周期性振动"
+        },
+        {
+          "id": "cn:phys:g8:acoustics",
+          "strength": "soft",
+          "reason": "联系声波传播"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:refraction",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第一册·第四章 光",
+      "name": "折射定律、临界角与全反射光路",
+      "nameEn": "The Law of Refraction, Critical Angles and Total Internal Reflection",
+      "description": "用角度正弦比求折射率，检验光线是否满足全反射条件。",
+      "keywords": [
+        "折射率",
+        "折射定律",
+        "临界角",
+        "全反射"
+      ],
+      "evidence": [
+        "由玻璃砖光路测算折射率",
+        "在棱镜内画出达到临界角前后的光路"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:refraction#measure-ray-angles",
+          "name": "测入射折射角",
+          "nameEn": "Measure ray angles"
+        },
+        {
+          "id": "cn:phys:g11:refraction#determine-refractive-index",
+          "name": "求介质折射率",
+          "nameEn": "Determine refractive index"
+        },
+        {
+          "id": "cn:phys:g11:refraction#test-for-total-internal-reflection",
+          "name": "判断全反射",
+          "nameEn": "Test for total internal reflection"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g8:bending",
+          "strength": "hard",
+          "reason": "根据介质变化判断折射方向"
+        },
+        {
+          "id": "cn:phys:g8:mirrors",
+          "strength": "hard",
+          "reason": "全反射仍遵循反射定律"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g11:optics",
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第一册·第四章 光",
+      "name": "双缝干涉测波长与单缝衍射辨析",
+      "nameEn": "Double-Slit Wavelength Measurements and Single-Slit Diffraction",
+      "description": "对照条纹特征区分干涉和衍射，利用多条亮纹间距测波长。",
+      "keywords": [
+        "光的干涉",
+        "衍射",
+        "双缝",
+        "条纹间距",
+        "波长"
+      ],
+      "evidence": [
+        "根据亮纹编号差确定实际间隔数",
+        "预测改变缝间距后相邻亮纹距离的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g11:optics#distinguish-fringe-patterns",
+          "name": "辨别条纹",
+          "nameEn": "Distinguish fringe patterns"
+        },
+        {
+          "id": "cn:phys:g11:optics#measure-fringe-spacing",
+          "name": "测条纹间距",
+          "nameEn": "Measure fringe spacing"
+        },
+        {
+          "id": "cn:phys:g11:optics#infer-optical-wavelength",
+          "name": "推算光波波长",
+          "nameEn": "Infer optical wavelength"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:waves",
+          "strength": "hard",
+          "reason": "干涉和衍射体现波动性"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:ampere",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第一章 安培力与洛伦兹力",
+      "name": "安培力方向、大小与导体棒平衡",
+      "nameEn": "Magnetic Force and Equilibrium of Current-Carrying Rods",
+      "description": "结合电流方向与磁场方向求作用在直导线上的磁场力。",
+      "keywords": [
+        "安培力",
+        "磁感应强度",
+        "有效长度",
+        "左手定则"
+      ],
+      "evidence": [
+        "判断反接电源后安培力方向",
+        "由导体棒的平衡条件求电流大小"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:ampere#find-magnetic-force-direction",
+          "name": "判断磁力方向",
+          "nameEn": "Find magnetic force direction"
+        },
+        {
+          "id": "cn:phys:g12:ampere#determine-effective-length",
+          "name": "确定有效长度",
+          "nameEn": "Determine effective length"
+        },
+        {
+          "id": "cn:phys:g12:ampere#balance-forces-on-a-rod",
+          "name": "列棒的平衡式",
+          "nameEn": "Balance forces on a rod"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:flux",
+          "strength": "hard",
+          "reason": "用磁感应强度表征磁场"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium",
+          "strength": "hard",
+          "reason": "安培力与其他力合成后满足平衡"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:lorentz",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第一章 安培力与洛伦兹力",
+      "name": "洛伦兹力与带电粒子的磁场圆周运动",
+      "nameEn": "Lorentz Force and Circular Motion of Charges in Magnetic Fields",
+      "description": "对垂直入射的粒子建立洛伦兹力提供向心力的模型。",
+      "keywords": [
+        "洛伦兹力",
+        "比荷",
+        "轨道半径",
+        "回旋周期"
+      ],
+      "evidence": [
+        "由电荷正负判断轨迹弯曲方向",
+        "由半径和速度反求比荷"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:lorentz#determine-charge-deflection",
+          "name": "辨认磁力方向",
+          "nameEn": "Determine charge deflection"
+        },
+        {
+          "id": "cn:phys:g12:lorentz#calculate-orbit-radius",
+          "name": "求轨道半径",
+          "nameEn": "Calculate orbit radius"
+        },
+        {
+          "id": "cn:phys:g12:lorentz#derive-cyclotron-period",
+          "name": "推导回旋周期",
+          "nameEn": "Derive cyclotron period"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g10:circular",
+          "strength": "hard",
+          "reason": "向心力联系轨道半径与速率"
+        },
+        {
+          "id": "cn:phys:g11:flux",
+          "strength": "hard",
+          "reason": "磁力大小取决于磁感应强度"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:boundary",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "人教版高中物理选择性必修第二册·第一章 安培力与洛伦兹力",
+      "name": "有界磁场轨迹与电磁组合场筛选",
+      "nameEn": "Particle Paths in Bounded Magnetic Fields and Velocity Selectors",
+      "description": "分段处理粒子在电场和磁场中的运动，以边界几何确定出射条件。",
+      "keywords": [
+        "有界磁场",
+        "速度选择器",
+        "质谱仪",
+        "圆心角"
+      ],
+      "evidence": [
+        "作两条速度垂线确定轨道圆心",
+        "求正交电磁场中直线通过的粒子速度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:boundary#locate-orbit-centers",
+          "name": "定位轨道圆心",
+          "nameEn": "Locate orbit centers"
+        },
+        {
+          "id": "cn:phys:g12:boundary#determine-swept-angles",
+          "name": "确定偏转圆心角",
+          "nameEn": "Determine swept angles"
+        },
+        {
+          "id": "cn:phys:g12:boundary#match-speeds-across-regions",
+          "name": "匹配场区速度",
+          "nameEn": "Match speeds across regions"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:lorentz",
+          "strength": "hard",
+          "reason": "磁场区域按圆弧处理"
+        },
+        {
+          "id": "cn:phys:g11:deflection",
+          "strength": "hard",
+          "reason": "根据电场作用确定入射状态"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:faraday",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第二章 电磁感应",
+      "name": "楞次定律判向与法拉第电磁感应定律",
+      "nameEn": "Lenz’s Law and Faraday’s Law of Induction",
+      "description": "根据磁通量增减确定感应电流方向，按变化率计算电动势。",
+      "keywords": [
+        "楞次定律",
+        "磁通量变化率",
+        "感应电动势",
+        "动生电动势"
+      ],
+      "evidence": [
+        "画出磁铁靠近闭合线圈时的感应磁场",
+        "从磁通量时间图求多匝线圈的感应电动势"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:faraday#determine-flux-changes",
+          "name": "判断磁通量增减",
+          "nameEn": "Determine flux changes"
+        },
+        {
+          "id": "cn:phys:g12:faraday#infer-induced-current-direction",
+          "name": "反推感应电流",
+          "nameEn": "Infer induced current direction"
+        },
+        {
+          "id": "cn:phys:g12:faraday#calculate-induced-emf",
+          "name": "计算感应电动势",
+          "nameEn": "Calculate induced emf"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:flux",
+          "strength": "hard",
+          "reason": "由穿过线圈的磁通量求变化率"
+        },
+        {
+          "id": "cn:phys:g9:magnetism",
+          "strength": "hard",
+          "reason": "由感应磁场反推绕行方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:rods",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "人教版高中物理选择性必修第二册·第二章 电磁感应",
+      "name": "双杆切割磁感线与线框进出磁场模型",
+      "nameEn": "Two-Rod Induction and Loops Crossing Field Boundaries",
+      "description": "分阶段联立感应电动势、电流和安培力，核算机械能与电热。",
+      "keywords": [
+        "双杆模型",
+        "线框模型",
+        "电磁阻尼",
+        "焦耳热"
+      ],
+      "evidence": [
+        "用两杆相对速度求同一匀强磁场中的回路电动势",
+        "比较线框进入和完全处于磁场时的阻力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:rods#identify-induction-intervals",
+          "name": "划分切割阶段",
+          "nameEn": "Identify induction intervals"
+        },
+        {
+          "id": "cn:phys:g12:rods#solve-for-loop-current",
+          "name": "求回路电流",
+          "nameEn": "Solve for loop current"
+        },
+        {
+          "id": "cn:phys:g12:rods#analyze-magnetic-braking",
+          "name": "分析安培力反馈",
+          "nameEn": "Analyze magnetic braking"
+        },
+        {
+          "id": "cn:phys:g12:rods#account-for-joule-heating",
+          "name": "核算焦耳热",
+          "nameEn": "Account for Joule heating"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:faraday",
+          "strength": "hard",
+          "reason": "磁通变化决定净电动势"
+        },
+        {
+          "id": "cn:phys:g12:ampere",
+          "strength": "hard",
+          "reason": "感应电流使杆受安培力"
+        },
+        {
+          "id": "cn:phys:g11:source",
+          "strength": "hard",
+          "reason": "用回路总电阻求电流"
+        },
+        {
+          "id": "cn:phys:g9:joule",
+          "strength": "soft",
+          "reason": "电阻发热对应能量损耗"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:ac",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第三章 交变电流",
+      "name": "正弦交流电的产生、瞬时值与有效值",
+      "nameEn": "Generating Sinusoidal AC and Finding RMS Values",
+      "description": "由线圈在匀强磁场中的转动联系磁通量和电动势图像。",
+      "keywords": [
+        "交变电流",
+        "中性面",
+        "峰值",
+        "有效值"
+      ],
+      "evidence": [
+        "标出磁通量最大时的电动势",
+        "根据等热效应求周期电流的有效值"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:ac#identify-initial-phase",
+          "name": "确定初相位",
+          "nameEn": "Identify initial phase"
+        },
+        {
+          "id": "cn:phys:g12:ac#write-instantaneous-values",
+          "name": "列瞬时值表达式",
+          "nameEn": "Write instantaneous values"
+        },
+        {
+          "id": "cn:phys:g12:ac#compute-rms-by-heating-equivalence",
+          "name": "等效求有效值",
+          "nameEn": "Compute RMS by heating equivalence"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:faraday",
+          "strength": "hard",
+          "reason": "磁通量变化率给出电动势"
+        },
+        {
+          "id": "cn:phys:g9:joule",
+          "strength": "hard",
+          "reason": "用电热定义有效值"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:transmission",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第三章 交变电流",
+      "name": "理想变压器与远距离输电损耗",
+      "nameEn": "Ideal Transformers and Long-Distance Transmission Losses",
+      "description": "应用理想变压器功率关系和线路电阻估算升压输电的效果。",
+      "keywords": [
+        "变压器",
+        "匝数比",
+        "输电功率",
+        "线损"
+      ],
+      "evidence": [
+        "按匝数比推算副线圈电压",
+        "在输送功率相同时比较两种电压下的线损"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:transmission#apply-turns-ratios",
+          "name": "换算变压比",
+          "nameEn": "Apply turns ratios"
+        },
+        {
+          "id": "cn:phys:g12:transmission#find-line-current",
+          "name": "计算输电电流",
+          "nameEn": "Find line current"
+        },
+        {
+          "id": "cn:phys:g12:transmission#estimate-line-losses",
+          "name": "估算线路损耗",
+          "nameEn": "Estimate line losses"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:ac",
+          "strength": "hard",
+          "reason": "输电电压和电流使用有效值"
+        },
+        {
+          "id": "cn:phys:g9:power",
+          "strength": "hard",
+          "reason": "根据输送功率求线路电流"
+        },
+        {
+          "id": "cn:phys:g9:joule",
+          "strength": "hard",
+          "reason": "由电流求导线发热功率"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:oscillations",
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第四章 电磁振荡与电磁波",
+      "name": "振荡电路的电磁能转换与无线传输",
+      "nameEn": "Energy Exchange in LC Circuits and Radio Transmission",
+      "description": "追踪电容器与线圈之间的能量转换，解释选频接收。",
+      "keywords": [
+        "电磁振荡",
+        "振荡电路",
+        "调谐",
+        "电磁波"
+      ],
+      "evidence": [
+        "指出电容器放电至电荷量为零时的储能形式",
+        "由接收频率求对应电磁波波长"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:oscillations#identify-charging-intervals",
+          "name": "辨别充放电阶段",
+          "nameEn": "Identify charging intervals"
+        },
+        {
+          "id": "cn:phys:g12:oscillations#track-field-energy",
+          "name": "追踪场能变化",
+          "nameEn": "Track field energy"
+        },
+        {
+          "id": "cn:phys:g12:oscillations#match-receiver-frequency",
+          "name": "匹配接收频率",
+          "nameEn": "Match receiver frequency"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:capacitor",
+          "strength": "hard",
+          "reason": "电容器充放电改变电场能"
+        },
+        {
+          "id": "cn:phys:g11:flux",
+          "strength": "hard",
+          "reason": "联系变化电磁场与波的传播"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:sensors",
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第二册·第五章 传感器",
+      "name": "电阻式传感器的信号转换与控制电路",
+      "nameEn": "Resistive Sensors and Threshold Control Circuits",
+      "description": "将温度或光照变化转化为可测电压，分析控制开关的触发条件。",
+      "keywords": [
+        "传感器",
+        "热敏电阻",
+        "光敏电阻",
+        "分压",
+        "控制阈值"
+      ],
+      "evidence": [
+        "从特性曲线查出指定温度下的阻值",
+        "依据分压关系判断报警器能否触发"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:sensors#read-sensor-curves",
+          "name": "读取传感曲线",
+          "nameEn": "Read sensor curves"
+        },
+        {
+          "id": "cn:phys:g12:sensors#find-output-voltage",
+          "name": "求输出信号",
+          "nameEn": "Find output voltage"
+        },
+        {
+          "id": "cn:phys:g12:sensors#set-a-switching-threshold",
+          "name": "确定触发阈值",
+          "nameEn": "Set a switching threshold"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:dynamic",
+          "strength": "hard",
+          "reason": "阻值变化会重新分配电压"
+        },
+        {
+          "id": "cn:phys:g11:lab",
+          "strength": "soft",
+          "reason": "选择适当量程读取输出"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:molecules",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第三册·第一章 分子动理论",
+      "name": "分子动理论与微观尺度估算",
+      "nameEn": "Molecular Kinetic Theory and Microscopic Scale Estimates",
+      "description": "从悬浮颗粒的无规则运动推断分子热运动，用单层油膜估算分子大小。",
+      "keywords": [
+        "分子动理论",
+        "布朗运动",
+        "分子力",
+        "油膜法"
+      ],
+      "evidence": [
+        "区分显微镜中的颗粒与撞击它的液体分子",
+        "由纯油体积与油膜面积估算直径"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:molecules#interpret-brownian-motion",
+          "name": "辨别布朗运动",
+          "nameEn": "Interpret Brownian motion"
+        },
+        {
+          "id": "cn:phys:g12:molecules#estimate-molecular-diameter",
+          "name": "估算分子直径",
+          "nameEn": "Estimate molecular diameter"
+        },
+        {
+          "id": "cn:phys:g12:molecules#analyze-intermolecular-forces",
+          "name": "分析分子力",
+          "nameEn": "Analyze intermolecular forces"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g9:internal",
+          "strength": "hard",
+          "reason": "由扩散现象进入微观解释"
+        },
+        {
+          "id": "cn:phys:g8:density",
+          "strength": "soft",
+          "reason": "用体积关系构造微观估算"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:gas",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第三册·第二章 气体、固体和液体",
+      "name": "理想气体状态方程与等值过程图像",
+      "nameEn": "Ideal Gas Equation and Constant-Parameter Processes",
+      "description": "为一定质量理想气体确定初末态，结合图像求未知状态量。",
+      "keywords": [
+        "理想气体",
+        "热力学温度",
+        "等温",
+        "等压",
+        "等容"
+      ],
+      "evidence": [
+        "把摄氏温度换算成热力学温度",
+        "由活塞受力求气压再计算末态体积"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:gas#identify-a-fixed-gas-sample",
+          "name": "确定封闭气体",
+          "nameEn": "Identify a fixed gas sample"
+        },
+        {
+          "id": "cn:phys:g12:gas#identify-fixed-parameters",
+          "name": "判断等值过程",
+          "nameEn": "Identify fixed parameters"
+        },
+        {
+          "id": "cn:phys:g12:gas#relate-gas-states",
+          "name": "联立状态方程",
+          "nameEn": "Relate gas states"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:molecules",
+          "strength": "hard",
+          "reason": "气体压强可从分子碰撞理解"
+        },
+        {
+          "id": "cn:phys:g8:atmosphere",
+          "strength": "hard",
+          "reason": "封闭气体压强常需计入外界气压"
+        },
+        {
+          "id": "cn:phys:g10:equilibrium",
+          "strength": "soft",
+          "reason": "活塞静止时用受力平衡"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:thermo",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第三册·第三章 热力学定律",
+      "name": "热力学第一定律的能量核算与第二定律",
+      "nameEn": "Energy Accounting and the First and Second Laws of Thermodynamics",
+      "description": "统一热量和功的符号，结合能量守恒和过程方向判断可行性。",
+      "keywords": [
+        "热力学第一定律",
+        "热力学第二定律",
+        "内能",
+        "热机"
+      ],
+      "evidence": [
+        "用压强与体积关系图中曲线下的面积求准静态膨胀功",
+        "解释单一热源循环热机不能把吸热全部变为功"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:thermo#choose-work-and-heat-signs",
+          "name": "约定功热符号",
+          "nameEn": "Choose work and heat signs"
+        },
+        {
+          "id": "cn:phys:g12:thermo#balance-internal-energy",
+          "name": "核算内能变化",
+          "nameEn": "Balance internal energy"
+        },
+        {
+          "id": "cn:phys:g12:thermo#assess-process-direction",
+          "name": "判断过程方向",
+          "nameEn": "Assess process direction"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:gas",
+          "strength": "hard",
+          "reason": "从状态图识别膨胀压缩过程"
+        },
+        {
+          "id": "cn:phys:g9:engines",
+          "strength": "hard",
+          "reason": "从热机循环理解能量转换的限制"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:photon",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第三册·第四章 原子结构和波粒二象性",
+      "name": "光电效应方程、物质波与波粒二象性",
+      "nameEn": "Photoelectric Equation and Wave–Particle Duality of Matter",
+      "description": "用光子能量解释光电子最大初动能，联系动量与物质波波长。",
+      "keywords": [
+        "光电效应",
+        "截止频率",
+        "遏止电压",
+        "波粒二象性",
+        "物质波"
+      ],
+      "evidence": [
+        "从遏止电压频率图读出截止频率",
+        "判断增加光强对饱和光电流和最大初动能的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:photon#check-emission-thresholds",
+          "name": "判断逸出条件",
+          "nameEn": "Check emission thresholds"
+        },
+        {
+          "id": "cn:phys:g12:photon#find-maximum-photoelectron-energy",
+          "name": "求最大初动能",
+          "nameEn": "Find maximum photoelectron energy"
+        },
+        {
+          "id": "cn:phys:g12:photon#calculate-matter-wavelengths",
+          "name": "计算物质波长",
+          "nameEn": "Calculate matter wavelengths"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g11:potential",
+          "strength": "hard",
+          "reason": "遏止电压对应电场力做功"
+        },
+        {
+          "id": "cn:phys:g11:optics",
+          "strength": "hard",
+          "reason": "光的干涉体现波动性"
+        },
+        {
+          "id": "cn:phys:g11:impulse",
+          "strength": "hard",
+          "reason": "物质波波长与动量有关"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:levels",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第三册·第四章 原子结构和波粒二象性",
+      "name": "原子核式结构、氢原子能级与线状光谱",
+      "nameEn": "Nuclear Atomic Model, Hydrogen Energy Levels and Line Spectra",
+      "description": "由散射证据理解核式结构，用能级差解释分立光谱。",
+      "keywords": [
+        "粒子散射",
+        "核式结构",
+        "能级跃迁",
+        "氢原子",
+        "光谱"
+      ],
+      "evidence": [
+        "指出少数大角度散射支持的原子结构特征",
+        "从氢原子能级图比较两种跃迁释放的光子频率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:levels#interpret-scattering-evidence",
+          "name": "分析散射证据",
+          "nameEn": "Interpret scattering evidence"
+        },
+        {
+          "id": "cn:phys:g12:levels#read-energy-levels",
+          "name": "读取能级图",
+          "nameEn": "Read energy levels"
+        },
+        {
+          "id": "cn:phys:g12:levels#match-spectral-lines",
+          "name": "匹配光谱线",
+          "nameEn": "Match spectral lines"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:photon",
+          "strength": "hard",
+          "reason": "能级差等于吸收或发射的光子能量"
+        },
+        {
+          "id": "cn:phys:g11:coulomb",
+          "strength": "soft",
+          "reason": "用静电斥力解释散射"
+        }
+      ]
+    },
+    {
+      "id": "cn:phys:g12:nuclear",
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中物理选择性必修第三册·第五章 原子核",
+      "name": "放射性衰变、核反应方程与核能",
+      "nameEn": "Radioactive Decay, Nuclear Equations and Energy Release",
+      "description": "用核电荷数和质量数守恒补全核反应，根据质量差计算释放能量。",
+      "keywords": [
+        "半衰期",
+        "核反应",
+        "质量亏损",
+        "结合能",
+        "裂变",
+        "聚变"
+      ],
+      "evidence": [
+        "由多个半衰期推算大量原子核的剩余比例",
+        "核对反应两侧质量数并计算质量亏损对应的能量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:phys:g12:nuclear#classify-radioactive-decay",
+          "name": "识别衰变类型",
+          "nameEn": "Classify radioactive decay"
+        },
+        {
+          "id": "cn:phys:g12:nuclear#apply-half-life",
+          "name": "应用半衰期",
+          "nameEn": "Apply half-life"
+        },
+        {
+          "id": "cn:phys:g12:nuclear#balance-nuclear-equations",
+          "name": "配平核反应",
+          "nameEn": "Balance nuclear equations"
+        },
+        {
+          "id": "cn:phys:g12:nuclear#calculate-nuclear-energy",
+          "name": "计算核能",
+          "nameEn": "Calculate nuclear energy"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:phys:g12:levels",
+          "strength": "hard",
+          "reason": "区分原子核变化和核外电子跃迁"
+        },
+        {
+          "id": "cn:phys:g10:conservation",
+          "strength": "soft",
+          "reason": "从系统角度核算反应能量"
+        },
+        {
+          "id": "cn:phys:g9:energy-sustainability",
+          "strength": "soft",
+          "reason": "用核电站的能量转化过程引出核反应释放的能量"
+        }
+      ]
+    }
+  ]
+}

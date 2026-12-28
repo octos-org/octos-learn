@@ -14,9 +14,9 @@ import { PLAIN_REPORT, TEACHERS } from '../teachers/teachers';
 const REPORT: WeeklyReport = { rules_version: 'report-v1', through: 9, week_start: '2026-10-19', first_week: '2026-10-12', report_sha256: 'a'.repeat(64),
   activity: { days: ['2026-10-20', '2026-10-22'], runs: 4, played_beats: 18, task_attempts: 6, unassisted_successes: 1, questions: 2 },
   topics: [
-    { topic_id: 'mt_WBdHkc2HTf', subject: 'Mathematics', domain: 'Algebra', name: 'Linear Function Graphs', state_before: 'explored', state_after: 'did-it',
+    { topic_id: 'cn:math:g8:linear-functions', subject: 'Mathematics', domain: 'EquationsAndFunctions', name: 'Linear Functions, Slope and Intercept', state_before: 'explored', state_after: 'did-it',
       change: { evidence_event_id: 'a2', occurred_at: '2026-10-22T02:00:00.000Z', kind: 'task_attempt' }, played_beats: 2, task_attempts: 3 },
-    { topic_id: 'mt_x', subject: 'Science', domain: 'Energy', name: 'Energy transfer', state_before: null, state_after: 'explored',
+    { topic_id: 'cn:sci:g6:electromagnet', subject: 'Science', domain: 'MatterScience', name: 'Energy transfer', state_before: null, state_after: 'explored',
       change: { evidence_event_id: 'b1', occurred_at: '2026-10-20T02:00:00.000Z', kind: 'beat_completed' }, played_beats: 1, task_attempts: 0 },
   ],
   achievements: [{ achievement_id: 'did-it-alone', scope: '', topic_name: null, teacher_id: 'alan', earned_at: '2026-10-22T02:00:00.000Z' }],
@@ -42,7 +42,7 @@ it('shows recorded learning and state changes with their evidence, in the chosen
   expect(api.weeklyReport).toHaveBeenCalledWith('2026-10-19');
   expect(screen.getByText(TEACHERS[1].report.active).closest('figure')?.textContent).toContain(tr("窦鸢"));
   expect(screen.getByLabelText(tr("新点亮")).textContent).toContain('Energy transfer');
-  expect(screen.getByLabelText(tr("状态变化")).textContent).toMatch(/一次函数图像.*已探索 → 做出来过.*不用提示达到练习要求/);
+  expect(screen.getByLabelText(tr("状态变化")).textContent).toMatch(/一次函数的图像与性质.*已探索 → 做出来过.*不用提示达到练习要求/);
   expect(screen.getByLabelText(tr("新成就")).textContent).toContain(tr("亲手搞定"));
   expect(document.body.textContent).not.toMatch(/进步|已掌握|掌握了/);
   expect(screen.getByText(/都不等于已经掌握/)).toBeTruthy();

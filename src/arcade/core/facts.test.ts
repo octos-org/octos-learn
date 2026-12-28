@@ -67,3 +67,16 @@ describe("arcade skills", () => {
     expect(factEase(makeFact("add", 1, 1))).toBeLessThan(factEase(makeFact("add", 4, 5)));
   });
 });
+
+it("uses the China 2022 curriculum and distinguishes operations within mixed skills", async () => {
+  const { names } = (await import("../../learning/map/topic-names-zh.json")).default;
+  for (const skill of SKILLS) {
+    expect(skill.standard).toContain("义务教育数学课程标准（2022年版）");
+    expect(Object.hasOwn(names, skill.topicId)).toBe(true);
+    expect(skill.facts.every(fact => Object.hasOwn(names, fact.topicId))).toBe(true);
+  }
+  expect(makeFact("add", 8, 5).topicId).toBe("cn:math:g1:make-ten");
+  expect(makeFact("sub", 13, 5).topicId).toBe("cn:math:g1:break-ten");
+  expect(makeFact("mul", 8, 5).topicId).toBe("cn:math:g2:tables-seven-to-nine");
+  expect(makeFact("div", 40, 5).topicId).toBe("cn:math:g2:quotient");
+});

@@ -5,7 +5,7 @@ import { LearnerLessonStore, LessonError, TRANSITIONS } from "./store.mjs";
 import { checkLearnerPackage, LearnerPackageError } from "./package-check.mjs";
 import { makePackage, mouthTrack } from "./test-package.mjs";
 
-const recording = (id = "rec-one", topic = { text: "Slope", type: "on_map_lit", starTopicId: "mt_slope" }) =>
+const recording = (id = "rec-one", topic = { text: "Slope", type: "on_map_lit", starTopicId: "cn:math:g8:linear-functions" }) =>
   ({ schema: "octos.learner-recording.v1", id, topic, goals: ["Read slope"], cards: [], createdAt: "x", updatedAt: "x" });
 
 let lessons, history;
@@ -77,6 +77,17 @@ test("narration may be any audio type the app writes, with a matching name", () 
   assert.throws(() => checkLearnerPackage(as("narration/1.wav", "audio/mpeg"), "rec-one"), /may not hold/);
 });
 
+test("new and existing drafts require an enabled star, including legacy math aliases", () => {
+  const put = starTopicId => lessons.putDraft("alice", "rec-one", {
+    base_revision: null, recording: recording("rec-one", { text: "Slope", starTopicId }), ink: {},
+  });
+  const invalid = error => error instanceof LessonError && error.status === 400 && error.message === "Invalid star map topic";
+  for (const id of ["cn:phys:g9:ohm", "cn:math:g8:unknown", "mt_slope", null]) assert.throws(() => put(id), invalid);
+  assert.equal(put("mt_WBdHkc2HTf").status, "saved");
+  lessons.db.prepare("UPDATE learner_lessons SET star_topic_id=?").run("cn:phys:g9:ohm");
+  assert.throws(() => lessons.save("alice", "rec-one", makePackage()), invalid);
+});
+
 test("drafts save with revisions and refuse a stale device", () => {
   assert.deepEqual(lessons.putDraft("alice", "rec-one", { base_revision: null, recording: recording(), ink: {} }), { status: "saved", revision: 1 });
   assert.equal(lessons.putDraft("alice", "rec-one", { base_revision: null, recording: recording(), ink: {} }).status, "conflict");
@@ -121,7 +132,7 @@ test("saving records one taught lesson per saved version; deleting removes it", 
   lessons.reconcileHistory("alice", history);
   const taught = () => history.runEvents("alice", "taught:rec-one").events.map(row => row.event);
   assert.equal(taught().length, 1);
-  assert.deepEqual(taught()[0].data, { lesson_id: "rec-one", topic_id: "mt_slope", cards: 2, practice_tasks: 1, content_sha256: lessons.list("alice")[0].saved.content_sha256 });
+  assert.deepEqual(taught()[0].data, { lesson_id: "rec-one", topic_id: "cn:math:g8:linear-functions", cards: 2, practice_tasks: 1, content_sha256: lessons.list("alice")[0].saved.content_sha256 });
   lessons.save("alice", "rec-one", makePackage({ tasks: 0 }));
   lessons.reconcileHistory("alice", history);
   assert.equal(taught().length, 2);

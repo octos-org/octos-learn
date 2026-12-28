@@ -174,7 +174,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
       titled: {
         "mistake-zero": "最后一类也答对了。清错达人，今晚想看哪颗星？",
         "hundred-stars": "一百颗星。每一颗，都是你自己去看过的。",
-        "many-stars": "三百颗星。这片夜空，已经有很大一块是你画出来的。",
+        "many-stars": "两百颗星。这片夜空，已经有很大一块是你画出来的。",
         "three-domains": "三个星域都有了你的足迹。不同的地方，常常连着同一个道理。",
         "thirty-days": "三十个不同的日子。灯是你一次一次点起来的。",
         "hundred-days": "一百个日子。我想不出更好的话，只想说：谢谢你一直来。",
@@ -319,7 +319,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
       titled: {
         "mistake-zero": "快看，错题本空啦！有请清错达人上台谢幕！",
         "hundred-stars": "一百颗星！你的夜空快要热闹成集市啦！",
-        "many-stars": "三百颗星！我的口袋可装不下这么大一片星空！",
+        "many-stars": "两百颗星！我的口袋可装不下这么大一片星空！",
         "three-domains": "三个星域都去过啦！你是到处串门的小旅人！",
         "thirty-days": "三十个日子！灯一盏一盏点起来，亮堂堂！",
         "hundred-days": "一百天！这可不是幻象，是你真真切切走出来的！",
@@ -463,7 +463,7 @@ export const TEACHERS: readonly TeacherDefinition[] = localizedCatalog([
       titled: {
         "mistake-zero": "回炉卷批好了，待消错题零类。清错达人，今天的核对结束。",
         "hundred-stars": "一百颗星，每一颗都有来处。记录在案。",
-        "many-stars": "三百颗星。这份星图，已经画得很细了。",
+        "many-stars": "两百颗星。这份星图，已经画得很细了。",
         "three-domains": "三个星域，三组坐标。测绘范围扩大了。",
         "thirty-days": "三十个不同的日子。数字不会说谎。",
         "hundred-days": "一百个日子。我核对过，一天不少。",

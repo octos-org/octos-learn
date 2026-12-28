@@ -1,0 +1,3159 @@
+{
+  "subject": "History",
+  "topics": [
+    {
+      "id": "cn:hist:g7:early-china",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七上·第一单元 史前时期：原始社会与中华文明的起源",
+      "name": "史前聚落与中华文明起源的考古证据",
+      "nameEn": "Archaeological Evidence for Settlements and Early Chinese Civilization",
+      "description": "从房址、作物遗存和礼器推断史前社会的生活与分化。",
+      "keywords": [
+        "史前遗址",
+        "原始农业",
+        "定居生活",
+        "多元一体"
+      ],
+      "evidence": [
+        "根据炭化稻谷说明农业活动",
+        "比较两处遗址所反映的区域差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:early-china#identify-archaeological-remains",
+          "name": "识别考古遗存",
+          "nameEn": "Identify archaeological remains"
+        },
+        {
+          "id": "cn:hist:g7:early-china#compare-settlement-layouts",
+          "name": "比较聚落布局",
+          "nameEn": "Compare settlement layouts"
+        },
+        {
+          "id": "cn:hist:g7:early-china#infer-social-stratification",
+          "name": "推断社会分化",
+          "nameEn": "Infer social stratification"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:hist:g7:early-dynasties",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七上·第二单元 夏商周时期",
+      "name": "夏商周国家形成与西周分封礼乐",
+      "nameEn": "Early Chinese States and Western Zhou Enfeoffment and Ritual",
+      "description": "沿王朝更替梳理早期国家统治方式和等级秩序。",
+      "keywords": [
+        "夏商周",
+        "王位世袭",
+        "分封制",
+        "礼乐制度",
+        "甲骨文"
+      ],
+      "evidence": [
+        "画出周王与诸侯的权利义务关系",
+        "用青铜器组合说明等级差别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:early-dynasties#sequence-dynasties",
+          "name": "排列朝代",
+          "nameEn": "Sequence dynasties"
+        },
+        {
+          "id": "cn:hist:g7:early-dynasties#explain-enfeoffment-ties",
+          "name": "解释分封关系",
+          "nameEn": "Explain enfeoffment ties"
+        },
+        {
+          "id": "cn:hist:g7:early-dynasties#interpret-ritual-hierarchies",
+          "name": "解读礼器等级",
+          "nameEn": "Interpret ritual hierarchies"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:early-china",
+          "strength": "soft",
+          "reason": "考古发现为早期国家研究提供证据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:reforms-thought",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七上·第二单元 夏商周时期",
+      "name": "春秋战国变法与百家争鸣",
+      "nameEn": "Reforms and Rival Schools of Thought in Eastern Zhou China",
+      "description": "把生产变化、兼并战争和不同治国主张放在社会转型中考察。",
+      "keywords": [
+        "诸侯争霸",
+        "铁器牛耕",
+        "变法",
+        "百家争鸣"
+      ],
+      "evidence": [
+        "从军功授爵推断变法目的",
+        "据材料区分儒家和法家的治国思路"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:reforms-thought#compare-interstate-rivalries",
+          "name": "比较争霸与兼并",
+          "nameEn": "Compare interstate rivalries"
+        },
+        {
+          "id": "cn:hist:g7:reforms-thought#analyze-reform-goals",
+          "name": "分析变法目的",
+          "nameEn": "Analyze reform goals"
+        },
+        {
+          "id": "cn:hist:g7:reforms-thought#contrast-philosophical-schools",
+          "name": "归纳学派主张",
+          "nameEn": "Contrast philosophical schools"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:early-dynasties",
+          "strength": "hard",
+          "reason": "分封秩序的变化构成诸侯竞争的背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:qin-han",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七上·第三单元 秦汉时期",
+      "name": "秦汉大一统与中央集权的巩固",
+      "nameEn": "Unification and Centralization under the Qin and Han",
+      "description": "比较秦汉两朝加强中央控制和促进区域联系的办法。",
+      "keywords": [
+        "郡县制",
+        "统一文字",
+        "推恩令",
+        "大一统"
+      ],
+      "evidence": [
+        "说明统一度量衡对交往的影响",
+        "用封地变化图解释推恩令的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:qin-han#contrast-commanderies-and-fiefs",
+          "name": "区分郡县与分封",
+          "nameEn": "Contrast commanderies and fiefs"
+        },
+        {
+          "id": "cn:hist:g7:qin-han#explain-standardization",
+          "name": "解释统一措施",
+          "nameEn": "Explain standardization"
+        },
+        {
+          "id": "cn:hist:g7:qin-han#analyze-regional-princely-power",
+          "name": "分析王国问题",
+          "nameEn": "Analyze regional princely power"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:early-dynasties",
+          "strength": "hard",
+          "reason": "分封制是理解地方治理变化的参照。"
+        },
+        {
+          "id": "cn:hist:g7:reforms-thought",
+          "strength": "hard",
+          "reason": "战国变法为统一创造条件。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:silk-roads",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七上·第三单元 秦汉时期",
+      "name": "汉代丝绸之路与西域交往",
+      "nameEn": "Han Silk Roads and Exchanges with the Western Regions",
+      "description": "沿交通路线追踪汉代西域治理和物品技术传播。",
+      "keywords": [
+        "西域都护",
+        "丝绸之路",
+        "河西走廊",
+        "中外交流"
+      ],
+      "evidence": [
+        "在图上连接长安和河西走廊",
+        "以出土物为证说明交流具有双向性"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:silk-roads#locate-trade-hubs",
+          "name": "标记交通节点",
+          "nameEn": "Locate trade hubs"
+        },
+        {
+          "id": "cn:hist:g7:silk-roads#trace-exchanges",
+          "name": "辨别交流方向",
+          "nameEn": "Trace exchanges"
+        },
+        {
+          "id": "cn:hist:g7:silk-roads#relate-routes-to-frontier-administration",
+          "name": "联系边疆治理",
+          "nameEn": "Relate routes to frontier administration"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:qin-han",
+          "strength": "soft",
+          "reason": "汉代统一政权为西域交往提供制度背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:migrations",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七上·第四单元 三国两晋南北朝时期",
+      "name": "魏晋南北朝人口迁徙、江南开发与民族交融",
+      "nameEn": "Migration, Southern Development and Ethnic Interaction in China from the Third to Sixth Centuries",
+      "description": "用迁徙路线和生活习俗变化解释区域开发与各民族交往。",
+      "keywords": [
+        "三国两晋南北朝",
+        "北民南迁",
+        "江南开发",
+        "北魏改革",
+        "民族交融"
+      ],
+      "evidence": [
+        "解释劳动力与技术南移的作用",
+        "举出服饰或语言变化所反映的交往"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:migrations#read-maps-of-rival-regimes",
+          "name": "识读政权形势图",
+          "nameEn": "Read maps of rival regimes"
+        },
+        {
+          "id": "cn:hist:g7:migrations#assess-southward-migration",
+          "name": "分析南迁影响",
+          "nameEn": "Assess southward migration"
+        },
+        {
+          "id": "cn:hist:g7:migrations#identify-cultural-interaction",
+          "name": "提取交融证据",
+          "nameEn": "Identify cultural interaction"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:qin-han",
+          "strength": "soft",
+          "reason": "统一与分立构成比较政局的线索。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:sui-tang",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七下·第一单元 隋唐时期",
+      "name": "隋唐统一、科举制度与盛世治理",
+      "nameEn": "Sui and Tang Reunification, Examinations and Governance",
+      "description": "从交通、选官和行政制度解释统一国家的治理。",
+      "keywords": [
+        "大运河",
+        "科举制",
+        "三省六部制",
+        "开元盛世"
+      ],
+      "evidence": [
+        "指出运河连接的主要经济区域",
+        "比较门第和考试两种选官依据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:sui-tang#trace-reunification",
+          "name": "梳理统一进程",
+          "nameEn": "Trace reunification"
+        },
+        {
+          "id": "cn:hist:g7:sui-tang#explain-examination-recruitment",
+          "name": "解释科举取士",
+          "nameEn": "Explain examination recruitment"
+        },
+        {
+          "id": "cn:hist:g7:sui-tang#assess-canal-links",
+          "name": "分析运河作用",
+          "nameEn": "Assess canal links"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:migrations",
+          "strength": "hard",
+          "reason": "分立局面是隋朝统一的背景。"
+        },
+        {
+          "id": "cn:hist:g7:qin-han",
+          "strength": "soft",
+          "reason": "秦汉制度为比较中央治理提供参照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:tang-culture",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七下·第一单元 隋唐时期",
+      "name": "唐代民族交往与开放的中外文化交流",
+      "nameEn": "Ethnic Relations and Cross-Cultural Exchange in Tang China",
+      "description": "从使节往来、城市生活与文物辨认唐代文化交流的渠道。",
+      "keywords": [
+        "唐代",
+        "长安",
+        "和亲",
+        "遣唐使",
+        "唐诗"
+      ],
+      "evidence": [
+        "据器物纹样辨认外来文化因素",
+        "以制度学习实例说明使节往来的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:tang-culture#classify-diplomatic-contacts",
+          "name": "区分交往方式",
+          "nameEn": "Classify diplomatic contacts"
+        },
+        {
+          "id": "cn:hist:g7:tang-culture#read-visual-sources",
+          "name": "识读图像史料",
+          "nameEn": "Read visual sources"
+        },
+        {
+          "id": "cn:hist:g7:tang-culture#trace-cultural-diffusion",
+          "name": "追踪文化传播",
+          "nameEn": "Trace cultural diffusion"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:sui-tang",
+          "strength": "hard",
+          "reason": "盛世治理有助于理解唐代交往条件。"
+        },
+        {
+          "id": "cn:hist:g7:silk-roads",
+          "strength": "soft",
+          "reason": "丝路提供跨区域交流的路线。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:song-yuan",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七下·第二单元 辽宋夏金元时期",
+      "name": "宋元政权关系、经济重心南移与科技传播",
+      "nameEn": "Song and Yuan Politics, Economic Shift Southward and Technology Transfer",
+      "description": "结合政权形势、赋税与航海资料说明宋元时期的区域联系。",
+      "keywords": [
+        "政权并立",
+        "行省制",
+        "经济重心南移",
+        "活字印刷",
+        "指南针"
+      ],
+      "evidence": [
+        "用南北户口与粮税资料论证经济变化",
+        "说明指南针如何促进远洋航行"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:song-yuan#trace-division-and-unification",
+          "name": "梳理并立与统一",
+          "nameEn": "Trace division and unification"
+        },
+        {
+          "id": "cn:hist:g7:song-yuan#assess-the-shift-south",
+          "name": "分析南移证据",
+          "nameEn": "Assess the shift south"
+        },
+        {
+          "id": "cn:hist:g7:song-yuan#explain-technology-transfer",
+          "name": "解释技术传播",
+          "nameEn": "Explain technology transfer"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:migrations",
+          "strength": "hard",
+          "reason": "江南开发奠定经济重心南移的基础。"
+        },
+        {
+          "id": "cn:hist:g7:tang-culture",
+          "strength": "soft",
+          "reason": "对外交往为科技传播提供渠道。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g7:ming-qing",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》七下·第三单元 明清时期",
+      "name": "明清君主专制强化与闭关锁国",
+      "nameEn": "Ming and Qing Autocracy and Restrictions on Foreign Trade",
+      "description": "比较明清中枢权力变化和不同时期的对外政策。",
+      "keywords": [
+        "废丞相",
+        "军机处",
+        "海禁",
+        "闭关锁国",
+        "广州通商"
+      ],
+      "evidence": [
+        "用机构变化说明皇权加强",
+        "用广州贸易史实说明闭关政策的实际范围"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g7:ming-qing#trace-central-institutions",
+          "name": "梳理中枢演变",
+          "nameEn": "Trace central institutions"
+        },
+        {
+          "id": "cn:hist:g7:ming-qing#compare-maritime-policies",
+          "name": "区分海贸政策",
+          "nameEn": "Compare maritime policies"
+        },
+        {
+          "id": "cn:hist:g7:ming-qing#assess-trade-restrictions",
+          "name": "评价限制影响",
+          "nameEn": "Assess trade restrictions"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:sui-tang",
+          "strength": "hard",
+          "reason": "隋唐中枢制度提供比较起点。"
+        },
+        {
+          "id": "cn:hist:g7:song-yuan",
+          "strength": "soft",
+          "reason": "宋元海贸可与明清限制政策对照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:opium-wars",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第一单元 第1、2课 鸦片战争与第二次鸦片战争",
+      "name": "两次鸦片战争与近代中国主权受损",
+      "nameEn": "The Opium Wars and the Erosion of Chinese Sovereignty",
+      "description": "把战争进程、条约条款和主权变化逐项对应。",
+      "keywords": [
+        "鸦片战争",
+        "南京条约",
+        "通商口岸",
+        "关税主权"
+      ],
+      "evidence": [
+        "根据条款指出关税自主权的变化",
+        "在地图上说明通商口岸扩展趋势"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:opium-wars#sequence-the-wars",
+          "name": "排列战事",
+          "nameEn": "Sequence the wars"
+        },
+        {
+          "id": "cn:hist:g8:opium-wars#classify-treaty-clauses",
+          "name": "归类条约内容",
+          "nameEn": "Classify treaty clauses"
+        },
+        {
+          "id": "cn:hist:g8:opium-wars#map-treaty-ports",
+          "name": "定位通商口岸",
+          "nameEn": "Map treaty ports"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:ming-qing",
+          "strength": "soft",
+          "reason": "战前通商制度是判断变化的基准。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:self-strengthening",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第二单元 早期现代化的初步探索和民族危机加剧",
+      "name": "洋务运动、甲午战败与戊戌变法",
+      "nameEn": "Self-Strengthening, the 1894–95 Defeat and the Reform of 1898",
+      "description": "对照兴办企业和改革制度两条探索路径，解释民族危机的影响。",
+      "keywords": [
+        "洋务运动",
+        "甲午中日战争",
+        "马关条约",
+        "戊戌变法"
+      ],
+      "evidence": [
+        "将企业实例对应到自强或求富",
+        "用改革条文说明探索内容的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:self-strengthening#distinguish-military-and-civilian-ventures",
+          "name": "区分军民企业",
+          "nameEn": "Distinguish military and civilian ventures"
+        },
+        {
+          "id": "cn:hist:g8:self-strengthening#analyze-consequences-of-defeat",
+          "name": "分析战败影响",
+          "nameEn": "Analyze consequences of defeat"
+        },
+        {
+          "id": "cn:hist:g8:self-strengthening#compare-reform-aims",
+          "name": "比较改革目标",
+          "nameEn": "Compare reform aims"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:opium-wars",
+          "strength": "hard",
+          "reason": "战后危机推动近代化探索。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:republican-revolution",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第三单元 资产阶级民主革命与中华民国的建立",
+      "name": "辛亥革命、民国建立与共和制度的曲折",
+      "nameEn": "The 1911 Revolution and the Uneven Path to Republican Rule",
+      "description": "从政体和权力运行两方面辨析革命成果与局限。",
+      "keywords": [
+        "武昌起义",
+        "辛亥革命",
+        "中华民国",
+        "临时约法",
+        "北洋军阀"
+      ],
+      "evidence": [
+        "依据临时约法说明主权观念变化",
+        "用北洋政局说明共和实践的困难"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:republican-revolution#trace-revolutionary-events",
+          "name": "梳理革命进程",
+          "nameEn": "Trace revolutionary events"
+        },
+        {
+          "id": "cn:hist:g8:republican-revolution#identify-republican-principles",
+          "name": "提取共和原则",
+          "nameEn": "Identify republican principles"
+        },
+        {
+          "id": "cn:hist:g8:republican-revolution#contrast-law-and-practice",
+          "name": "辨析制度与实践",
+          "nameEn": "Contrast law and practice"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:self-strengthening",
+          "strength": "hard",
+          "reason": "维新探索与革命道路可相互比较。"
+        },
+        {
+          "id": "cn:hist:g7:ming-qing",
+          "strength": "soft",
+          "reason": "君主专制是政体变革的历史参照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:new-culture",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第四单元 第11课 五四运动（含新文化运动背景）",
+      "name": "新文化运动与五四运动的社会动员",
+      "nameEn": "New Culture and Social Mobilization in the May Fourth Movement",
+      "description": "结合刊物和示威记录分析思想传播与群众行动的联系。",
+      "keywords": [
+        "新文化运动",
+        "民主与科学",
+        "白话文",
+        "五四运动",
+        "巴黎和会"
+      ],
+      "evidence": [
+        "说明白话文对观念传播的作用",
+        "用地点和群体变化划分五四运动阶段"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:new-culture#summarize-cultural-appeals",
+          "name": "归纳文化主张",
+          "nameEn": "Summarize cultural appeals"
+        },
+        {
+          "id": "cn:hist:g8:new-culture#distinguish-context-from-trigger",
+          "name": "区分背景与导火线",
+          "nameEn": "Distinguish context from trigger"
+        },
+        {
+          "id": "cn:hist:g8:new-culture#trace-participating-groups",
+          "name": "追踪参与群体",
+          "nameEn": "Trace participating groups"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:republican-revolution",
+          "strength": "soft",
+          "reason": "民国初年的政局引发对思想文化的反思。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:revolutionary-path",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第四、五单元 新民主主义革命与农村革命根据地",
+      "name": "中国共产党诞生与新民主主义革命道路",
+      "nameEn": "Founding of the Communist Party of China and the New Democratic Revolution",
+      "description": "从组织建立、国共合作到根据地开辟梳理革命道路的探索。",
+      "keywords": [
+        "中共一大",
+        "国共合作",
+        "北伐战争",
+        "农村革命根据地",
+        "长征"
+      ],
+      "evidence": [
+        "说明工人运动与建党的联系",
+        "用地图说明革命重心向农村转移"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:revolutionary-path#explain-conditions-for-party-formation",
+          "name": "解释建党条件",
+          "nameEn": "Explain conditions for party formation"
+        },
+        {
+          "id": "cn:hist:g8:revolutionary-path#trace-the-first-united-front",
+          "name": "梳理合作进程",
+          "nameEn": "Trace the first united front"
+        },
+        {
+          "id": "cn:hist:g8:revolutionary-path#explain-shifts-in-revolutionary-strategy",
+          "name": "分析道路转变",
+          "nameEn": "Explain shifts in revolutionary strategy"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:new-culture",
+          "strength": "hard",
+          "reason": "五四运动推动新思想与工人运动结合。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:resistance",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第六单元 中华民族的抗日战争",
+      "name": "从局部抗战到全民族抗日战争",
+      "nameEn": "From Regional Resistance to Nationwide War Against Japanese Aggression",
+      "description": "用时间轴和战场分布图说明抗战进程与全民族团结抗战。",
+      "keywords": [
+        "九一八事变",
+        "七七事变",
+        "抗日民族统一战线",
+        "正面战场",
+        "敌后战场"
+      ],
+      "evidence": [
+        "区分1931年与1937年的历史节点",
+        "分别以战例说明两个战场的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:resistance#mark-resistance-phases",
+          "name": "标注抗战阶段",
+          "nameEn": "Mark resistance phases"
+        },
+        {
+          "id": "cn:hist:g8:resistance#compare-the-two-fronts",
+          "name": "比较两个战场",
+          "nameEn": "Compare the two fronts"
+        },
+        {
+          "id": "cn:hist:g8:resistance#identify-factors-in-victory",
+          "name": "归纳胜利条件",
+          "nameEn": "Identify factors in victory"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:revolutionary-path",
+          "strength": "soft",
+          "reason": "国共关系演变有助于理解再次合作。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:liberation",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八上·第七单元 人民解放战争",
+      "name": "解放战争的战略转折与民众支援",
+      "nameEn": "Strategic Turning Points and Popular Support in the War of Liberation",
+      "description": "结合战局图和支前数据解释解放战争进程与结果。",
+      "keywords": [
+        "重庆谈判",
+        "战略进攻",
+        "三大战役",
+        "土地改革",
+        "渡江战役"
+      ],
+      "evidence": [
+        "据地图说明战略进攻的方向变化",
+        "用运输统计说明民众支援的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:liberation#sequence-military-phases",
+          "name": "排列战局阶段",
+          "nameEn": "Sequence military phases"
+        },
+        {
+          "id": "cn:hist:g8:liberation#read-campaign-maps",
+          "name": "识读战役地图",
+          "nameEn": "Read campaign maps"
+        },
+        {
+          "id": "cn:hist:g8:liberation#analyze-civilian-support-records",
+          "name": "分析支前资料",
+          "nameEn": "Analyze civilian support records"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:resistance",
+          "strength": "hard",
+          "reason": "抗战胜利改变国内政治形势。"
+        },
+        {
+          "id": "cn:hist:g8:revolutionary-path",
+          "strength": "soft",
+          "reason": "革命根据地为理解解放区提供背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:prc-building",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八下·第一、二单元 新中国成立与社会主义建设探索",
+      "name": "新中国成立、社会主义改造与建设探索",
+      "nameEn": "Founding of the PRC, Socialist Transformation and Early Construction",
+      "description": "联系国家政权、所有制和工业基础的变化理解新中国早期建设。",
+      "keywords": [
+        "开国大典",
+        "一五计划",
+        "三大改造",
+        "人民代表大会制度",
+        "社会主义建设"
+      ],
+      "evidence": [
+        "在时间轴上标示1949年和1956年的意义",
+        "从项目分布归纳一五计划重点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:prc-building#outline-state-formation",
+          "name": "梳理建国进程",
+          "nameEn": "Outline state formation"
+        },
+        {
+          "id": "cn:hist:g8:prc-building#distinguish-transformation-from-construction",
+          "name": "区分改造与建设",
+          "nameEn": "Distinguish transformation from construction"
+        },
+        {
+          "id": "cn:hist:g8:prc-building#interpret-industrial-achievements",
+          "name": "解读工业成就",
+          "nameEn": "Interpret industrial achievements"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:liberation",
+          "strength": "hard",
+          "reason": "解放战争进程为新政权建立提供背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:opening-up",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八下·改革开放与社会主义现代化建设",
+      "name": "改革开放与中国特色社会主义现代化进程",
+      "nameEn": "Reform, Opening Up and Socialist Modernization in China",
+      "description": "从农村改革、城市改革和对外开放梳理现代化建设的阶段性变化。",
+      "keywords": [
+        "十一届三中全会",
+        "家庭联产承包责任制",
+        "经济特区",
+        "社会主义市场经济",
+        "新时代"
+      ],
+      "evidence": [
+        "用经营权变化解释农村改革",
+        "结合沿海开放地区地图说明开放范围的扩大"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:opening-up#identify-policy-turning-points",
+          "name": "识别历史转折",
+          "nameEn": "Identify policy turning points"
+        },
+        {
+          "id": "cn:hist:g8:opening-up#compare-rural-and-urban-reforms",
+          "name": "比较城乡改革",
+          "nameEn": "Compare rural and urban reforms"
+        },
+        {
+          "id": "cn:hist:g8:opening-up#map-economic-opening",
+          "name": "分析开放格局",
+          "nameEn": "Map economic opening"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:prc-building",
+          "strength": "hard",
+          "reason": "早期建设形成改革的制度和经济背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:defense-and-diplomacy",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八下·国防建设与外交成就",
+      "name": "新中国的国防建设与外交成就",
+      "nameEn": "National Defense and Diplomacy of the People’s Republic of China",
+      "description": "借助时间轴梳理国防现代化进程，从外交文献辨认和平共处五项原则，分析中国恢复在联合国的合法席位和中美关系正常化的意义。",
+      "keywords": [
+        "国防现代化",
+        "两弹一星",
+        "和平共处五项原则",
+        "联合国",
+        "中美建交"
+      ],
+      "evidence": [
+        "根据“两弹一星”大事年表举例说明科技发展如何推动国防建设",
+        "将联合国大会决议和中美建交公报分别与对应事件配对，说明两者对中国对外交往的不同影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:defense-and-diplomacy#trace-defense-development",
+          "name": "梳理国防建设历程",
+          "nameEn": "Trace defense modernization"
+        },
+        {
+          "id": "cn:hist:g8:defense-and-diplomacy#identify-diplomatic-principles",
+          "name": "从文献辨认外交原则",
+          "nameEn": "Identify diplomatic principles in documents"
+        },
+        {
+          "id": "cn:hist:g8:defense-and-diplomacy#interpret-diplomatic-events",
+          "name": "比较外交事件的影响",
+          "nameEn": "Compare the effects of diplomatic milestones"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:prc-building",
+          "strength": "hard",
+          "reason": "新中国成立和工业基础的建立为理解国防与外交提供背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g8:reunification-and-new-era",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中国历史》八下·民族团结、祖国统一与新时代发展",
+      "name": "民族团结、祖国统一与新时代发展",
+      "nameEn": "Ethnic Unity, National Reunification and Development in the New Era",
+      "description": "结合地图和史料区分民族区域自治与“一国两制”，梳理香港、澳门回归和海峡两岸交往的历程，用民生资料观察新时代发展。",
+      "keywords": [
+        "民族区域自治",
+        "一国两制",
+        "香港回归",
+        "澳门回归",
+        "海峡两岸交往",
+        "新时代",
+        "脱贫攻坚"
+      ],
+      "evidence": [
+        "在地图上指出一个自治区和一个特别行政区，说明各自实行的制度",
+        "按时间排列香港回归、澳门回归和两岸直接“三通”，区分回归与交流事件",
+        "依据脱贫地区通路前后的出行时间和运输费用，说明交通改善对当地生活的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g8:reunification-and-new-era#distinguish-arrangements",
+          "name": "区分民族区域自治与“一国两制”",
+          "nameEn": "Distinguish regional ethnic autonomy from “one country, two systems”"
+        },
+        {
+          "id": "cn:hist:g8:reunification-and-new-era#sequence-handovers",
+          "name": "梳理港澳回归历程",
+          "nameEn": "Sequence the returns of Hong Kong and Macao"
+        },
+        {
+          "id": "cn:hist:g8:reunification-and-new-era#trace-cross-strait-exchanges",
+          "name": "梳理两岸交往史实",
+          "nameEn": "Trace cross-Strait exchanges"
+        },
+        {
+          "id": "cn:hist:g8:reunification-and-new-era#interpret-livelihood-data",
+          "name": "用数据说明民生变化",
+          "nameEn": "Interpret data on changes in living conditions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:prc-building",
+          "strength": "hard",
+          "reason": "理解民族区域自治需要了解新中国的国家制度。"
+        },
+        {
+          "id": "cn:hist:g8:opening-up",
+          "strength": "soft",
+          "reason": "改革开放为理解港澳回归和新时代发展提供历史背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:early-world",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九上·第一、二单元 古代亚非与欧洲文明",
+      "name": "古代亚非大河文明与希腊罗马文明",
+      "nameEn": "Ancient River Civilizations, Greece and Rome",
+      "description": "围绕城市、文字与制度比较大河流域和地中海文明。",
+      "keywords": [
+        "古埃及",
+        "两河流域",
+        "古印度",
+        "希腊城邦",
+        "罗马法"
+      ],
+      "evidence": [
+        "在地图上匹配文明和河流",
+        "根据公民资格材料指出城邦民主的范围"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:early-world#locate-early-civilizations",
+          "name": "定位文明区域",
+          "nameEn": "Locate early civilizations"
+        },
+        {
+          "id": "cn:hist:g9:early-world#compare-ancient-governments",
+          "name": "比较政治制度",
+          "nameEn": "Compare ancient governments"
+        },
+        {
+          "id": "cn:hist:g9:early-world#interpret-written-laws",
+          "name": "解读成文法",
+          "nameEn": "Interpret written laws"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:early-china",
+          "strength": "soft",
+          "reason": "聚落与遗物的分析方法也适用于世界古代史。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:medieval-world",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九上·第三、四单元 封建时代的欧亚社会",
+      "name": "中古西欧庄园、城市与亚洲文明交流",
+      "nameEn": "Medieval European Manors, Towns and Asian Cultural Exchanges",
+      "description": "比较中古欧亚社会组织，辨认贸易与知识传播的渠道。",
+      "keywords": [
+        "封君封臣",
+        "庄园",
+        "城市自治",
+        "阿拉伯文化",
+        "大化改新"
+      ],
+      "evidence": [
+        "用租税记录说明庄园义务",
+        "举例说明阿拉伯文化的交流作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:medieval-world#describe-manorial-ties",
+          "name": "描述庄园关系",
+          "nameEn": "Describe manorial ties"
+        },
+        {
+          "id": "cn:hist:g9:medieval-world#explain-urban-autonomy",
+          "name": "解释城市自治",
+          "nameEn": "Explain urban autonomy"
+        },
+        {
+          "id": "cn:hist:g9:medieval-world#trace-knowledge-exchange",
+          "name": "追踪知识传播",
+          "nameEn": "Trace knowledge exchange"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:early-world",
+          "strength": "soft",
+          "reason": "古代文明遗产是中古知识传播的内容。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:global-routes",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九上·第五单元 走向近代",
+      "name": "文艺复兴、新航路开辟与早期殖民扩张",
+      "nameEn": "Renaissance Humanism, Oceanic Voyages and Early Colonial Expansion",
+      "description": "从思想、商业和航海条件理解欧洲转型，辨析殖民扩张的不同后果。",
+      "keywords": [
+        "人文主义",
+        "新航路",
+        "三角贸易",
+        "殖民掠夺"
+      ],
+      "evidence": [
+        "从作品题材说明人文主义特点",
+        "在大西洋地图标出被迫迁移方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:global-routes#recognize-humanism",
+          "name": "识别人文主义",
+          "nameEn": "Recognize humanism"
+        },
+        {
+          "id": "cn:hist:g9:global-routes#trace-oceanic-routes",
+          "name": "追踪远洋航线",
+          "nameEn": "Trace oceanic routes"
+        },
+        {
+          "id": "cn:hist:g9:global-routes#analyze-colonial-consequences",
+          "name": "分析殖民后果",
+          "nameEn": "Analyze colonial consequences"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:medieval-world",
+          "strength": "hard",
+          "reason": "城市和商业发展推动社会变化。"
+        },
+        {
+          "id": "cn:hist:g7:song-yuan",
+          "strength": "soft",
+          "reason": "航海技术传播促进远洋探索。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:atlantic-revolutions",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九上·第六单元 资本主义制度的初步确立",
+      "name": "英美法资产阶级革命与宪政文献",
+      "nameEn": "Constitutional Documents of the English, American and French Revolutions",
+      "description": "从革命诉求、权利条款和政体结果比较三国道路。",
+      "keywords": [
+        "权利法案",
+        "独立宣言",
+        "人权宣言",
+        "君主立宪制",
+        "共和制"
+      ],
+      "evidence": [
+        "据条文说明议会怎样限制王权",
+        "区分争取独立与推翻旧制度的诉求"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:atlantic-revolutions#match-revolutionary-documents",
+          "name": "配对革命文献",
+          "nameEn": "Match revolutionary documents"
+        },
+        {
+          "id": "cn:hist:g9:atlantic-revolutions#identify-rights-claims",
+          "name": "提取权利主张",
+          "nameEn": "Identify rights claims"
+        },
+        {
+          "id": "cn:hist:g9:atlantic-revolutions#compare-constitutional-systems",
+          "name": "比较政体",
+          "nameEn": "Compare constitutional systems"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:global-routes",
+          "strength": "soft",
+          "reason": "欧洲商业扩展和殖民统治构成革命背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:industrial-labor",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九上·第七单元 第一次工业革命与科学社会主义",
+      "name": "第一次工业革命、工人运动与科学社会主义",
+      "nameEn": "The First Industrial Revolution, Labor Movements and Scientific Socialism",
+      "description": "结合机器生产与工人运动，说明科学社会主义诞生的社会条件及《共产党宣言》的历史意义。",
+      "keywords": [
+        "蒸汽动力",
+        "工厂制度",
+        "工人运动",
+        "马克思主义",
+        "共产党宣言"
+      ],
+      "evidence": [
+        "从工厂作息表解释劳动方式变化",
+        "说明工人运动为科学社会主义诞生提供的社会条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:industrial-labor#trace-mechanization",
+          "name": "梳理技术变革",
+          "nameEn": "Trace mechanization"
+        },
+        {
+          "id": "cn:hist:g9:industrial-labor#compare-production-systems",
+          "name": "比较生产组织",
+          "nameEn": "Compare production systems"
+        },
+        {
+          "id": "cn:hist:g9:industrial-labor#relate-labor-movements-to-scientific-socialism",
+          "name": "联系工人运动与科学社会主义",
+          "nameEn": "Relate labor movements to scientific socialism"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:atlantic-revolutions",
+          "strength": "soft",
+          "reason": "英国政治制度的变化是工业化背景之一。"
+        },
+        {
+          "id": "cn:hist:g9:global-routes",
+          "strength": "soft",
+          "reason": "世界市场拓展刺激生产需求。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:industrial-empires",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九下·第一、二单元 殖民地人民的反抗与第二次工业革命",
+      "name": "亚非拉民族解放运动与第二次工业革命时代",
+      "nameEn": "National Liberation and the Age of the Second Industrial Revolution",
+      "description": "梳理十九世纪民族反抗的不同目标，比较两次工业革命的动力与影响。",
+      "keywords": [
+        "拉美独立",
+        "印度民族大起义",
+        "电气时代",
+        "第二次工业革命"
+      ],
+      "evidence": [
+        "按时间排列拉美独立和印度民族大起义",
+        "用电力应用说明生产生活方式的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:industrial-empires#locate-anticolonial-movements",
+          "name": "定位反殖民运动",
+          "nameEn": "Locate anticolonial movements"
+        },
+        {
+          "id": "cn:hist:g9:industrial-empires#compare-liberation-goals",
+          "name": "比较独立诉求",
+          "nameEn": "Compare liberation goals"
+        },
+        {
+          "id": "cn:hist:g9:industrial-empires#distinguish-industrial-revolutions",
+          "name": "区分工业革命",
+          "nameEn": "Distinguish industrial revolutions"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:global-routes",
+          "strength": "hard",
+          "reason": "早期殖民扩张是民族反抗的背景。"
+        },
+        {
+          "id": "cn:hist:g9:industrial-labor",
+          "strength": "hard",
+          "reason": "蒸汽时代为技术比较提供基准。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:first-world-war",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九下·第三单元 第一次世界大战和战后初期的世界",
+      "name": "第一次世界大战、十月革命与战后秩序",
+      "nameEn": "The First World War, the October Revolution and the Postwar Order",
+      "description": "按时间联系国际矛盾、战争和革命，分析战后安排的局限。",
+      "keywords": [
+        "军事集团",
+        "第一次世界大战",
+        "十月革命",
+        "凡尔赛体系",
+        "华盛顿体系"
+      ],
+      "evidence": [
+        "区分战争导火线和长期矛盾",
+        "用战后条款解释新的国际争端"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:first-world-war#distinguish-causes-of-war",
+          "name": "辨析战争起因",
+          "nameEn": "Distinguish causes of war"
+        },
+        {
+          "id": "cn:hist:g9:first-world-war#locate-revolutionary-change",
+          "name": "定位革命转折",
+          "nameEn": "Locate revolutionary change"
+        },
+        {
+          "id": "cn:hist:g9:first-world-war#analyze-peace-settlements",
+          "name": "分析和约影响",
+          "nameEn": "Analyze peace settlements"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:industrial-empires",
+          "strength": "hard",
+          "reason": "工业化发展不平衡加剧列强竞争。"
+        },
+        {
+          "id": "cn:hist:g8:new-culture",
+          "strength": "soft",
+          "reason": "巴黎和会的影响可由中国史印证。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:second-world-war",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九下·第四单元 经济大危机和第二次世界大战",
+      "name": "经济大危机与世界反法西斯战争",
+      "nameEn": "The Great Depression and the Global War Against Fascism",
+      "description": "比较危机应对道路，追踪战争扩大、同盟形成和胜利的过程。",
+      "keywords": [
+        "经济大危机",
+        "国家干预",
+        "法西斯扩张",
+        "第二次世界大战",
+        "反法西斯同盟"
+      ],
+      "evidence": [
+        "用失业率说明危机影响",
+        "在时间轴上联系中国战场与世界战局"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:second-world-war#interpret-depression-data",
+          "name": "解读危机数据",
+          "nameEn": "Interpret depression data"
+        },
+        {
+          "id": "cn:hist:g9:second-world-war#compare-crisis-responses",
+          "name": "比较应对道路",
+          "nameEn": "Compare crisis responses"
+        },
+        {
+          "id": "cn:hist:g9:second-world-war#identify-wartime-turning-points",
+          "name": "识别战局转折",
+          "nameEn": "Identify wartime turning points"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:first-world-war",
+          "strength": "hard",
+          "reason": "一战后国际秩序是理解冲突升级的背景。"
+        },
+        {
+          "id": "cn:hist:g8:resistance",
+          "strength": "hard",
+          "reason": "中国抗战是世界反法西斯战争的重要组成部分。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:cold-war",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九下·第五单元 二战后的世界变化",
+      "name": "美苏冷战与两极格局的形成和瓦解",
+      "nameEn": "The Cold War and the Rise and Fall of Bipolarity",
+      "description": "以政治、经济和军事措施为线索说明两极对峙的形成及终结。",
+      "keywords": [
+        "冷战",
+        "北约",
+        "华约",
+        "两极格局",
+        "苏联解体"
+      ],
+      "evidence": [
+        "按时间排列两大军事集团建立",
+        "区分东欧剧变和苏联解体的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:cold-war#classify-cold-war-policies",
+          "name": "归类对峙措施",
+          "nameEn": "Classify Cold War policies"
+        },
+        {
+          "id": "cn:hist:g9:cold-war#read-alliance-maps",
+          "name": "识读阵营地图",
+          "nameEn": "Read alliance maps"
+        },
+        {
+          "id": "cn:hist:g9:cold-war#identify-the-end-of-bipolarity",
+          "name": "辨认终结标志",
+          "nameEn": "Identify the end of bipolarity"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:second-world-war",
+          "strength": "hard",
+          "reason": "战时同盟与战后力量变化是冷战起点。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:postwar-change",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九下·第五单元 二战后的世界变化",
+      "name": "战后资本主义新变化与亚非拉国家独立",
+      "nameEn": "Postwar Capitalism and Decolonization in Asia, Africa and Latin America",
+      "description": "对照战后经济恢复与殖民体系瓦解，理解多种发展道路。",
+      "keywords": [
+        "欧洲联合",
+        "福利国家",
+        "日本经济复苏",
+        "万隆会议",
+        "非洲独立年"
+      ],
+      "evidence": [
+        "从社会支出数据说明福利制度变化",
+        "在地图上标出非洲独立进程的集中时段"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:postwar-change#explain-economic-recovery",
+          "name": "解释经济恢复",
+          "nameEn": "Explain economic recovery"
+        },
+        {
+          "id": "cn:hist:g9:postwar-change#analyze-welfare-policies",
+          "name": "分析福利政策",
+          "nameEn": "Analyze welfare policies"
+        },
+        {
+          "id": "cn:hist:g9:postwar-change#trace-decolonization",
+          "name": "梳理非殖民化",
+          "nameEn": "Trace decolonization"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:second-world-war",
+          "strength": "hard",
+          "reason": "战争改变殖民国家实力。"
+        },
+        {
+          "id": "cn:hist:g9:industrial-empires",
+          "strength": "soft",
+          "reason": "早期民族运动为战后独立浪潮提供背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g9:multipolarity",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《世界历史》九下·第六单元 当代世界的发展趋势",
+      "name": "冷战后世界多极化趋势与经济全球化",
+      "nameEn": "Multipolarity and Economic Globalization After the Cold War",
+      "description": "区分政治力量分布和跨国经济联系，用国际组织案例解释合作与挑战。",
+      "keywords": [
+        "多极化",
+        "经济全球化",
+        "联合国",
+        "世界贸易组织",
+        "区域合作"
+      ],
+      "evidence": [
+        "用多方参与国际事务说明力量格局变化",
+        "以跨国生产实例解释经济相互依赖"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g9:multipolarity#recognize-multipolar-trends",
+          "name": "辨认多极化表现",
+          "nameEn": "Recognize multipolar trends"
+        },
+        {
+          "id": "cn:hist:g9:multipolarity#trace-global-supply-chains",
+          "name": "追踪全球生产链",
+          "nameEn": "Trace global supply chains"
+        },
+        {
+          "id": "cn:hist:g9:multipolarity#distinguish-international-institutions",
+          "name": "区分国际组织",
+          "nameEn": "Distinguish international institutions"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:cold-war",
+          "strength": "hard",
+          "reason": "两极格局瓦解改变国际关系。"
+        },
+        {
+          "id": "cn:hist:g9:postwar-change",
+          "strength": "hard",
+          "reason": "欧洲联合和新兴国家发展推动多极化。"
+        },
+        {
+          "id": "cn:hist:g8:opening-up",
+          "strength": "soft",
+          "reason": "中国开放是全球化进程的案例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:early-state",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第一单元 第1—4课",
+      "name": "中华文明多元一体与秦汉国家建构",
+      "nameEn": "Regional Origins of Chinese Civilization and Qin–Han State Formation",
+      "description": "比较考古文化分布与政治整合过程，解释早期国家向统一王朝的转变。",
+      "keywords": [
+        "早期国家",
+        "宗法制",
+        "官僚政治",
+        "统一多民族国家"
+      ],
+      "evidence": [
+        "用不同流域遗存支持多元起源判断",
+        "从地方官产生方式说明官僚制发展"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:early-state#map-regional-origins",
+          "name": "归纳文明分布",
+          "nameEn": "Map regional origins"
+        },
+        {
+          "id": "cn:hist:g10:early-state#compare-sources-of-authority",
+          "name": "比较权力来源",
+          "nameEn": "Compare sources of authority"
+        },
+        {
+          "id": "cn:hist:g10:early-state#explain-political-integration",
+          "name": "解释政治整合",
+          "nameEn": "Explain political integration"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:early-china",
+          "strength": "hard",
+          "reason": "遗址材料支持文明起源研究。"
+        },
+        {
+          "id": "cn:hist:g7:qin-han",
+          "strength": "hard",
+          "reason": "秦汉制度是国家建构的关键案例。"
+        },
+        {
+          "id": "cn:hist:g7:early-dynasties",
+          "strength": "soft",
+          "reason": "早期王权提供比较对象。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:medieval-institutions",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第二单元 第5—8课",
+      "name": "魏晋至隋唐选官、赋役与社会流动",
+      "nameEn": "Recruitment, Taxation and Social Mobility from Wei–Jin to Tang",
+      "description": "比较选官标准和赋税依据如何随社会结构发生变化。",
+      "keywords": [
+        "九品中正制",
+        "科举制",
+        "租庸调制",
+        "两税法"
+      ],
+      "evidence": [
+        "依据材料比较门第与考试的作用",
+        "用户籍变化说明赋役调整背景"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:medieval-institutions#assess-pedigree-criteria",
+          "name": "辨析门第标准",
+          "nameEn": "Assess pedigree criteria"
+        },
+        {
+          "id": "cn:hist:g10:medieval-institutions#compare-tax-bases",
+          "name": "比较赋税依据",
+          "nameEn": "Compare tax bases"
+        },
+        {
+          "id": "cn:hist:g10:medieval-institutions#explain-institutional-change",
+          "name": "解释制度变动",
+          "nameEn": "Explain institutional change"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:migrations",
+          "strength": "hard",
+          "reason": "魏晋人口流动影响户籍和土地关系。"
+        },
+        {
+          "id": "cn:hist:g7:sui-tang",
+          "strength": "hard",
+          "reason": "隋唐制度是跨期比较的基础。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:song-yuan-state",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第三单元 第9—12课",
+      "name": "辽宋夏金元的国家治理与社会经济变迁",
+      "nameEn": "Governance and Economic Change from Liao and Song to Yuan",
+      "description": "结合政治地图与城市商业资料分析统一进程中的制度和社会变化。",
+      "keywords": [
+        "分权制衡",
+        "民族政权",
+        "行省制度",
+        "商品经济",
+        "社会流动"
+      ],
+      "evidence": [
+        "用官职分工说明宋代制衡措施",
+        "从市镇资料说明商品经济发展"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:song-yuan-state#compare-divisions-of-authority",
+          "name": "比较行政分权",
+          "nameEn": "Compare divisions of authority"
+        },
+        {
+          "id": "cn:hist:g10:song-yuan-state#analyze-regional-administration",
+          "name": "分析区域治理",
+          "nameEn": "Analyze regional administration"
+        },
+        {
+          "id": "cn:hist:g10:song-yuan-state#identify-commercial-shifts",
+          "name": "识别商业变迁",
+          "nameEn": "Identify commercial shifts"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:song-yuan",
+          "strength": "hard",
+          "reason": "政权并立和南移构成时空框架。"
+        },
+        {
+          "id": "cn:hist:g10:medieval-institutions",
+          "strength": "soft",
+          "reason": "隋唐制度可与宋元治理对照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:late-imperial",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第四单元 第13—15课",
+      "name": "明清版图奠定与农耕经济中的新因素",
+      "nameEn": "Ming–Qing Territorial Consolidation and Changes in the Agrarian Economy",
+      "description": "从边疆管理、人口增长和白银贸易考察明清国家与社会。",
+      "keywords": [
+        "边疆治理",
+        "统一多民族国家",
+        "白银流通",
+        "商帮",
+        "高产作物"
+      ],
+      "evidence": [
+        "据地图说明因地制宜的边疆治理",
+        "用赋税和贸易资料论证白银货币化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:late-imperial#map-frontier-institutions",
+          "name": "定位边疆机构",
+          "nameEn": "Map frontier institutions"
+        },
+        {
+          "id": "cn:hist:g10:late-imperial#explain-population-growth",
+          "name": "解释人口增长",
+          "nameEn": "Explain population growth"
+        },
+        {
+          "id": "cn:hist:g10:late-imperial#analyze-silver-circulation",
+          "name": "分析白银流通",
+          "nameEn": "Analyze silver circulation"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:ming-qing",
+          "strength": "hard",
+          "reason": "明清中央权力影响边疆治理。"
+        },
+        {
+          "id": "cn:hist:g10:song-yuan-state",
+          "strength": "soft",
+          "reason": "宋元商业发展是比较基准。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:treaty-evidence",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第五、六单元 第16—20课",
+      "name": "晚清条约体系与近代转型的史实",
+      "nameEn": "Late Qing Treaty System and Evidence of Modern Transformation",
+      "description": "对照条约特权、海关统计与企业分布，解释外来冲击和社会回应。",
+      "keywords": [
+        "不平等条约",
+        "通商口岸",
+        "民族工业",
+        "制度变革"
+      ],
+      "evidence": [
+        "将协定关税条款与通商数据对应",
+        "指出仅凭出口总值判断工业水平的局限"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:treaty-evidence#identify-treaty-privileges",
+          "name": "提取条约特权",
+          "nameEn": "Identify treaty privileges"
+        },
+        {
+          "id": "cn:hist:g10:treaty-evidence#compare-trade-records",
+          "name": "比较贸易统计",
+          "nameEn": "Compare trade records"
+        },
+        {
+          "id": "cn:hist:g10:treaty-evidence#explain-uneven-transformation",
+          "name": "解释转型差异",
+          "nameEn": "Explain uneven transformation"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:opium-wars",
+          "strength": "hard",
+          "reason": "条款含义决定解释方向。"
+        },
+        {
+          "id": "cn:hist:g8:self-strengthening",
+          "strength": "hard",
+          "reason": "洋务实践体现经济回应。"
+        },
+        {
+          "id": "cn:hist:g8:republican-revolution",
+          "strength": "soft",
+          "reason": "共和革命体现制度回应。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:revolutionary-stages",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第七、八单元 第21—25课",
+      "name": "新民主主义革命各阶段的社会矛盾与统一战线",
+      "nameEn": "Social Conflicts and United Fronts in the New Democratic Revolution",
+      "description": "联系社会主要矛盾变化说明不同阶段的政治联合及其目标。",
+      "keywords": [
+        "新民主主义革命",
+        "国共关系",
+        "统一战线",
+        "民族矛盾"
+      ],
+      "evidence": [
+        "列表比较两次国共合作的任务",
+        "用抗战前后政治材料说明局势变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:revolutionary-stages#periodize-the-revolution",
+          "name": "划分革命阶段",
+          "nameEn": "Periodize the revolution"
+        },
+        {
+          "id": "cn:hist:g10:revolutionary-stages#compare-coalition-partners",
+          "name": "比较联合对象",
+          "nameEn": "Compare coalition partners"
+        },
+        {
+          "id": "cn:hist:g10:revolutionary-stages#explain-strategic-changes",
+          "name": "解释方针调整",
+          "nameEn": "Explain strategic changes"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:revolutionary-path",
+          "strength": "hard",
+          "reason": "第一次国共合作提供比较基准。"
+        },
+        {
+          "id": "cn:hist:g8:resistance",
+          "strength": "hard",
+          "reason": "共同抗战改变政治联合条件。"
+        },
+        {
+          "id": "cn:hist:g8:liberation",
+          "strength": "soft",
+          "reason": "战后局势展示新的变化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:modernization",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第九、十单元 社会主义建设与改革开放",
+      "name": "新中国工业化道路与经济体制改革",
+      "nameEn": "Industrialization and Economic Reform in the PRC",
+      "description": "结合建设项目、政策文件和产业结构数据分析发展战略的延续与调整。",
+      "keywords": [
+        "工业化",
+        "计划经济",
+        "改革开放",
+        "社会主义市场经济",
+        "现代化"
+      ],
+      "evidence": [
+        "用项目投资结构说明早期工业布局",
+        "从政策原文提取市场作用变化的证据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:modernization#compare-development-goals",
+          "name": "比较发展目标",
+          "nameEn": "Compare development goals"
+        },
+        {
+          "id": "cn:hist:g10:modernization#identify-institutional-shifts",
+          "name": "识别体制变化",
+          "nameEn": "Identify institutional shifts"
+        },
+        {
+          "id": "cn:hist:g10:modernization#interpret-sectoral-data",
+          "name": "解释产业数据",
+          "nameEn": "Interpret sectoral data"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:prc-building",
+          "strength": "hard",
+          "reason": "早期工业建设提供起点。"
+        },
+        {
+          "id": "cn:hist:g8:opening-up",
+          "strength": "hard",
+          "reason": "改革开放改变资源配置方式。"
+        },
+        {
+          "id": "cn:hist:g8:reunification-and-new-era",
+          "strength": "soft",
+          "reason": "用民生变化的具体史料考察现代化建设的成效。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:civilizations",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第一、二单元 第1—5课",
+      "name": "古代帝国扩展与中古欧亚文明圈",
+      "nameEn": "Ancient Imperial Expansion and Medieval Eurasian Cultural Spheres",
+      "description": "从帝国版图和交通网络比较不同文明间的传播与吸收。",
+      "keywords": [
+        "古代帝国",
+        "欧亚商路",
+        "文明交流",
+        "宗教传播"
+      ],
+      "evidence": [
+        "说明帝国扩展如何连接原有商路",
+        "用文物和文献互证一项技术的传播"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:civilizations#overlay-historical-maps",
+          "name": "叠合历史地图",
+          "nameEn": "Overlay historical maps"
+        },
+        {
+          "id": "cn:hist:g10:civilizations#trace-channels-of-diffusion",
+          "name": "追踪传播媒介",
+          "nameEn": "Trace channels of diffusion"
+        },
+        {
+          "id": "cn:hist:g10:civilizations#compare-cultural-interactions",
+          "name": "比较文明互动",
+          "nameEn": "Compare cultural interactions"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:early-world",
+          "strength": "hard",
+          "reason": "区域文明提供空间起点。"
+        },
+        {
+          "id": "cn:hist:g9:medieval-world",
+          "strength": "hard",
+          "reason": "中古交流提供跨时期案例。"
+        },
+        {
+          "id": "cn:hist:g7:silk-roads",
+          "strength": "soft",
+          "reason": "丝路连接欧亚多地。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:oceanic-networks",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第三单元 第6、7课",
+      "name": "近代全球航路与物种、人口和白银流动",
+      "nameEn": "Early Modern Maritime Networks and Flows of Crops, People and Silver",
+      "description": "在同一地图上追踪跨洋流动，解释世界联系扩大带来的不均衡影响。",
+      "keywords": [
+        "全球航路",
+        "物种交流",
+        "奴隶贸易",
+        "白银贸易"
+      ],
+      "evidence": [
+        "指出美洲作物传入亚洲的路线",
+        "用两地材料比较白银流入和开采的不同后果"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:oceanic-networks#map-transoceanic-flows",
+          "name": "绘制跨洋流向",
+          "nameEn": "Map transoceanic flows"
+        },
+        {
+          "id": "cn:hist:g10:oceanic-networks#distinguish-forced-migration",
+          "name": "区分迁移性质",
+          "nameEn": "Distinguish forced migration"
+        },
+        {
+          "id": "cn:hist:g10:oceanic-networks#assess-regional-impacts",
+          "name": "评估区域影响",
+          "nameEn": "Assess regional impacts"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:global-routes",
+          "strength": "hard",
+          "reason": "新航路构成跨洋网络。"
+        },
+        {
+          "id": "cn:hist:g10:late-imperial",
+          "strength": "soft",
+          "reason": "明清白银流通展示全球联系。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:political-thought",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第四单元 第8、9课",
+      "name": "近代欧洲思想解放与资产阶级制度确立",
+      "nameEn": "European Intellectual Change and the Emergence of Constitutional Government",
+      "description": "比较不同思想运动的批判对象，追踪政治观念在制度中的体现。",
+      "keywords": [
+        "文艺复兴",
+        "宗教改革",
+        "启蒙运动",
+        "分权制衡"
+      ],
+      "evidence": [
+        "依据文本区分人文主义与启蒙主张",
+        "指出分权原则在宪法条款中的体现"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:political-thought#distinguish-intellectual-movements",
+          "name": "区分思想运动",
+          "nameEn": "Distinguish intellectual movements"
+        },
+        {
+          "id": "cn:hist:g10:political-thought#extract-political-principles",
+          "name": "提炼政治原则",
+          "nameEn": "Extract political principles"
+        },
+        {
+          "id": "cn:hist:g10:political-thought#compare-constitutional-practice",
+          "name": "比对宪政实践",
+          "nameEn": "Compare constitutional practice"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:global-routes",
+          "strength": "hard",
+          "reason": "文艺复兴开启思想变化的比较。"
+        },
+        {
+          "id": "cn:hist:g9:atlantic-revolutions",
+          "strength": "hard",
+          "reason": "革命文献呈现思想的制度表达。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:industrial-order",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第五、六单元 第10—13课",
+      "name": "工业化、世界殖民体系与社会抗争",
+      "nameEn": "Industrialization, the Global Colonial System and Social Protest",
+      "description": "分析工业生产扩张、殖民分工与社会运动之间的多重联系。",
+      "keywords": [
+        "工业革命",
+        "世界市场",
+        "殖民体系",
+        "国际工人运动",
+        "民族独立"
+      ],
+      "evidence": [
+        "从贸易结构辨认原料产地与工业中心",
+        "比较工人运动和民族独立运动的诉求"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:industrial-order#explain-industrial-expansion",
+          "name": "解释工业扩张",
+          "nameEn": "Explain industrial expansion"
+        },
+        {
+          "id": "cn:hist:g10:industrial-order#analyze-colonial-specialization",
+          "name": "分析殖民分工",
+          "nameEn": "Analyze colonial specialization"
+        },
+        {
+          "id": "cn:hist:g10:industrial-order#compare-protest-aims",
+          "name": "比较抗争目标",
+          "nameEn": "Compare protest aims"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:industrial-labor",
+          "strength": "hard",
+          "reason": "工厂制度改变劳动关系。"
+        },
+        {
+          "id": "cn:hist:g9:industrial-empires",
+          "strength": "hard",
+          "reason": "反殖民运动提供区域案例。"
+        },
+        {
+          "id": "cn:hist:g10:oceanic-networks",
+          "strength": "soft",
+          "reason": "跨洋流动是世界市场扩展的背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:world-orders",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第七单元 第14—17课",
+      "name": "两次世界大战之间的国际秩序与社会变革",
+      "nameEn": "International Order and Social Transformation Between the World Wars",
+      "description": "从战后制度、社会建设和民族运动分析国际格局的不稳定因素。",
+      "keywords": [
+        "国际联盟",
+        "十月革命",
+        "苏联建设",
+        "民族民主运动",
+        "集体安全"
+      ],
+      "evidence": [
+        "据国联材料说明制约其行动的因素",
+        "用殖民地民族运动说明战后秩序面临的挑战"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:world-orders#compare-treaty-arrangements",
+          "name": "比较和约安排",
+          "nameEn": "Compare treaty arrangements"
+        },
+        {
+          "id": "cn:hist:g10:world-orders#outline-development-paths",
+          "name": "概括发展道路",
+          "nameEn": "Outline development paths"
+        },
+        {
+          "id": "cn:hist:g10:world-orders#assess-collective-security",
+          "name": "评估集体安全",
+          "nameEn": "Assess collective security"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:first-world-war",
+          "strength": "hard",
+          "reason": "一战重塑国际制度。"
+        },
+        {
+          "id": "cn:hist:g9:second-world-war",
+          "strength": "hard",
+          "reason": "二战爆发检验战间期秩序的局限。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g10:global-governance",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第八、九单元 二战后世界与当代全球问题",
+      "name": "战后国际体系演变与全球治理",
+      "nameEn": "Evolution of the Postwar International System and Global Governance",
+      "description": "区分战后国际组织的职能、力量格局及跨国问题的治理机制。",
+      "keywords": [
+        "联合国",
+        "冷战",
+        "发展中国家",
+        "全球治理",
+        "多边合作"
+      ],
+      "evidence": [
+        "用成员构成变化说明发展中国家影响",
+        "依据案例区分安全合作与经济协调"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g10:global-governance#compare-international-mechanisms",
+          "name": "比较国际机制",
+          "nameEn": "Compare international mechanisms"
+        },
+        {
+          "id": "cn:hist:g10:global-governance#assess-shifts-in-power",
+          "name": "分析力量消长",
+          "nameEn": "Assess shifts in power"
+        },
+        {
+          "id": "cn:hist:g10:global-governance#evaluate-multilateral-cooperation",
+          "name": "评价合作成效",
+          "nameEn": "Evaluate multilateral cooperation"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g9:cold-war",
+          "strength": "hard",
+          "reason": "冷战影响战后组织运行。"
+        },
+        {
+          "id": "cn:hist:g9:multipolarity",
+          "strength": "hard",
+          "reason": "多极化提供当代合作背景。"
+        },
+        {
+          "id": "cn:hist:g10:world-orders",
+          "strength": "soft",
+          "reason": "国联经验可用于比较制度安排。"
+        },
+        {
+          "id": "cn:hist:g8:defense-and-diplomacy",
+          "strength": "soft",
+          "reason": "以中国恢复在联合国的合法席位为例分析战后国际关系的变化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g11:officials",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修1《国家制度与社会治理》·第一、二单元",
+      "name": "中国古代中央地方关系与官员选拔监察",
+      "nameEn": "Central–Local Relations and Official Oversight in Imperial China",
+      "description": "按任免权、财政权和监督方式比较历代治理机制。",
+      "keywords": [
+        "郡县",
+        "行省",
+        "选官",
+        "考核",
+        "监察"
+      ],
+      "evidence": [
+        "以任免权说明地方制度变化",
+        "区分官员考核和监察的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g11:officials#trace-administrative-tiers",
+          "name": "梳理地方层级",
+          "nameEn": "Trace administrative tiers"
+        },
+        {
+          "id": "cn:hist:g11:officials#compare-appointments",
+          "name": "比较选任制度",
+          "nameEn": "Compare appointments"
+        },
+        {
+          "id": "cn:hist:g11:officials#assess-limits-of-oversight",
+          "name": "分析监察限度",
+          "nameEn": "Assess limits of oversight"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g10:early-state",
+          "strength": "hard",
+          "reason": "秦汉官僚制提供分析框架。"
+        },
+        {
+          "id": "cn:hist:g10:medieval-institutions",
+          "strength": "hard",
+          "reason": "选官标准随时代改变。"
+        },
+        {
+          "id": "cn:hist:g10:song-yuan-state",
+          "strength": "soft",
+          "reason": "行省是地方治理的重要案例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g11:local-governance",
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修1《国家制度与社会治理》·第三、六单元",
+      "name": "近现代中国法治建设与基层社会治理",
+      "nameEn": "Modern Chinese Legal Institutions and Local Governance",
+      "description": "通过法律文件与基层实践辨析权利保障、公共服务和社会治理的关系。",
+      "keywords": [
+        "法治",
+        "基层自治",
+        "社会保障",
+        "民主制度"
+      ],
+      "evidence": [
+        "依据史料判断基层组织的职责",
+        "比较两个时期社会保障的覆盖对象"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g11:local-governance#identify-legal-provisions",
+          "name": "提取法律规定",
+          "nameEn": "Identify legal provisions"
+        },
+        {
+          "id": "cn:hist:g11:local-governance#identify-governing-bodies",
+          "name": "辨析治理主体",
+          "nameEn": "Identify governing bodies"
+        },
+        {
+          "id": "cn:hist:g11:local-governance#compare-welfare-coverage",
+          "name": "比较保障范围",
+          "nameEn": "Compare welfare coverage"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g8:prc-building",
+          "strength": "hard",
+          "reason": "新中国政治制度奠定治理框架。"
+        },
+        {
+          "id": "cn:hist:g10:modernization",
+          "strength": "soft",
+          "reason": "体制改革推动社会治理调整。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g11:fiscal-sources",
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修1《国家制度与社会治理》·第五单元 货币与赋税制度",
+      "name": "中国赋役与货币制度变迁的史料互证",
+      "nameEn": "Corroborating Sources on Chinese Taxation and Currency",
+      "description": "结合钱币、税册和法令辨析制度规定与地方执行的差距。",
+      "keywords": [
+        "赋役制度",
+        "货币制度",
+        "户籍",
+        "实物史料",
+        "文献史料"
+      ],
+      "evidence": [
+        "说明单枚出土钱币为何不足以确定其流通范围",
+        "对照税册判断法令是否落实到当地"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g11:fiscal-sources#classify-historical-sources",
+          "name": "鉴别史料类型",
+          "nameEn": "Classify historical sources"
+        },
+        {
+          "id": "cn:hist:g11:fiscal-sources#align-accounting-units",
+          "name": "统一统计口径",
+          "nameEn": "Align accounting units"
+        },
+        {
+          "id": "cn:hist:g11:fiscal-sources#cross-check-texts-and-artifacts",
+          "name": "核对文献与实物",
+          "nameEn": "Cross-check texts and artifacts"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g10:medieval-institutions",
+          "strength": "hard",
+          "reason": "赋役依据决定税册的含义。"
+        },
+        {
+          "id": "cn:hist:g10:late-imperial",
+          "strength": "hard",
+          "reason": "白银流通为货币史研究提供实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g11:production-history",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修2《经济与社会生活》·第一、二单元",
+      "name": "世界农业起源、生产工具与劳动方式演变",
+      "nameEn": "Origins of Agriculture and Historical Changes in Tools and Labor",
+      "description": "比较采集、农业和工业生产的工具、组织与生活影响。",
+      "keywords": [
+        "食物生产",
+        "农耕工具",
+        "手工工场",
+        "机器大生产"
+      ],
+      "evidence": [
+        "用遗存判断食物来源的变化",
+        "从分工记录辨别工场与机器工厂"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g11:production-history#identify-production-artifacts",
+          "name": "辨认生产遗物",
+          "nameEn": "Identify production artifacts"
+        },
+        {
+          "id": "cn:hist:g11:production-history#compare-labor-organization",
+          "name": "比较劳动组织",
+          "nameEn": "Compare labor organization"
+        },
+        {
+          "id": "cn:hist:g11:production-history#explain-livelihood-changes",
+          "name": "解释生活转型",
+          "nameEn": "Explain livelihood changes"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:early-china",
+          "strength": "hard",
+          "reason": "农业遗存提供早期生产证据。"
+        },
+        {
+          "id": "cn:hist:g9:industrial-labor",
+          "strength": "hard",
+          "reason": "工厂制度反映工业劳动组织。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g11:commerce-cities",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修2《经济与社会生活》·第三至五单元",
+      "name": "商业网络、交通革新与城市生活史",
+      "nameEn": "Commercial Networks, Transport Innovation and Urban Life in History",
+      "description": "用交通时刻表、城市地图和商业记录解释市场范围与城市空间的变化。",
+      "keywords": [
+        "商路",
+        "交通革命",
+        "城市化",
+        "商业信用",
+        "居住环境"
+      ],
+      "evidence": [
+        "比较铁路通车前后货物到达时间",
+        "用旧地图说明商业区与交通节点的联系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g11:commerce-cities#compare-journey-times",
+          "name": "比较运输时效",
+          "nameEn": "Compare journey times"
+        },
+        {
+          "id": "cn:hist:g11:commerce-cities#reconstruct-trade-networks",
+          "name": "复原商业网络",
+          "nameEn": "Reconstruct trade networks"
+        },
+        {
+          "id": "cn:hist:g11:commerce-cities#interpret-urban-layouts",
+          "name": "解读城市空间",
+          "nameEn": "Interpret urban layouts"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g10:oceanic-networks",
+          "strength": "hard",
+          "reason": "贸易路线决定商业网络的连接方式。"
+        },
+        {
+          "id": "cn:hist:g11:production-history",
+          "strength": "soft",
+          "reason": "生产方式变化带动城市发展。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g11:public-health-sources",
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修2《经济与社会生活》·第六单元 医疗与公共卫生",
+      "name": "疫病史与公共卫生档案的证据边界",
+      "nameEn": "Evidence and Its Limits in Epidemic and Public Health History",
+      "description": "对照地方记载与统计档案，辨别记录缺失和覆盖范围对历史结论的影响。",
+      "keywords": [
+        "公共卫生",
+        "地方志",
+        "档案",
+        "统计口径",
+        "史料局限"
+      ],
+      "evidence": [
+        "指出两份统计资料不可直接比较的原因",
+        "解释地方志未记载某事为何不能证明其未发生"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g11:public-health-sources#trace-archival-provenance",
+          "name": "追溯档案来源",
+          "nameEn": "Trace archival provenance"
+        },
+        {
+          "id": "cn:hist:g11:public-health-sources#check-record-coverage",
+          "name": "核对记录范围",
+          "nameEn": "Check record coverage"
+        },
+        {
+          "id": "cn:hist:g11:public-health-sources#qualify-historical-inferences",
+          "name": "限定历史推论",
+          "nameEn": "Qualify historical inferences"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g11:fiscal-sources",
+          "strength": "hard",
+          "reason": "多类材料互证有助于发现记录偏差。"
+        },
+        {
+          "id": "cn:hist:g11:commerce-cities",
+          "strength": "soft",
+          "reason": "人口流动影响地方档案的解释。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g12:cultural-continuity",
+      "subject": "History",
+      "domain": "AncientChineseHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修3《文化交流与传播》·第一、二单元",
+      "name": "中华优秀传统文化的传承与域外影响",
+      "nameEn": "Transmission and Overseas Influence of Traditional Chinese Culture",
+      "description": "从制度、文字和典籍的传播辨识文化延续与在地变化。",
+      "keywords": [
+        "中华文化",
+        "文化传承",
+        "东亚文化圈",
+        "文化互鉴"
+      ],
+      "evidence": [
+        "比较两地吸收同一制度的差异",
+        "用译本和传播记录说明影响路径"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g12:cultural-continuity#identify-cultural-media",
+          "name": "辨认文化载体",
+          "nameEn": "Identify cultural media"
+        },
+        {
+          "id": "cn:hist:g12:cultural-continuity#trace-textual-transmission",
+          "name": "追踪典籍流传",
+          "nameEn": "Trace textual transmission"
+        },
+        {
+          "id": "cn:hist:g12:cultural-continuity#explain-local-adaptation",
+          "name": "解释在地转化",
+          "nameEn": "Explain local adaptation"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g7:tang-culture",
+          "strength": "hard",
+          "reason": "唐代交流提供传播案例。"
+        },
+        {
+          "id": "cn:hist:g10:civilizations",
+          "strength": "soft",
+          "reason": "文明圈有助于界定比较范围。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g12:diaspora-trade",
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修3《文化交流与传播》·第三、四单元",
+      "name": "历史上的人口迁徙、商路与文化交融",
+      "nameEn": "Migration, Trade Routes and Cultural Interaction in World History",
+      "description": "比较自愿和被迫迁徙，分析商贸往来怎样影响语言、习俗和身份认同。",
+      "keywords": [
+        "人口迁徙",
+        "移民社会",
+        "商路",
+        "文化认同"
+      ],
+      "evidence": [
+        "据迁徙材料说明迁移者的选择空间",
+        "用港口遗存说明习俗传播与融合"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g12:diaspora-trade#classify-migration-motives",
+          "name": "区分迁徙动因",
+          "nameEn": "Classify migration motives"
+        },
+        {
+          "id": "cn:hist:g12:diaspora-trade#identify-cultural-contact",
+          "name": "识别文化接触",
+          "nameEn": "Identify cultural contact"
+        },
+        {
+          "id": "cn:hist:g12:diaspora-trade#analyze-changes-in-identity",
+          "name": "分析身份变化",
+          "nameEn": "Analyze changes in identity"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g10:oceanic-networks",
+          "strength": "hard",
+          "reason": "全球人口流动存在不同成因。"
+        },
+        {
+          "id": "cn:hist:g11:commerce-cities",
+          "strength": "hard",
+          "reason": "商业网络是移民联系的渠道。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g12:heritage",
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版历史选择性必修3《文化交流与传播》·第五、六单元",
+      "name": "战争、文化遗产与博物馆史料解读",
+      "nameEn": "War, Cultural Heritage and Museum Evidence",
+      "description": "追溯文物形成、流转和展示过程，分析展览如何组织历史叙事。",
+      "keywords": [
+        "文化遗产",
+        "博物馆",
+        "战争",
+        "文物来源",
+        "展陈叙事"
+      ],
+      "evidence": [
+        "依据标签区分制作年代和入藏年代",
+        "指出展陈叙事仍需哪类材料补证"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g12:heritage#trace-artifact-provenance",
+          "name": "追踪文物流转",
+          "nameEn": "Trace artifact provenance"
+        },
+        {
+          "id": "cn:hist:g12:heritage#distinguish-objects-from-replicas",
+          "name": "区分原物与复制品",
+          "nameEn": "Distinguish objects from replicas"
+        },
+        {
+          "id": "cn:hist:g12:heritage#analyze-curatorial-choices",
+          "name": "分析展陈取舍",
+          "nameEn": "Analyze curatorial choices"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g11:fiscal-sources",
+          "strength": "hard",
+          "reason": "实物和文献互证可补足流转记录。"
+        },
+        {
+          "id": "cn:hist:g12:cultural-continuity",
+          "strength": "soft",
+          "reason": "文化载体的意义影响展陈解释。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g12:source-criticism",
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》·第16—20课 史料研读与问题探究",
+      "name": "近代报刊、回忆录与官方文书的史料辨析",
+      "nameEn": "Source Criticism of Modern Newspapers, Memoirs and Official Documents",
+      "description": "就同一历史事件比较记录时间、受众和立场，判断材料的适用范围。",
+      "keywords": [
+        "一手史料",
+        "史料实证",
+        "作者立场",
+        "成文时间",
+        "互证"
+      ],
+      "evidence": [
+        "指出回忆录与同期新闻报道的时间差",
+        "说明两篇转载同一消息的报道为何不能独立互证"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g12:source-criticism#verify-source-origins",
+          "name": "核验出处",
+          "nameEn": "Verify source origins"
+        },
+        {
+          "id": "cn:hist:g12:source-criticism#identify-perspective",
+          "name": "识别叙述立场",
+          "nameEn": "Identify perspective"
+        },
+        {
+          "id": "cn:hist:g12:source-criticism#corroborate-historical-claims",
+          "name": "交叉核对史实",
+          "nameEn": "Corroborate historical claims"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g10:treaty-evidence",
+          "strength": "hard",
+          "reason": "晚清历史问题提供比对情境。"
+        },
+        {
+          "id": "cn:hist:g11:public-health-sources",
+          "strength": "hard",
+          "reason": "档案局限有助于判断证据效力。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g12:causation",
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（下）》·第10—14课 工业化与世界大战专题",
+      "name": "工业化与国际冲突的历史因果论证",
+      "nameEn": "Historical Causation in Industrialization and International Conflict",
+      "description": "围绕国际冲突区分结构性条件与具体诱因，用反例检验单一因素解释。",
+      "keywords": [
+        "长期原因",
+        "直接原因",
+        "触发事件",
+        "多因一果",
+        "反证"
+      ],
+      "evidence": [
+        "解释先后发生为何不足以证明因果",
+        "为工业竞争与国际冲突之间补充中间证据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g12:causation#order-causes-and-effects",
+          "name": "排列因果时序",
+          "nameEn": "Order causes and effects"
+        },
+        {
+          "id": "cn:hist:g12:causation#construct-causal-chains",
+          "name": "构建因果链",
+          "nameEn": "Construct causal chains"
+        },
+        {
+          "id": "cn:hist:g12:causation#test-alternative-explanations",
+          "name": "检验替代解释",
+          "nameEn": "Test alternative explanations"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g10:industrial-order",
+          "strength": "hard",
+          "reason": "工业化与殖民体系构成长时段背景。"
+        },
+        {
+          "id": "cn:hist:g9:first-world-war",
+          "strength": "hard",
+          "reason": "一战提供区分原因层次的案例。"
+        },
+        {
+          "id": "cn:hist:g12:source-criticism",
+          "strength": "soft",
+          "reason": "因果论证依赖可靠史料。"
+        }
+      ]
+    },
+    {
+      "id": "cn:hist:g12:historical-argument",
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版《中外历史纲要（上）》第九、十单元与《中外历史纲要（下）》第五单元（工业化比较专题）",
+      "name": "中外历史比较、分期与证据支持的历史解释",
+      "nameEn": "Comparative History, Periodization and Evidence-Based Interpretation",
+      "description": "围绕同一问题确定可比维度和时段，用史料支持论点并回应相反证据。",
+      "keywords": [
+        "历史解释",
+        "时空观念",
+        "历史分期",
+        "比较史",
+        "论从史出"
+      ],
+      "evidence": [
+        "给出中外工业化比较的统一指标",
+        "引用两类材料写出有范围限定的历史解释"
+      ],
+      "subskills": [
+        {
+          "id": "cn:hist:g12:historical-argument#define-comparison-criteria",
+          "name": "设定比较维度",
+          "nameEn": "Define comparison criteria"
+        },
+        {
+          "id": "cn:hist:g12:historical-argument#justify-period-boundaries",
+          "name": "论证分期依据",
+          "nameEn": "Justify period boundaries"
+        },
+        {
+          "id": "cn:hist:g12:historical-argument#build-evidence-based-arguments",
+          "name": "组织史证论述",
+          "nameEn": "Build evidence-based arguments"
+        },
+        {
+          "id": "cn:hist:g12:historical-argument#address-counterexamples",
+          "name": "回应反例",
+          "nameEn": "Address counterexamples"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:hist:g12:source-criticism",
+          "strength": "hard",
+          "reason": "史料辨析决定证据能支持哪些主张。"
+        },
+        {
+          "id": "cn:hist:g12:causation",
+          "strength": "hard",
+          "reason": "因果推理支撑解释结构。"
+        },
+        {
+          "id": "cn:hist:g10:modernization",
+          "strength": "soft",
+          "reason": "中国工业化可作为比较对象。"
+        }
+      ]
+    }
+  ]
+}

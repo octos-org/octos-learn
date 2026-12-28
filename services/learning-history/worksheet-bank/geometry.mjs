@@ -18,7 +18,7 @@ function stack(heights, prompt) {
 
 function matches(shape, level, extra) {
   return {
-    family_id: `geo-matchstick-${shape}`, level, taxonomy_topic_id: "mt_A-FyLLLLzy",
+    family_id: `geo-matchstick-${shape}`, level, taxonomy_topic_id: "cn:math:g6:number-shapes",
     domain: () => grid({ n: range(4, 31) }),
     make({ n }) {
       const name = shape === "triangles" ? "三角形" : "正方形", added = extra * n;
@@ -33,7 +33,7 @@ function matches(shape, level, extra) {
 
 export const GEOMETRY = [
   {
-    family_id: "geo-count-segments", level: 1, taxonomy_topic_id: "mt_QysgF57dxh",
+    family_id: "geo-count-segments", level: 1, taxonomy_topic_id: "cn:math:g4:angles",
     domain: () => grid({ n: range(4, 10), spacing: range(0, 3) }),
     make({ n, spacing }) {
       // Vary the spacing so children count endpoints, not equal lengths.
@@ -47,7 +47,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-triangles-fan", level: 3, taxonomy_topic_id: "mt_gu0NPDvlhY",
+    family_id: "geo-count-triangles-fan", level: 3, taxonomy_topic_id: "cn:math:g4:triangles",
     domain: () => grid({ rays: range(3, 9), bars: range(0, 3) }),
     make({ rays, bars }) {
       const per = pairs(rays), answer = per * (bars + 1);
@@ -58,7 +58,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-rectangles-grid", level: 4, taxonomy_topic_id: "mt_gu0NPDvlhY",
+    family_id: "geo-count-rectangles-grid", level: 4, taxonomy_topic_id: "cn:math:g3:rect-area",
     domain: () => grid({ rows: range(1, 8), cols: range(1, 8) },
       ({ rows, cols }) => rows * cols >= 4 && pairs(rows + 1) * pairs(cols + 1) <= 200),
     make({ rows, cols }) {
@@ -70,7 +70,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-squares-grid", level: 3, taxonomy_topic_id: "mt_gu0NPDvlhY",
+    family_id: "geo-count-squares-grid", level: 3, taxonomy_topic_id: "cn:math:g6:number-shapes",
     // The curated squares-in-a-square puzzle already asks about the 3×3 grid.
     domain: () => grid({ rows: range(2, 7), cols: range(2, 7) }, ({ rows, cols }) => rows !== 3 || cols !== 3),
     make({ rows, cols }) {
@@ -82,7 +82,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-cubes-stair", level: 2, taxonomy_topic_id: "mt_d7XktBQPxm",
+    family_id: "geo-count-cubes-stair", level: 2, taxonomy_topic_id: "cn:math:g5:reconstruct-cube-stacks",
     domain: () => grid({ steps: range(2, 4), width: range(2, 4), low: [1, 2], across: [0, 1] }),
     make({ steps, width, low, across }) {
       const heights = range(1, across ? width : steps).map(r => range(1, across ? steps : width).map(c => low + steps - (across ? c : r)));
@@ -90,7 +90,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-count-cubes-corner", level: 4, taxonomy_topic_id: "mt_d7XktBQPxm",
+    family_id: "geo-count-cubes-corner", level: 4, taxonomy_topic_id: "cn:math:g5:reconstruct-cube-stacks",
     domain: () => grid({ rows: range(2, 5), cols: range(2, 5), arm: range(2, 5) }, ({ cols, arm }) => arm <= cols),
     make({ rows, cols, arm }) {
       const heights = range(0, rows - 1).map(r => range(0, cols - 1).map(c => c === 0 || (r === 0 && c < arm) ? 2 : 1));
@@ -98,7 +98,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-perimeter-stair", level: 4, taxonomy_topic_id: "mt_n0AlyLQwC9",
+    family_id: "geo-perimeter-stair", level: 4, taxonomy_topic_id: "cn:math:g3:perimeter-translation",
     domain: () => grid({ width: range(8, 15), height: range(5, 8), steps: range(2, 4) }),
     make({ width, height, steps }) {
       const answer = 2 * (width + height);
@@ -109,7 +109,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-perimeter-joined-squares", level: 2, taxonomy_topic_id: "mt_eiB3-6pu6a",
+    family_id: "geo-perimeter-joined-squares", level: 2, taxonomy_topic_id: "cn:math:g3:perimeter",
     domain: () => grid({ count: range(2, 8), side: range(2, 9) }),
     make({ count, side }) {
       const length = count * side, answer = 2 * (length + side);
@@ -120,7 +120,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-perimeter-cut-strips", level: 5, taxonomy_topic_id: "mt_eiB3-6pu6a",
+    family_id: "geo-perimeter-cut-strips", level: 5, taxonomy_topic_id: "cn:math:g3:perimeter",
     domain: () => grid({ width: range(8, 15), height: range(5, 8), cuts: range(2, 5) }),
     make({ width, height, cuts }) {
       const before = 2 * (width + height), extra = 2 * height * cuts;
@@ -132,7 +132,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-clock-elapsed", level: 2, taxonomy_topic_id: "mt_IL86kadLSS",
+    family_id: "geo-clock-elapsed", level: 2, taxonomy_topic_id: "cn:math:g3:seconds",
     // Avoid nearly overlapping hands. Use the 12-hour dial even when crossing noon.
     domain: () => grid({ hour: range(1, 12), minute: [0, 10, 15, 25, 30, 40, 45, 55], elapsed: [10, 15, 25, 35, 50] },
       ({ hour, minute }) => Math.cos((hour * 30 - minute * 5.5) * Math.PI / 180) < .9),
@@ -146,7 +146,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-symmetry-grid", level: 3, taxonomy_topic_id: "mt_hR2Y7NhMSY",
+    family_id: "geo-symmetry-grid", level: 3, taxonomy_topic_id: "cn:math:g4:grid-motion",
     domain: () => grid({ rows: [3, 4, 5], half: [2, 3, 4], seed: range(1, 7) }),
     make({ rows, half, seed }) {
       const cols = half * 2;
@@ -168,7 +168,7 @@ export const GEOMETRY = [
     },
   },
   {
-    family_id: "geo-grid-area-composite", level: 2, taxonomy_topic_id: "mt_eMtV6tBSJm",
+    family_id: "geo-grid-area-composite", level: 2, taxonomy_topic_id: "cn:math:g5:trapezoid",
     domain: () => grid({ rows: range(3, 5), cols: range(4, 7), stem: [1, 2], top: [1, 2] }),
     make({ rows, cols, stem, top }) {
       const left = Math.floor((cols - stem) / 2), bar = cols * top, base = (rows - top) * stem;

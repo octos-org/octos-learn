@@ -1,6 +1,7 @@
 import { queryTopic } from "./topic-query.mjs";
-import { topicCatalog, TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
-import { latestWorksheets, worksheetHistory } from "./worksheet-facts.mjs";
+import { analysisCursor, automaticTopicIds } from "./automatic-topic-query.mjs";
+import { topicCatalog, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
+import { latestWorksheets, worksheetHistory, worksheetTopicTotals } from "./worksheet-facts.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 // Map states come only from recorded facts already associated with a topic:
@@ -13,14 +14,10 @@ const ALL = 1_000_000;
 
 function candidateTopics(store, owner, through, mappings, worksheets, analysisThrough) {
   const mapped = mappings.filter(map => map.status === "approved").flatMap(map => map.objectives.map(objective => objective.topic_id));
-  const automatic = store.db.prepare(`WITH ranked AS (
-    SELECT r.seq,ROW_NUMBER() OVER(PARTITION BY r.source_event_id ORDER BY j.revision DESC,r.seq DESC) AS position
-    FROM topic_analysis_results r JOIN topic_analysis_jobs j ON j.owner=r.owner AND j.id=r.job_id
-    WHERE r.owner=? AND r.seq<=? AND j.source_seq<=? AND j.rules_version=? AND j.taxonomy_sha256=?)
-    SELECT DISTINCT l.topic_id FROM ranked r JOIN topic_analysis_links l ON l.owner=? AND l.result_seq=r.seq WHERE r.position=1`)
-    .all(owner, analysisThrough, through, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, owner).map(row => row.topic_id);
-  const courses = new Set([...mapped, ...automatic]);
-  const ids = [...new Set([...courses, ...worksheets.keys()])].filter(id => topicCatalog().has(id)).sort();
+  const catalog = topicCatalog();
+  const automatic = automaticTopicIds(store, owner, through, analysisThrough);
+  const courses = new Set([...mapped.map(catalog.resolveId), ...automatic].filter(catalog.isEnabled));
+  const ids = [...new Set([...courses, ...worksheets.keys()])].sort();
   return { ids, courses };
 }
 
@@ -80,15 +77,16 @@ export function summarizeFacts(facts, utcOffsetMinutes = 0) {
 export function taughtTopics(store, owner, through) {
   const rows = store.db.prepare(`SELECT json_extract(body,'$.data.topic_id') AS topic_id, json_extract(body,'$.data.lesson_id') AS lesson_id, occurred_at
     FROM events WHERE owner=? AND seq<=? AND kind='lesson_taught' AND json_extract(body,'$.data.topic_id') IS NOT NULL ORDER BY occurred_at, seq`).all(owner, through);
-  const byTopic = new Map();
+  const catalog = topicCatalog(), byTopic = new Map();
   for (const row of rows) {
-    if (!topicCatalog().has(row.topic_id)) continue;
-    const entry = byTopic.get(row.topic_id) ?? { topic_id: row.topic_id, lessons: new Set(), first_at: row.occurred_at, last_at: row.occurred_at };
+    const id = catalog.resolveId(row.topic_id);
+    if (!catalog.isEnabled(id)) continue;
+    const entry = byTopic.get(id) ?? { topic_id: id, lessons: new Set(), first_at: row.occurred_at, last_at: row.occurred_at };
     entry.lessons.add(row.lesson_id); entry.last_at = row.occurred_at;
-    byTopic.set(row.topic_id, entry);
+    byTopic.set(id, entry);
   }
   return [...byTopic.values()].sort((a, b) => a.topic_id.localeCompare(b.topic_id)).map(entry => {
-    const [topic] = topicCatalog().read([entry.topic_id]);
+    const [topic] = catalog.read([entry.topic_id]);
     return { topic_id: entry.topic_id, name: topic.name, lessons: entry.lessons.size, first_at: entry.first_at, last_at: entry.last_at };
   });
 }
@@ -100,13 +98,11 @@ export function learningSnapshot(store, owner, through, mappings = TOPIC_MAPPING
   through = Math.min(through ?? upper, upper);
   store.checkSnapshot(owner, through);
   // Analysis has its own sequence, independent of the history cursor.
-  const latestAnalysis = store.db.prepare("SELECT COALESCE(MAX(seq),0) AS n FROM topic_analysis_results WHERE owner=?").get(owner).n;
-  analysisThrough = Math.min(analysisThrough ?? latestAnalysis, latestAnalysis);
+  analysisThrough = analysisCursor(store, owner, analysisThrough);
   const worksheets = worksheetHistory(store, owner, through), byTopic = new Map();
   const catalog = topicCatalog();
   for (const event of worksheets) {
-    for (const [id, counts] of Object.entries(event.data.topic_results)) {
-      if (!catalog.has(id)) continue;
+    for (const [id, counts] of worksheetTopicTotals(event.data.topic_results)) {
       if (!byTopic.has(id)) byTopic.set(id, []);
       byTopic.get(id).push({ ...event, data: { worksheet_id: event.data.worksheet_id, teacher_id: event.data.teacher_id, ...counts } });
     }

@@ -1,0 +1,3457 @@
+{
+  "subject": "Chemistry",
+  "topics": [
+    {
+      "id": "cn:chem:g9:change",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第一单元·走进化学世界",
+      "name": "物理变化与化学变化的判据",
+      "nameEn": "Criteria for Distinguishing Physical and Chemical Changes",
+      "description": "用是否生成新物质区分两类变化，区分性质和变化过程。",
+      "keywords": [
+        "物理变化",
+        "化学变化",
+        "新物质",
+        "化学性质"
+      ],
+      "evidence": [
+        "比较水沸腾和石灰水变浑浊的证据",
+        "指出可燃性与正在燃烧的表述差别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:change#record-observations",
+          "name": "记录实验现象",
+          "nameEn": "Record observations"
+        },
+        {
+          "id": "cn:chem:g9:change#classify-material-changes",
+          "name": "判断物质变化",
+          "nameEn": "Classify material changes"
+        },
+        {
+          "id": "cn:chem:g9:change#separate-properties-from-processes",
+          "name": "区分性质与过程",
+          "nameEn": "Separate properties from processes"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:chem:g9:lab",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第一单元·走进化学世界",
+      "name": "化学实验室仪器识别与基本操作",
+      "nameEn": "Identifying Chemistry Apparatus and Basic Lab Techniques",
+      "description": "根据实验目的选择仪器并检查取用、量取和连接操作。",
+      "keywords": [
+        "试管",
+        "量筒",
+        "滴管",
+        "药品取用",
+        "气密性"
+      ],
+      "evidence": [
+        "从图中找出量筒读数的视线错误",
+        "根据气泡和液柱变化判断装置是否漏气"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:lab#select-laboratory-apparatus",
+          "name": "选择仪器",
+          "nameEn": "Select laboratory apparatus"
+        },
+        {
+          "id": "cn:chem:g9:lab#handle-reagents-correctly",
+          "name": "规范取用",
+          "nameEn": "Handle reagents correctly"
+        },
+        {
+          "id": "cn:chem:g9:lab#measure-liquid-volume",
+          "name": "量取液体",
+          "nameEn": "Measure liquid volume"
+        },
+        {
+          "id": "cn:chem:g9:lab#check-apparatus-seals",
+          "name": "检查气密性",
+          "nameEn": "Check apparatus seals"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:change",
+          "strength": "soft",
+          "reason": "记录操作引起的可见变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:air",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第二单元·我们周围的空气",
+      "name": "空气组成与氧气体积分数测定",
+      "nameEn": "Air Composition and Measurement of Oxygen Volume Fraction",
+      "description": "根据密闭容器内氧气被消耗前后的气体体积估算其比例。",
+      "keywords": [
+        "空气",
+        "氧气",
+        "氮气",
+        "体积分数",
+        "混合物"
+      ],
+      "evidence": [
+        "用液面上升值估算氧气体积分数",
+        "判断反应不完全造成的偏差方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:air#distinguish-pure-substances-and-mixtures",
+          "name": "区分纯净物与混合物",
+          "nameEn": "Distinguish pure substances and mixtures"
+        },
+        {
+          "id": "cn:chem:g9:air#read-volume-differences",
+          "name": "读取体积差",
+          "nameEn": "Read volume differences"
+        },
+        {
+          "id": "cn:chem:g9:air#assess-experimental-bias",
+          "name": "分析实验偏差",
+          "nameEn": "Assess experimental bias"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:lab",
+          "strength": "hard",
+          "reason": "装置密闭性影响体积变化"
+        },
+        {
+          "id": "cn:chem:g9:change",
+          "strength": "hard",
+          "reason": "利用反应选择性消耗氧气"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:oxygen",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第二单元·我们周围的空气",
+      "name": "氧气的性质、实验室制取与验满",
+      "nameEn": "Oxygen Properties, Laboratory Preparation and Collection",
+      "description": "根据反应条件和气体性质选择制取装置，区分检验与验满。",
+      "keywords": [
+        "制取氧气",
+        "催化剂",
+        "收集方法",
+        "验满",
+        "分解反应"
+      ],
+      "evidence": [
+        "对照图示说明发生装置的选择依据",
+        "区分检验氧气和判断集气瓶已满时的检测位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:oxygen#identify-decomposition-reactions",
+          "name": "识别分解反应",
+          "nameEn": "Identify decomposition reactions"
+        },
+        {
+          "id": "cn:chem:g9:oxygen#select-a-collection-method",
+          "name": "选择收集方式",
+          "nameEn": "Select a collection method"
+        },
+        {
+          "id": "cn:chem:g9:oxygen#distinguish-gas-identification-from-collection-checks",
+          "name": "区分检验与验满",
+          "nameEn": "Distinguish gas identification from collection checks"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:air",
+          "strength": "hard",
+          "reason": "利用氧气支持燃烧的性质"
+        },
+        {
+          "id": "cn:chem:g9:lab",
+          "strength": "hard",
+          "reason": "先识别发生和收集装置"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:particles",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第三单元·物质构成的奥秘",
+      "name": "用分子和原子的模型解释化学变化",
+      "nameEn": "Modeling Chemical Change with Molecules and Atoms",
+      "description": "从微粒间隔和原子重新组合解释状态变化与化学反应。",
+      "keywords": [
+        "分子",
+        "原子",
+        "微粒模型",
+        "重新组合"
+      ],
+      "evidence": [
+        "用微粒图解释水变成水蒸气",
+        "对比反应前后分子种类与原子种类"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:particles#read-particle-diagrams",
+          "name": "辨认微粒图",
+          "nameEn": "Read particle diagrams"
+        },
+        {
+          "id": "cn:chem:g9:particles#explain-particle-spacing",
+          "name": "解释间隔变化",
+          "nameEn": "Explain particle spacing"
+        },
+        {
+          "id": "cn:chem:g9:particles#rearrange-model-atoms",
+          "name": "重组原子模型",
+          "nameEn": "Rearrange model atoms"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:change",
+          "strength": "hard",
+          "reason": "用微观模型解释宏观分类"
+        },
+        {
+          "id": "cn:chem:g9:oxygen",
+          "strength": "soft",
+          "reason": "分解反应提供原子重新组合的例子"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:ions",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第三单元·物质构成的奥秘",
+      "name": "原子结构示意图、离子与元素周期表初读",
+      "nameEn": "Atomic Diagrams, Ions and Reading Periodic Table Entries",
+      "description": "依据质子数识别元素，用电子数判断粒子带电情况。",
+      "keywords": [
+        "原子核",
+        "核外电子",
+        "离子",
+        "元素",
+        "元素周期表"
+      ],
+      "evidence": [
+        "由粒子结构示意图写出常见离子符号",
+        "从元素格中读出原子序数与相对原子质量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:ions#read-electron-shells",
+          "name": "读取电子层",
+          "nameEn": "Read electron shells"
+        },
+        {
+          "id": "cn:chem:g9:ions#infer-ionic-charge",
+          "name": "推断离子电荷",
+          "nameEn": "Infer ionic charge"
+        },
+        {
+          "id": "cn:chem:g9:ions#read-an-element-entry",
+          "name": "查读元素格",
+          "nameEn": "Read an element entry"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:particles",
+          "strength": "hard",
+          "reason": "先区分原子和分子"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:water",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第四单元·自然界的水",
+      "name": "净水方法选择与电解水组成证据",
+      "nameEn": "Water Purification and Evidence from Water Electrolysis",
+      "description": "按杂质特点选择净水方法，依据电解产物推断水的元素组成。",
+      "keywords": [
+        "过滤",
+        "吸附",
+        "蒸馏",
+        "硬水",
+        "电解水"
+      ],
+      "evidence": [
+        "解释过滤后可溶性杂质为何仍在水中",
+        "依据两极气体种类说明水的组成"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:water#choose-purification-methods",
+          "name": "选择净化方法",
+          "nameEn": "Choose purification methods"
+        },
+        {
+          "id": "cn:chem:g9:water#distinguish-hard-and-soft-water",
+          "name": "区分软硬水",
+          "nameEn": "Distinguish hard and soft water"
+        },
+        {
+          "id": "cn:chem:g9:water#interpret-electrolysis-products",
+          "name": "分析电解产物",
+          "nameEn": "Interpret electrolysis products"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:ions",
+          "strength": "hard",
+          "reason": "区分元素和具体物质"
+        },
+        {
+          "id": "cn:chem:g9:oxygen",
+          "strength": "hard",
+          "reason": "辨认电解产物中的氧气"
+        },
+        {
+          "id": "cn:chem:g9:lab",
+          "strength": "soft",
+          "reason": "识别过滤装置"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:formula",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第四单元·自然界的水",
+      "name": "化合价规则、化学式书写与元素质量比",
+      "nameEn": "Valence Rules, Chemical Formulas and Element Mass Ratios",
+      "description": "用化合价代数和与原子个数比确定常见化合物的组成。",
+      "keywords": [
+        "化合价",
+        "化学式",
+        "相对分子质量",
+        "元素质量比"
+      ],
+      "evidence": [
+        "由氧化物化学式反推金属化合价",
+        "按下标和相对原子质量计算元素质量比"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:formula#assign-valences",
+          "name": "标注化合价",
+          "nameEn": "Assign valences"
+        },
+        {
+          "id": "cn:chem:g9:formula#determine-formula-subscripts",
+          "name": "确定化学式下标",
+          "nameEn": "Determine formula subscripts"
+        },
+        {
+          "id": "cn:chem:g9:formula#calculate-elemental-mass-ratios",
+          "name": "求元素质量比",
+          "nameEn": "Calculate elemental mass ratios"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:ions",
+          "strength": "hard",
+          "reason": "识别元素符号并查相对原子质量"
+        },
+        {
+          "id": "cn:chem:g9:water",
+          "strength": "soft",
+          "reason": "联系水的组成和化学式"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:mass",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第五单元·化学方程式",
+      "name": "质量守恒定律与密闭实验的证据",
+      "nameEn": "Conservation of Mass in Closed Reaction Systems",
+      "description": "用原子种类和数目不变解释化学反应中物质总质量守恒。",
+      "keywords": [
+        "质量守恒",
+        "密闭体系",
+        "原子数",
+        "气体逸出"
+      ],
+      "evidence": [
+        "补上敞口实验中未称量的气体",
+        "根据总质量差求未知生成物质量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:mass#define-the-weighed-system",
+          "name": "划定称量范围",
+          "nameEn": "Define the weighed system"
+        },
+        {
+          "id": "cn:chem:g9:mass#compare-atom-counts",
+          "name": "核对原子数",
+          "nameEn": "Compare atom counts"
+        },
+        {
+          "id": "cn:chem:g9:mass#complete-a-mass-balance",
+          "name": "补全质量收支",
+          "nameEn": "Complete a mass balance"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:particles",
+          "strength": "hard",
+          "reason": "反应时原子只重新组合"
+        },
+        {
+          "id": "cn:chem:g9:lab",
+          "strength": "soft",
+          "reason": "封闭装置能保留气体产物"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:balance",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第五单元·化学方程式",
+      "name": "化学方程式书写与最小整数配平",
+      "nameEn": "Writing Chemical Equations with Lowest Whole-Number Coefficients",
+      "description": "保持化学式不变，调整系数使等号两边各元素原子数相等。",
+      "keywords": [
+        "化学方程式",
+        "配平",
+        "化学计量数",
+        "反应条件"
+      ],
+      "evidence": [
+        "改正用下标配平的错误",
+        "补写反应条件并逐种元素复核"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:balance#write-reactants-and-products",
+          "name": "写反应物和产物",
+          "nameEn": "Write reactants and products"
+        },
+        {
+          "id": "cn:chem:g9:balance#adjust-coefficients",
+          "name": "调整计量数",
+          "nameEn": "Adjust coefficients"
+        },
+        {
+          "id": "cn:chem:g9:balance#annotate-reaction-conditions",
+          "name": "标注反应条件",
+          "nameEn": "Annotate reaction conditions"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:formula",
+          "strength": "hard",
+          "reason": "先写出正确的物质化学式"
+        },
+        {
+          "id": "cn:chem:g9:mass",
+          "strength": "hard",
+          "reason": "配平依据是原子数守恒"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:stoich",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第五单元·化学方程式",
+      "name": "根据化学方程式进行质量计算",
+      "nameEn": "Mass Calculations from Balanced Chemical Equations",
+      "description": "把化学计量数转换为反应中各物质的质量比。",
+      "keywords": [
+        "质量关系",
+        "化学计量数",
+        "相对分子质量",
+        "纯度"
+      ],
+      "evidence": [
+        "由已知反应物质量求气体产量",
+        "从含杂质样品中扣除不参与反应的部分"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:stoich#find-reacting-mass-ratios",
+          "name": "求反应质量比",
+          "nameEn": "Find reacting mass ratios"
+        },
+        {
+          "id": "cn:chem:g9:stoich#convert-sample-purity",
+          "name": "换算纯物质质量",
+          "nameEn": "Convert sample purity"
+        },
+        {
+          "id": "cn:chem:g9:stoich#check-calculated-yields",
+          "name": "检验计算结果",
+          "nameEn": "Check calculated yields"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:balance",
+          "strength": "hard",
+          "reason": "质量比取决于配平系数"
+        },
+        {
+          "id": "cn:chem:g9:formula",
+          "strength": "hard",
+          "reason": "用相对分子质量换算质量"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:carbon",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第六单元·碳和碳的氧化物",
+      "name": "碳单质结构与两种碳氧化物的性质",
+      "nameEn": "Carbon Allotropes and the Properties of Carbon Oxides",
+      "description": "比较碳原子排列对性质的影响，联系两种氧化物的组成和反应。",
+      "keywords": [
+        "金刚石",
+        "石墨",
+        "一氧化碳",
+        "二氧化碳",
+        "还原性"
+      ],
+      "evidence": [
+        "根据结构模型解释石墨与金刚石的硬度差异",
+        "根据反应式指出一氧化碳体现的还原性"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:carbon#compare-carbon-allotropes",
+          "name": "比较碳单质",
+          "nameEn": "Compare carbon allotropes"
+        },
+        {
+          "id": "cn:chem:g9:carbon#distinguish-carbon-oxides",
+          "name": "区分碳氧化物",
+          "nameEn": "Distinguish carbon oxides"
+        },
+        {
+          "id": "cn:chem:g9:carbon#identify-oxygen-removal",
+          "name": "识别夺氧过程",
+          "nameEn": "Identify oxygen removal"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:particles",
+          "strength": "hard",
+          "reason": "用原子排列解释性质差异"
+        },
+        {
+          "id": "cn:chem:g9:balance",
+          "strength": "hard",
+          "reason": "从反应式追踪氧元素转移"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:dioxide",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第六单元·碳和碳的氧化物",
+      "name": "二氧化碳制取装置与石灰水检验",
+      "nameEn": "Carbon Dioxide Preparation and the Limewater Test",
+      "description": "根据反应快慢和气体性质选择制取二氧化碳的装置和检验依据。",
+      "keywords": [
+        "二氧化碳",
+        "石灰石",
+        "气体收集",
+        "澄清石灰水"
+      ],
+      "evidence": [
+        "解释发生装置与某种制氧装置可以共用的原因",
+        "用方程式说明石灰水出现白色浑浊的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:dioxide#compare-gas-sources",
+          "name": "比较制气原料",
+          "nameEn": "Compare gas sources"
+        },
+        {
+          "id": "cn:chem:g9:dioxide#match-gas-apparatus",
+          "name": "匹配制气装置",
+          "nameEn": "Match gas apparatus"
+        },
+        {
+          "id": "cn:chem:g9:dioxide#explain-the-limewater-test",
+          "name": "解释检验现象",
+          "nameEn": "Explain the limewater test"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:carbon",
+          "strength": "hard",
+          "reason": "利用二氧化碳的特征性质"
+        },
+        {
+          "id": "cn:chem:g9:oxygen",
+          "strength": "hard",
+          "reason": "迁移发生和收集装置的选择方法"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:combustion",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版九上化学·第七单元·燃料及其利用",
+      "name": "燃烧条件探究、灭火原理与燃料利用",
+      "nameEn": "Combustion Conditions, Fire Suppression and Fuel Use",
+      "description": "从对照实验归纳燃烧条件，联系隔绝氧气和降低温度的作用。",
+      "keywords": [
+        "燃烧",
+        "可燃物",
+        "着火点",
+        "灭火",
+        "完全燃烧"
+      ],
+      "evidence": [
+        "从实验图选择能验证温度条件的一组对照",
+        "区分降温至着火点以下与改变着火点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:combustion#analyze-combustion-controls",
+          "name": "分析燃烧对照",
+          "nameEn": "Analyze combustion controls"
+        },
+        {
+          "id": "cn:chem:g9:combustion#match-suppression-principles",
+          "name": "匹配灭火原理",
+          "nameEn": "Match suppression principles"
+        },
+        {
+          "id": "cn:chem:g9:combustion#compare-combustion-products",
+          "name": "比较燃烧产物",
+          "nameEn": "Compare combustion products"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:oxygen",
+          "strength": "hard",
+          "reason": "氧气是常见助燃物"
+        },
+        {
+          "id": "cn:chem:g9:carbon",
+          "strength": "hard",
+          "reason": "供氧条件影响含碳燃料的产物"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:metals",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下化学·第八单元·金属和金属材料",
+      "name": "金属、合金的性能与铁生锈条件",
+      "nameEn": "Metal and Alloy Properties and Conditions for Rusting",
+      "description": "用硬度等性能解释合金用途，通过对照判断铁锈蚀条件。",
+      "keywords": [
+        "金属材料",
+        "合金",
+        "硬度",
+        "铁锈",
+        "防锈"
+      ],
+      "evidence": [
+        "从性能表选择适合制造零件的材料",
+        "说明隔绝水与隔绝氧气两组实验各自检验的条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:metals#compare-alloy-properties",
+          "name": "比较合金性能",
+          "nameEn": "Compare alloy properties"
+        },
+        {
+          "id": "cn:chem:g9:metals#interpret-rusting-controls",
+          "name": "分析锈蚀对照",
+          "nameEn": "Interpret rusting controls"
+        },
+        {
+          "id": "cn:chem:g9:metals#explain-rust-prevention",
+          "name": "解释防锈措施",
+          "nameEn": "Explain rust prevention"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:combustion",
+          "strength": "soft",
+          "reason": "比较缓慢氧化与剧烈氧化"
+        },
+        {
+          "id": "cn:chem:g9:air",
+          "strength": "soft",
+          "reason": "区分空气中的不同成分"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:activity",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下化学·第八单元·金属和金属材料",
+      "name": "金属活动性顺序与置换反应验证",
+      "nameEn": "Metal Reactivity Series and Displacement Tests",
+      "description": "用金属与稀酸或盐溶液的反应证据排列活动性。",
+      "keywords": [
+        "金属活动性",
+        "置换反应",
+        "稀酸",
+        "盐溶液"
+      ],
+      "evidence": [
+        "由两次置换结果推断三种金属顺序",
+        "指出一组实验仍无法确定的先后关系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:activity#check-displacement-conditions",
+          "name": "判断置换条件",
+          "nameEn": "Check displacement conditions"
+        },
+        {
+          "id": "cn:chem:g9:activity#rank-metal-reactivity",
+          "name": "排列金属顺序",
+          "nameEn": "Rank metal reactivity"
+        },
+        {
+          "id": "cn:chem:g9:activity#design-a-confirming-test",
+          "name": "补充验证实验",
+          "nameEn": "Design a confirming test"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:metals",
+          "strength": "hard",
+          "reason": "区分金属单质和材料"
+        },
+        {
+          "id": "cn:chem:g9:balance",
+          "strength": "hard",
+          "reason": "写出发生的置换反应"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:solubility",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下化学·第九单元·溶液",
+      "name": "饱和溶液、结晶与溶解度曲线",
+      "nameEn": "Saturation, Crystallization and Solubility Curves",
+      "description": "由一定温度下每百克水的溶解限量判断饱和状态和析晶量。",
+      "keywords": [
+        "溶质",
+        "溶剂",
+        "饱和溶液",
+        "溶解度",
+        "结晶"
+      ],
+      "evidence": [
+        "从曲线交点读出两种物质的溶解度关系",
+        "在水量不变时计算降温析出的无水晶体质量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:solubility#identify-solute-and-solvent",
+          "name": "区分溶质溶剂",
+          "nameEn": "Identify solute and solvent"
+        },
+        {
+          "id": "cn:chem:g9:solubility#check-saturation",
+          "name": "判定饱和状态",
+          "nameEn": "Check saturation"
+        },
+        {
+          "id": "cn:chem:g9:solubility#calculate-crystal-yield",
+          "name": "计算析晶量",
+          "nameEn": "Calculate crystal yield"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:water",
+          "strength": "soft",
+          "reason": "过滤可以分离未溶固体"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:fraction",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下化学·第九单元·溶液",
+      "name": "溶质质量分数与一定浓度溶液的配制",
+      "nameEn": "Solute Mass Fraction and Solution Preparation by Mass",
+      "description": "用实际溶解的溶质质量计算质量分数，利用稀释前后溶质守恒配液。",
+      "keywords": [
+        "溶质质量分数",
+        "溶液质量",
+        "配制",
+        "稀释"
+      ],
+      "evidence": [
+        "扣除未溶物后求所得溶液质量分数",
+        "列出配制指定质量盐水所需的盐和水的质量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:fraction#determine-solution-mass",
+          "name": "确定溶液质量",
+          "nameEn": "Determine solution mass"
+        },
+        {
+          "id": "cn:chem:g9:fraction#calculate-dilution-water",
+          "name": "换算稀释用水",
+          "nameEn": "Calculate dilution water"
+        },
+        {
+          "id": "cn:chem:g9:fraction#plan-weighing-steps",
+          "name": "安排称量步骤",
+          "nameEn": "Plan weighing steps"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:solubility",
+          "strength": "hard",
+          "reason": "只有已溶部分计入溶质质量"
+        },
+        {
+          "id": "cn:chem:g9:lab",
+          "strength": "hard",
+          "reason": "量取水并规范称量"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:acids",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下·第十单元 常见的酸、碱、盐",
+      "name": "常见酸碱的通性与指示剂变色",
+      "nameEn": "Common Acid and Base Reactions and Indicator Colors",
+      "description": "根据酸碱溶液中的特征离子解释共同性质和指示剂响应。",
+      "keywords": [
+        "盐酸",
+        "硫酸",
+        "氢氧化钠",
+        "氢氧化钙",
+        "指示剂"
+      ],
+      "evidence": [
+        "用石蕊颜色判断未知溶液酸碱性",
+        "写出稀盐酸与金属氧化物的反应式"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:acids#recognize-acids-and-bases",
+          "name": "辨认酸碱",
+          "nameEn": "Recognize acids and bases"
+        },
+        {
+          "id": "cn:chem:g9:acids#read-indicators",
+          "name": "解读指示剂",
+          "nameEn": "Read indicators"
+        },
+        {
+          "id": "cn:chem:g9:acids#summarize-shared-reactions",
+          "name": "概括反应通性",
+          "nameEn": "Summarize shared reactions"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:ions",
+          "strength": "hard",
+          "reason": "辨认氢离子和氢氧根离子"
+        },
+        {
+          "id": "cn:chem:g9:activity",
+          "strength": "soft",
+          "reason": "联系金属与稀酸的反应"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:neutral",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下·第十单元 常见的酸、碱、盐",
+      "name": "中和反应的实验证据与酸碱度变化",
+      "nameEn": "Evidence of Neutralization and Changes in pH",
+      "description": "通过颜色或酸碱度的连续变化判断酸碱反应及过量情况。",
+      "keywords": [
+        "中和反应",
+        "pH",
+        "酸碱度",
+        "指示剂"
+      ],
+      "evidence": [
+        "在强酸强碱反应曲线上标记常温下的中性点",
+        "由终点后的酸碱性判断哪种试剂过量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:neutral#read-ph-paper",
+          "name": "测读酸碱度",
+          "nameEn": "Read pH paper"
+        },
+        {
+          "id": "cn:chem:g9:neutral#explain-neutralization",
+          "name": "解释中和实质",
+          "nameEn": "Explain neutralization"
+        },
+        {
+          "id": "cn:chem:g9:neutral#identify-excess-reagent",
+          "name": "判断试剂过量",
+          "nameEn": "Identify excess reagent"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:acids",
+          "strength": "hard",
+          "reason": "由酸碱通性解释指示剂变化"
+        },
+        {
+          "id": "cn:chem:g9:stoich",
+          "strength": "soft",
+          "reason": "按反应质量关系检验恰好中和"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:salts",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下·第十单元 常见的酸、碱、盐",
+      "name": "生活中常见盐的性质与复分解反应条件",
+      "nameEn": "Everyday Salts and Conditions for Double Displacement",
+      "description": "利用溶解性表和气体、水的生成判断复分解能否发生。",
+      "keywords": [
+        "氯化钠",
+        "碳酸钠",
+        "复分解反应",
+        "沉淀",
+        "溶解性"
+      ],
+      "evidence": [
+        "从表中查出混合后可能生成的沉淀",
+        "写出碳酸盐遇酸放气的化学方程式"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:salts#read-solubility-tables",
+          "name": "查溶解性表",
+          "nameEn": "Read solubility tables"
+        },
+        {
+          "id": "cn:chem:g9:salts#exchange-ion-partners",
+          "name": "交换离子组合",
+          "nameEn": "Exchange ion partners"
+        },
+        {
+          "id": "cn:chem:g9:salts#check-reaction-conditions",
+          "name": "判断反应条件",
+          "nameEn": "Check reaction conditions"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:neutral",
+          "strength": "hard",
+          "reason": "中和是生成水的复分解反应"
+        },
+        {
+          "id": "cn:chem:g9:dioxide",
+          "strength": "hard",
+          "reason": "识别碳酸盐遇酸产生的气体"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:tests",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下·第十单元 常见的酸、碱、盐",
+      "name": "化肥分类与常见离子检验中的干扰排除",
+      "nameEn": "Fertilizer Types and Selective Ion Tests",
+      "description": "按营养元素给化肥分类，依据特征反应选择鉴别证据。",
+      "keywords": [
+        "氮肥",
+        "磷肥",
+        "钾肥",
+        "铵根离子",
+        "碳酸根离子",
+        "离子检验"
+      ],
+      "evidence": [
+        "根据化学式识别复合肥",
+        "指出仅见白色沉淀不能唯一确定碳酸根的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:tests#identify-nutrient-elements",
+          "name": "查找营养元素",
+          "nameEn": "Identify nutrient elements"
+        },
+        {
+          "id": "cn:chem:g9:tests#recognize-ammonium-evidence",
+          "name": "识别铵盐证据",
+          "nameEn": "Recognize ammonium evidence"
+        },
+        {
+          "id": "cn:chem:g9:tests#rule-out-interfering-ions",
+          "name": "排除离子干扰",
+          "nameEn": "Rule out interfering ions"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:salts",
+          "strength": "hard",
+          "reason": "利用离子组合形成特征产物"
+        },
+        {
+          "id": "cn:chem:g9:formula",
+          "strength": "hard",
+          "reason": "从化学式识别营养元素"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g9:chemistry-and-society",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版九下·第十一单元 化学与社会",
+      "name": "化学与社会：人体健康、材料和环境保护",
+      "nameEn": "Chemistry in Society: Human Health, Materials and Environmental Protection",
+      "description": "从食品标签辨认营养素和元素，根据材料的性质选择用途，结合废弃物的去向讨论减量与回收。",
+      "keywords": [
+        "化学与人体健康",
+        "营养素",
+        "化学与材料",
+        "合成材料",
+        "化学与环境保护",
+        "回收利用"
+      ],
+      "evidence": [
+        "读牛奶标签，区分蛋白质与钙元素，并说出钙与骨骼健康的关系",
+        "依据密度、耐腐蚀性和可回收性比较铝罐与塑料瓶",
+        "根据班级一周的包装废弃物记录，提出一项能从源头减少用量的措施"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g9:chemistry-and-society#read-nutrition-labels",
+          "name": "辨认营养素和元素",
+          "nameEn": "Identify nutrients and elements on labels"
+        },
+        {
+          "id": "cn:chem:g9:chemistry-and-society#select-materials",
+          "name": "按性能选择材料",
+          "nameEn": "Select materials by their properties"
+        },
+        {
+          "id": "cn:chem:g9:chemistry-and-society#assess-waste-reduction",
+          "name": "评价减量与回收方案",
+          "nameEn": "Evaluate waste reduction and recycling options"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:formula",
+          "strength": "hard",
+          "reason": "区分标签上的元素名称和含该元素的物质"
+        },
+        {
+          "id": "cn:chem:g9:metals",
+          "strength": "soft",
+          "reason": "用金属材料的性能作比较依据"
+        },
+        {
+          "id": "cn:chem:g9:tests",
+          "strength": "soft",
+          "reason": "从按元素识别化肥成分迁移到阅读食品标签"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:colloids",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第一章 物质及其变化",
+      "name": "物质分类、分散系与胶体辨识",
+      "nameEn": "Chemical Classification, Dispersions and Colloid Identification",
+      "description": "按组成和性质建立物质类别，用分散质粒径区分常见分散系。",
+      "keywords": [
+        "物质分类",
+        "分散系",
+        "胶体",
+        "丁达尔效应"
+      ],
+      "evidence": [
+        "按组成说明纯碱为何属于盐类",
+        "用光路现象区分胶体和真溶液"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:colloids#build-a-classification-tree",
+          "name": "建立分类树",
+          "nameEn": "Build a classification tree"
+        },
+        {
+          "id": "cn:chem:g10:colloids#compare-dispersed-particle-sizes",
+          "name": "比较分散质粒径",
+          "nameEn": "Compare dispersed particle sizes"
+        },
+        {
+          "id": "cn:chem:g10:colloids#recognize-light-scattering",
+          "name": "识别光散射",
+          "nameEn": "Recognize light scattering"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:salts",
+          "strength": "hard",
+          "reason": "物质类别取决于组成而非俗名"
+        },
+        {
+          "id": "cn:chem:g9:solubility",
+          "strength": "soft",
+          "reason": "溶液是常见分散系"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:ionic",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第一章 物质及其变化",
+      "name": "电解质电离与离子方程式正误判断",
+      "nameEn": "Electrolyte Dissociation and Checking Net Ionic Equations",
+      "description": "根据存在形态拆写可溶强电解质，删去旁观离子并核对电荷。",
+      "keywords": [
+        "电解质",
+        "电离",
+        "离子反应",
+        "离子方程式",
+        "离子共存"
+      ],
+      "evidence": [
+        "指出沉淀和弱电解质应保留的写法",
+        "结合题设酸碱性判断离子能否大量共存"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:ionic#identify-electrolytes",
+          "name": "判断电解质",
+          "nameEn": "Identify electrolytes"
+        },
+        {
+          "id": "cn:chem:g10:ionic#expand-dissolved-species",
+          "name": "拆写离子",
+          "nameEn": "Expand dissolved species"
+        },
+        {
+          "id": "cn:chem:g10:ionic#cancel-spectator-ions",
+          "name": "消去旁观离子",
+          "nameEn": "Cancel spectator ions"
+        },
+        {
+          "id": "cn:chem:g10:ionic#verify-charge-balance",
+          "name": "核对电荷",
+          "nameEn": "Verify charge balance"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:colloids",
+          "strength": "hard",
+          "reason": "先区分化合物和混合物"
+        },
+        {
+          "id": "cn:chem:g9:salts",
+          "strength": "hard",
+          "reason": "根据生成物判断反应能否发生"
+        },
+        {
+          "id": "cn:chem:g9:ions",
+          "strength": "hard",
+          "reason": "识别离子电荷"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:redox",
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第一章 物质及其变化",
+      "name": "氧化还原反应的电子转移与配平",
+      "nameEn": "Electron Transfer and Balancing Redox Reactions",
+      "description": "跟踪元素化合价升降，按电子得失相等配平反应。",
+      "keywords": [
+        "氧化还原",
+        "氧化剂",
+        "还原剂",
+        "电子守恒",
+        "化合价"
+      ],
+      "evidence": [
+        "标出同一元素分别被氧化和还原的部分",
+        "配平离子反应后复核电荷与原子数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:redox#track-oxidation-states",
+          "name": "追踪价态",
+          "nameEn": "Track oxidation states"
+        },
+        {
+          "id": "cn:chem:g10:redox#identify-oxidants",
+          "name": "辨认氧化剂",
+          "nameEn": "Identify oxidants"
+        },
+        {
+          "id": "cn:chem:g10:redox#balance-electron-transfer",
+          "name": "配平电子转移",
+          "nameEn": "Balance electron transfer"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:formula",
+          "strength": "hard",
+          "reason": "先确定反应前后各元素化合价"
+        },
+        {
+          "id": "cn:chem:g10:ionic",
+          "strength": "hard",
+          "reason": "配平离子式还需满足电荷守恒"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:sodium",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第二章 海水中的重要元素——钠和氯",
+      "name": "钠及其氧化物、碳酸盐的性质比较",
+      "nameEn": "Comparing Sodium, Its Oxides and Its Carbonates",
+      "description": "从氧元素价态和阴离子组成比较钠的化合物及其转化。",
+      "keywords": [
+        "钠",
+        "氧化钠",
+        "过氧化钠",
+        "碳酸钠",
+        "碳酸氢钠"
+      ],
+      "evidence": [
+        "判断过氧化钠与水反应时的电子转移",
+        "用受热现象区分碳酸钠和碳酸氢钠"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:sodium#compare-sodium-oxides",
+          "name": "比较钠的氧化产物",
+          "nameEn": "Compare sodium oxides"
+        },
+        {
+          "id": "cn:chem:g10:sodium#assign-peroxide-oxidation-states",
+          "name": "判断过氧化物价态",
+          "nameEn": "Assign peroxide oxidation states"
+        },
+        {
+          "id": "cn:chem:g10:sodium#distinguish-sodium-carbonate-from-bicarbonate",
+          "name": "区分两种碳酸盐",
+          "nameEn": "Distinguish sodium carbonate from bicarbonate"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "分析过氧化物中氧的价态变化"
+        },
+        {
+          "id": "cn:chem:g9:salts",
+          "strength": "hard",
+          "reason": "联系碳酸盐与酸的反应"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:chlorine",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第二章 海水中的重要元素——钠和氯",
+      "name": "氯水成分、漂白作用与氯离子检验",
+      "nameEn": "Chlorine Water, Bleaching and Chloride Identification",
+      "description": "从氯与水的反应推断新制氯水中的粒子及其作用。",
+      "keywords": [
+        "氯气",
+        "氯水",
+        "次氯酸",
+        "漂白",
+        "氯离子"
+      ],
+      "evidence": [
+        "用干湿对照解释有色纸条褪色的条件",
+        "区分证明氯离子存在与证明漂白性的证据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:chlorine#list-chlorine-water-species",
+          "name": "列出氯水成分",
+          "nameEn": "List chlorine water species"
+        },
+        {
+          "id": "cn:chem:g10:chlorine#explain-bleaching",
+          "name": "解释漂白",
+          "nameEn": "Explain bleaching"
+        },
+        {
+          "id": "cn:chem:g10:chlorine#evaluate-chloride-tests",
+          "name": "分析氯离子检验",
+          "nameEn": "Evaluate chloride tests"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "追踪氯元素的不同价态"
+        },
+        {
+          "id": "cn:chem:g10:ionic",
+          "strength": "hard",
+          "reason": "用离子反应辨认氯离子"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:mole",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第二章 海水中的重要元素——钠和氯",
+      "name": "物质的量、摩尔质量与气体摩尔体积",
+      "nameEn": "Amount of Substance, Molar Mass and Molar Gas Volume",
+      "description": "以物质的量连接微粒数、质量和指定条件下的气体体积。",
+      "keywords": [
+        "物质的量",
+        "摩尔质量",
+        "微粒数",
+        "气体摩尔体积"
+      ],
+      "evidence": [
+        "明确一摩尔氧分子所含氧原子数",
+        "指出直接套用标准状况气体摩尔体积的错误"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:mole#specify-elementary-entities",
+          "name": "指定基本单元",
+          "nameEn": "Specify elementary entities"
+        },
+        {
+          "id": "cn:chem:g10:mole#convert-mass-to-moles",
+          "name": "换算质量和物质的量",
+          "nameEn": "Convert mass to moles"
+        },
+        {
+          "id": "cn:chem:g10:mole#check-gas-conditions",
+          "name": "检验气体条件",
+          "nameEn": "Check gas conditions"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:formula",
+          "strength": "hard",
+          "reason": "由化学式求摩尔质量"
+        },
+        {
+          "id": "cn:chem:g9:stoich",
+          "strength": "hard",
+          "reason": "用化学计量数对应物质的量比"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:molarity",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第二章 海水中的重要元素——钠和氯",
+      "name": "物质的量浓度与容量瓶配液误差",
+      "nameEn": "Molar Concentration and Volumetric Flask Errors",
+      "description": "以溶液总体积定义浓度，分析配制过程中溶质或体积的偏差。",
+      "keywords": [
+        "物质的量浓度",
+        "容量瓶",
+        "定容",
+        "稀释",
+        "误差"
+      ],
+      "evidence": [
+        "根据容量瓶规格重新计算称取量",
+        "判断未洗涤转移容器对结果的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:molarity#select-flask-capacity",
+          "name": "选择容量瓶",
+          "nameEn": "Select flask capacity"
+        },
+        {
+          "id": "cn:chem:g10:molarity#compute-solute-amount",
+          "name": "计算溶质用量",
+          "nameEn": "Compute solute amount"
+        },
+        {
+          "id": "cn:chem:g10:molarity#evaluate-volume-adjustment-errors",
+          "name": "分析定容误差",
+          "nameEn": "Evaluate volume adjustment errors"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:mole",
+          "strength": "hard",
+          "reason": "用溶质的物质的量除以溶液体积"
+        },
+        {
+          "id": "cn:chem:g9:fraction",
+          "strength": "hard",
+          "reason": "稀释前后溶质总量保持不变"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:iron",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第三章 铁 金属材料",
+      "name": "铁及其化合物的价态转化与检验",
+      "nameEn": "Iron Oxidation States, Interconversion and Identification",
+      "description": "构建不同价态铁的转化图，根据检验顺序判断原有离子。",
+      "keywords": [
+        "铁",
+        "亚铁离子",
+        "铁离子",
+        "氢氧化铁",
+        "氧化还原"
+      ],
+      "evidence": [
+        "按氧化或还原方向选择转化试剂",
+        "解释先氧化再检验为何不能区分原有两种离子"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:iron#label-iron-oxidation-states",
+          "name": "标注铁的价态",
+          "nameEn": "Label iron oxidation states"
+        },
+        {
+          "id": "cn:chem:g10:iron#plan-iron-conversions",
+          "name": "设计转化路径",
+          "nameEn": "Plan iron conversions"
+        },
+        {
+          "id": "cn:chem:g10:iron#evaluate-test-order",
+          "name": "评估检验顺序",
+          "nameEn": "Evaluate test order"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "用电子转移选择转化方向"
+        },
+        {
+          "id": "cn:chem:g10:ionic",
+          "strength": "hard",
+          "reason": "用离子式表达溶液中的反应"
+        },
+        {
+          "id": "cn:chem:g9:tests",
+          "strength": "soft",
+          "reason": "检验中要防止引入干扰"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:periodic",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第四章 物质结构 元素周期律",
+      "name": "原子结构、元素位置与周期律推断",
+      "nameEn": "Inferring Periodic Trends from Atomic Structure and Position",
+      "description": "由电子层和价电子定位短周期主族元素，比较同周期或同主族性质。",
+      "keywords": [
+        "元素周期律",
+        "周期",
+        "主族",
+        "原子半径",
+        "金属性"
+      ],
+      "evidence": [
+        "从原子序数确定周期和主族",
+        "用代表性物质的性质验证非金属性强弱"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:periodic#locate-main-group-elements",
+          "name": "定位主族元素",
+          "nameEn": "Locate main-group elements"
+        },
+        {
+          "id": "cn:chem:g10:periodic#compare-atomic-radii",
+          "name": "比较原子半径",
+          "nameEn": "Compare atomic radii"
+        },
+        {
+          "id": "cn:chem:g10:periodic#infer-metallic-character",
+          "name": "推断金属性",
+          "nameEn": "Infer metallic character"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:ions",
+          "strength": "hard",
+          "reason": "电子层结构决定周期表定位"
+        },
+        {
+          "id": "cn:chem:g10:sodium",
+          "strength": "soft",
+          "reason": "以钠的性质检验周期趋势"
+        },
+        {
+          "id": "cn:chem:g10:chlorine",
+          "strength": "soft",
+          "reason": "联系非金属性的实例"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:bonds",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第一册·第四章 物质结构 元素周期律",
+      "name": "离子键、共价键与电子式表达",
+      "nameEn": "Ionic and Covalent Bonding in Electron-Dot Formulas",
+      "description": "根据价电子转移或共用描述成键过程，区分键型与化合物类型。",
+      "keywords": [
+        "离子键",
+        "共价键",
+        "电子式",
+        "共用电子对"
+      ],
+      "evidence": [
+        "画出氯化钠和水的电子式",
+        "识别氢氧化钠中共存的两类化学键"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:bonds#count-valence-electrons",
+          "name": "清点价电子",
+          "nameEn": "Count valence electrons"
+        },
+        {
+          "id": "cn:chem:g10:bonds#draw-electron-dot-formulas",
+          "name": "画电子式",
+          "nameEn": "Draw electron-dot formulas"
+        },
+        {
+          "id": "cn:chem:g10:bonds#classify-chemical-bonds",
+          "name": "判断键型",
+          "nameEn": "Classify chemical bonds"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:periodic",
+          "strength": "hard",
+          "reason": "由族序推断主族原子价电子数"
+        },
+        {
+          "id": "cn:chem:g10:ionic",
+          "strength": "soft",
+          "reason": "区分化合物结构与水中电离"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:sulfur",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第二册·第五章 化工生产中的重要非金属元素",
+      "name": "硫及其化合物的价态网络与性质辨析",
+      "nameEn": "Sulfur Oxidation States and Reactions of Sulfur Compounds",
+      "description": "从中间价态解释二氧化硫的氧化还原行为并区分漂白与还原。",
+      "keywords": [
+        "硫",
+        "二氧化硫",
+        "硫酸",
+        "硫酸根离子"
+      ],
+      "evidence": [
+        "在转化图上补出硫元素的价态",
+        "分析检验硫酸根时先排除其他离子的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:sulfur#map-sulfur-conversions",
+          "name": "构建硫转化图",
+          "nameEn": "Map sulfur conversions"
+        },
+        {
+          "id": "cn:chem:g10:sulfur#predict-redox-behavior",
+          "name": "判断氧化还原性",
+          "nameEn": "Predict redox behavior"
+        },
+        {
+          "id": "cn:chem:g10:sulfur#interpret-sulfate-tests",
+          "name": "分析硫酸根检验",
+          "nameEn": "Interpret sulfate tests"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "硫的多种价态对应不同转移方向"
+        },
+        {
+          "id": "cn:chem:g10:chlorine",
+          "strength": "hard",
+          "reason": "比较不同漂白原理"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:nitrogen",
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第二册·第五章 化工生产中的重要非金属元素",
+      "name": "氮的固定、氨铵盐与氮氧化物转化",
+      "nameEn": "Nitrogen Fixation, Ammonium Salts and Nitrogen Oxide Reactions",
+      "description": "在氮元素转化图中区分酸碱反应和涉及价态变化的反应。",
+      "keywords": [
+        "氮的固定",
+        "氨",
+        "铵盐",
+        "氮氧化物",
+        "硝酸"
+      ],
+      "evidence": [
+        "指出氮气转成含氮化合物的环节",
+        "由氮价态判断硝酸在反应中的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:nitrogen#identify-nitrogen-fixation",
+          "name": "辨认固氮过程",
+          "nameEn": "Identify nitrogen fixation"
+        },
+        {
+          "id": "cn:chem:g10:nitrogen#explain-ammonium-salt-reactions",
+          "name": "解释铵盐性质",
+          "nameEn": "Explain ammonium salt reactions"
+        },
+        {
+          "id": "cn:chem:g10:nitrogen#track-nitrogen-products",
+          "name": "追踪含氮产物",
+          "nameEn": "Track nitrogen products"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "追踪氮元素的化合价"
+        },
+        {
+          "id": "cn:chem:g9:tests",
+          "strength": "hard",
+          "reason": "铵根检验是识别铵盐的依据"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:energy",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第二册·第六章 化学反应与能量",
+      "name": "化学键能量变化与原电池初步",
+      "nameEn": "Bond Energy Changes and Introductory Galvanic Cells",
+      "description": "从断键与成键比较反应能量变化，从电子转移理解化学能转化为电能。",
+      "keywords": [
+        "吸热反应",
+        "放热反应",
+        "化学能",
+        "原电池"
+      ],
+      "evidence": [
+        "在能量图标出吸热反应的始末能量",
+        "指出简单原电池中电子流出的电极"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:energy#compare-energy-levels",
+          "name": "比较能量高低",
+          "nameEn": "Compare energy levels"
+        },
+        {
+          "id": "cn:chem:g10:energy#distinguish-bond-breaking-and-formation",
+          "name": "区分断键成键",
+          "nameEn": "Distinguish bond breaking and formation"
+        },
+        {
+          "id": "cn:chem:g10:energy#trace-electron-flow",
+          "name": "追踪电子流",
+          "nameEn": "Trace electron flow"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:bonds",
+          "strength": "hard",
+          "reason": "能量分析需要辨认断裂与形成的键"
+        },
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "氧化反应提供电子"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:rate",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第二册·第六章 化学反应与能量",
+      "name": "化学反应速率表示与可逆反应限度",
+      "nameEn": "Expressing Reaction Rates and Limits of Reversible Reactions",
+      "description": "用浓度变化量表示平均速率，从正逆速率相等理解反应限度。",
+      "keywords": [
+        "平均反应速率",
+        "可逆反应",
+        "反应限度",
+        "动态平衡"
+      ],
+      "evidence": [
+        "由浓度时间表计算指定时段的平均速率",
+        "说明平衡时反应物浓度不再变化的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:rate#compute-concentration-changes",
+          "name": "计算浓度变化",
+          "nameEn": "Compute concentration changes"
+        },
+        {
+          "id": "cn:chem:g10:rate#relate-species-rates",
+          "name": "换算不同物质速率",
+          "nameEn": "Relate species rates"
+        },
+        {
+          "id": "cn:chem:g10:rate#recognize-dynamic-equilibrium",
+          "name": "识别动态平衡",
+          "nameEn": "Recognize dynamic equilibrium"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:molarity",
+          "strength": "hard",
+          "reason": "用浓度随时间的变化度量速率"
+        },
+        {
+          "id": "cn:chem:g9:balance",
+          "strength": "hard",
+          "reason": "各物质速率之比取决于系数"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g10:intro",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学必修第二册·第七章 有机化合物",
+      "name": "甲烷、乙烯和常见有机官能团初识",
+      "nameEn": "Methane, Ethene and Familiar Organic Functional Groups",
+      "description": "比较碳碳键和官能团，初步预测简单有机物的特征反应。",
+      "keywords": [
+        "甲烷",
+        "乙烯",
+        "取代反应",
+        "加成反应",
+        "官能团"
+      ],
+      "evidence": [
+        "按结构简式区分取代和加成",
+        "指出乙醇与乙酸结构中不同的官能团"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g10:intro#represent-carbon-skeletons",
+          "name": "表示碳骨架",
+          "nameEn": "Represent carbon skeletons"
+        },
+        {
+          "id": "cn:chem:g10:intro#recognize-functional-groups",
+          "name": "辨认特征基团",
+          "nameEn": "Recognize functional groups"
+        },
+        {
+          "id": "cn:chem:g10:intro#distinguish-addition-from-substitution",
+          "name": "区分加成与取代",
+          "nameEn": "Distinguish addition from substitution"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:bonds",
+          "strength": "hard",
+          "reason": "碳原子以共价键构成有机骨架"
+        },
+        {
+          "id": "cn:chem:g9:chemistry-and-society",
+          "strength": "soft",
+          "reason": "从食品和合成材料中的有机物引出结构与性质的联系"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:enthalpy",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第一章 化学反应的热效应",
+      "name": "热化学方程式与反应焓变计算",
+      "nameEn": "Thermochemical Equations and Reaction Enthalpy Calculations",
+      "description": "结合物质状态和计量数书写热化学方程式，通过反应组合求焓变。",
+      "keywords": [
+        "焓变",
+        "反应热",
+        "热化学方程式",
+        "盖斯定律"
+      ],
+      "evidence": [
+        "反写反应时同步调整焓变符号",
+        "消去中间物质并核对总反应焓变"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:enthalpy#specify-physical-states",
+          "name": "标明聚集状态",
+          "nameEn": "Specify physical states"
+        },
+        {
+          "id": "cn:chem:g11:enthalpy#scale-enthalpy-changes",
+          "name": "调整焓变系数",
+          "nameEn": "Scale enthalpy changes"
+        },
+        {
+          "id": "cn:chem:g11:enthalpy#combine-reaction-paths",
+          "name": "叠加反应路径",
+          "nameEn": "Combine reaction paths"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:energy",
+          "strength": "hard",
+          "reason": "能量变化决定焓变正负"
+        },
+        {
+          "id": "cn:chem:g10:mole",
+          "strength": "hard",
+          "reason": "焓变与反应的物质的量对应"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:kinetics",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第二章 化学反应速率与化学平衡",
+      "name": "活化能与化学反应速率的影响因素",
+      "nameEn": "Activation Energy and Factors Affecting Reaction Rates",
+      "description": "从有效碰撞与能量图解释温度、浓度和催化剂的影响。",
+      "keywords": [
+        "活化能",
+        "有效碰撞",
+        "催化剂",
+        "反应速率"
+      ],
+      "evidence": [
+        "在有无催化剂的能量图上比较活化能",
+        "解释升温后单位时间内有效碰撞次数的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:kinetics#identify-effective-collisions",
+          "name": "辨认有效碰撞",
+          "nameEn": "Identify effective collisions"
+        },
+        {
+          "id": "cn:chem:g11:kinetics#read-activation-energies",
+          "name": "读取活化能",
+          "nameEn": "Read activation energies"
+        },
+        {
+          "id": "cn:chem:g11:kinetics#compare-catalytic-pathways",
+          "name": "比较催化路径",
+          "nameEn": "Compare catalytic pathways"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:rate",
+          "strength": "hard",
+          "reason": "以浓度变化快慢比较速率"
+        },
+        {
+          "id": "cn:chem:g11:enthalpy",
+          "strength": "hard",
+          "reason": "区分能垒和反应焓变"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:equilibrium",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第二章 化学反应速率与化学平衡",
+      "name": "化学平衡常数、浓度商与转化率计算",
+      "nameEn": "Equilibrium Constants, Reaction Quotients and Conversion",
+      "description": "由起始量、变化量和平衡量建立关系，比较浓度商和平衡常数。",
+      "keywords": [
+        "平衡常数",
+        "浓度商",
+        "转化率",
+        "三段式"
+      ],
+      "evidence": [
+        "写出不含纯固体的浓度平衡常数表达式",
+        "由平衡组成计算反应物转化率并校验范围"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:equilibrium#tabulate-equilibrium-changes",
+          "name": "建立三段式",
+          "nameEn": "Tabulate equilibrium changes"
+        },
+        {
+          "id": "cn:chem:g11:equilibrium#compute-equilibrium-constants",
+          "name": "计算平衡常数",
+          "nameEn": "Compute equilibrium constants"
+        },
+        {
+          "id": "cn:chem:g11:equilibrium#compare-reaction-quotients",
+          "name": "比较浓度商",
+          "nameEn": "Compare reaction quotients"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:rate",
+          "strength": "hard",
+          "reason": "平衡组成对应动态平衡"
+        },
+        {
+          "id": "cn:chem:g10:mole",
+          "strength": "hard",
+          "reason": "用计量关系表示各组分变化量"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:shift",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第二章 化学反应速率与化学平衡",
+      "name": "勒夏特列原理与化学平衡移动图像",
+      "nameEn": "Le Chatelier’s Principle and Equilibrium Shift Graphs",
+      "description": "区分外界条件突变和随后达到新平衡的阶段，比较速率与平衡产率。",
+      "keywords": [
+        "平衡移动",
+        "勒夏特列原理",
+        "压强",
+        "温度",
+        "催化剂"
+      ],
+      "evidence": [
+        "解释恒容充入惰性气体对理想气体平衡的影响",
+        "根据温度改变后的转化率判断反应热效应"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:shift#identify-immediate-changes",
+          "name": "识别瞬时变化",
+          "nameEn": "Identify immediate changes"
+        },
+        {
+          "id": "cn:chem:g11:shift#predict-equilibrium-shifts",
+          "name": "预测移动方向",
+          "nameEn": "Predict equilibrium shifts"
+        },
+        {
+          "id": "cn:chem:g11:shift#evaluate-reaction-conditions",
+          "name": "评价反应条件",
+          "nameEn": "Evaluate reaction conditions"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:equilibrium",
+          "strength": "hard",
+          "reason": "用浓度商与平衡常数检验方向"
+        },
+        {
+          "id": "cn:chem:g11:enthalpy",
+          "strength": "hard",
+          "reason": "温度影响与反应热有关"
+        },
+        {
+          "id": "cn:chem:g11:kinetics",
+          "strength": "hard",
+          "reason": "区分加快反应和改变平衡组成"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:weak",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第三章 水溶液中的离子反应与平衡",
+      "name": "弱电解质电离平衡与电离常数",
+      "nameEn": "Weak Electrolyte Equilibria and Ionization Constants",
+      "description": "用平衡常数比较弱酸强弱，分析稀释时离子浓度和电离程度的变化。",
+      "keywords": [
+        "弱电解质",
+        "电离平衡",
+        "电离常数",
+        "电离程度"
+      ],
+      "evidence": [
+        "写出一元弱酸的电离常数表达式",
+        "区分稀释后电离程度增大和氢离子浓度降低"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:weak#write-ionization-equilibria",
+          "name": "写电离平衡式",
+          "nameEn": "Write ionization equilibria"
+        },
+        {
+          "id": "cn:chem:g11:weak#compare-acid-strengths",
+          "name": "比较酸的强弱",
+          "nameEn": "Compare acid strengths"
+        },
+        {
+          "id": "cn:chem:g11:weak#analyze-dilution-effects",
+          "name": "分析稀释效应",
+          "nameEn": "Analyze dilution effects"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:ionic",
+          "strength": "hard",
+          "reason": "确定溶液中实际存在的粒子"
+        },
+        {
+          "id": "cn:chem:g11:equilibrium",
+          "strength": "hard",
+          "reason": "将平衡常数用于电离过程"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:ph",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第三章 水溶液中的离子反应与平衡",
+      "name": "水的电离、离子积与溶液pH计算",
+      "nameEn": "Water Autoionization, Ion Product and Solution pH",
+      "description": "利用指定温度下的水的离子积推算氢离子和氢氧根离子浓度。",
+      "keywords": [
+        "水的电离",
+        "离子积",
+        "pH",
+        "氢离子浓度"
+      ],
+      "evidence": [
+        "计算强酸强碱混合后的剩余离子浓度",
+        "解释不同温度下中性溶液的pH可能不同"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:ph#apply-the-ion-product-of-water",
+          "name": "应用水的离子积",
+          "nameEn": "Apply the ion product of water"
+        },
+        {
+          "id": "cn:chem:g11:ph#calculate-excess-after-mixing",
+          "name": "计算混合余量",
+          "nameEn": "Calculate excess after mixing"
+        },
+        {
+          "id": "cn:chem:g11:ph#convert-concentration-to-ph",
+          "name": "换算酸碱度",
+          "nameEn": "Convert concentration to pH"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g9:neutral",
+          "strength": "hard",
+          "reason": "混合先判断中和程度"
+        },
+        {
+          "id": "cn:chem:g10:molarity",
+          "strength": "hard",
+          "reason": "反应后按总体积计算浓度"
+        },
+        {
+          "id": "cn:chem:g11:weak",
+          "strength": "soft",
+          "reason": "理解水也存在电离平衡"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:hydrolysis",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第三章 水溶液中的离子反应与平衡",
+      "name": "盐类水解与溶液离子浓度排序",
+      "nameEn": "Salt Hydrolysis and Ordering Ion Concentrations",
+      "description": "找出参与水解的离子，用平衡和守恒关系比较粒子浓度。",
+      "keywords": [
+        "盐类水解",
+        "电荷守恒",
+        "物料守恒",
+        "离子浓度"
+      ],
+      "evidence": [
+        "用离子方程式解释醋酸钠溶液显碱性",
+        "从元素总量和正负电荷核对浓度关系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:hydrolysis#identify-hydrolyzing-ions",
+          "name": "识别水解离子",
+          "nameEn": "Identify hydrolyzing ions"
+        },
+        {
+          "id": "cn:chem:g11:hydrolysis#write-material-balances",
+          "name": "列物料守恒式",
+          "nameEn": "Write material balances"
+        },
+        {
+          "id": "cn:chem:g11:hydrolysis#rank-species-concentrations",
+          "name": "比较粒子浓度",
+          "nameEn": "Rank species concentrations"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:weak",
+          "strength": "hard",
+          "reason": "水解生成弱电解质"
+        },
+        {
+          "id": "cn:chem:g11:ph",
+          "strength": "hard",
+          "reason": "水解影响氢离子与氢氧根离子的相对浓度"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:solubility-product",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第三章 水溶液中的离子反应与平衡",
+      "name": "沉淀溶解平衡与溶度积判据",
+      "nameEn": "Precipitation Equilibria and Solubility Product Criteria",
+      "description": "比较混合后离子积与溶度积，判断沉淀生成、溶解或共存。",
+      "keywords": [
+        "难溶电解质",
+        "溶度积",
+        "离子积",
+        "沉淀转化"
+      ],
+      "evidence": [
+        "按混合总体积计算稀释后的离子积",
+        "求开始沉淀时所需离子浓度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:solubility-product#write-solubility-products",
+          "name": "写溶度积表达式",
+          "nameEn": "Write solubility products"
+        },
+        {
+          "id": "cn:chem:g11:solubility-product#predict-precipitation",
+          "name": "判断沉淀趋势",
+          "nameEn": "Predict precipitation"
+        },
+        {
+          "id": "cn:chem:g11:solubility-product#find-threshold-concentrations",
+          "name": "求临界浓度",
+          "nameEn": "Find threshold concentrations"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:equilibrium",
+          "strength": "hard",
+          "reason": "比较反应商与平衡常数"
+        },
+        {
+          "id": "cn:chem:g9:salts",
+          "strength": "hard",
+          "reason": "由定性沉淀条件转向定量判据"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:titration",
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第三章 水溶液中的离子反应与平衡",
+      "name": "强酸强碱中和滴定与终点误差",
+      "nameEn": "Strong Acid–Base Titration and Endpoint Errors",
+      "description": "用标准液消耗体积求待测液浓度，根据操作追溯终点偏差。",
+      "keywords": [
+        "酸碱滴定",
+        "滴定管",
+        "终点",
+        "标准液"
+      ],
+      "evidence": [
+        "由滴定管前后读数计算实际用量",
+        "解释滴定过量对待测浓度的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:titration#read-a-burette",
+          "name": "读取滴定管",
+          "nameEn": "Read a burette"
+        },
+        {
+          "id": "cn:chem:g11:titration#recognize-the-endpoint",
+          "name": "判断滴定终点",
+          "nameEn": "Recognize the endpoint"
+        },
+        {
+          "id": "cn:chem:g11:titration#calculate-analyte-concentration",
+          "name": "计算待测浓度",
+          "nameEn": "Calculate analyte concentration"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:ph",
+          "strength": "hard",
+          "reason": "用酸碱度突变选择指示剂"
+        },
+        {
+          "id": "cn:chem:g10:molarity",
+          "strength": "hard",
+          "reason": "由标准液体积求反应物质的量"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:cell",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第四章 化学反应与电能",
+      "name": "双液原电池、电极反应与离子迁移",
+      "nameEn": "Two-Compartment Galvanic Cells and Ion Migration",
+      "description": "把自发氧化还原反应拆成半反应，联系外电路电子流与内电路离子迁移。",
+      "keywords": [
+        "原电池",
+        "盐桥",
+        "电极反应",
+        "燃料电池"
+      ],
+      "evidence": [
+        "标出盐桥中阴离子迁移方向并解释原因",
+        "根据电解质环境补全燃料电池电极反应"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:cell#identify-galvanic-polarity",
+          "name": "判定正负极",
+          "nameEn": "Identify galvanic polarity"
+        },
+        {
+          "id": "cn:chem:g11:cell#write-half-reactions",
+          "name": "书写半反应",
+          "nameEn": "Write half-reactions"
+        },
+        {
+          "id": "cn:chem:g11:cell#trace-ion-migration",
+          "name": "追踪离子迁移",
+          "nameEn": "Trace ion migration"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:energy",
+          "strength": "hard",
+          "reason": "原电池以电子定向转移输出电能"
+        },
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "得失电子数决定半反应系数"
+        },
+        {
+          "id": "cn:chem:g10:ionic",
+          "strength": "hard",
+          "reason": "电解质环境决定离子写法"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:electrolysis",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第四章 化学反应与电能",
+      "name": "电解池放电顺序与电子守恒计算",
+      "nameEn": "Electrolytic Discharge Order and Electron Balance",
+      "description": "结合电极材料和溶液组成判断产物，用转移电子量联系两极变化。",
+      "keywords": [
+        "电解池",
+        "阴极",
+        "阳极",
+        "放电顺序",
+        "电镀"
+      ],
+      "evidence": [
+        "辨别活性阳极参与反应的情形",
+        "由阴极析出金属的质量推算转移电子量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:electrolysis#locate-anode-and-cathode",
+          "name": "区分阴阳极",
+          "nameEn": "Locate anode and cathode"
+        },
+        {
+          "id": "cn:chem:g11:electrolysis#predict-electrode-products",
+          "name": "判断电极产物",
+          "nameEn": "Predict electrode products"
+        },
+        {
+          "id": "cn:chem:g11:electrolysis#convert-electron-amounts",
+          "name": "换算电子量",
+          "nameEn": "Convert electron amounts"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:cell",
+          "strength": "hard",
+          "reason": "两类电池都可用半反应表示"
+        },
+        {
+          "id": "cn:chem:g10:mole",
+          "strength": "hard",
+          "reason": "按电子与产物的计量比换算"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:corrosion",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修1·第四章 化学反应与电能",
+      "name": "金属电化学腐蚀与阴极保护方案",
+      "nameEn": "Electrochemical Corrosion and Cathodic Protection",
+      "description": "根据金属、电解质和氧气条件判断腐蚀过程，比较两种保护方式。",
+      "keywords": [
+        "吸氧腐蚀",
+        "析氢腐蚀",
+        "牺牲阳极",
+        "阴极保护"
+      ],
+      "evidence": [
+        "写出中性含氧水膜中氧气参与的电极反应",
+        "标出牺牲金属与被保护金属的电子流向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:corrosion#classify-corrosion",
+          "name": "判断腐蚀类型",
+          "nameEn": "Classify corrosion"
+        },
+        {
+          "id": "cn:chem:g11:corrosion#choose-a-sacrificial-anode",
+          "name": "选择牺牲阳极",
+          "nameEn": "Choose a sacrificial anode"
+        },
+        {
+          "id": "cn:chem:g11:corrosion#analyze-impressed-current-protection",
+          "name": "分析外加电流保护",
+          "nameEn": "Analyze impressed-current protection"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:cell",
+          "strength": "hard",
+          "reason": "腐蚀微电池按原电池原理分析"
+        },
+        {
+          "id": "cn:chem:g11:electrolysis",
+          "strength": "hard",
+          "reason": "外加电流使被保护金属成为阴极"
+        },
+        {
+          "id": "cn:chem:g9:metals",
+          "strength": "soft",
+          "reason": "联系铁锈蚀的水和氧气条件"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:orbitals",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修2·第一章 原子结构与性质",
+      "name": "核外电子排布与电离能周期性",
+      "nameEn": "Electron Configurations and Periodic Trends in Ionization Energy",
+      "description": "按能级和轨道填充规则表示基态电子排布，解释元素性质的周期性。",
+      "keywords": [
+        "能级",
+        "电子排布式",
+        "轨道表示式",
+        "电离能",
+        "电负性"
+      ],
+      "evidence": [
+        "由价层电子排布推断元素所属区块",
+        "用全满或半满结构解释第一电离能的局部例外"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:orbitals#order-energy-sublevels",
+          "name": "排列能级",
+          "nameEn": "Order energy sublevels"
+        },
+        {
+          "id": "cn:chem:g11:orbitals#draw-orbital-diagrams",
+          "name": "画轨道表示式",
+          "nameEn": "Draw orbital diagrams"
+        },
+        {
+          "id": "cn:chem:g11:orbitals#compare-ionization-energies",
+          "name": "比较电离能",
+          "nameEn": "Compare ionization energies"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:periodic",
+          "strength": "hard",
+          "reason": "从电子层结构细化到能级与轨道"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:geometry",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修2·第二章 分子结构与性质",
+      "name": "价层电子对互斥模型与分子空间构型",
+      "nameEn": "Valence Shell Electron Pair Repulsion and Molecular Geometry",
+      "description": "先确定中心原子的电子域，再根据孤电子对判断构型和极性。",
+      "keywords": [
+        "价层电子对",
+        "孤电子对",
+        "杂化轨道",
+        "空间构型",
+        "分子极性"
+      ],
+      "evidence": [
+        "说明水和甲烷的分子构型为何不同",
+        "从键的极性与空间对称性判断二氧化碳分子的极性"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:geometry#count-electron-domains",
+          "name": "计算电子域",
+          "nameEn": "Count electron domains"
+        },
+        {
+          "id": "cn:chem:g11:geometry#infer-hybridization",
+          "name": "推断杂化类型",
+          "nameEn": "Infer hybridization"
+        },
+        {
+          "id": "cn:chem:g11:geometry#predict-molecular-shapes",
+          "name": "预测分子构型",
+          "nameEn": "Predict molecular shapes"
+        },
+        {
+          "id": "cn:chem:g11:geometry#determine-molecular-polarity",
+          "name": "判断分子极性",
+          "nameEn": "Determine molecular polarity"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g11:orbitals",
+          "strength": "hard",
+          "reason": "中心原子价层排布是分析成键的基础"
+        },
+        {
+          "id": "cn:chem:g10:bonds",
+          "strength": "hard",
+          "reason": "从电子式识别成键和孤电子对"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g11:crystal",
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修2·第三章 晶体结构与性质",
+      "name": "晶体类型、晶胞均摊与密度计算",
+      "nameEn": "Crystal Types, Unit Cell Counting and Density Calculations",
+      "description": "依据粒子和相互作用区分晶体类型，按空间共享关系确定晶胞组成。",
+      "keywords": [
+        "晶体结构",
+        "晶胞",
+        "均摊法",
+        "配位数",
+        "晶体密度"
+      ],
+      "evidence": [
+        "计算顶点、面心和体心粒子的实际贡献",
+        "由晶胞边长和摩尔质量求晶体密度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g11:crystal#identify-crystal-types",
+          "name": "辨认晶体类型",
+          "nameEn": "Identify crystal types"
+        },
+        {
+          "id": "cn:chem:g11:crystal#count-shared-particles",
+          "name": "均摊晶胞粒子",
+          "nameEn": "Count shared particles"
+        },
+        {
+          "id": "cn:chem:g11:crystal#find-unit-cell-mass",
+          "name": "计算晶胞质量",
+          "nameEn": "Find unit cell mass"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:bonds",
+          "strength": "hard",
+          "reason": "粒子间作用决定晶体类型"
+        },
+        {
+          "id": "cn:chem:g10:mole",
+          "strength": "hard",
+          "reason": "用摩尔质量换算单个粒子质量"
+        },
+        {
+          "id": "cn:chem:g11:geometry",
+          "strength": "soft",
+          "reason": "空间构型有助于辨认近邻"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:analysis",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第一章 有机化合物的结构特点与研究方法",
+      "name": "有机物分离提纯与结构测定的综合探究",
+      "nameEn": "Experimental Separation, Purification and Organic Structure Analysis",
+      "description": "根据杂质性质设计分离方案，组合元素分析和谱图证据排除候选结构。",
+      "keywords": [
+        "化学实验综合探究",
+        "分离提纯",
+        "重结晶",
+        "质谱",
+        "红外光谱",
+        "核磁共振氢谱"
+      ],
+      "evidence": [
+        "比较蒸馏和重结晶的适用条件并给出纯度检验依据",
+        "用分子质量、吸收峰和氢谱信号核查候选结构"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:analysis#plan-purification",
+          "name": "设计提纯方案",
+          "nameEn": "Plan purification"
+        },
+        {
+          "id": "cn:chem:g12:analysis#derive-molecular-formulas",
+          "name": "推求分子式",
+          "nameEn": "Derive molecular formulas"
+        },
+        {
+          "id": "cn:chem:g12:analysis#identify-functional-group-signals",
+          "name": "辨认官能团信号",
+          "nameEn": "Identify functional group signals"
+        },
+        {
+          "id": "cn:chem:g12:analysis#check-equivalent-hydrogens",
+          "name": "核对等效氢",
+          "nameEn": "Check equivalent hydrogens"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:intro",
+          "strength": "hard",
+          "reason": "区分碳骨架和官能团"
+        },
+        {
+          "id": "cn:chem:g10:mole",
+          "strength": "hard",
+          "reason": "由各元素含量求原子个数比"
+        },
+        {
+          "id": "cn:chem:g9:solubility",
+          "strength": "soft",
+          "reason": "按溶解度随温度变化选择重结晶条件"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:hydrocarbons",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第二章 烃",
+      "name": "烷烃、烯烃、炔烃与芳香烃的结构和反应",
+      "nameEn": "Structures and Reactions of Alkanes, Alkenes, Alkynes and Arenes",
+      "description": "依据碳骨架和不饱和键分类命名，比较脂肪烃与芳香烃的反应特点。",
+      "keywords": [
+        "烷烃",
+        "烯烃",
+        "炔烃",
+        "芳香烃",
+        "同分异构体"
+      ],
+      "evidence": [
+        "系统列出指定分子式的链状烯烃构造异构体",
+        "解释苯与烯烃在典型反应上的区别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:hydrocarbons#select-a-parent-chain",
+          "name": "选择命名主链",
+          "nameEn": "Select a parent chain"
+        },
+        {
+          "id": "cn:chem:g12:hydrocarbons#enumerate-constitutional-isomers",
+          "name": "枚举构造异构体",
+          "nameEn": "Enumerate constitutional isomers"
+        },
+        {
+          "id": "cn:chem:g12:hydrocarbons#predict-hydrocarbon-reactions",
+          "name": "判断烃的反应类型",
+          "nameEn": "Predict hydrocarbon reactions"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g10:intro",
+          "strength": "hard",
+          "reason": "从甲烷和乙烯推广到同系物"
+        },
+        {
+          "id": "cn:chem:g11:geometry",
+          "strength": "soft",
+          "reason": "用碳原子成键方式分析共面性"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:halides",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第三章 烃的衍生物",
+      "name": "卤代烃的水解、消去与反应条件选择",
+      "nameEn": "Hydrolysis and Elimination Pathways of Haloalkanes",
+      "description": "结合卤素所连碳和相邻碳的结构判断取代与消去的可能产物。",
+      "keywords": [
+        "卤代烃",
+        "水解",
+        "消去反应",
+        "邻位氢"
+      ],
+      "evidence": [
+        "在结构简式上圈出消去时脱去的原子",
+        "解释同一卤代烃在不同条件下产物不同的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:halides#locate-carbon-halogen-bonds",
+          "name": "定位碳卤键",
+          "nameEn": "Locate carbon–halogen bonds"
+        },
+        {
+          "id": "cn:chem:g12:halides#check-adjacent-hydrogens",
+          "name": "检查邻位氢",
+          "nameEn": "Check adjacent hydrogens"
+        },
+        {
+          "id": "cn:chem:g12:halides#predict-elimination-products",
+          "name": "预测消去产物",
+          "nameEn": "Predict elimination products"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g12:hydrocarbons",
+          "strength": "hard",
+          "reason": "消去反应可形成碳碳双键"
+        },
+        {
+          "id": "cn:chem:g10:chlorine",
+          "strength": "soft",
+          "reason": "区别共价结合的氯和游离氯离子"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:alcohols",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第三章 烃的衍生物",
+      "name": "醇与酚的羟基环境及性质差异",
+      "nameEn": "Hydroxyl Environments in Alcohols and Phenols",
+      "description": "依据羟基连接位置区分醇和酚，分析相邻基团对性质的影响。",
+      "keywords": [
+        "醇",
+        "酚",
+        "羟基",
+        "催化氧化",
+        "酸性"
+      ],
+      "evidence": [
+        "从苯甲醇和苯酚结构中指出羟基所连碳的差别",
+        "根据羟基所连碳上的氢判断典型氧化产物"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:alcohols#distinguish-alcohols-from-phenols",
+          "name": "辨别醇和酚",
+          "nameEn": "Distinguish alcohols from phenols"
+        },
+        {
+          "id": "cn:chem:g12:alcohols#compare-hydroxyl-reactivity",
+          "name": "比较羟基活性",
+          "nameEn": "Compare hydroxyl reactivity"
+        },
+        {
+          "id": "cn:chem:g12:alcohols#identify-oxidation-sites",
+          "name": "分析氧化位置",
+          "nameEn": "Identify oxidation sites"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g12:hydrocarbons",
+          "strength": "hard",
+          "reason": "分辨芳环碳和侧链碳"
+        },
+        {
+          "id": "cn:chem:g11:weak",
+          "strength": "soft",
+          "reason": "用电离平衡理解酚的弱酸性"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:carbonyl",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第三章 烃的衍生物",
+      "name": "醛酮的羰基加成与醛基检验",
+      "nameEn": "Carbonyl Addition in Aldehydes and Ketones and Aldehyde Tests",
+      "description": "根据羰基两侧连接的基团比较醛和酮，分析加成与氧化反应。",
+      "keywords": [
+        "醛",
+        "酮",
+        "羰基",
+        "加成反应",
+        "银镜反应"
+      ],
+      "evidence": [
+        "由结构简式写出羰基加氢产物",
+        "结合候选物解释银镜现象能够支持的判断"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:carbonyl#distinguish-aldehydes-and-ketones",
+          "name": "区分醛酮",
+          "nameEn": "Distinguish aldehydes and ketones"
+        },
+        {
+          "id": "cn:chem:g12:carbonyl#trace-carbonyl-addition",
+          "name": "追踪羰基加成",
+          "nameEn": "Trace carbonyl addition"
+        },
+        {
+          "id": "cn:chem:g12:carbonyl#interpret-a-silver-mirror-test",
+          "name": "解读银镜证据",
+          "nameEn": "Interpret a silver mirror test"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g12:alcohols",
+          "strength": "hard",
+          "reason": "醇的氧化和羰基还原相互联系"
+        },
+        {
+          "id": "cn:chem:g10:redox",
+          "strength": "hard",
+          "reason": "判断醛基被氧化时的结构变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:esters",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第三章 烃的衍生物",
+      "name": "羧酸酯化与酯的水解产物推断",
+      "nameEn": "Carboxylic Acid Esterification and Ester Hydrolysis Products",
+      "description": "定位酯基断键位置，结合酸碱条件推断水解后的产物形态。",
+      "keywords": [
+        "羧酸",
+        "酯",
+        "酯化反应",
+        "水解反应",
+        "酯基"
+      ],
+      "evidence": [
+        "从酯的结构反推出对应的酸和醇",
+        "解释同一种酯在碱性水解时生成羧酸盐的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:esters#identify-carboxyl-and-ester-groups",
+          "name": "识别羧基和酯基",
+          "nameEn": "Identify carboxyl and ester groups"
+        },
+        {
+          "id": "cn:chem:g12:esters#trace-atoms-in-esterification",
+          "name": "追踪酯化原子",
+          "nameEn": "Trace atoms in esterification"
+        },
+        {
+          "id": "cn:chem:g12:esters#predict-hydrolysis-products",
+          "name": "推断水解产物",
+          "nameEn": "Predict hydrolysis products"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g12:alcohols",
+          "strength": "hard",
+          "reason": "酯化反应涉及醇羟基"
+        },
+        {
+          "id": "cn:chem:g9:neutral",
+          "strength": "hard",
+          "reason": "碱性条件下羧酸转化为盐"
+        },
+        {
+          "id": "cn:chem:g11:shift",
+          "strength": "soft",
+          "reason": "用平衡移动解释可逆酯化"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:synthesis",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "人教版高中化学选择性必修3·第三章 烃的衍生物",
+      "name": "有机合成路线设计与未知物逆向推断",
+      "nameEn": "Designing Organic Syntheses and Inferring Unknown Intermediates",
+      "description": "从目标分子的骨架和官能团倒推前体，用反应条件和实验结果交叉核验。",
+      "keywords": [
+        "有机合成",
+        "逆合成",
+        "官能团转化",
+        "碳骨架",
+        "结构推断"
+      ],
+      "evidence": [
+        "指出路线中碳原子数发生变化的步骤",
+        "依据官能团检验结果剔除不合条件的中间体"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:synthesis#disconnect-a-target-structure",
+          "name": "拆分目标结构",
+          "nameEn": "Disconnect a target structure"
+        },
+        {
+          "id": "cn:chem:g12:synthesis#sequence-functional-group-changes",
+          "name": "安排转化顺序",
+          "nameEn": "Sequence functional group changes"
+        },
+        {
+          "id": "cn:chem:g12:synthesis#verify-intermediates",
+          "name": "验证中间体",
+          "nameEn": "Verify intermediates"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g12:halides",
+          "strength": "hard",
+          "reason": "通过取代或消去改变官能团"
+        },
+        {
+          "id": "cn:chem:g12:carbonyl",
+          "strength": "hard",
+          "reason": "利用氧化还原联系醇醛酮"
+        },
+        {
+          "id": "cn:chem:g12:esters",
+          "strength": "hard",
+          "reason": "从目标酯反推酸醇片段"
+        },
+        {
+          "id": "cn:chem:g12:analysis",
+          "strength": "hard",
+          "reason": "用结构证据核实推断结果"
+        }
+      ]
+    },
+    {
+      "id": "cn:chem:g12:polymers",
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中化学选择性必修3·第五章 合成高分子",
+      "name": "加聚、缩聚与高分子材料的结构推断",
+      "nameEn": "Addition and Condensation Polymers and Their Repeat Units",
+      "description": "从成键方式和小分子产物区分两类聚合，联系链结构与材料性能。",
+      "keywords": [
+        "高分子材料",
+        "加聚反应",
+        "缩聚反应",
+        "单体",
+        "链节"
+      ],
+      "evidence": [
+        "由聚烯烃链节还原单体的碳碳双键",
+        "由聚酯链节识别缩聚单体并标出连接位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:chem:g12:polymers#classify-polymerization",
+          "name": "辨认聚合方式",
+          "nameEn": "Classify polymerization"
+        },
+        {
+          "id": "cn:chem:g12:polymers#infer-monomer-structures",
+          "name": "还原单体",
+          "nameEn": "Infer monomer structures"
+        },
+        {
+          "id": "cn:chem:g12:polymers#relate-polymer-architecture-to-properties",
+          "name": "联系结构与性能",
+          "nameEn": "Relate polymer architecture to properties"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:chem:g12:hydrocarbons",
+          "strength": "hard",
+          "reason": "碳碳双键打开可形成加聚长链"
+        },
+        {
+          "id": "cn:chem:g12:esters",
+          "strength": "hard",
+          "reason": "酯键是识别聚酯缩聚单体的线索"
+        }
+      ]
+    }
+  ]
+}

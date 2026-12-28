@@ -10,7 +10,7 @@ const sum = numbers => numbers.reduce((total, number) => total + number, 0);
 
 export const INTERVALS = [
   {
-    family_id: "interval-saw-rest", level: 3, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "interval-saw-rest", level: 3, taxonomy_topic_id: "cn:math:g5:loop-trees",
     domain: () => grid({ pieces: range(4, 8), minutes: range(3, 9), rest: range(1, 3) }, ({ minutes, rest }) => rest < minutes),
     make({ pieces, minutes, rest }) {
       const cuts = pieces - 1, rests = cuts - 1, sawing = cuts * minutes, resting = rests * rest, total = sawing + resting;
@@ -22,7 +22,7 @@ export const INTERVALS = [
     },
   },
   {
-    family_id: "interval-two-sides", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "interval-two-sides", level: 4, taxonomy_topic_id: "cn:math:g3:tree-planting",
     domain: () => grid({ side: range(4, 10), gap: range(2, 9) }),
     make({ side, gap }) {
       const trees = side * 2, gaps = side - 1, length = gaps * gap;
@@ -34,7 +34,7 @@ export const INTERVALS = [
     },
   },
   {
-    family_id: "interval-fold-and-cut", level: 4, taxonomy_topic_id: "mt_20WfHhnL39",
+    family_id: "interval-fold-and-cut", level: 4, taxonomy_topic_id: "cn:math:g5:loop-trees",
     domain: () => grid({ folds: [1, 2, 3], layer: range(2, 9), piece: range(2, 9) }, ({ folds, layer, piece }) => {
       const pieces = 2 ** folds * layer / piece;
       return Number.isInteger(pieces) && pieces >= 3 && pieces <= 9 && piece !== layer;
@@ -53,7 +53,7 @@ export const INTERVALS = [
 const SHAPES = { 3: "三角形", 4: "正方形", 5: "五边形", 6: "六边形" };
 export const QUEUES = [
   {
-    family_id: "queue-around-shape", level: 3, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "queue-around-shape", level: 3, taxonomy_topic_id: "cn:math:g5:loop-trees",
     domain: () => grid({ sides: [3, 4, 5, 6], each: range(3, 10) }),
     make({ sides, each }) {
       const own = each - 1, total = sides * own;
@@ -65,7 +65,7 @@ export const QUEUES = [
     },
   },
   {
-    family_id: "overlap-three-boards", level: 3, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "overlap-three-boards", level: 3, taxonomy_topic_id: "cn:math:g3:sets",
     domain: () => grid({ board: range(10, 30), over: range(2, 5) }),
     make({ board, over }) {
       const laid = board * 3, lost = over * 2, total = laid - lost;
@@ -77,7 +77,7 @@ export const QUEUES = [
     },
   },
   {
-    family_id: "overlap-neither", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "overlap-neither", level: 4, taxonomy_topic_id: "cn:math:g4:inclusion-exclusion-venn",
     domain: () => grid({ swim: range(12, 20), ride: range(12, 20), both: range(4, 7), neither: range(3, 6) }, ({ swim, ride }) => swim !== ride),
     make({ swim, ride, both, neither }) {
       const counted = swim + ride, either = counted - both, total = either + neither;
@@ -89,7 +89,7 @@ export const QUEUES = [
     },
   },
   {
-    family_id: "queue-crossing", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "queue-crossing", level: 4, taxonomy_topic_id: "cn:math:g1:queue",
     domain: () => grid({ front: range(8, 15), back: range(8, 15), between: range(2, 5) }, ({ front, back, between }) => front - between >= 4 && back - between >= 4),
     make({ front, back, between }) {
       const counted = front + back, twice = between + 2, total = counted - twice;
@@ -104,7 +104,7 @@ export const QUEUES = [
 
 export const EQUALIZING = [
   {
-    family_id: "hidden-difference", level: 3, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "hidden-difference", level: 3, taxonomy_topic_id: "cn:math:g4:sum-difference",
     domain: () => grid({ given: range(4, 12), over: range(1, 8) }, ({ given, over }) => given * 2 - over >= 3 && over !== given),
     make({ given, over }) {
       const moved = given * 2, apart = moved - over;
@@ -116,7 +116,7 @@ export const EQUALIZING = [
     },
   },
   {
-    family_id: "transfer-sum-times", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "transfer-sum-times", level: 4, taxonomy_topic_id: "cn:math:g4:sum-difference",
     domain: () => grid({ small: range(4, 9), times: range(2, 4), given: range(2, 6) }, ({ small, given }) => small - given >= 2),
     make({ small, times, given }) {
       const big = small * times, total = big + small, parts = times + 1, first = big + given, second = small - given;
@@ -128,7 +128,7 @@ export const EQUALIZING = [
     },
   },
   {
-    family_id: "three-in-steps", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "three-in-steps", level: 4, taxonomy_topic_id: "cn:math:g4:sum-difference",
     domain: () => grid({ least: range(3, 9), second: range(1, 5), third: range(1, 5) }, ({ second, third }) => second !== third),
     make({ least, second, third }) {
       const middle = least + second, most = middle + third, total = least + middle + most, above = second + third, level = least * 3;
@@ -145,7 +145,7 @@ export const EQUALIZING = [
 const CYCLES = [[1, 2, 3], [2, 5, 1], [3, 1, 4], [4, 0, 2], [1, 3, 2, 2], [2, 0, 4, 1], [1, 1, 3, 4], [5, 1, 0, 2, 1]];
 export const PATTERNS = [
   {
-    family_id: "pattern-two-rows", level: 3, taxonomy_topic_id: "mt_fZTn0W_iZR",
+    family_id: "pattern-two-rows", level: 3, taxonomy_topic_id: "cn:math:g1:patterns",
     domain: () => grid({ up: range(1, 9), by: range(2, 5), down: range(30, 40), less: range(2, 5) }, ({ by, less }) => by !== less),
     make({ up, by, down, less }) {
       const first = range(0, 3).map(at => up + at * by), second = range(0, 3).map(at => down - at * less);
@@ -157,7 +157,7 @@ export const PATTERNS = [
     },
   },
   {
-    family_id: "pattern-staircase", level: 4, taxonomy_topic_id: "mt_fZTn0W_iZR",
+    family_id: "pattern-staircase", level: 4, taxonomy_topic_id: "cn:math:g6:number-shapes",
     domain: () => grid({ top: range(1, 6), more: range(1, 3), layers: range(5, 8) }, ({ top, more, layers }) => top + more * (layers - 1) <= 20),
     make({ top, more, layers }) {
       const rows = range(0, layers - 1).map(at => top + at * more), total = sum(rows);
@@ -169,7 +169,7 @@ export const PATTERNS = [
     },
   },
   {
-    family_id: "pattern-cycle-sum", level: 4, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "pattern-cycle-sum", level: 4, taxonomy_topic_id: "cn:math:g2:cycles",
     domain: () => grid({ cycle: range(0, CYCLES.length - 1), place: range(13, 38) }, ({ cycle, place }) => { const size = CYCLES[cycle].length; return place % size > 0 && place < size * 10; }),
     make({ cycle, place }) {
       const order = CYCLES[cycle], size = order.length, groups = Math.floor(place / size), left = place % size, one = sum(order), whole = groups * one;
@@ -182,7 +182,7 @@ export const PATTERNS = [
     },
   },
   {
-    family_id: "calendar-first-day", level: 4, taxonomy_topic_id: "mt_tVvZVWO5d6",
+    family_id: "calendar-first-day", level: 4, taxonomy_topic_id: "cn:math:g3:calendar",
     domain: () => grid({ date: range(12, 31), today: range(0, 6) }),
     make({ date, today }) {
       const days = date - 1, weeks = Math.floor(days / 7), left = days % 7, name = index => `星期${WEEKDAYS[(index + 14) % 7]}`, first = today - left;
@@ -200,7 +200,7 @@ export const PATTERNS = [
 
 export const SUBSTITUTION = [
   {
-    family_id: "symbol-equal", level: 3, taxonomy_topic_id: "mt_XuHmIn2xje",
+    family_id: "symbol-equal", level: 3, taxonomy_topic_id: "cn:math:g5:equations",
     domain: () => grid({ circle: range(2, 9), times: range(2, 5) }),
     make({ circle, times }) {
       const triangle = circle * times, total = triangle + circle, parts = times + 1;
@@ -212,7 +212,7 @@ export const SUBSTITUTION = [
     },
   },
   {
-    family_id: "balance-take-away", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "balance-take-away", level: 4, taxonomy_topic_id: "cn:math:g5:equations",
     domain: () => grid({ right: [1, 2], apart: range(2, 4), plums: range(1, 5), each: range(2, 9) }),
     make({ right, apart, plums, each }) {
       const left = right + apart, others = plums + apart * each, more = others - plums;
@@ -224,7 +224,7 @@ export const SUBSTITUTION = [
     },
   },
   {
-    family_id: "backwards-two-days", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "backwards-two-days", level: 4, taxonomy_topic_id: "cn:math:g3:working-backward",
     domain: () => grid({ left: range(3, 12), more: range(1, 6) }),
     make({ left, more }) {
       const evening = left * 2, half = evening + more, total = half * 2;
@@ -236,7 +236,7 @@ export const SUBSTITUTION = [
     },
   },
   {
-    family_id: "symbol-ring", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "symbol-ring", level: 4, taxonomy_topic_id: "cn:math:g6:multi-equation",
     domain: () => grid({ triangle: range(3, 10), circle: range(2, 9), square: range(2, 9) }, ({ triangle, circle, square }) => new Set([triangle, circle, square]).size === 3 && triangle + circle + square <= 20),
     make({ triangle, circle, square }) {
       const first = triangle + circle, second = circle + square, third = triangle + square, twice = first + second + third, all = twice / 2;
@@ -258,7 +258,7 @@ const CLAIMS = [0, 1, 2].map(claims);
 const statements = ({ cat, dog, rabbit }) => [cat, dog, rabbit].map((which, speaker) => CLAIMS[speaker][which]);
 export const REASONING = [
   {
-    family_id: "misread-addend", level: 3, taxonomy_topic_id: "mt__sMrmOv3bx",
+    family_id: "misread-addend", level: 3, taxonomy_topic_id: "cn:math:g2:column-sums",
     domain: () => grid({ tens: [0, 1], digit: range(1, 9), seen: range(1, 9), total: [52, 65, 74, 83, 96] }, ({ tens, digit, seen, total }) => Math.abs(digit - seen) >= 2 && Math.abs(digit - seen) <= 5 && total - seen * (tens ? 10 : 1) >= 12),
     make({ tens, digit, seen, total }) {
       const place = tens ? "十" : "个", more = seen > digit, apart = Math.abs(seen - digit), wrong = apart * (tens ? 10 : 1), right = more ? total - wrong : total + wrong;
@@ -270,7 +270,7 @@ export const REASONING = [
     },
   },
   {
-    family_id: "wheels-count", level: 3, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "wheels-count", level: 3, taxonomy_topic_id: "cn:math:g4:chicken-rabbit",
     domain: () => grid({ bikes: range(1, 8), trikes: range(2, 8) }, ({ bikes, trikes }) => bikes + trikes >= 5 && bikes + trikes <= 10),
     make({ bikes, trikes }) {
       const all = bikes + trikes, wheels = bikes * 2 + trikes * 3, two = all * 2;
@@ -282,7 +282,7 @@ export const REASONING = [
     },
   },
   {
-    family_id: "handshakes-left", level: 3, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "handshakes-left", level: 3, taxonomy_topic_id: "cn:math:g2:pairs-and-handshakes",
     domain: () => grid({ children: range(5, 9), done: range(3, 9) }, ({ children, done }) => done < children * (children - 1) / 2 - 1),
     make({ children, done }) {
       const rounds = range(1, children - 1).reverse(), all = sum(rounds), left = all - done;
@@ -294,7 +294,7 @@ export const REASONING = [
     },
   },
   {
-    family_id: "heads-and-legs", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "heads-and-legs", level: 4, taxonomy_topic_id: "cn:math:g4:chicken-rabbit",
     domain: () => grid({ chickens: range(1, 8), rabbits: range(2, 8) }, ({ chickens, rabbits }) => chickens + rabbits >= 6 && chickens + rabbits <= 10),
     make({ chickens, rabbits }) {
       const heads = chickens + rabbits, legs = chickens * 2 + rabbits * 4, two = heads * 2, more = legs - two;
@@ -306,7 +306,7 @@ export const REASONING = [
     },
   },
   {
-    family_id: "magic-cross", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "magic-cross", level: 4, taxonomy_topic_id: "cn:math:g6:number-shapes",
     domain: () => grid({ first: range(1, 12), middle: [0, 2, 4] }),
     make({ first, middle }) {
       const numbers = range(first, first + 4), all = sum(numbers), centre = first + middle, line = (all + centre) / 2, twice = line * 2;
@@ -318,7 +318,7 @@ export const REASONING = [
     },
   },
   {
-    family_id: "remainder-both-ways", level: 4, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "remainder-both-ways", level: 4, taxonomy_topic_id: "cn:math:g2:remainder",
     domain: () => grid({ a: range(3, 6), b: range(4, 7), left: [1, 2], from: [10, 15, 20, 25, 30] }, ({ a, b, left, from }) => {
       const fits = range(from + 1, from + 14).filter(number => number % a === left && number % b === left);
       return a < b && fits.length === 1 && fits[0] < a * 10 && fits[0] < b * 10;
@@ -333,7 +333,7 @@ export const REASONING = [
     },
   },
   {
-    family_id: "truth-and-lies", level: 4, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "truth-and-lies", level: 4, taxonomy_topic_id: "cn:math:g2:logic-puzzles",
     domain: () => grid({ cat: [0, 1, 2], dog: [0, 1, 2], rabbit: [0, 1, 2], honest: [1, 2], deed: [0, 1] }, ({ honest, deed: _deed, ...said }) => [0, 1, 2].filter(who => truths(statements(said), who).length === honest).length === 1),
     make({ honest, deed, ...which }) {
       const said = statements(which), who = [0, 1, 2].find(one => truths(said, one).length === honest);

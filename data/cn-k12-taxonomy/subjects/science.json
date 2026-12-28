@@ -1,0 +1,2738 @@
+{
+  "subject": "Science",
+  "topics": [
+    {
+      "id": "cn:sci:g1:senses",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教鄂教版小学科学（补充对照）·一上·第一单元·走近科学",
+      "name": "用感官辨认物体特征",
+      "nameEn": "Identifying Everyday Objects with the Senses",
+      "description": "用眼看、用手摸、用耳听，说出辨认熟悉物品的线索。",
+      "keywords": [
+        "感官",
+        "观察",
+        "颜色",
+        "触感"
+      ],
+      "evidence": [
+        "隔着布袋摸出积木并描述棱角",
+        "按颜色和触感说出两种球的异同"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:senses#choose-a-sense",
+          "name": "选择感官",
+          "nameEn": "Choose a sense"
+        },
+        {
+          "id": "cn:sci:g1:senses#describe-textures",
+          "name": "描述触感",
+          "nameEn": "Describe textures"
+        },
+        {
+          "id": "cn:sci:g1:senses#find-shared-features",
+          "name": "找出相同点",
+          "nameEn": "Find shared features"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:sci:g1:plants",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一上·第一单元·植物",
+      "name": "校园植物的外形与生长需要",
+      "nameEn": "Campus Plants and What They Need to Grow",
+      "description": "从叶、茎和生长地点认识身边的植物。",
+      "keywords": [
+        "植物",
+        "叶片",
+        "水分",
+        "阳光"
+      ],
+      "evidence": [
+        "画出一株小草并标出叶和茎",
+        "根据新叶的出现说明真花与塑料花的区别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:plants#locate-plants-outdoors",
+          "name": "寻找校园植物",
+          "nameEn": "Locate plants outdoors"
+        },
+        {
+          "id": "cn:sci:g1:plants#compare-leaf-shapes",
+          "name": "比较叶形",
+          "nameEn": "Compare leaf shapes"
+        },
+        {
+          "id": "cn:sci:g1:plants#identify-plant-needs",
+          "name": "说出养护需要",
+          "nameEn": "Identify plant needs"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:senses",
+          "strength": "soft",
+          "reason": "用形状和颜色描述叶片"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g1:leaves",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一上·第一单元·植物",
+      "name": "树叶配对与植物变化记录",
+      "nameEn": "Matching Leaves and Tracking Plant Changes",
+      "description": "把落叶与树上的叶片配对，连续画出同一枝条的变化。",
+      "keywords": [
+        "叶脉",
+        "落叶",
+        "新芽",
+        "观察记录"
+      ],
+      "evidence": [
+        "依据叶缘和叶脉找到落叶来自哪棵树",
+        "按日期给枝条图排序并圈出新芽"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:leaves#inspect-leaf-edges",
+          "name": "观察叶缘",
+          "nameEn": "Inspect leaf edges"
+        },
+        {
+          "id": "cn:sci:g1:leaves#match-fallen-leaves",
+          "name": "配对落叶",
+          "nameEn": "Match fallen leaves"
+        },
+        {
+          "id": "cn:sci:g1:leaves#record-new-buds",
+          "name": "记录新芽",
+          "nameEn": "Record new buds"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:plants",
+          "strength": "hard",
+          "reason": "先认出植物的叶和茎"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g1:lengths",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一上·第二单元·比较与测量",
+      "name": "用纸带和小方块量长度",
+      "nameEn": "Measuring Length with Strips and Blocks",
+      "description": "把同样大小的方块一个紧挨一个地排好，量出一段距离。",
+      "keywords": [
+        "起点",
+        "长度",
+        "纸带",
+        "测量单位"
+      ],
+      "evidence": [
+        "对齐纸带一端比较两支笔的长短",
+        "发现方块之间留缝造成的计数差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:lengths#align-starting-points",
+          "name": "对齐起点",
+          "nameEn": "Align starting points"
+        },
+        {
+          "id": "cn:sci:g1:lengths#place-units-end-to-end",
+          "name": "连续铺排",
+          "nameEn": "Place units end to end"
+        },
+        {
+          "id": "cn:sci:g1:lengths#compare-measurements",
+          "name": "比较测量结果",
+          "nameEn": "Compare measurements"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:senses",
+          "strength": "soft",
+          "reason": "先通过观察判断长短"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g1:sorting",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一下·第一单元·我们周围的物体",
+      "name": "按形状和轻重给物体分组",
+      "nameEn": "Sorting Classroom Objects by Shape and Heaviness",
+      "description": "选一个看得见或能测出的特征给物体分类。",
+      "keywords": [
+        "形状",
+        "轻重",
+        "分类",
+        "平衡"
+      ],
+      "evidence": [
+        "把同一组积木按两种标准分别摆放",
+        "用简易天平比较大小不同的球的轻重"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:sorting#choose-a-sorting-rule",
+          "name": "选择分类标准",
+          "nameEn": "Choose a sorting rule"
+        },
+        {
+          "id": "cn:sci:g1:sorting#compare-weights",
+          "name": "比较轻重",
+          "nameEn": "Compare weights"
+        },
+        {
+          "id": "cn:sci:g1:sorting#regroup-objects",
+          "name": "重新分组",
+          "nameEn": "Regroup objects"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:senses",
+          "strength": "hard",
+          "reason": "分类依据来自观察到的特征"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g1:water-air",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一下·第一单元·我们周围的物体",
+      "name": "杯子里的水和袋子里的空气",
+      "nameEn": "Water in a Cup and Air in a Bag",
+      "description": "通过倒水和挤压气袋发现水和空气都会随容器改变形状。",
+      "keywords": [
+        "水",
+        "空气",
+        "流动",
+        "形状"
+      ],
+      "evidence": [
+        "画出水倒入不同杯子后的样子",
+        "用鼓起的袋子说明里面有空气"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:water-air#describe-water-flow",
+          "name": "描述水的流动",
+          "nameEn": "Describe water flow"
+        },
+        {
+          "id": "cn:sci:g1:water-air#trap-air-in-a-bag",
+          "name": "收集空气",
+          "nameEn": "Trap air in a bag"
+        },
+        {
+          "id": "cn:sci:g1:water-air#compare-container-shapes",
+          "name": "比较容器形状",
+          "nameEn": "Compare container shapes"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:senses",
+          "strength": "hard",
+          "reason": "用眼看和手摸寻找空气存在的证据"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g1:animals",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一下·第二单元·动物",
+      "name": "校园小动物的身体和行动方式",
+      "nameEn": "Small Schoolyard Animals and How They Move",
+      "description": "观察小动物怎样借助身体的不同部位移动。",
+      "keywords": [
+        "动物",
+        "蜗牛",
+        "爬行",
+        "身体结构"
+      ],
+      "evidence": [
+        "画出蜗牛的触角和足",
+        "指出鱼游动和蜗牛爬行用到的部位"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:animals#find-small-animals",
+          "name": "寻找小动物",
+          "nameEn": "Find small animals"
+        },
+        {
+          "id": "cn:sci:g1:animals#sketch-body-parts",
+          "name": "画出身体部位",
+          "nameEn": "Sketch body parts"
+        },
+        {
+          "id": "cn:sci:g1:animals#compare-ways-of-moving",
+          "name": "比较行动方式",
+          "nameEn": "Compare ways of moving"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:plants",
+          "strength": "soft",
+          "reason": "比较动物与植物可观察到的特征"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g1:shelter",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·一下·第二单元·动物",
+      "name": "给蜗牛搭建临时观察屋",
+      "nameEn": "Building a Temporary Snail Habitat",
+      "description": "按蜗牛原来生活的环境挑选材料并安排观察空间。",
+      "keywords": [
+        "栖息地",
+        "通气",
+        "湿度",
+        "观察盒"
+      ],
+      "evidence": [
+        "在草图中标出通气和遮蔽的位置",
+        "对照发现蜗牛的地点说出一处改进"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g1:shelter#inspect-the-original-habitat",
+          "name": "观察原有环境",
+          "nameEn": "Inspect the original habitat"
+        },
+        {
+          "id": "cn:sci:g1:shelter#choose-bedding",
+          "name": "选择铺垫材料",
+          "nameEn": "Choose bedding"
+        },
+        {
+          "id": "cn:sci:g1:shelter#check-ventilation",
+          "name": "检查通气条件",
+          "nameEn": "Check ventilation"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:animals",
+          "strength": "hard",
+          "reason": "根据蜗牛的行动特点安排空间"
+        },
+        {
+          "id": "cn:sci:g1:water-air",
+          "strength": "soft",
+          "reason": "考虑水分和空气的需要"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:surroundings",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二上·第一单元·我们的地球家园",
+      "name": "校园里的土壤、水和生物",
+      "nameEn": "Soil, Water and Living Things on Campus",
+      "description": "画一幅校园局部图，找出小动物和植物生活的地方。",
+      "keywords": [
+        "地球家园",
+        "土壤",
+        "水域",
+        "生物"
+      ],
+      "evidence": [
+        "在图上标出水边和草丛中的生物",
+        "说出落叶层为小动物提供的条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:surroundings#locate-soil",
+          "name": "寻找土壤",
+          "nameEn": "Locate soil"
+        },
+        {
+          "id": "cn:sci:g2:surroundings#map-living-things",
+          "name": "标注生物位置",
+          "nameEn": "Map living things"
+        },
+        {
+          "id": "cn:sci:g2:surroundings#describe-habitat-conditions",
+          "name": "描述生存条件",
+          "nameEn": "Describe habitat conditions"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:plants",
+          "strength": "hard",
+          "reason": "识别校园植物"
+        },
+        {
+          "id": "cn:sci:g1:animals",
+          "strength": "hard",
+          "reason": "根据动物活动寻找栖息地点"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:seasons",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二上·第一单元·我们的地球家园",
+      "name": "从一棵树看天气和四季",
+      "nameEn": "Tracking Weather and Seasons Through One Tree",
+      "description": "对照不同日期的树木照片和天气记录寻找季节线索。",
+      "keywords": [
+        "四季",
+        "天气",
+        "气温",
+        "季节变化"
+      ],
+      "evidence": [
+        "按发芽到落叶给当地落叶树的照片排序",
+        "指出一次降雨和一季变化的时间差别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:seasons#record-weather-symbols",
+          "name": "记录天气符号",
+          "nameEn": "Record weather symbols"
+        },
+        {
+          "id": "cn:sci:g2:seasons#identify-seasonal-clues",
+          "name": "辨认季节线索",
+          "nameEn": "Identify seasonal clues"
+        },
+        {
+          "id": "cn:sci:g2:seasons#compare-changes-over-months",
+          "name": "比较长期变化",
+          "nameEn": "Compare changes over months"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:leaves",
+          "strength": "hard",
+          "reason": "用连续记录辨认植物随季节的变化"
+        },
+        {
+          "id": "cn:sci:g2:surroundings",
+          "strength": "soft",
+          "reason": "选定固定观察点"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:materials",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二上·第二单元·材料",
+      "name": "纸、木头和金属的本领",
+      "nameEn": "Testing Paper, Wood and Metal for Everyday Uses",
+      "description": "用相同方法比较常见材料的表面和吸水表现。",
+      "keywords": [
+        "材料",
+        "软硬",
+        "吸水性",
+        "粗糙程度"
+      ],
+      "evidence": [
+        "给不同材料滴等量水并画出水滴变化",
+        "用测试结果解释雨伞布的选材"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:materials#identify-materials",
+          "name": "认出材料",
+          "nameEn": "Identify materials"
+        },
+        {
+          "id": "cn:sci:g2:materials#test-water-absorption",
+          "name": "测试吸水性",
+          "nameEn": "Test water absorption"
+        },
+        {
+          "id": "cn:sci:g2:materials#relate-properties-to-uses",
+          "name": "联系用途",
+          "nameEn": "Relate properties to uses"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:sorting",
+          "strength": "hard",
+          "reason": "按同一特征比较不同材料"
+        },
+        {
+          "id": "cn:sci:g1:water-air",
+          "strength": "soft",
+          "reason": "观察水滴的变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:paper",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二上·第二单元·材料",
+      "name": "折纸改变纸张的承重能力",
+      "nameEn": "Testing How Folds Help Paper Carry Loads",
+      "description": "比较平纸和折过的纸在相同跨度下能托住多少重物。",
+      "keywords": [
+        "折叠",
+        "瓦楞纸",
+        "承重",
+        "纸桥"
+      ],
+      "evidence": [
+        "用相同大小的纸搭两座纸桥",
+        "列出两座桥能托住的积木数并选出较稳的折法"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:paper#make-accordion-folds",
+          "name": "折出波纹",
+          "nameEn": "Make accordion folds"
+        },
+        {
+          "id": "cn:sci:g2:paper#keep-supports-equally-spaced",
+          "name": "固定桥墩间距",
+          "nameEn": "Keep supports equally spaced"
+        },
+        {
+          "id": "cn:sci:g2:paper#compare-load-capacity",
+          "name": "比较承重",
+          "nameEn": "Compare load capacity"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "hard",
+          "reason": "固定纸张材料以比较形状影响"
+        },
+        {
+          "id": "cn:sci:g1:lengths",
+          "strength": "hard",
+          "reason": "保持桥墩间距相同"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:magnets",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二下·第一单元·磁铁",
+      "name": "磁铁吸什么与两极的秘密",
+      "nameEn": "Exploring What Magnets Attract and How Poles Interact",
+      "description": "用不同材料和两块磁铁区分吸铁现象与磁极间的作用。",
+      "keywords": [
+        "磁铁",
+        "磁极",
+        "吸引",
+        "排斥"
+      ],
+      "evidence": [
+        "从铁钉和铝片的测试结果判断磁铁能否吸所有金属",
+        "预测两块磁铁换端靠近时的现象"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:magnets#test-magnetic-attraction",
+          "name": "测试吸引",
+          "nameEn": "Test magnetic attraction"
+        },
+        {
+          "id": "cn:sci:g2:magnets#locate-magnetic-poles",
+          "name": "寻找磁极",
+          "nameEn": "Locate magnetic poles"
+        },
+        {
+          "id": "cn:sci:g2:magnets#distinguish-attraction-from-repulsion",
+          "name": "辨别吸引和排斥",
+          "nameEn": "Distinguish attraction from repulsion"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "hard",
+          "reason": "先辨认待测物品的材料"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:compass",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二下·第一单元·磁铁",
+      "name": "制作能指方向的小磁针",
+      "nameEn": "Making a Floating Compass Needle",
+      "description": "让能自由转动的小磁针静止下来，反复检查指向。",
+      "keywords": [
+        "指南针",
+        "磁针",
+        "南北",
+        "磁化"
+      ],
+      "evidence": [
+        "把磁针平稳放在漂浮材料上",
+        "拨动后多次对照指南针标出北端"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:compass#magnetize-a-needle",
+          "name": "制作磁针",
+          "nameEn": "Magnetize a needle"
+        },
+        {
+          "id": "cn:sci:g2:compass#balance-a-floating-support",
+          "name": "调整漂浮支架",
+          "nameEn": "Balance a floating support"
+        },
+        {
+          "id": "cn:sci:g2:compass#verify-north-and-south",
+          "name": "核对南北",
+          "nameEn": "Verify north and south"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:magnets",
+          "strength": "hard",
+          "reason": "利用磁铁两极和自由转动后的指向"
+        },
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "soft",
+          "reason": "选择支撑磁针的材料"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:body",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二下·第二单元·我们自己",
+      "name": "身体外形与感官配合游戏",
+      "nameEn": "Body Features and Games Using Several Senses",
+      "description": "借助身体轮廓图和辨物游戏研究多个感官怎样配合。",
+      "keywords": [
+        "身体",
+        "对称",
+        "感觉器官",
+        "感官配合"
+      ],
+      "evidence": [
+        "在图中指出左右成对的身体部位",
+        "比较只摸和又看又摸时能获得的信息"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:body#trace-a-body-outline",
+          "name": "描画轮廓",
+          "nameEn": "Trace a body outline"
+        },
+        {
+          "id": "cn:sci:g2:body#find-paired-parts",
+          "name": "寻找成对部位",
+          "nameEn": "Find paired parts"
+        },
+        {
+          "id": "cn:sci:g2:body#combine-sensory-clues",
+          "name": "合用感官",
+          "nameEn": "Combine sensory clues"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:senses",
+          "strength": "hard",
+          "reason": "先区分各感官能提供的信息"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g2:growth",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·二下·第二单元·我们自己",
+      "name": "身高与手长的成长记录",
+      "nameEn": "Tracking Growth in Height and Hand Length",
+      "description": "用固定量法比较自己不同时期的身体数据。",
+      "keywords": [
+        "生长",
+        "身高",
+        "手长",
+        "测量记录"
+      ],
+      "evidence": [
+        "对齐手腕标记两次手长",
+        "用带日期的身高条说明自己长高多少"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g2:growth#choose-measurement-points",
+          "name": "确定测量位置",
+          "nameEn": "Choose measurement points"
+        },
+        {
+          "id": "cn:sci:g2:growth#date-each-mark",
+          "name": "标记日期",
+          "nameEn": "Date each mark"
+        },
+        {
+          "id": "cn:sci:g2:growth#compare-growth-records",
+          "name": "比较成长记录",
+          "nameEn": "Compare growth records"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:lengths",
+          "strength": "hard",
+          "reason": "前后测量需要相同起点和单位"
+        },
+        {
+          "id": "cn:sci:g2:body",
+          "strength": "hard",
+          "reason": "确定要比较的身体部位"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:states",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三上·第一单元·水",
+      "name": "冰融化和水蒸发的观察",
+      "nameEn": "Watching Ice Melt and Water Evaporate",
+      "description": "追踪水在冷热条件下的形态变化，区分水蒸气和小水滴。",
+      "keywords": [
+        "结冰",
+        "融化",
+        "蒸发",
+        "水蒸气"
+      ],
+      "evidence": [
+        "按时间记录冰块周围水的变化",
+        "用水面标记解释敞口杯里水量减少的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:states#observe-melting-ice",
+          "name": "观察融冰",
+          "nameEn": "Observe melting ice"
+        },
+        {
+          "id": "cn:sci:g3:states#mark-water-levels",
+          "name": "标记水位",
+          "nameEn": "Mark water levels"
+        },
+        {
+          "id": "cn:sci:g3:states#identify-three-states-of-water",
+          "name": "识别水的三态",
+          "nameEn": "Identify three states of water"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:water-air",
+          "strength": "hard",
+          "reason": "先辨认液态水及其流动特点"
+        },
+        {
+          "id": "cn:sci:g1:lengths",
+          "strength": "soft",
+          "reason": "用高度变化记录水量变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:dissolve",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三上·第一单元·水",
+      "name": "食盐溶解与沙盐分离实验",
+      "nameEn": "Dissolving Salt and Separating It from Sand",
+      "description": "借助食盐和沙在水中表现的差异设计分离顺序。",
+      "keywords": [
+        "溶解",
+        "搅拌",
+        "过滤",
+        "蒸发"
+      ],
+      "evidence": [
+        "比较等量的盐在搅拌和不搅拌时溶解所用的时间",
+        "指出过滤后盐在哪里并提出取回办法"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:dissolve#compare-dissolving-times",
+          "name": "比较溶解快慢",
+          "nameEn": "Compare dissolving times"
+        },
+        {
+          "id": "cn:sci:g3:dissolve#filter-out-sand",
+          "name": "滤出沙粒",
+          "nameEn": "Filter out sand"
+        },
+        {
+          "id": "cn:sci:g3:dissolve#recover-salt-by-evaporation",
+          "name": "蒸发回收食盐",
+          "nameEn": "Recover salt by evaporation"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:states",
+          "strength": "hard",
+          "reason": "利用水分蒸发取回食盐"
+        },
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "soft",
+          "reason": "比较不同材料遇水后的表现"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:air",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三上·第二单元·空气",
+      "name": "倒扣杯和注射器里的空气",
+      "nameEn": "Exploring Air in Inverted Cups and Syringes",
+      "description": "用纸团是否变湿和活塞位置变化推断空气占据的空间。",
+      "keywords": [
+        "空气占据空间",
+        "压缩",
+        "弹性",
+        "气泡"
+      ],
+      "evidence": [
+        "解释杯子竖直倒扣入水时纸团保持干燥的原因",
+        "画出封口针筒受压和松手后的活塞位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:air#observe-escaping-bubbles",
+          "name": "捕捉气泡",
+          "nameEn": "Observe escaping bubbles"
+        },
+        {
+          "id": "cn:sci:g3:air#compare-compression",
+          "name": "比较压缩程度",
+          "nameEn": "Compare compression"
+        },
+        {
+          "id": "cn:sci:g3:air#explain-plunger-rebound",
+          "name": "解释活塞回弹",
+          "nameEn": "Explain plunger rebound"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:water-air",
+          "strength": "hard",
+          "reason": "能用容器收集空气"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:weather",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三上·第三单元·天气",
+      "name": "小小气象站与天气日历",
+      "nameEn": "Running a Classroom Weather Station",
+      "description": "把同一地点的气温、风和降水量记进天气日历。",
+      "keywords": [
+        "气温",
+        "风向",
+        "风速",
+        "降水量",
+        "天气日历"
+      ],
+      "evidence": [
+        "正确读出阴凉通风处气温计的示数",
+        "用一周数据比较降雨多寡和常见风向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:weather#read-air-temperature",
+          "name": "读取气温",
+          "nameEn": "Read air temperature"
+        },
+        {
+          "id": "cn:sci:g3:weather#identify-wind-direction",
+          "name": "判定来风方向",
+          "nameEn": "Identify wind direction"
+        },
+        {
+          "id": "cn:sci:g3:weather#measure-rainfall",
+          "name": "测量降水量",
+          "nameEn": "Measure rainfall"
+        },
+        {
+          "id": "cn:sci:g3:weather#compile-a-weather-log",
+          "name": "整理天气日历",
+          "nameEn": "Compile a weather log"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:seasons",
+          "strength": "hard",
+          "reason": "把天气符号扩展为连续记录"
+        },
+        {
+          "id": "cn:sci:g2:compass",
+          "strength": "soft",
+          "reason": "用方位表示风从哪里来"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:motion",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三下·第一单元·物体的运动",
+      "name": "小球的运动路线和快慢比赛",
+      "nameEn": "Tracing Ball Paths and Comparing Speeds",
+      "description": "画出小球行进路线，选择相同距离或相同时间比较快慢。",
+      "keywords": [
+        "运动路线",
+        "直线",
+        "曲线",
+        "快慢"
+      ],
+      "evidence": [
+        "从小球留下的轨迹分辨直线和曲线运动",
+        "根据同一赛道上的计时记录给小球排名"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:motion#trace-a-path",
+          "name": "画运动路线",
+          "nameEn": "Trace a path"
+        },
+        {
+          "id": "cn:sci:g3:motion#set-equal-distances",
+          "name": "统一比赛距离",
+          "nameEn": "Set equal distances"
+        },
+        {
+          "id": "cn:sci:g3:motion#compare-travel-times",
+          "name": "比较用时",
+          "nameEn": "Compare travel times"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:lengths",
+          "strength": "hard",
+          "reason": "比较快慢前要量出赛道长度"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:silkworm",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三下·第二单元·动物的一生",
+      "name": "从蚕卵到蚕蛾的饲养日记",
+      "nameEn": "Keeping a Silkworm Life Cycle Journal",
+      "description": "连续记录蚕的形态和取食变化，串起一生的主要阶段。",
+      "keywords": [
+        "蚕卵",
+        "幼虫",
+        "蜕皮",
+        "蛹",
+        "蚕蛾"
+      ],
+      "evidence": [
+        "根据观察图辨认蚕蜕皮前后的变化",
+        "用带箭头的图表示蚕蛾产卵后新一代的开始"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:silkworm#recognize-silkworm-eggs",
+          "name": "辨认蚕卵",
+          "nameEn": "Recognize silkworm eggs"
+        },
+        {
+          "id": "cn:sci:g3:silkworm#log-larval-growth",
+          "name": "记录幼虫生长",
+          "nameEn": "Log larval growth"
+        },
+        {
+          "id": "cn:sci:g3:silkworm#sequence-life-stages",
+          "name": "排列发育阶段",
+          "nameEn": "Sequence life stages"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:animals",
+          "strength": "hard",
+          "reason": "比较不同阶段的身体和活动"
+        },
+        {
+          "id": "cn:sci:g2:growth",
+          "strength": "soft",
+          "reason": "用带日期的记录反映生长"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:shadows",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三下·第三单元·太阳、地球和月球",
+      "name": "用影子追踪一天中的太阳",
+      "nameEn": "Following the Sun with a Shadow Stick",
+      "description": "记录固定直杆影子的方向和长度，间接判断太阳位置。",
+      "keywords": [
+        "太阳位置",
+        "影长",
+        "影子方向",
+        "日影"
+      ],
+      "evidence": [
+        "在同一张纸上标出早中晚的影子",
+        "根据影子指出太阳所在的大致方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:shadows#set-up-a-shadow-stick",
+          "name": "固定直杆",
+          "nameEn": "Set up a shadow stick"
+        },
+        {
+          "id": "cn:sci:g3:shadows#mark-shadow-tips",
+          "name": "描记影尖",
+          "nameEn": "Mark shadow tips"
+        },
+        {
+          "id": "cn:sci:g3:shadows#infer-the-direction-of-the-sun",
+          "name": "推测太阳方位",
+          "nameEn": "Infer the direction of the Sun"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:lengths",
+          "strength": "hard",
+          "reason": "比较不同时刻的影长"
+        },
+        {
+          "id": "cn:sci:g2:compass",
+          "strength": "soft",
+          "reason": "标明地面的方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g3:moon",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·三下·第三单元·太阳、地球和月球",
+      "name": "画月相日历找月亮变化规律",
+      "nameEn": "Finding Patterns in a Moon Phase Calendar",
+      "description": "把连续数周的月面亮区画在日历上，寻找盈亏规律。",
+      "keywords": [
+        "月相",
+        "满月",
+        "新月",
+        "朔望月"
+      ],
+      "evidence": [
+        "按日期排列上弦月、满月和下弦月的图样",
+        "根据相邻日期估计缺记那天的月相并标为推测"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g3:moon#sketch-the-lit-portion",
+          "name": "画月面亮区",
+          "nameEn": "Sketch the lit portion"
+        },
+        {
+          "id": "cn:sci:g3:moon#order-observations-by-date",
+          "name": "按日期排序",
+          "nameEn": "Order observations by date"
+        },
+        {
+          "id": "cn:sci:g3:moon#predict-waxing-and-waning",
+          "name": "预测盈亏",
+          "nameEn": "Predict waxing and waning"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:weather",
+          "strength": "soft",
+          "reason": "沿用日历记录并标明因天气缺测的日期"
+        },
+        {
+          "id": "cn:sci:g3:shadows",
+          "strength": "soft",
+          "reason": "从定时观察中寻找天体变化规律"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:sound",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四上·第一单元·声音",
+      "name": "从橡皮筋振动到耳朵听声",
+      "nameEn": "From a Vibrating Rubber Band to the Ear",
+      "description": "沿着橡皮筋、空气和耳朵追踪声音的产生与传播。",
+      "keywords": [
+        "振动",
+        "声音传播",
+        "鼓膜",
+        "介质"
+      ],
+      "evidence": [
+        "指出按住发声橡皮筋时同时停止的两种现象",
+        "画出声音从声源传到鼓膜的路径"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:sound#find-vibrating-objects",
+          "name": "寻找振动物体",
+          "nameEn": "Find vibrating objects"
+        },
+        {
+          "id": "cn:sci:g4:sound#trace-sound-transmission",
+          "name": "追踪声音传播",
+          "nameEn": "Trace sound transmission"
+        },
+        {
+          "id": "cn:sci:g4:sound#model-eardrum-vibration",
+          "name": "模拟鼓膜振动",
+          "nameEn": "Model eardrum vibration"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:air",
+          "strength": "soft",
+          "reason": "理解看不见的空气也能传声"
+        },
+        {
+          "id": "cn:sci:g2:body",
+          "strength": "soft",
+          "reason": "联系耳朵的感知功能"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:strings",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四上·第一单元·声音",
+      "name": "自制弦乐器的高低音和强弱音",
+      "nameEn": "Pitch and Loudness on a Homemade String Instrument",
+      "description": "用同一根弦分别改变拨动幅度和振动长度，听辨声音变化。",
+      "keywords": [
+        "音高",
+        "强弱",
+        "弦长",
+        "振动快慢"
+      ],
+      "evidence": [
+        "控制弦长比较轻拨和重拨的响度",
+        "调整琴码使琴弦发出更高的音"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:strings#control-plucking-strength",
+          "name": "控制拨弦力度",
+          "nameEn": "Control plucking strength"
+        },
+        {
+          "id": "cn:sci:g4:strings#adjust-vibrating-length",
+          "name": "调节振动长度",
+          "nameEn": "Adjust vibrating length"
+        },
+        {
+          "id": "cn:sci:g4:strings#compare-pitches",
+          "name": "听辨音高",
+          "nameEn": "Compare pitches"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g4:sound",
+          "strength": "hard",
+          "reason": "声音的差别可从振动方式寻找原因"
+        },
+        {
+          "id": "cn:sci:g1:lengths",
+          "strength": "hard",
+          "reason": "比较琴弦实际振动部分的长度"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:breathing",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四上·第二单元·呼吸与消化",
+      "name": "运动前后的呼吸与肺活量测量",
+      "nameEn": "Breathing After Exercise and Measuring Vital Capacity",
+      "description": "用呼吸次数和一次最大呼气量描述肺的不同活动。",
+      "keywords": [
+        "呼吸系统",
+        "呼吸",
+        "肺活量",
+        "气管",
+        "肺"
+      ],
+      "evidence": [
+        "在人体图上描出空气进入肺的路线",
+        "区分每分钟呼吸次数和肺活量的记录单位"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:breathing#trace-inhaled-air",
+          "name": "追踪空气路径",
+          "nameEn": "Trace inhaled air"
+        },
+        {
+          "id": "cn:sci:g4:breathing#count-breaths",
+          "name": "计数呼吸",
+          "nameEn": "Count breaths"
+        },
+        {
+          "id": "cn:sci:g4:breathing#read-vital-capacity",
+          "name": "读取肺活量",
+          "nameEn": "Read vital capacity"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:body",
+          "strength": "hard",
+          "reason": "定位胸腹部的变化"
+        },
+        {
+          "id": "cn:sci:g3:air",
+          "strength": "soft",
+          "reason": "理解呼出气体占有体积"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:digestion",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四上·第二单元·呼吸与消化",
+      "name": "一口食物从口腔到肠道的旅行",
+      "nameEn": "Following a Bite of Food Through the Digestive Tract",
+      "description": "用咀嚼和揉压模型说明食物通过消化器官时的变化。",
+      "keywords": [
+        "牙齿",
+        "食道",
+        "胃",
+        "小肠",
+        "消化系统"
+      ],
+      "evidence": [
+        "排列食物经过的器官卡片",
+        "说明模型中揉压袋子的动作模拟了胃的哪种作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:digestion#compare-tooth-functions",
+          "name": "辨认牙齿分工",
+          "nameEn": "Compare tooth functions"
+        },
+        {
+          "id": "cn:sci:g4:digestion#model-stomach-contractions",
+          "name": "模拟胃的蠕动",
+          "nameEn": "Model stomach contractions"
+        },
+        {
+          "id": "cn:sci:g4:digestion#locate-nutrient-absorption",
+          "name": "指出主要吸收部位",
+          "nameEn": "Locate nutrient absorption"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:body",
+          "strength": "hard",
+          "reason": "在身体轮廓上定位消化器官"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:carts",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四上·第三单元·运动和力",
+      "name": "橡皮筋小车的动力和摩擦",
+      "nameEn": "Elastic Power and Friction in Model Cars",
+      "description": "用小车测试比较不同动力和路面对行驶距离的影响。",
+      "keywords": [
+        "弹力",
+        "摩擦力",
+        "小车",
+        "测力计"
+      ],
+      "evidence": [
+        "固定路面记录绕圈数与行程",
+        "用测力计比较匀速拉动同一物块所需的力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:carts#fit-an-elastic-drive",
+          "name": "安装动力装置",
+          "nameEn": "Fit an elastic drive"
+        },
+        {
+          "id": "cn:sci:g4:carts#measure-pulling-force",
+          "name": "测量拉力",
+          "nameEn": "Measure pulling force"
+        },
+        {
+          "id": "cn:sci:g4:carts#improve-wheel-grip",
+          "name": "改进车轮",
+          "nameEn": "Improve wheel grip"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:motion",
+          "strength": "hard",
+          "reason": "用行程和时间评价运动"
+        },
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "soft",
+          "reason": "根据表面特征选择测试路面"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:flowers",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四下·第一单元·植物的生长变化",
+      "name": "从种下凤仙花到收获种子",
+      "nameEn": "Growing Garden Balsam from Seed to Seed",
+      "description": "跟踪凤仙花的根、茎、叶、花和果实在一生中的作用。",
+      "keywords": [
+        "萌发",
+        "根",
+        "茎",
+        "传粉",
+        "果实"
+      ],
+      "evidence": [
+        "按日期画出幼苗根和茎的生长方向",
+        "从花和果实对照图指出种子形成的位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:flowers#observe-germination",
+          "name": "观察萌发",
+          "nameEn": "Observe germination"
+        },
+        {
+          "id": "cn:sci:g4:flowers#trace-water-through-stems",
+          "name": "追踪茎的运输",
+          "nameEn": "Trace water through stems"
+        },
+        {
+          "id": "cn:sci:g4:flowers#model-pollination",
+          "name": "模拟传粉",
+          "nameEn": "Model pollination"
+        },
+        {
+          "id": "cn:sci:g4:flowers#document-fruit-formation",
+          "name": "记录结实",
+          "nameEn": "Document fruit formation"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g1:plants",
+          "strength": "hard",
+          "reason": "认识植株的基本器官"
+        },
+        {
+          "id": "cn:sci:g3:silkworm",
+          "strength": "soft",
+          "reason": "借用生命周期图表现下一代的产生"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:circuits",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四下·第二单元·电路",
+      "name": "点亮小灯泡与辨别导体和绝缘体",
+      "nameEn": "Lighting a Bulb and Testing Conductors and Insulators",
+      "description": "用干电池、导线和小灯泡接成检测器，比较物体能否导电。",
+      "keywords": [
+        "简单电路",
+        "干电池",
+        "灯泡",
+        "闭合电路",
+        "导体",
+        "绝缘体"
+      ],
+      "evidence": [
+        "画出电流能通过灯丝的完整连接",
+        "先确认检测器正常再比较铜片和塑料片"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:circuits#connect-a-bulb",
+          "name": "连接灯泡",
+          "nameEn": "Connect a bulb"
+        },
+        {
+          "id": "cn:sci:g4:circuits#check-a-complete-loop",
+          "name": "检查通路",
+          "nameEn": "Check a complete loop"
+        },
+        {
+          "id": "cn:sci:g4:circuits#test-conductivity",
+          "name": "检测材料",
+          "nameEn": "Test conductivity"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "hard",
+          "reason": "按材料记录不同物体的检测结果"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:switches",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四下·第二单元·电路",
+      "name": "给模型房间装一盏带开关的灯",
+      "nameEn": "Wiring a Switched Lamp in a Model Room",
+      "description": "按照明要求选择开关材料，画图布线并排查不亮的原因。",
+      "keywords": [
+        "小开关",
+        "电路图",
+        "断路",
+        "故障排查"
+      ],
+      "evidence": [
+        "标出开关片接触时接通的两点",
+        "用替换法定位断线或灯泡故障"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:switches#design-a-switch",
+          "name": "设计开关",
+          "nameEn": "Design a switch"
+        },
+        {
+          "id": "cn:sci:g4:switches#sketch-wiring",
+          "name": "画接线图",
+          "nameEn": "Sketch wiring"
+        },
+        {
+          "id": "cn:sci:g4:switches#locate-an-open-connection",
+          "name": "排查断路",
+          "nameEn": "Locate an open connection"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g4:circuits",
+          "strength": "hard",
+          "reason": "开关要能接通和切断完整回路"
+        },
+        {
+          "id": "cn:sci:g2:paper",
+          "strength": "soft",
+          "reason": "按模型空间调整结构"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g4:rocks",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·四下·第三单元·岩石与土壤",
+      "name": "岩石标本、矿物条痕和土壤分层",
+      "nameEn": "Rock Samples, Mineral Streaks and Settling Soil",
+      "description": "用观察卡比较岩石和矿物，用沉降实验寻找土壤中的不同颗粒。",
+      "keywords": [
+        "岩石",
+        "矿物",
+        "条痕",
+        "土壤",
+        "沉降"
+      ],
+      "evidence": [
+        "记录矿物表面颜色与条痕颜色的差异",
+        "在静置后的土样瓶图上标出较粗颗粒所在层"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g4:rocks#describe-rock-grains",
+          "name": "描述岩石颗粒",
+          "nameEn": "Describe rock grains"
+        },
+        {
+          "id": "cn:sci:g4:rocks#examine-mineral-streaks",
+          "name": "观察矿物条痕",
+          "nameEn": "Examine mineral streaks"
+        },
+        {
+          "id": "cn:sci:g4:rocks#record-soil-layers",
+          "name": "记录土壤分层",
+          "nameEn": "Record soil layers"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:surroundings",
+          "strength": "hard",
+          "reason": "从校园土壤中辨认岩石碎屑"
+        },
+        {
+          "id": "cn:sci:g3:dissolve",
+          "strength": "soft",
+          "reason": "区分沉降颗粒与溶解物"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:light",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五上·第一单元·光",
+      "name": "用小孔和镜子追踪光的路线",
+      "nameEn": "Tracing Light Through Holes and Around Mirrors",
+      "description": "用带孔卡纸和镜面检验光在空气中的路线及反射后的方向。",
+      "keywords": [
+        "光源",
+        "直线传播",
+        "反射",
+        "潜望镜"
+      ],
+      "evidence": [
+        "解释错开小孔后光斑消失的原因",
+        "画出简易潜望镜中光经过两面镜子的路线"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:light#identify-light-sources",
+          "name": "辨别光源",
+          "nameEn": "Identify light sources"
+        },
+        {
+          "id": "cn:sci:g5:light#align-pinholes",
+          "name": "对齐小孔",
+          "nameEn": "Align pinholes"
+        },
+        {
+          "id": "cn:sci:g5:light#redirect-reflected-light",
+          "name": "改变反射方向",
+          "nameEn": "Redirect reflected light"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:shadows",
+          "strength": "hard",
+          "reason": "利用物体挡光形成影子的经验"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:erosion",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五上·第二单元·地球表面的变化",
+      "name": "沙土坡上的雨水侵蚀和泥沙沉积",
+      "nameEn": "Rain Erosion and Sediment on a Model Hillside",
+      "description": "用相同水量冲淋两种覆盖条件的土坡，观察土粒去向。",
+      "keywords": [
+        "降雨",
+        "侵蚀",
+        "搬运",
+        "沉积",
+        "植被"
+      ],
+      "evidence": [
+        "标出模型的冲沟和坡脚堆积区",
+        "用流出水的浑浊程度比较植被护土效果"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:erosion#build-a-model-slope",
+          "name": "搭建土坡",
+          "nameEn": "Build a model slope"
+        },
+        {
+          "id": "cn:sci:g5:erosion#control-simulated-rainfall",
+          "name": "控制降雨量",
+          "nameEn": "Control simulated rainfall"
+        },
+        {
+          "id": "cn:sci:g5:erosion#track-sediment",
+          "name": "追踪泥沙",
+          "nameEn": "Track sediment"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g4:rocks",
+          "strength": "hard",
+          "reason": "辨认水中搬运的土壤颗粒"
+        },
+        {
+          "id": "cn:sci:g3:weather",
+          "strength": "hard",
+          "reason": "统一模拟降雨量"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:clock",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五上·第三单元·计量时间",
+      "name": "滴水计时和摆的快慢实验",
+      "nameEn": "Timing Water Drops and Testing Pendulums",
+      "description": "用重复计时检验水流和摆动能否作为稳定的计时依据。",
+      "keywords": [
+        "水钟",
+        "摆长",
+        "摆动",
+        "计时"
+      ],
+      "evidence": [
+        "根据相同时间的出水量修正水钟刻度",
+        "保持摆锤相同并比较不同摆长的摆动次数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:clock#calibrate-a-water-clock",
+          "name": "校准水钟",
+          "nameEn": "Calibrate a water clock"
+        },
+        {
+          "id": "cn:sci:g5:clock#count-complete-swings",
+          "name": "计数完整摆动",
+          "nameEn": "Count complete swings"
+        },
+        {
+          "id": "cn:sci:g5:clock#compare-pendulum-lengths",
+          "name": "比较摆长",
+          "nameEn": "Compare pendulum lengths"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:motion",
+          "strength": "hard",
+          "reason": "在相同时间内比较运动快慢"
+        },
+        {
+          "id": "cn:sci:g3:shadows",
+          "strength": "soft",
+          "reason": "联系日影计时的局限"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:joints",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五上·第四单元·健康生活",
+      "name": "用手臂模型看骨、关节和肌肉配合",
+      "nameEn": "How Bones, Joints and Muscles Move a Model Arm",
+      "description": "用硬条、活动连接和弹性带模拟屈肘时的相互配合。",
+      "keywords": [
+        "骨",
+        "关节",
+        "肌肉",
+        "收缩",
+        "运动系统"
+      ],
+      "evidence": [
+        "把三种模型材料与人体结构对应",
+        "演示肌肉收缩牵动骨绕关节转动"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:joints#locate-the-elbow-joint",
+          "name": "定位肘关节",
+          "nameEn": "Locate the elbow joint"
+        },
+        {
+          "id": "cn:sci:g5:joints#join-model-bones",
+          "name": "连接骨模型",
+          "nameEn": "Join model bones"
+        },
+        {
+          "id": "cn:sci:g5:joints#model-a-muscle-pull",
+          "name": "模拟肌肉牵拉",
+          "nameEn": "Model a muscle pull"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:body",
+          "strength": "hard",
+          "reason": "找出手臂弯曲的位置"
+        },
+        {
+          "id": "cn:sci:g4:carts",
+          "strength": "soft",
+          "reason": "借助弹性带模拟牵拉"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:germination",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五下·第一单元·生物与环境",
+      "name": "绿豆发芽条件的对照实验",
+      "nameEn": "Fair Tests of Mung Bean Germination",
+      "description": "比较两组种子的发芽情况，每次只改变一种条件。",
+      "keywords": [
+        "绿豆种子",
+        "萌发条件",
+        "对照实验",
+        "水分",
+        "温度"
+      ],
+      "evidence": [
+        "列出检验水分作用时两组应保持相同的条件",
+        "按多粒种子的发芽数说明结论适用的范围"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:germination#ask-a-testable-question",
+          "name": "提出可检验问题",
+          "nameEn": "Ask a testable question"
+        },
+        {
+          "id": "cn:sci:g5:germination#set-up-a-control",
+          "name": "设置对照组",
+          "nameEn": "Set up a control"
+        },
+        {
+          "id": "cn:sci:g5:germination#compare-germination-counts",
+          "name": "比较发芽数",
+          "nameEn": "Compare germination counts"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g4:flowers",
+          "strength": "hard",
+          "reason": "用胚根露出判断萌发"
+        },
+        {
+          "id": "cn:sci:g5:clock",
+          "strength": "soft",
+          "reason": "按相同时间间隔记录"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:pond",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五下·第一单元·生物与环境",
+      "name": "池塘食物链与生态瓶里的相互依存",
+      "nameEn": "Pond Food Chains and Interdependence in a Bottle Ecosystem",
+      "description": "从池塘里的取食关系画出食物网，预测生态瓶中生物数量变化的影响。",
+      "keywords": [
+        "食物链",
+        "食物网",
+        "生态系统",
+        "生态瓶"
+      ],
+      "evidence": [
+        "把箭头从被吃的生物画向取食者",
+        "用两条食物链解释水草减少的可能影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:pond#identify-producers",
+          "name": "辨认生产者",
+          "nameEn": "Identify producers"
+        },
+        {
+          "id": "cn:sci:g5:pond#link-food-chains",
+          "name": "连接食物链",
+          "nameEn": "Link food chains"
+        },
+        {
+          "id": "cn:sci:g5:pond#predict-ecosystem-changes",
+          "name": "预测生态变化",
+          "nameEn": "Predict ecosystem changes"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:surroundings",
+          "strength": "hard",
+          "reason": "区分生物和非生物条件"
+        },
+        {
+          "id": "cn:sci:g5:germination",
+          "strength": "hard",
+          "reason": "理解环境变化会影响生物生长"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:boats",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五下·第二单元·船的研究",
+      "name": "让小船载得更多又不侧翻",
+      "nameEn": "Building Model Boats That Carry More Without Tipping",
+      "description": "用等量材料尝试不同船形和配重安排，比较最大载重量。",
+      "keywords": [
+        "浮力",
+        "船体",
+        "载重量",
+        "稳定性"
+      ],
+      "evidence": [
+        "记录进水前能装的相同垫圈数",
+        "通过调整重物分布改善偏斜"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:boats#shape-a-hull",
+          "name": "塑造船体",
+          "nameEn": "Shape a hull"
+        },
+        {
+          "id": "cn:sci:g5:boats#test-payload",
+          "name": "测试载重量",
+          "nameEn": "Test payload"
+        },
+        {
+          "id": "cn:sci:g5:boats#redistribute-weights",
+          "name": "调整配重",
+          "nameEn": "Redistribute weights"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:paper",
+          "strength": "hard",
+          "reason": "用相同材料比较形状对承重的影响"
+        },
+        {
+          "id": "cn:sci:g4:carts",
+          "strength": "soft",
+          "reason": "沿用测试后改进模型的过程"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:heat",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·五下·第四单元·热",
+      "name": "从热勺柄到保温杯的传热实验",
+      "nameEn": "Heat Transfer in Spoons and Insulated Cups",
+      "description": "追踪热在固体和水中的传递，用降温记录比较保温效果。",
+      "keywords": [
+        "热传递",
+        "热传导",
+        "对流",
+        "保温",
+        "凝结"
+      ],
+      "evidence": [
+        "依据金属条上标记的变化顺序指出传热方向",
+        "对照起始水温相同的两杯水选出更好的隔热层"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:heat#determine-heat-flow",
+          "name": "判断传热方向",
+          "nameEn": "Determine heat flow"
+        },
+        {
+          "id": "cn:sci:g5:heat#observe-convection",
+          "name": "观察热水流动",
+          "nameEn": "Observe convection"
+        },
+        {
+          "id": "cn:sci:g5:heat#explain-condensation",
+          "name": "解释冷杯凝露",
+          "nameEn": "Explain condensation"
+        },
+        {
+          "id": "cn:sci:g5:heat#compare-insulation",
+          "name": "比较隔热效果",
+          "nameEn": "Compare insulation"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:states",
+          "strength": "hard",
+          "reason": "联系温度和水的形态变化"
+        },
+        {
+          "id": "cn:sci:g2:materials",
+          "strength": "hard",
+          "reason": "比较不同材料的传热表现"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g5:lifting",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教鄂教版小学科学（补充对照）·五下·第四单元·简单机械",
+      "name": "用杠杆和滑轮提起小重物",
+      "nameEn": "Lifting Small Loads with Levers and Pulleys",
+      "description": "移动支点或更换滑轮，比较提起同一重物时的用力大小和方向。",
+      "keywords": [
+        "简单机械",
+        "杠杆",
+        "支点",
+        "定滑轮",
+        "动滑轮",
+        "省力"
+      ],
+      "evidence": [
+        "在杠杆图上标出支点和用力位置",
+        "根据测力计读数区分省力和改变方向两种作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g5:lifting#move-a-fulcrum",
+          "name": "移动支点",
+          "nameEn": "Move a fulcrum"
+        },
+        {
+          "id": "cn:sci:g5:lifting#identify-pulley-types",
+          "name": "辨认滑轮类型",
+          "nameEn": "Identify pulley types"
+        },
+        {
+          "id": "cn:sci:g5:lifting#compare-lifting-forces",
+          "name": "比较提升拉力",
+          "nameEn": "Compare lifting forces"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g4:carts",
+          "strength": "hard",
+          "reason": "用测力计比较力的大小"
+        },
+        {
+          "id": "cn:sci:g5:joints",
+          "strength": "soft",
+          "reason": "把关节转动类比为绕支点转动"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:microscopic",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六上·第一单元·微小世界",
+      "name": "从放大镜下的昆虫到显微镜下的细胞",
+      "nameEn": "From Magnified Insects to Cells Under a Microscope",
+      "description": "选择合适的观察工具，比较肉眼、放大镜和显微镜呈现的细节。",
+      "keywords": [
+        "放大镜",
+        "显微镜",
+        "细胞",
+        "微小世界"
+      ],
+      "evidence": [
+        "在图中补出放大后才看清的昆虫触角细节",
+        "画出洋葱表皮装片中相邻细胞的边界"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:microscopic#focus-a-hand-lens",
+          "name": "调节放大镜",
+          "nameEn": "Focus a hand lens"
+        },
+        {
+          "id": "cn:sci:g6:microscopic#use-low-magnification",
+          "name": "使用低倍镜",
+          "nameEn": "Use low magnification"
+        },
+        {
+          "id": "cn:sci:g6:microscopic#sketch-cell-outlines",
+          "name": "绘制细胞轮廓",
+          "nameEn": "Sketch cell outlines"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g5:light",
+          "strength": "soft",
+          "reason": "调节入射光使视野明亮"
+        },
+        {
+          "id": "cn:sci:g3:silkworm",
+          "strength": "soft",
+          "reason": "从熟悉的昆虫结构入手比较细节"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:globe",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六上·第二单元·地球的运动",
+      "name": "用地球仪演示自转、昼夜和公转四季",
+      "nameEn": "Modeling Day, Night and Seasons with a Globe",
+      "description": "用灯和倾斜的地球仪分别演示一天和一年中的光照变化。",
+      "keywords": [
+        "地球自转",
+        "地球公转",
+        "地轴",
+        "昼夜",
+        "四季"
+      ],
+      "evidence": [
+        "让标记点依次经过明暗区并指出日出时刻",
+        "保持地轴指向不变比较两个公转位置的北半球昼长"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:globe#model-daily-rotation",
+          "name": "模拟自转",
+          "nameEn": "Model daily rotation"
+        },
+        {
+          "id": "cn:sci:g6:globe#maintain-axis-orientation",
+          "name": "保持地轴指向",
+          "nameEn": "Maintain axis orientation"
+        },
+        {
+          "id": "cn:sci:g6:globe#compare-seasonal-daylight",
+          "name": "比较季节光照",
+          "nameEn": "Compare seasonal daylight"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:shadows",
+          "strength": "hard",
+          "reason": "把太阳视位置变化与地球运动联系起来"
+        },
+        {
+          "id": "cn:sci:g2:seasons",
+          "strength": "hard",
+          "reason": "用季节变化检验公转模型"
+        },
+        {
+          "id": "cn:sci:g5:light",
+          "strength": "hard",
+          "reason": "根据直线传播判断受光面"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:cycle",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教鄂教版小学科学（补充对照）·六上·第三单元·天气的成因",
+      "name": "从杯壁水珠到云雨的水循环模型",
+      "nameEn": "Modeling the Water Cycle with Droplets, Clouds and Rain",
+      "description": "把容器内水珠的形成与自然界云雨和水的回流联系起来。",
+      "keywords": [
+        "水循环",
+        "蒸发",
+        "凝结",
+        "降水",
+        "径流"
+      ],
+      "evidence": [
+        "解释冷盖下方出现水滴的来源",
+        "给河流、海洋和云之间的箭头标出过程"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:cycle#trace-water-vapor",
+          "name": "追溯水蒸气",
+          "nameEn": "Trace water vapor"
+        },
+        {
+          "id": "cn:sci:g6:cycle#model-condensation",
+          "name": "模拟凝结",
+          "nameEn": "Model condensation"
+        },
+        {
+          "id": "cn:sci:g6:cycle#draw-a-water-cycle",
+          "name": "画水循环图",
+          "nameEn": "Draw a water cycle"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g5:heat",
+          "strength": "hard",
+          "reason": "水蒸气遇冷凝结形成水滴"
+        },
+        {
+          "id": "cn:sci:g3:weather",
+          "strength": "hard",
+          "reason": "联系实际降水记录"
+        },
+        {
+          "id": "cn:sci:g5:erosion",
+          "strength": "soft",
+          "reason": "补充地表径流的去向"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:electromagnet",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六上·第四单元·能量",
+      "name": "铁钉电磁铁的磁力和能量转换",
+      "nameEn": "Testing an Iron Nail Electromagnet and Energy Conversion",
+      "description": "用吸起回形针的数量研究电磁铁，追踪小电动机中的能量转换。",
+      "keywords": [
+        "电磁铁",
+        "线圈",
+        "磁力",
+        "电能",
+        "能量转换"
+      ],
+      "evidence": [
+        "控制电池和铁芯相同比较不同线圈匝数",
+        "标出小风扇工作时从电能到动能的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:electromagnet#identify-coil-and-core",
+          "name": "辨认线圈铁芯",
+          "nameEn": "Identify coil and core"
+        },
+        {
+          "id": "cn:sci:g6:electromagnet#compare-magnetic-strength",
+          "name": "比较磁力",
+          "nameEn": "Compare magnetic strength"
+        },
+        {
+          "id": "cn:sci:g6:electromagnet#trace-energy-transfers",
+          "name": "追踪能量去向",
+          "nameEn": "Trace energy transfers"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:magnets",
+          "strength": "hard",
+          "reason": "用吸铁能力比较磁力大小"
+        },
+        {
+          "id": "cn:sci:g4:circuits",
+          "strength": "hard",
+          "reason": "判断线圈是否接通"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:tower",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六下·第一单元·小小工程师",
+      "name": "校园塔台的设计、承重测试与改进",
+      "nameEn": "Designing and Load Testing a Schoolyard Tower Model",
+      "description": "在材料和高度限制下建造塔台模型，用测试记录改进结构。",
+      "keywords": [
+        "工程设计",
+        "塔台",
+        "预算",
+        "承重",
+        "稳定性"
+      ],
+      "evidence": [
+        "在图纸上标注底座尺寸并核算材料用量",
+        "对照改进前后的承重和抗风结果说明取舍"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:tower#interpret-design-requirements",
+          "name": "分析建造要求",
+          "nameEn": "Interpret design requirements"
+        },
+        {
+          "id": "cn:sci:g6:tower#draw-a-structural-plan",
+          "name": "绘制结构图",
+          "nameEn": "Draw a structural plan"
+        },
+        {
+          "id": "cn:sci:g6:tower#test-stability",
+          "name": "测试稳定性",
+          "nameEn": "Test stability"
+        },
+        {
+          "id": "cn:sci:g6:tower#revise-the-design",
+          "name": "修订方案",
+          "nameEn": "Revise the design"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g2:paper",
+          "strength": "hard",
+          "reason": "比较不同结构的承重能力"
+        },
+        {
+          "id": "cn:sci:g5:boats",
+          "strength": "hard",
+          "reason": "综合载重与稳定性评价设计"
+        },
+        {
+          "id": "cn:sci:g5:lifting",
+          "strength": "soft",
+          "reason": "考虑提升建材的工具"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:diversity",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六下·第二单元·生物的多样性",
+      "name": "校园生物调查与多样性保护",
+      "nameEn": "Surveying and Protecting Schoolyard Biodiversity",
+      "description": "用相同调查方法比较校园不同区域的生物种类并提出保护建议。",
+      "keywords": [
+        "生物多样性",
+        "调查",
+        "栖息地",
+        "分类"
+      ],
+      "evidence": [
+        "制作注明发现地点的生物名录并去除重复记录",
+        "根据调查结果解释保留一片灌木的理由"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:diversity#mark-survey-areas",
+          "name": "划定调查区",
+          "nameEn": "Mark survey areas"
+        },
+        {
+          "id": "cn:sci:g6:diversity#compile-a-species-list",
+          "name": "整理物种名录",
+          "nameEn": "Compile a species list"
+        },
+        {
+          "id": "cn:sci:g6:diversity#suggest-habitat-protection",
+          "name": "提出保护措施",
+          "nameEn": "Suggest habitat protection"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g5:pond",
+          "strength": "hard",
+          "reason": "用生物间依存关系解释保护价值"
+        },
+        {
+          "id": "cn:sci:g6:microscopic",
+          "strength": "soft",
+          "reason": "借助放大工具分辨细微差异"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:planets",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六下·第三单元·宇宙",
+      "name": "太阳系行星排队与日食模拟",
+      "nameEn": "Ordering the Planets and Modeling a Solar Eclipse",
+      "description": "用距离数据排列八颗行星，再用球和灯模拟月球遮挡太阳。",
+      "keywords": [
+        "太阳系",
+        "行星",
+        "太阳",
+        "月球",
+        "日食"
+      ],
+      "evidence": [
+        "按离太阳由近到远摆放行星卡片",
+        "指出月球影子落在地球上时哪些地区可能看见日食"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:planets#order-the-eight-planets",
+          "name": "排列八颗行星",
+          "nameEn": "Order the eight planets"
+        },
+        {
+          "id": "cn:sci:g6:planets#compare-orbital-distances",
+          "name": "比较轨道距离",
+          "nameEn": "Compare orbital distances"
+        },
+        {
+          "id": "cn:sci:g6:planets#model-a-solar-eclipse",
+          "name": "模拟日食",
+          "nameEn": "Model a solar eclipse"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g6:globe",
+          "strength": "hard",
+          "reason": "用球体模型表示地球位置"
+        },
+        {
+          "id": "cn:sci:g3:moon",
+          "strength": "hard",
+          "reason": "区分日常月相变化和日食"
+        },
+        {
+          "id": "cn:sci:g5:light",
+          "strength": "soft",
+          "reason": "由遮光形成的影子判断可见区域"
+        }
+      ]
+    },
+    {
+      "id": "cn:sci:g6:changes",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "教科版小学科学（主线）·六下·第四单元·物质的变化",
+      "name": "从冰融化和铁生锈寻找新物质的证据",
+      "nameEn": "Looking for New Substances in Melting Ice and Rusting Iron",
+      "description": "比较形态改变和生成新物质的现象，区分观察结果与推断。",
+      "keywords": [
+        "物理变化",
+        "化学变化",
+        "铁锈",
+        "新物质"
+      ],
+      "evidence": [
+        "说明冰化成水后物质种类是否改变",
+        "比较铁和铁锈的颜色、光泽与易碎程度并提出判断"
+      ],
+      "subskills": [
+        {
+          "id": "cn:sci:g6:changes#describe-before-and-after",
+          "name": "描述变化前后",
+          "nameEn": "Describe before and after"
+        },
+        {
+          "id": "cn:sci:g6:changes#compare-substance-properties",
+          "name": "比较物质特征",
+          "nameEn": "Compare substance properties"
+        },
+        {
+          "id": "cn:sci:g6:changes#assess-evidence-of-new-substances",
+          "name": "判断新物质证据",
+          "nameEn": "Assess evidence of new substances"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:sci:g3:states",
+          "strength": "hard",
+          "reason": "以水的三态变化作对照"
+        },
+        {
+          "id": "cn:sci:g3:dissolve",
+          "strength": "soft",
+          "reason": "借助取回食盐说明看不见不等于生成新物质"
+        }
+      ]
+    }
+  ]
+}

@@ -21,8 +21,9 @@ function normalise(value: string): string {
 
 function score(name: string, query: string): number {
   const haystack = normalise(name);
-  if (haystack === query) return 4;
-  if (haystack.includes(query)) return 3;
+  if (haystack === query) return 5;
+  // Keep a whole keyword like 行 ahead of substring matches like 平行.
+  if (haystack.includes(query)) return haystack.split(" ").includes(query) ? 4 : 3;
   const words = haystack.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const tokens = query.split(" ").filter(Boolean);
   if (tokens.length && tokens.every((token) => words.some((word) => word.startsWith(token)))) return 2;
@@ -30,7 +31,7 @@ function score(name: string, query: string): number {
 }
 
 /**
- * Stars whose name in any supplied language matches the query, best first.
+ * Stars whose name or keywords match the query, best first.
  * `labels` gives the name to show for each star in the learner's language.
  */
 export function searchStarTopics(

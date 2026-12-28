@@ -1,0 +1,3031 @@
+{
+  "subject": "Biology",
+  "topics": [
+    {
+      "id": "cn:bio:g7:microscopy",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第一单元 生物和细胞",
+      "name": "光学显微镜下的细胞观察",
+      "nameEn": "Observing Cells by Light Microscopy",
+      "description": "从低倍视野找到目标，结合放大倍数和物像方向调整观察位置。",
+      "keywords": [
+        "目镜",
+        "物镜",
+        "视野",
+        "临时装片"
+      ],
+      "evidence": [
+        "说明气泡与细胞轮廓的区别",
+        "判断物像偏左时装片的移动方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:microscopy#prepare-a-wet-mount",
+          "name": "制作临时装片",
+          "nameEn": "Prepare a wet mount"
+        },
+        {
+          "id": "cn:bio:g7:microscopy#focus-at-low-power",
+          "name": "低倍调焦",
+          "nameEn": "Focus at low power"
+        },
+        {
+          "id": "cn:bio:g7:microscopy#center-the-image",
+          "name": "将物像移至视野中央",
+          "nameEn": "Center the image"
+        },
+        {
+          "id": "cn:bio:g7:microscopy#calculate-total-magnification",
+          "name": "计算总放大倍数",
+          "nameEn": "Calculate total magnification"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:bio:g7:cell-structures",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第一单元 生物和细胞",
+      "name": "动植物细胞的结构与功能分工",
+      "nameEn": "Functional Anatomy of Plant and Animal Cells",
+      "description": "比较叶肉细胞和口腔上皮细胞，联系各部分结构与生命活动。",
+      "keywords": [
+        "细胞膜",
+        "细胞核",
+        "液泡",
+        "叶绿体"
+      ],
+      "evidence": [
+        "在图上区分细胞壁和细胞膜",
+        "说明叶肉细胞呈绿色的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:cell-structures#label-shared-structures",
+          "name": "标注共有结构",
+          "nameEn": "Label shared structures"
+        },
+        {
+          "id": "cn:bio:g7:cell-structures#identify-plant-cell-features",
+          "name": "识别植物特有结构",
+          "nameEn": "Identify plant cell features"
+        },
+        {
+          "id": "cn:bio:g7:cell-structures#explain-nuclear-function",
+          "name": "解释细胞核作用",
+          "nameEn": "Explain nuclear function"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:microscopy",
+          "strength": "soft",
+          "reason": "显微观察提供比较细胞的图像依据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:organization",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第一单元 生物和细胞",
+      "name": "细胞分裂分化与生物体的结构层次",
+      "nameEn": "Cell Division, Differentiation and Biological Organization",
+      "description": "从细胞数目和形态的变化解释多细胞生物体如何生长和形成组织。",
+      "keywords": [
+        "细胞分裂",
+        "细胞分化",
+        "组织",
+        "器官",
+        "系统"
+      ],
+      "evidence": [
+        "解释幼苗长高涉及的细胞变化",
+        "把心肌细胞到人体的层次排成序列"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:organization#distinguish-division-from-differentiation",
+          "name": "辨别分裂与分化",
+          "nameEn": "Distinguish division from differentiation"
+        },
+        {
+          "id": "cn:bio:g7:organization#recognize-tissues",
+          "name": "识别组织",
+          "nameEn": "Recognize tissues"
+        },
+        {
+          "id": "cn:bio:g7:organization#order-levels-of-organization",
+          "name": "排列结构层次",
+          "nameEn": "Order levels of organization"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:cell-structures",
+          "strength": "hard",
+          "reason": "分裂过程涉及细胞核和细胞质的变化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:plant-groups",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第二单元 多种多样的生物",
+      "name": "藻类与主要植物类群的识别",
+      "nameEn": "Distinguishing Algae and Major Plant Groups",
+      "description": "依据根茎叶、孢子和种子外被等特征识别常见类群。",
+      "keywords": [
+        "藻类",
+        "苔藓",
+        "蕨类",
+        "裸子植物",
+        "被子植物"
+      ],
+      "evidence": [
+        "用叶背孢子囊群识别蕨类",
+        "比较松与桃的种子是否有果皮包被"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:plant-groups#examine-vegetative-organs",
+          "name": "观察营养器官",
+          "nameEn": "Examine vegetative organs"
+        },
+        {
+          "id": "cn:bio:g7:plant-groups#distinguish-spores-from-seeds",
+          "name": "区分孢子与种子",
+          "nameEn": "Distinguish spores from seeds"
+        },
+        {
+          "id": "cn:bio:g7:plant-groups#check-seed-enclosure",
+          "name": "判断种子外被",
+          "nameEn": "Check seed enclosure"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "soft",
+          "reason": "器官概念有助于描述植物形态。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:animal-groups",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第二单元 动物的类群（运动与行为拓展参照2013版八上第五单元第二章）",
+      "name": "动物类群的运动结构与行为适应",
+      "nameEn": "Locomotion and Behavioral Adaptations Across Animal Groups",
+      "description": "依据身体结构归类动物，结合生活环境解释运动与取食行为。",
+      "keywords": [
+        "无脊椎动物",
+        "脊椎动物",
+        "运动方式",
+        "先天性行为",
+        "学习行为"
+      ],
+      "evidence": [
+        "比较鲸和鱼的呼吸与生殖特征，判断鲸所属的类群",
+        "说明鸟翼与飞行的关系，举例区分先天性行为和学习行为"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:animal-groups#classify-by-backbone",
+          "name": "按脊柱分类",
+          "nameEn": "Classify by backbone"
+        },
+        {
+          "id": "cn:bio:g7:animal-groups#compare-locomotor-structures",
+          "name": "比较运动结构",
+          "nameEn": "Compare locomotor structures"
+        },
+        {
+          "id": "cn:bio:g7:animal-groups#distinguish-innate-and-learned-behavior",
+          "name": "辨析行为来源",
+          "nameEn": "Distinguish innate and learned behavior"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "soft",
+          "reason": "组织和器官是比较动物结构的基础。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:microbes",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第二单元 多种多样的生物",
+      "name": "细菌、真菌与病毒的结构差异",
+      "nameEn": "Structural Differences Among Bacteria, Fungi and Viruses",
+      "description": "按是否具有细胞结构和成形的细胞核比较三类微生物。",
+      "keywords": [
+        "细菌",
+        "真菌",
+        "病毒",
+        "细胞核",
+        "寄生"
+      ],
+      "evidence": [
+        "在示意图中区分细菌和酵母菌",
+        "说明病毒不能独立完成生命活动的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:microbes#identify-cellular-organization",
+          "name": "辨别细胞结构",
+          "nameEn": "Identify cellular organization"
+        },
+        {
+          "id": "cn:bio:g7:microbes#compare-nuclear-organization",
+          "name": "比较核结构",
+          "nameEn": "Compare nuclear organization"
+        },
+        {
+          "id": "cn:bio:g7:microbes#explain-viral-dependence-on-host-cells",
+          "name": "解释病毒依赖性",
+          "nameEn": "Explain viral dependence on host cells"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:cell-structures",
+          "strength": "hard",
+          "reason": "识别细胞核是比较微生物的依据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:classification",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学七上·第二单元 多种多样的生物",
+      "name": "生物分类等级与简易检索表",
+      "nameEn": "Taxonomic Ranks and Simple Biological Keys",
+      "description": "从共有特征判断分类层级，用成对的区别特征逐步鉴别生物。",
+      "keywords": [
+        "分类单位",
+        "种",
+        "检索表",
+        "亲缘关系"
+      ],
+      "evidence": [
+        "为四种校园植物编制检索表",
+        "从分类表判断哪两种动物亲缘更近"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:classification#order-taxonomic-ranks",
+          "name": "排列分类单位",
+          "nameEn": "Order taxonomic ranks"
+        },
+        {
+          "id": "cn:bio:g7:classification#select-diagnostic-traits",
+          "name": "选择鉴别特征",
+          "nameEn": "Select diagnostic traits"
+        },
+        {
+          "id": "cn:bio:g7:classification#follow-a-dichotomous-key",
+          "name": "使用二歧检索表",
+          "nameEn": "Follow a dichotomous key"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:plant-groups",
+          "strength": "hard",
+          "reason": "植物特征可用来设计检索分支。"
+        },
+        {
+          "id": "cn:bio:g7:animal-groups",
+          "strength": "soft",
+          "reason": "动物类群提供比较分类层级的实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:angiosperm-cycle",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第三单元 植物的生活",
+      "name": "被子植物从种子萌发到开花结果",
+      "nameEn": "From Seed Germination to Fruiting in Angiosperms",
+      "description": "追踪胚发育成植株、花形成果实和种子的过程。",
+      "keywords": [
+        "胚",
+        "种子萌发",
+        "传粉",
+        "受精",
+        "胚珠",
+        "子房"
+      ],
+      "evidence": [
+        "指出萌发时最先突破种皮的结构",
+        "把胚珠和子房壁连到对应的成熟结构"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:angiosperm-cycle#identify-seed-parts",
+          "name": "辨认种子结构",
+          "nameEn": "Identify seed parts"
+        },
+        {
+          "id": "cn:bio:g7:angiosperm-cycle#analyze-germination-conditions",
+          "name": "分析萌发条件",
+          "nameEn": "Analyze germination conditions"
+        },
+        {
+          "id": "cn:bio:g7:angiosperm-cycle#distinguish-pollination-from-fertilization",
+          "name": "区分传粉与受精",
+          "nameEn": "Distinguish pollination from fertilization"
+        },
+        {
+          "id": "cn:bio:g7:angiosperm-cycle#trace-fruit-formation",
+          "name": "追踪花的发育",
+          "nameEn": "Trace fruit formation"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:plant-groups",
+          "strength": "hard",
+          "reason": "被子植物的种子和果实是生活史的线索。"
+        },
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "soft",
+          "reason": "植株生长依赖分裂与分化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:transpiration",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第三单元 植物的生活",
+      "name": "根系吸水、导管运输与叶片蒸腾",
+      "nameEn": "Root Uptake, Xylem Transport and Leaf Transpiration",
+      "description": "沿根毛到气孔的路线解释植物体内水分的运输和散失。",
+      "keywords": [
+        "根毛",
+        "导管",
+        "气孔",
+        "蒸腾作用"
+      ],
+      "evidence": [
+        "在植株图上画出水分路径",
+        "解释移栽幼苗时适当去叶的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:transpiration#locate-water-uptake",
+          "name": "定位吸水部位",
+          "nameEn": "Locate water uptake"
+        },
+        {
+          "id": "cn:bio:g7:transpiration#trace-water-through-xylem",
+          "name": "追踪导管水流",
+          "nameEn": "Trace water through xylem"
+        },
+        {
+          "id": "cn:bio:g7:transpiration#relate-stomatal-opening-to-water-loss",
+          "name": "解释气孔开闭",
+          "nameEn": "Relate stomatal opening to water loss"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:angiosperm-cycle",
+          "strength": "hard",
+          "reason": "根和叶在幼苗生长中承担不同功能。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:leaf-photosynthesis",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第三单元 植物的生活",
+      "name": "绿叶制造有机物的实验证据",
+      "nameEn": "Evidence for Organic Matter Production in Green Leaves",
+      "description": "用局部遮光前后的淀粉检测结果判断光对绿叶制造有机物的影响。",
+      "keywords": [
+        "光合作用",
+        "淀粉",
+        "叶绿体",
+        "遮光对照"
+      ],
+      "evidence": [
+        "预测同一叶片遮光区与见光区的颜色差异",
+        "说明实验能支持的结论及其范围"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:leaf-photosynthesis#explain-initial-dark-treatment",
+          "name": "说明暗处理目的",
+          "nameEn": "Explain initial dark treatment"
+        },
+        {
+          "id": "cn:bio:g7:leaf-photosynthesis#identify-control-areas",
+          "name": "识别对照区域",
+          "nameEn": "Identify control areas"
+        },
+        {
+          "id": "cn:bio:g7:leaf-photosynthesis#interpret-starch-tests",
+          "name": "解读淀粉检测",
+          "nameEn": "Interpret starch tests"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:cell-structures",
+          "strength": "hard",
+          "reason": "叶绿体是光合作用的场所。"
+        },
+        {
+          "id": "cn:bio:g7:transpiration",
+          "strength": "soft",
+          "reason": "水分和气体经不同结构进入叶片。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:plant-respiration",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第三单元 植物的生活",
+      "name": "植物呼吸作用与有机物消耗",
+      "nameEn": "Plant Respiration and Organic Matter Use",
+      "description": "联系种子萌发和根的生长，比较植物呼吸与光合作用的物质变化。",
+      "keywords": [
+        "呼吸作用",
+        "萌发种子",
+        "氧气",
+        "二氧化碳"
+      ],
+      "evidence": [
+        "依据萌发种子放热数据判断能量变化",
+        "说明夜间叶片仍会释放二氧化碳的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:plant-respiration#interpret-oxygen-uptake",
+          "name": "分析耗氧证据",
+          "nameEn": "Interpret oxygen uptake"
+        },
+        {
+          "id": "cn:bio:g7:plant-respiration#compare-gas-exchange",
+          "name": "比较气体收支",
+          "nameEn": "Compare gas exchange"
+        },
+        {
+          "id": "cn:bio:g7:plant-respiration#explain-root-oxygen-needs",
+          "name": "解释根系需氧",
+          "nameEn": "Explain root oxygen needs"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:leaf-photosynthesis",
+          "strength": "hard",
+          "reason": "光合产物是呼吸作用的物质来源。"
+        },
+        {
+          "id": "cn:bio:g7:angiosperm-cycle",
+          "strength": "soft",
+          "reason": "萌发为观察呼吸提供实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:human-development",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第四单元 人体生理与健康（一）",
+      "name": "人的生殖过程与青春期发育",
+      "nameEn": "Human Reproduction and Pubertal Development",
+      "description": "按时间顺序描述受精、胚胎发育和青春期的主要变化。",
+      "keywords": [
+        "生殖细胞",
+        "受精卵",
+        "胎盘",
+        "青春期"
+      ],
+      "evidence": [
+        "区分受精与胚胎着床的场所",
+        "用箭头标明胎盘两侧的物质交换方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:human-development#identify-reproductive-organs",
+          "name": "识别生殖器官",
+          "nameEn": "Identify reproductive organs"
+        },
+        {
+          "id": "cn:bio:g7:human-development#trace-embryonic-development",
+          "name": "追踪胚胎发育",
+          "nameEn": "Trace embryonic development"
+        },
+        {
+          "id": "cn:bio:g7:human-development#describe-pubertal-changes",
+          "name": "概括青春期变化",
+          "nameEn": "Describe pubertal changes"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "hard",
+          "reason": "受精卵经分裂分化形成组织器官。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:digestion",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第四单元 人体生理与健康（一）",
+      "name": "人体营养物质的消化与吸收",
+      "nameEn": "Human Digestion and Nutrient Absorption",
+      "description": "沿消化道追踪三类营养物质的分解和吸收。",
+      "keywords": [
+        "淀粉",
+        "蛋白质",
+        "脂肪",
+        "消化液",
+        "小肠绒毛"
+      ],
+      "evidence": [
+        "从曲线判断淀粉开始消化的位置",
+        "解释小肠绒毛如何增大吸收面积"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:digestion#identify-nutrients",
+          "name": "识别营养成分",
+          "nameEn": "Identify nutrients"
+        },
+        {
+          "id": "cn:bio:g7:digestion#trace-digestion-products",
+          "name": "追踪消化产物",
+          "nameEn": "Trace digestion products"
+        },
+        {
+          "id": "cn:bio:g7:digestion#relate-villi-to-absorption",
+          "name": "解释小肠结构",
+          "nameEn": "Relate villi to absorption"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "soft",
+          "reason": "消化系统由多个器官共同组成。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:lung-exchange",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第四单元 人体生理与健康（一）",
+      "name": "肺通气与肺泡内的气体交换",
+      "nameEn": "Human Ventilation and Alveolar Gas Exchange",
+      "description": "联系胸廓容积变化和肺泡结构，说明氧气进入血液的过程。",
+      "keywords": [
+        "膈肌",
+        "胸廓",
+        "肺泡",
+        "气体扩散"
+      ],
+      "evidence": [
+        "根据膈肌位置判断吸气或呼气",
+        "画出氧气和二氧化碳跨肺泡壁的方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:lung-exchange#identify-breathing-phases",
+          "name": "判断呼吸阶段",
+          "nameEn": "Identify breathing phases"
+        },
+        {
+          "id": "cn:bio:g7:lung-exchange#analyze-thoracic-volume-changes",
+          "name": "分析胸腔变化",
+          "nameEn": "Analyze thoracic volume changes"
+        },
+        {
+          "id": "cn:bio:g7:lung-exchange#map-gas-diffusion",
+          "name": "标记扩散方向",
+          "nameEn": "Map gas diffusion"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "soft",
+          "reason": "肺的组织结构与交换功能相适应。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:circulation",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第四单元 人体生理与健康（一）",
+      "name": "心脏结构与人体血液循环路径",
+      "nameEn": "Heart Anatomy and Human Circulatory Routes",
+      "description": "从心脏四腔出发，追踪血液流向及其含氧量变化。",
+      "keywords": [
+        "心房",
+        "心室",
+        "瓣膜",
+        "体循环",
+        "肺循环"
+      ],
+      "evidence": [
+        "画出左心室到右心房的血流路线",
+        "解释肺动脉中血液含氧较少的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:circulation#identify-heart-chambers",
+          "name": "辨认心腔",
+          "nameEn": "Identify heart chambers"
+        },
+        {
+          "id": "cn:bio:g7:circulation#trace-both-circuits",
+          "name": "追踪两条循环",
+          "nameEn": "Trace both circuits"
+        },
+        {
+          "id": "cn:bio:g7:circulation#infer-blood-oxygen-levels",
+          "name": "判断血液含氧量",
+          "nameEn": "Infer blood oxygen levels"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:lung-exchange",
+          "strength": "hard",
+          "reason": "肺泡气体交换改变血液含氧量。"
+        },
+        {
+          "id": "cn:bio:g7:digestion",
+          "strength": "soft",
+          "reason": "吸收后的营养物质随循环运输。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g7:renal-excretion",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学七下·第四单元 人体生理与健康（一）",
+      "name": "肾单位与人体尿液的形成",
+      "nameEn": "Nephrons and Human Urine Formation",
+      "description": "对照血浆、原尿和尿液成分推断滤过与重吸收的作用。",
+      "keywords": [
+        "肾小球",
+        "肾小囊",
+        "肾小管",
+        "重吸收"
+      ],
+      "evidence": [
+        "根据蛋白质含量辨别血浆与原尿",
+        "解释正常原尿中的葡萄糖为何几乎不出现在终尿中"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g7:renal-excretion#locate-nephron-structures",
+          "name": "定位肾单位结构",
+          "nameEn": "Locate nephron structures"
+        },
+        {
+          "id": "cn:bio:g7:renal-excretion#analyze-filtration",
+          "name": "分析滤过",
+          "nameEn": "Analyze filtration"
+        },
+        {
+          "id": "cn:bio:g7:renal-excretion#infer-reabsorption",
+          "name": "推断重吸收",
+          "nameEn": "Infer reabsorption"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:circulation",
+          "strength": "hard",
+          "reason": "肾小球的血液来源需联系体循环。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:reflex-motion",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学八上·第四单元 人体生理与健康（二）",
+      "name": "人体感知、反射弧与骨骼肌运动",
+      "nameEn": "Human Sensation, Reflex Arcs and Skeletal Motion",
+      "description": "从感受刺激到肌肉收缩，解释神经系统如何支配运动。",
+      "keywords": [
+        "感受器",
+        "反射弧",
+        "神经系统",
+        "关节",
+        "骨骼肌"
+      ],
+      "evidence": [
+        "画出缩手反射的信号路径",
+        "说明屈肘时两组肌肉的活动差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:reflex-motion#identify-sensory-structures",
+          "name": "辨认感觉结构",
+          "nameEn": "Identify sensory structures"
+        },
+        {
+          "id": "cn:bio:g8:reflex-motion#sequence-a-reflex-arc",
+          "name": "排列反射弧环节",
+          "nameEn": "Sequence a reflex arc"
+        },
+        {
+          "id": "cn:bio:g8:reflex-motion#analyze-opposing-muscle-groups",
+          "name": "分析肌群配合",
+          "nameEn": "Analyze opposing muscle groups"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "hard",
+          "reason": "神经和肌肉属于不同组织。"
+        },
+        {
+          "id": "cn:bio:g7:animal-groups",
+          "strength": "soft",
+          "reason": "运动器官与运动方式相关。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:endocrine",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学八上·第四单元 人体生理与健康（二）",
+      "name": "人体内分泌腺与激素调节",
+      "nameEn": "Human Endocrine Glands and Hormonal Control",
+      "description": "根据分泌部位、运输方式和作用对象比较激素调节与神经调节。",
+      "keywords": [
+        "内分泌腺",
+        "生长激素",
+        "胰岛素",
+        "甲状腺激素"
+      ],
+      "evidence": [
+        "解释激素如何到达作用部位",
+        "据表区分生长激素和胰岛素的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:endocrine#locate-endocrine-glands",
+          "name": "定位内分泌腺",
+          "nameEn": "Locate endocrine glands"
+        },
+        {
+          "id": "cn:bio:g8:endocrine#match-hormones-to-functions",
+          "name": "匹配激素功能",
+          "nameEn": "Match hormones to functions"
+        },
+        {
+          "id": "cn:bio:g8:endocrine#compare-modes-of-regulation",
+          "name": "比较调节方式",
+          "nameEn": "Compare modes of regulation"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:circulation",
+          "strength": "hard",
+          "reason": "激素经血液运输。"
+        },
+        {
+          "id": "cn:bio:g8:reflex-motion",
+          "strength": "soft",
+          "reason": "神经反射可作调节速度的参照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:infection-immunity",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学八上·第四单元 人体生理与健康（二）",
+      "name": "传染病流行环节与人体免疫",
+      "nameEn": "Links in Disease Transmission and Human Immunity",
+      "description": "用流行环节和人体防线解释不同预防措施的作用。",
+      "keywords": [
+        "传染源",
+        "传播途径",
+        "易感人群",
+        "抗体",
+        "免疫规划"
+      ],
+      "evidence": [
+        "将题给预防措施对应到三个环节",
+        "区分皮肤屏障与抗体的防御特点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:infection-immunity#identify-transmission-links",
+          "name": "区分流行环节",
+          "nameEn": "Identify transmission links"
+        },
+        {
+          "id": "cn:bio:g8:infection-immunity#compare-types-of-immunity",
+          "name": "比较免疫类型",
+          "nameEn": "Compare types of immunity"
+        },
+        {
+          "id": "cn:bio:g8:infection-immunity#explain-immune-memory",
+          "name": "解释免疫记忆",
+          "nameEn": "Explain immune memory"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:microbes",
+          "strength": "hard",
+          "reason": "病原体与人体的关系是理解感染的基础。"
+        },
+        {
+          "id": "cn:bio:g7:circulation",
+          "strength": "soft",
+          "reason": "白细胞随血液循环参与防御。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:food-web",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学八上·第五单元 生物与环境",
+      "name": "生物间关系与生态系统食物网",
+      "nameEn": "Species Interactions and Ecosystem Food Webs",
+      "description": "依据取食关系构建食物网，分析某种生物数量变化的可能影响。",
+      "keywords": [
+        "生产者",
+        "消费者",
+        "分解者",
+        "食物链",
+        "食物网"
+      ],
+      "evidence": [
+        "标出草地食物网中箭头的方向",
+        "解释真菌在枯枝落叶分解中的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:food-web#classify-ecosystem-components",
+          "name": "划分生态成分",
+          "nameEn": "Classify ecosystem components"
+        },
+        {
+          "id": "cn:bio:g8:food-web#build-a-food-web-from-feeding-relationships",
+          "name": "依据取食关系构建食物网",
+          "nameEn": "Build a food web from feeding relationships"
+        },
+        {
+          "id": "cn:bio:g8:food-web#predict-population-changes",
+          "name": "预测种群变化",
+          "nameEn": "Predict population changes"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:leaf-photosynthesis",
+          "strength": "hard",
+          "reason": "绿色植物为消费者提供有机物。"
+        },
+        {
+          "id": "cn:bio:g7:microbes",
+          "strength": "soft",
+          "reason": "部分微生物承担分解功能。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:ecological-security",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版生物学八上·第五单元 生物与环境",
+      "name": "生物圈中的人类活动与生态安全",
+      "nameEn": "Human Impacts and Ecological Security in the Biosphere",
+      "description": "从栖息地变化和食物网联系判断人类活动的生态后果。",
+      "keywords": [
+        "生物圈",
+        "栖息地",
+        "生态安全",
+        "生态修复"
+      ],
+      "evidence": [
+        "比较湿地修复前后的物种记录",
+        "提出可跟踪的生态恢复指标并说明理由"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:ecological-security#identify-human-disturbance",
+          "name": "识别人为干扰",
+          "nameEn": "Identify human disturbance"
+        },
+        {
+          "id": "cn:bio:g8:ecological-security#trace-cascading-effects",
+          "name": "分析连锁影响",
+          "nameEn": "Trace cascading effects"
+        },
+        {
+          "id": "cn:bio:g8:ecological-security#select-restoration-indicators",
+          "name": "选择修复指标",
+          "nameEn": "Select restoration indicators"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:food-web",
+          "strength": "hard",
+          "reason": "食物网能解释干扰的间接影响。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:life-cycles",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学八下·第六单元 生命的延续和发展",
+      "name": "动植物的生殖方式与变态发育",
+      "nameEn": "Reproductive Modes and Metamorphosis in Plants and Animals",
+      "description": "比较是否经过两性生殖细胞结合及后代发育阶段的差别。",
+      "keywords": [
+        "有性生殖",
+        "无性生殖",
+        "嫁接",
+        "完全变态",
+        "两栖动物"
+      ],
+      "evidence": [
+        "说明嫁接与播种的生殖差别",
+        "依据有无蛹期区分两类昆虫发育过程"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:life-cycles#classify-reproductive-modes",
+          "name": "辨别生殖方式",
+          "nameEn": "Classify reproductive modes"
+        },
+        {
+          "id": "cn:bio:g8:life-cycles#sequence-insect-development",
+          "name": "排列昆虫发育阶段",
+          "nameEn": "Sequence insect development"
+        },
+        {
+          "id": "cn:bio:g8:life-cycles#compare-amphibian-life-stages",
+          "name": "比较两栖动物发育",
+          "nameEn": "Compare amphibian life stages"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:angiosperm-cycle",
+          "strength": "hard",
+          "reason": "传粉受精是植物有性生殖的实例。"
+        },
+        {
+          "id": "cn:bio:g7:animal-groups",
+          "strength": "soft",
+          "reason": "不同动物类群具有不同发育特征。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:inherited-traits",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学八下·第六单元 生命的延续和发展",
+      "name": "生物性状的遗传与变异",
+      "nameEn": "Inheritance and Variation of Biological Traits",
+      "description": "利用亲子性状记录区分遗传和变异，解释基因与环境的共同作用。",
+      "keywords": [
+        "相对性状",
+        "基因",
+        "染色体",
+        "显性",
+        "隐性",
+        "可遗传变异"
+      ],
+      "evidence": [
+        "依据给定显隐性写出可能的亲本基因组成",
+        "说明同一品种植株高度不同的可能原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:inherited-traits#identify-contrasting-traits",
+          "name": "辨认相对性状",
+          "nameEn": "Identify contrasting traits"
+        },
+        {
+          "id": "cn:bio:g8:inherited-traits#infer-allele-combinations",
+          "name": "推断基因组成",
+          "nameEn": "Infer allele combinations"
+        },
+        {
+          "id": "cn:bio:g8:inherited-traits#distinguish-sources-of-variation",
+          "name": "辨析变异来源",
+          "nameEn": "Distinguish sources of variation"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:life-cycles",
+          "strength": "hard",
+          "reason": "生殖方式影响亲子性状传递。"
+        },
+        {
+          "id": "cn:bio:g7:human-development",
+          "strength": "soft",
+          "reason": "生殖细胞连接亲子两代。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g8:biodiversity",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版生物学八下·第六单元 第三章 生物的进化、第四章 生物多样性及其保护",
+      "name": "生物进化证据与多样性保护",
+      "nameEn": "Evidence of Evolution and Biodiversity Conservation",
+      "description": "从化石和可遗传差异解释生物多样性的形成，比较保护途径。",
+      "keywords": [
+        "化石",
+        "自然选择",
+        "遗传多样性",
+        "物种多样性",
+        "就地保护"
+      ],
+      "evidence": [
+        "用不同地层的化石说明生物更替",
+        "针对栖息地破碎化说明保护区连通的意义"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g8:biodiversity#interpret-fossil-evidence",
+          "name": "解读化石证据",
+          "nameEn": "Interpret fossil evidence"
+        },
+        {
+          "id": "cn:bio:g8:biodiversity#explain-natural-selection",
+          "name": "解释自然选择",
+          "nameEn": "Explain natural selection"
+        },
+        {
+          "id": "cn:bio:g8:biodiversity#distinguish-biodiversity-levels",
+          "name": "区分多样性层次",
+          "nameEn": "Distinguish biodiversity levels"
+        },
+        {
+          "id": "cn:bio:g8:biodiversity#compare-conservation-approaches",
+          "name": "比较保护途径",
+          "nameEn": "Compare conservation approaches"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:inherited-traits",
+          "strength": "hard",
+          "reason": "自然选择以个体间可遗传差异为基础。"
+        },
+        {
+          "id": "cn:bio:g7:classification",
+          "strength": "hard",
+          "reason": "分类有助于辨认物种差别。"
+        },
+        {
+          "id": "cn:bio:g8:ecological-security",
+          "strength": "soft",
+          "reason": "保护需要考虑生物与环境的相互影响。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:cell-molecules",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第2章 组成细胞的分子",
+      "name": "细胞中的水、无机盐、糖类和脂质",
+      "nameEn": "Water, Mineral Ions, Carbohydrates and Lipids in Cells",
+      "description": "比较细胞中不同物质在溶解、储能和构成膜结构中的功能。",
+      "keywords": [
+        "自由水",
+        "结合水",
+        "无机盐",
+        "糖原",
+        "磷脂"
+      ],
+      "evidence": [
+        "据种子萌发数据解释自由水比例变化",
+        "按功能区分糖原、脂肪和磷脂"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:cell-molecules#distinguish-forms-of-cell-water",
+          "name": "辨析水的存在形式",
+          "nameEn": "Distinguish forms of cell water"
+        },
+        {
+          "id": "cn:bio:g10:cell-molecules#explain-ion-functions",
+          "name": "分析离子功能",
+          "nameEn": "Explain ion functions"
+        },
+        {
+          "id": "cn:bio:g10:cell-molecules#compare-carbohydrates-and-lipids",
+          "name": "比较糖类和脂质",
+          "nameEn": "Compare carbohydrates and lipids"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:digestion",
+          "strength": "soft",
+          "reason": "食物营养成分可与细胞组成联系。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:macromolecules",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第2章 组成细胞的分子",
+      "name": "蛋白质与核酸的单体和分子结构",
+      "nameEn": "Monomers and Molecular Structure of Proteins and Nucleic Acids",
+      "description": "从单体连接方式分析生物大分子的结构多样性。",
+      "keywords": [
+        "氨基酸",
+        "肽键",
+        "脱水缩合",
+        "核苷酸",
+        "DNA",
+        "RNA"
+      ],
+      "evidence": [
+        "由氨基酸数和直链数计算脱水数",
+        "标出两类核酸的糖和碱基差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:macromolecules#identify-amino-acid-structure",
+          "name": "识别氨基酸通式",
+          "nameEn": "Identify amino acid structure"
+        },
+        {
+          "id": "cn:bio:g10:macromolecules#count-peptide-bonds",
+          "name": "计算肽键数",
+          "nameEn": "Count peptide bonds"
+        },
+        {
+          "id": "cn:bio:g10:macromolecules#compare-nucleotides",
+          "name": "比较核苷酸",
+          "nameEn": "Compare nucleotides"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:cell-molecules",
+          "strength": "soft",
+          "reason": "生物分子组成可按元素和功能比较。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:membrane",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第3章 细胞的基本结构",
+      "name": "细胞膜的流动镶嵌模型与信息交流",
+      "nameEn": "Cell Membrane Fluidity, Mosaic Structure and Signaling",
+      "description": "根据膜成分和实验现象建立膜结构模型，解释细胞边界功能。",
+      "keywords": [
+        "磷脂双分子层",
+        "膜蛋白",
+        "糖被",
+        "流动性"
+      ],
+      "evidence": [
+        "画出亲水头部朝向",
+        "根据荧光标记分布说明膜的流动性"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:membrane#orient-phospholipids",
+          "name": "排列磷脂",
+          "nameEn": "Orient phospholipids"
+        },
+        {
+          "id": "cn:bio:g10:membrane#interpret-cell-fusion-evidence",
+          "name": "解读融合实验",
+          "nameEn": "Interpret cell fusion evidence"
+        },
+        {
+          "id": "cn:bio:g10:membrane#locate-recognition-sites",
+          "name": "定位识别结构",
+          "nameEn": "Locate recognition sites"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:cell-molecules",
+          "strength": "hard",
+          "reason": "磷脂的性质决定膜的基本支架。"
+        },
+        {
+          "id": "cn:bio:g10:macromolecules",
+          "strength": "hard",
+          "reason": "膜蛋白的结构与功能相联系。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:organelles",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第3章 细胞的基本结构",
+      "name": "细胞器分工、细胞核与生物膜系统",
+      "nameEn": "Organelle Functions, the Nucleus and the Endomembrane System",
+      "description": "追踪分泌蛋白的合成运输路线，联系核质交流和细胞器协作。",
+      "keywords": [
+        "核糖体",
+        "内质网",
+        "高尔基体",
+        "囊泡",
+        "细胞核"
+      ],
+      "evidence": [
+        "根据标记出现顺序判断囊泡去向",
+        "说明核膜与内质网的结构联系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:organelles#identify-organelles",
+          "name": "识别细胞器",
+          "nameEn": "Identify organelles"
+        },
+        {
+          "id": "cn:bio:g10:organelles#trace-secretory-proteins",
+          "name": "追踪分泌蛋白",
+          "nameEn": "Trace secretory proteins"
+        },
+        {
+          "id": "cn:bio:g10:organelles#explain-nuclear-pore-function",
+          "name": "解释核孔功能",
+          "nameEn": "Explain nuclear pore function"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:membrane",
+          "strength": "hard",
+          "reason": "膜的流动性解释囊泡融合。"
+        },
+        {
+          "id": "cn:bio:g10:macromolecules",
+          "strength": "hard",
+          "reason": "分泌蛋白由氨基酸连接而成。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:transport",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第4章 细胞的物质输入和输出",
+      "name": "物质跨膜运输与植物细胞质壁分离",
+      "nameEn": "Membrane Transport and Plasmolysis in Plant Cells",
+      "description": "结合浓度梯度、转运蛋白与能量需求判别运输方式。",
+      "keywords": [
+        "渗透作用",
+        "协助扩散",
+        "主动运输",
+        "质壁分离",
+        "胞吞"
+      ],
+      "evidence": [
+        "根据外液变化预测液泡体积",
+        "从运输速率曲线辨别载体限制"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:transport#predict-osmotic-flow",
+          "name": "判断水流方向",
+          "nameEn": "Predict osmotic flow"
+        },
+        {
+          "id": "cn:bio:g10:transport#recognize-plasmolysis",
+          "name": "判读质壁分离",
+          "nameEn": "Recognize plasmolysis"
+        },
+        {
+          "id": "cn:bio:g10:transport#compare-transport-mechanisms",
+          "name": "比较跨膜机制",
+          "nameEn": "Compare transport mechanisms"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:membrane",
+          "strength": "hard",
+          "reason": "脂双层和转运蛋白决定物质通行方式。"
+        },
+        {
+          "id": "cn:bio:g7:transpiration",
+          "strength": "soft",
+          "reason": "根毛吸水提供渗透实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:enzyme-atp",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第5章 细胞的能量供应和利用",
+      "name": "酶的催化特性与ATP驱动的细胞活动",
+      "nameEn": "Enzyme Catalysis and ATP-Powered Cellular Work",
+      "description": "从反应速率和能量转化区分酶的催化作用与ATP的供能作用。",
+      "keywords": [
+        "活化能",
+        "酶活性",
+        "专一性",
+        "ATP",
+        "ADP"
+      ],
+      "evidence": [
+        "比较两条反应路径的能垒",
+        "用ATP水解说明主动运输所需能量的来源"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:enzyme-atp#read-activation-energy-diagrams",
+          "name": "解读活化能图",
+          "nameEn": "Read activation energy diagrams"
+        },
+        {
+          "id": "cn:bio:g10:enzyme-atp#analyze-enzyme-activity-curves",
+          "name": "分析酶活性曲线",
+          "nameEn": "Analyze enzyme activity curves"
+        },
+        {
+          "id": "cn:bio:g10:enzyme-atp#explain-atp-cycling",
+          "name": "解释ATP循环",
+          "nameEn": "Explain ATP cycling"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:macromolecules",
+          "strength": "hard",
+          "reason": "多数酶的本质是蛋白质。"
+        },
+        {
+          "id": "cn:bio:g10:transport",
+          "strength": "soft",
+          "reason": "主动运输是耗能过程的实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:cellular-respiration",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第5章 细胞的能量供应和利用",
+      "name": "细胞呼吸途径与耗氧产气量计算",
+      "nameEn": "Cellular Respiration Pathways and Gas Balance Calculations",
+      "description": "按阶段追踪葡萄糖分解的场所和产物，利用气体量推断呼吸途径。",
+      "keywords": [
+        "糖酵解",
+        "线粒体",
+        "有氧呼吸",
+        "无氧呼吸",
+        "葡萄糖"
+      ],
+      "evidence": [
+        "标注有氧呼吸中氧参与的阶段",
+        "由酵母菌耗氧量与产气量估算两条途径的葡萄糖消耗量"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:cellular-respiration#locate-respiratory-stages",
+          "name": "定位反应阶段",
+          "nameEn": "Locate respiratory stages"
+        },
+        {
+          "id": "cn:bio:g10:cellular-respiration#compare-anaerobic-products",
+          "name": "比较无氧产物",
+          "nameEn": "Compare anaerobic products"
+        },
+        {
+          "id": "cn:bio:g10:cellular-respiration#quantify-substrate-use",
+          "name": "计算呼吸底物",
+          "nameEn": "Quantify substrate use"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:organelles",
+          "strength": "hard",
+          "reason": "呼吸阶段分布在细胞质基质和线粒体。"
+        },
+        {
+          "id": "cn:bio:g10:enzyme-atp",
+          "strength": "hard",
+          "reason": "呼吸释放的能量可用于合成ATP。"
+        },
+        {
+          "id": "cn:bio:g7:plant-respiration",
+          "strength": "soft",
+          "reason": "植物呼吸现象提供实验证据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:photosynthesis",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第5章 细胞的能量供应和利用",
+      "name": "光反应、碳同化与净光合速率计算",
+      "nameEn": "Light Reactions, Carbon Fixation and Net Photosynthetic Rates",
+      "description": "联系叶绿体内的能量转移和碳转化，区分总光合速率与净光合速率。",
+      "keywords": [
+        "类囊体",
+        "光反应",
+        "暗反应",
+        "二氧化碳固定",
+        "光补偿点"
+      ],
+      "evidence": [
+        "解释突然减弱光照时三碳化合物含量的短时变化",
+        "用同温下的暗呼吸速率和净二氧化碳吸收速率估算总光合速率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:photosynthesis#trace-energy-carriers",
+          "name": "追踪能量载体",
+          "nameEn": "Trace energy carriers"
+        },
+        {
+          "id": "cn:bio:g10:photosynthesis#analyze-carbon-intermediates",
+          "name": "分析碳化合物变化",
+          "nameEn": "Analyze carbon intermediates"
+        },
+        {
+          "id": "cn:bio:g10:photosynthesis#calculate-gross-photosynthetic-rate",
+          "name": "计算总光合速率",
+          "nameEn": "Calculate gross photosynthetic rate"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:cellular-respiration",
+          "strength": "hard",
+          "reason": "净气体交换包含呼吸消耗。"
+        },
+        {
+          "id": "cn:bio:g10:organelles",
+          "strength": "hard",
+          "reason": "叶绿体结构决定反应场所。"
+        },
+        {
+          "id": "cn:bio:g7:leaf-photosynthesis",
+          "strength": "soft",
+          "reason": "绿叶实验说明光合产物的来源。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:mitosis",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第6章 细胞的生命历程",
+      "name": "有丝分裂图像与细胞周期数量变化",
+      "nameEn": "Mitotic Stages and Cell Cycle Counts",
+      "description": "按着丝粒位置和染色体形态判断分裂时期，分析数量曲线。",
+      "keywords": [
+        "分裂间期",
+        "着丝粒",
+        "染色单体",
+        "核DNA",
+        "细胞周期"
+      ],
+      "evidence": [
+        "按时间排列根尖分生区图像",
+        "解释后期染色体数目暂时加倍的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:mitosis#identify-mitotic-phases",
+          "name": "识别分裂时期",
+          "nameEn": "Identify mitotic phases"
+        },
+        {
+          "id": "cn:bio:g10:mitosis#count-chromosomes",
+          "name": "统计染色体",
+          "nameEn": "Count chromosomes"
+        },
+        {
+          "id": "cn:bio:g10:mitosis#interpret-nuclear-dna-curves",
+          "name": "判读核DNA曲线",
+          "nameEn": "Interpret nuclear DNA curves"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:organization",
+          "strength": "hard",
+          "reason": "细胞分裂产生子细胞。"
+        },
+        {
+          "id": "cn:bio:g10:organelles",
+          "strength": "hard",
+          "reason": "染色质是细胞核的重要组成。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:cell-fates",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修1《分子与细胞》·第6章 细胞的生命历程",
+      "name": "细胞分化、衰老与程序性死亡",
+      "nameEn": "Cell Differentiation, Senescence and Programmed Death",
+      "description": "结合组织更新比较细胞数目、功能和存活状态的变化。",
+      "keywords": [
+        "选择性表达",
+        "全能性",
+        "细胞衰老",
+        "细胞凋亡"
+      ],
+      "evidence": [
+        "说明同一个体不同细胞蛋白质种类有差异的原因",
+        "用胚胎发育实例解释凋亡的意义"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:cell-fates#explain-differentiation",
+          "name": "解释分化机制",
+          "nameEn": "Explain differentiation"
+        },
+        {
+          "id": "cn:bio:g10:cell-fates#recognize-senescence",
+          "name": "识别衰老特征",
+          "nameEn": "Recognize senescence"
+        },
+        {
+          "id": "cn:bio:g10:cell-fates#distinguish-apoptosis-from-necrosis",
+          "name": "辨析凋亡与坏死",
+          "nameEn": "Distinguish apoptosis from necrosis"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:mitosis",
+          "strength": "hard",
+          "reason": "增殖与分化对组织的作用不同。"
+        },
+        {
+          "id": "cn:bio:g10:macromolecules",
+          "strength": "soft",
+          "reason": "蛋白质差异可反映功能分化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:segregation",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第1章 遗传因子的发现",
+      "name": "一对相对性状的遗传与分离定律",
+      "nameEn": "Single-Trait Crosses and the Law of Segregation",
+      "description": "利用假说演绎法解释一对遗传因子的传递及后代比例。",
+      "keywords": [
+        "纯合子",
+        "杂合子",
+        "分离定律",
+        "测交",
+        "性状分离"
+      ],
+      "evidence": [
+        "列出杂合子产生的配子种类",
+        "用测交后代数据判断显性亲本的基因型"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:segregation#draw-genetic-crosses",
+          "name": "书写遗传图解",
+          "nameEn": "Draw genetic crosses"
+        },
+        {
+          "id": "cn:bio:g10:segregation#predict-testcross-outcomes",
+          "name": "预测测交结果",
+          "nameEn": "Predict testcross outcomes"
+        },
+        {
+          "id": "cn:bio:g10:segregation#evaluate-segregation-ratios",
+          "name": "检验分离比",
+          "nameEn": "Evaluate segregation ratios"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:inherited-traits",
+          "strength": "hard",
+          "reason": "相对性状和显隐性是遗传图解的基础。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:assortment",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第1章 遗传因子的发现",
+      "name": "两对性状的自由组合与遗传概率",
+      "nameEn": "Independent Assortment and Dihybrid Probabilities",
+      "description": "在独立遗传条件下拆分两对性状，合并单对性状的概率。",
+      "keywords": [
+        "自由组合定律",
+        "双杂合子",
+        "配子比例",
+        "独立遗传"
+      ],
+      "evidence": [
+        "说明双杂合子自交后代出现9∶3∶3∶1表型比的条件",
+        "计算双杂合子测交后代出现特定表型的概率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:assortment#check-independence-assumptions",
+          "name": "判断适用条件",
+          "nameEn": "Check independence assumptions"
+        },
+        {
+          "id": "cn:bio:g10:assortment#enumerate-gamete-combinations",
+          "name": "列举配子组合",
+          "nameEn": "Enumerate gamete combinations"
+        },
+        {
+          "id": "cn:bio:g10:assortment#combine-trait-probabilities",
+          "name": "合并性状概率",
+          "nameEn": "Combine trait probabilities"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:segregation",
+          "strength": "hard",
+          "reason": "两对性状可分别按分离定律分析。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:meiosis",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第2章 基因和染色体的关系",
+      "name": "减数分裂、配子形成与受精作用",
+      "nameEn": "Meiosis, Gamete Formation and Fertilization",
+      "description": "追踪两次分裂中同源染色体和姐妹染色单体的分离及受精后的数目恢复。",
+      "keywords": [
+        "同源染色体",
+        "联会",
+        "四分体",
+        "减数分裂",
+        "受精"
+      ],
+      "evidence": [
+        "区分减数第一次分裂后期和有丝分裂后期图像",
+        "用染色体行为解释等位基因分离"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:meiosis#identify-synapsis",
+          "name": "识别联会",
+          "nameEn": "Identify synapsis"
+        },
+        {
+          "id": "cn:bio:g10:meiosis#compare-meiotic-divisions",
+          "name": "比较两次分裂",
+          "nameEn": "Compare meiotic divisions"
+        },
+        {
+          "id": "cn:bio:g10:meiosis#predict-chromosome-restoration",
+          "name": "推演受精结果",
+          "nameEn": "Predict chromosome restoration"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:mitosis",
+          "strength": "hard",
+          "reason": "有丝分裂提供染色体行为参照。"
+        },
+        {
+          "id": "cn:bio:g10:assortment",
+          "strength": "soft",
+          "reason": "非同源染色体的组合可解释独立遗传。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:sex-linkage",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第2章第3节 伴性遗传、第5章第3节 人类遗传病",
+      "name": "伴性遗传与人类遗传病系谱分析",
+      "nameEn": "Sex Linkage and Human Genetic Pedigrees",
+      "description": "在给定遗传假设下依据系谱排除不相容的遗传方式。",
+      "keywords": [
+        "伴性遗传",
+        "X染色体",
+        "遗传系谱图",
+        "携带者",
+        "单基因遗传病"
+      ],
+      "evidence": [
+        "依据父子传递信息检验伴X假设",
+        "列出符合系谱的可能基因型并说明限制"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:sex-linkage#read-pedigree-relationships",
+          "name": "识别亲子关系",
+          "nameEn": "Read pedigree relationships"
+        },
+        {
+          "id": "cn:bio:g10:sex-linkage#infer-inheritance-patterns",
+          "name": "推断遗传方式",
+          "nameEn": "Infer inheritance patterns"
+        },
+        {
+          "id": "cn:bio:g10:sex-linkage#calculate-conditional-inheritance-probabilities",
+          "name": "计算条件概率",
+          "nameEn": "Calculate conditional inheritance probabilities"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:meiosis",
+          "strength": "hard",
+          "reason": "性染色体随配子传递。"
+        },
+        {
+          "id": "cn:bio:g10:segregation",
+          "strength": "hard",
+          "reason": "基因型与表型关系用于排除假设。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:dna",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第3章 基因的本质",
+      "name": "DNA双螺旋结构与半保留复制",
+      "nameEn": "DNA Double Helix and Semiconservative Replication",
+      "description": "用碱基配对和模板关系解释双链DNA的稳定性与复制结果。",
+      "keywords": [
+        "碱基互补配对",
+        "双螺旋",
+        "半保留复制",
+        "脱氧核苷酸"
+      ],
+      "evidence": [
+        "由双链中腺嘌呤比例计算胞嘧啶比例",
+        "在复制两轮的模型中标出原有链"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:dna#label-antiparallel-strands",
+          "name": "标注反向平行链",
+          "nameEn": "Label antiparallel strands"
+        },
+        {
+          "id": "cn:bio:g10:dna#calculate-base-proportions",
+          "name": "计算碱基比例",
+          "nameEn": "Calculate base proportions"
+        },
+        {
+          "id": "cn:bio:g10:dna#trace-parental-strands",
+          "name": "追踪亲代链",
+          "nameEn": "Trace parental strands"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:macromolecules",
+          "strength": "hard",
+          "reason": "核苷酸构成DNA长链。"
+        },
+        {
+          "id": "cn:bio:g10:mitosis",
+          "strength": "soft",
+          "reason": "分裂前核DNA含量加倍源于复制。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:gene-expression",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第4章 基因的表达",
+      "name": "基因表达与中心法则中的信息流",
+      "nameEn": "Gene Expression and Information Flow in the Central Dogma",
+      "description": "用信息流向区分复制、转录与翻译，解释基因如何影响性状。",
+      "keywords": [
+        "转录",
+        "翻译",
+        "密码子",
+        "核糖体",
+        "中心法则"
+      ],
+      "evidence": [
+        "在概念图中标注各信息传递过程",
+        "解释同一基因组如何形成不同细胞类型"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:gene-expression#match-templates-to-products",
+          "name": "区分模板与产物",
+          "nameEn": "Match templates to products"
+        },
+        {
+          "id": "cn:bio:g10:gene-expression#read-a-codon-table",
+          "name": "解读密码子表",
+          "nameEn": "Read a codon table"
+        },
+        {
+          "id": "cn:bio:g10:gene-expression#relate-genes-to-traits",
+          "name": "联系基因与性状",
+          "nameEn": "Relate genes to traits"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:dna",
+          "strength": "hard",
+          "reason": "互补配对参与遗传信息传递。"
+        },
+        {
+          "id": "cn:bio:g10:macromolecules",
+          "strength": "hard",
+          "reason": "氨基酸是翻译产物的组成单位。"
+        },
+        {
+          "id": "cn:bio:g10:cell-fates",
+          "strength": "soft",
+          "reason": "细胞分化体现基因选择性表达。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:genetic-variation",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第5章 基因突变及其他变异",
+      "name": "基因突变、基因重组与染色体变异",
+      "nameEn": "Gene Mutation, Recombination and Chromosomal Variation",
+      "description": "按变化层次和发生环节区分可遗传变异的来源。",
+      "keywords": [
+        "基因突变",
+        "基因重组",
+        "染色体结构变异",
+        "染色体数目变异"
+      ],
+      "evidence": [
+        "依据示意图区分片段缺失与染色体数目减少",
+        "解释基因重组如何产生新的性状组合"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:genetic-variation#distinguish-scales-of-variation",
+          "name": "区分变异尺度",
+          "nameEn": "Distinguish scales of variation"
+        },
+        {
+          "id": "cn:bio:g10:genetic-variation#explain-recombination",
+          "name": "解释重组来源",
+          "nameEn": "Explain recombination"
+        },
+        {
+          "id": "cn:bio:g10:genetic-variation#interpret-karyotypes",
+          "name": "判读染色体组型",
+          "nameEn": "Interpret karyotypes"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:meiosis",
+          "strength": "hard",
+          "reason": "减数分裂可产生基因重组。"
+        },
+        {
+          "id": "cn:bio:g10:gene-expression",
+          "strength": "hard",
+          "reason": "基因表达连接序列变化和性状。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g10:population-evolution",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学必修2《遗传与进化》·第6章 生物的进化",
+      "name": "种群基因频率变化与物种形成",
+      "nameEn": "Allele Frequency Change and Speciation",
+      "description": "用种群遗传数据说明选择对基因频率的影响，分析隔离与物种形成的关系。",
+      "keywords": [
+        "种群",
+        "基因频率",
+        "自然选择",
+        "生殖隔离",
+        "协同进化"
+      ],
+      "evidence": [
+        "由基因型统计表计算两代等位基因频率",
+        "说明地理隔离为何不必然导致新物种形成"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g10:population-evolution#compute-allele-frequencies",
+          "name": "计算基因频率",
+          "nameEn": "Compute allele frequencies"
+        },
+        {
+          "id": "cn:bio:g10:population-evolution#infer-selection-pressures",
+          "name": "分析选择方向",
+          "nameEn": "Infer selection pressures"
+        },
+        {
+          "id": "cn:bio:g10:population-evolution#distinguish-barriers-to-gene-flow",
+          "name": "辨析隔离类型",
+          "nameEn": "Distinguish barriers to gene flow"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:genetic-variation",
+          "strength": "hard",
+          "reason": "可遗传变异为进化提供原材料。"
+        },
+        {
+          "id": "cn:bio:g8:biodiversity",
+          "strength": "soft",
+          "reason": "化石和多样性提供进化背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:internal-balance",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修1《稳态与调节》·第1章 人体的内环境与稳态",
+      "name": "内环境组成与稳态的动态维持",
+      "nameEn": "Extracellular Fluids and Dynamic Homeostasis",
+      "description": "从细胞外液之间的交换和理化指标波动解释动态平衡。",
+      "keywords": [
+        "血浆",
+        "组织液",
+        "淋巴液",
+        "渗透压",
+        "稳态"
+      ],
+      "evidence": [
+        "画出组织液与血浆的双向联系",
+        "从时间序列判断某指标是否围绕一定范围波动"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:internal-balance#distinguish-fluid-compartments",
+          "name": "区分体液区室",
+          "nameEn": "Distinguish fluid compartments"
+        },
+        {
+          "id": "cn:bio:g11:internal-balance#map-fluid-exchanges",
+          "name": "图示物质交换",
+          "nameEn": "Map fluid exchanges"
+        },
+        {
+          "id": "cn:bio:g11:internal-balance#interpret-homeostatic-ranges",
+          "name": "解读稳态范围",
+          "nameEn": "Interpret homeostatic ranges"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:circulation",
+          "strength": "hard",
+          "reason": "血液连接不同组织的物质交换。"
+        },
+        {
+          "id": "cn:bio:g10:transport",
+          "strength": "hard",
+          "reason": "细胞与内环境之间存在跨膜运输。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:neural-signals",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修1《稳态与调节》·第2章 神经调节",
+      "name": "神经冲动传导与突触传递",
+      "nameEn": "Nerve Impulse Conduction and Synaptic Transmission",
+      "description": "依据膜内外电位变化和突触结构解释兴奋的传导与传递。",
+      "keywords": [
+        "静息电位",
+        "动作电位",
+        "突触",
+        "神经递质"
+      ],
+      "evidence": [
+        "指出动作电位上升阶段的主要离子流",
+        "用突触两侧结构解释传递方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:neural-signals#read-membrane-potential-traces",
+          "name": "判读电位曲线",
+          "nameEn": "Read membrane potential traces"
+        },
+        {
+          "id": "cn:bio:g11:neural-signals#infer-ion-movement",
+          "name": "分析离子流向",
+          "nameEn": "Infer ion movement"
+        },
+        {
+          "id": "cn:bio:g11:neural-signals#explain-synaptic-directionality",
+          "name": "解释单向传递",
+          "nameEn": "Explain synaptic directionality"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:reflex-motion",
+          "strength": "hard",
+          "reason": "反射弧限定兴奋经过的结构。"
+        },
+        {
+          "id": "cn:bio:g10:transport",
+          "strength": "hard",
+          "reason": "离子跨膜运动影响膜电位。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:hormonal-feedback",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修1《稳态与调节》·第3章 体液调节",
+      "name": "体液调节的反馈回路与神经协同",
+      "nameEn": "Hormonal Feedback and Neuroendocrine Coordination",
+      "description": "构建调节回路，说明神经和激素如何共同维持内环境稳定。",
+      "keywords": [
+        "血糖调节",
+        "负反馈",
+        "分级调节",
+        "水盐平衡",
+        "体温调节"
+      ],
+      "evidence": [
+        "画出餐后血糖恢复过程的反馈图",
+        "解释大量出汗后尿量变化的调节路径"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:hormonal-feedback#map-feedback-direction",
+          "name": "标注反馈方向",
+          "nameEn": "Map feedback direction"
+        },
+        {
+          "id": "cn:bio:g11:hormonal-feedback#explain-endocrine-hierarchies",
+          "name": "解释分级调节",
+          "nameEn": "Explain endocrine hierarchies"
+        },
+        {
+          "id": "cn:bio:g11:hormonal-feedback#analyze-neuroendocrine-coordination",
+          "name": "分析神经体液协同",
+          "nameEn": "Analyze neuroendocrine coordination"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g11:internal-balance",
+          "strength": "hard",
+          "reason": "稳态是反馈调节的目标。"
+        },
+        {
+          "id": "cn:bio:g8:endocrine",
+          "strength": "hard",
+          "reason": "腺体分泌激素作用于靶器官。"
+        },
+        {
+          "id": "cn:bio:g11:neural-signals",
+          "strength": "soft",
+          "reason": "神经信号参与调节激素释放。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:adaptive-immunity",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修1《稳态与调节》·第4章 免疫调节",
+      "name": "体液免疫、细胞免疫与免疫记忆",
+      "nameEn": "Humoral Immunity, Cellular Immunity and Immune Memory",
+      "description": "通过细胞间协作比较两类特异性免疫应答并解释再次应答的特点。",
+      "keywords": [
+        "抗原",
+        "B细胞",
+        "T细胞",
+        "浆细胞",
+        "记忆细胞"
+      ],
+      "evidence": [
+        "区分浆细胞与细胞毒性T细胞的作用",
+        "解读两次接触同一抗原后的抗体曲线"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:adaptive-immunity#identify-immune-cells",
+          "name": "辨认免疫细胞",
+          "nameEn": "Identify immune cells"
+        },
+        {
+          "id": "cn:bio:g11:adaptive-immunity#compare-immune-pathways",
+          "name": "对照应答途径",
+          "nameEn": "Compare immune pathways"
+        },
+        {
+          "id": "cn:bio:g11:adaptive-immunity#analyze-secondary-responses",
+          "name": "分析再次应答",
+          "nameEn": "Analyze secondary responses"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:infection-immunity",
+          "strength": "hard",
+          "reason": "人体免疫防线是区分特异性应答的基础。"
+        },
+        {
+          "id": "cn:bio:g10:membrane",
+          "strength": "soft",
+          "reason": "细胞表面识别参与免疫应答。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:plant-hormones",
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修1《稳态与调节》·第5章 植物生命活动的调节",
+      "name": "植物激素调节与向性生长",
+      "nameEn": "Plant Hormones and Tropic Growth",
+      "description": "用对照实验分析生长素分布和浓度对不同器官生长的影响。",
+      "keywords": [
+        "生长素",
+        "向光性",
+        "顶端优势",
+        "赤霉素",
+        "脱落酸"
+      ],
+      "evidence": [
+        "根据胚芽鞘处理组推断弯曲方向",
+        "从根和芽的曲线比较敏感性"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:plant-hormones#locate-light-perception",
+          "name": "辨认感光部位",
+          "nameEn": "Locate light perception"
+        },
+        {
+          "id": "cn:bio:g11:plant-hormones#analyze-concentration-effects",
+          "name": "分析浓度效应",
+          "nameEn": "Analyze concentration effects"
+        },
+        {
+          "id": "cn:bio:g11:plant-hormones#compare-plant-hormone-actions",
+          "name": "比较激素作用",
+          "nameEn": "Compare plant hormone actions"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:angiosperm-cycle",
+          "strength": "hard",
+          "reason": "根和芽是分析生长差异的对象。"
+        },
+        {
+          "id": "cn:bio:g10:cell-fates",
+          "strength": "soft",
+          "reason": "生长受细胞分裂与分化影响。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:population",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修2《生物与环境》·第1章 种群及其动态",
+      "name": "种群密度估算与数量增长模型",
+      "nameEn": "Estimating Population Density and Modeling Growth",
+      "description": "根据生物活动特点选取调查方法，用资源限制解释增长曲线。",
+      "keywords": [
+        "样方法",
+        "标记重捕法",
+        "年龄结构",
+        "环境容纳量"
+      ],
+      "evidence": [
+        "说明样方应随机选取的原因",
+        "在S形曲线上标出增长速率最大的位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:population#select-sampling-methods",
+          "name": "选择抽样方法",
+          "nameEn": "Select sampling methods"
+        },
+        {
+          "id": "cn:bio:g11:population#estimate-population-density",
+          "name": "估算种群密度",
+          "nameEn": "Estimate population density"
+        },
+        {
+          "id": "cn:bio:g11:population#interpret-growth-curves",
+          "name": "判读增长曲线",
+          "nameEn": "Interpret growth curves"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:food-web",
+          "strength": "soft",
+          "reason": "食物关系会影响种群数量。"
+        },
+        {
+          "id": "cn:bio:g10:population-evolution",
+          "strength": "soft",
+          "reason": "种群是遗传和数量研究的共同单位。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:succession",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修2《生物与环境》·第2章 群落及其演替",
+      "name": "群落空间结构与初生、次生演替",
+      "nameEn": "Community Structure and Primary and Secondary Succession",
+      "description": "根据土壤基础和物种组成的变化判断演替类型及方向。",
+      "keywords": [
+        "物种丰富度",
+        "垂直结构",
+        "种间竞争",
+        "群落演替"
+      ],
+      "evidence": [
+        "说明林下植物分层与光照的关系",
+        "比较裸岩与弃耕农田的演替起点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:succession#compare-species-richness",
+          "name": "比较物种丰富度",
+          "nameEn": "Compare species richness"
+        },
+        {
+          "id": "cn:bio:g11:succession#analyze-vertical-stratification",
+          "name": "分析垂直分层",
+          "nameEn": "Analyze vertical stratification"
+        },
+        {
+          "id": "cn:bio:g11:succession#classify-succession",
+          "name": "区分演替类型",
+          "nameEn": "Classify succession"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g11:population",
+          "strength": "hard",
+          "reason": "群落由同一区域的不同种群组成。"
+        },
+        {
+          "id": "cn:bio:g8:food-web",
+          "strength": "hard",
+          "reason": "种间关系影响群落结构。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:energy-flow",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修2《生物与环境》·第3章 生态系统及其稳定性",
+      "name": "生态系统能量流动与营养级传递效率",
+      "nameEn": "Ecosystem Energy Flow and Trophic Transfer Efficiency",
+      "description": "按营养级核算同化能量的去向，解释能量逐级递减。",
+      "keywords": [
+        "同化量",
+        "摄入量",
+        "呼吸消耗",
+        "营养级",
+        "能量传递效率"
+      ],
+      "evidence": [
+        "从摄入和粪便能量求同化量",
+        "用相邻营养级同化量计算效率"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:energy-flow#distinguish-ingestion-from-assimilation",
+          "name": "区分摄入与同化",
+          "nameEn": "Distinguish ingestion from assimilation"
+        },
+        {
+          "id": "cn:bio:g11:energy-flow#account-for-energy-losses",
+          "name": "核算能量去向",
+          "nameEn": "Account for energy losses"
+        },
+        {
+          "id": "cn:bio:g11:energy-flow#calculate-transfer-efficiency",
+          "name": "计算传递效率",
+          "nameEn": "Calculate transfer efficiency"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g8:food-web",
+          "strength": "hard",
+          "reason": "食物链确定营养级顺序。"
+        },
+        {
+          "id": "cn:bio:g10:cellular-respiration",
+          "strength": "hard",
+          "reason": "呼吸消耗是能量去向之一。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:nutrient-cycles",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修2《生物与环境》·第3章 生态系统及其稳定性",
+      "name": "生态系统物质循环、信息传递与稳定性",
+      "nameEn": "Ecosystem Nutrient Cycling, Communication and Stability",
+      "description": "追踪碳在生物群落与非生物环境间的转移，分析反馈和信息的作用。",
+      "keywords": [
+        "碳循环",
+        "分解者",
+        "信息传递",
+        "抵抗力稳定性",
+        "恢复力稳定性"
+      ],
+      "evidence": [
+        "解释碳可循环而能量单向流动的原因",
+        "从干扰前后曲线比较恢复能力"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:nutrient-cycles#diagram-the-carbon-cycle",
+          "name": "绘制碳循环图",
+          "nameEn": "Diagram the carbon cycle"
+        },
+        {
+          "id": "cn:bio:g11:nutrient-cycles#classify-ecological-signals",
+          "name": "辨析信息类型",
+          "nameEn": "Classify ecological signals"
+        },
+        {
+          "id": "cn:bio:g11:nutrient-cycles#compare-ecosystem-resilience-and-resistance",
+          "name": "比较稳定性",
+          "nameEn": "Compare ecosystem resilience and resistance"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g11:energy-flow",
+          "strength": "hard",
+          "reason": "能量流动和物质循环共享食物网路径。"
+        },
+        {
+          "id": "cn:bio:g10:photosynthesis",
+          "strength": "hard",
+          "reason": "光合作用将无机碳引入群落。"
+        },
+        {
+          "id": "cn:bio:g11:succession",
+          "strength": "soft",
+          "reason": "群落结构影响生态系统稳定性。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g11:ecological-engineering",
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修2《生物与环境》·第4章 人与环境",
+      "name": "生态工程原理与生物多样性价值",
+      "nameEn": "Ecological Engineering and the Value of Biodiversity",
+      "description": "从物质利用、物种配置和环境承载力评价生态工程案例。",
+      "keywords": [
+        "循环",
+        "协调",
+        "整体",
+        "自生",
+        "生态足迹"
+      ],
+      "evidence": [
+        "在农业系统图中指出废弃物再利用环节",
+        "依据监测资料评价湿地恢复成效"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g11:ecological-engineering#identify-ecological-design-principles",
+          "name": "辨认生态工程原理",
+          "nameEn": "Identify ecological design principles"
+        },
+        {
+          "id": "cn:bio:g11:ecological-engineering#compare-biodiversity-benefits",
+          "name": "比较多样性价值",
+          "nameEn": "Compare biodiversity benefits"
+        },
+        {
+          "id": "cn:bio:g11:ecological-engineering#assess-resource-use",
+          "name": "评价资源利用",
+          "nameEn": "Assess resource use"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g11:nutrient-cycles",
+          "strength": "hard",
+          "reason": "物质循环和稳定性决定工程效果。"
+        },
+        {
+          "id": "cn:bio:g8:biodiversity",
+          "strength": "soft",
+          "reason": "生物多样性保护是评价目标之一。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g12:fermentation",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修3《生物技术与工程》·第1章 发酵工程",
+      "name": "发酵工程的代谢基础与产业应用",
+      "nameEn": "Metabolic Principles and Uses of Fermentation Engineering",
+      "description": "从微生物代谢产物理解传统食品发酵与现代发酵工业的关系。",
+      "keywords": [
+        "传统发酵",
+        "微生物代谢",
+        "发酵工程",
+        "发酵产品"
+      ],
+      "evidence": [
+        "区分酸奶与面包中的主要发酵产物",
+        "说明发酵工业如何利用微生物代谢"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g12:fermentation#identify-fermented-foods",
+          "name": "辨认发酵食品",
+          "nameEn": "Identify fermented foods"
+        },
+        {
+          "id": "cn:bio:g12:fermentation#relate-products-to-metabolism",
+          "name": "关联代谢产物",
+          "nameEn": "Relate products to metabolism"
+        },
+        {
+          "id": "cn:bio:g12:fermentation#compare-industrial-uses",
+          "name": "比较产业用途",
+          "nameEn": "Compare industrial uses"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g7:microbes",
+          "strength": "hard",
+          "reason": "不同微生物具有不同代谢特点。"
+        },
+        {
+          "id": "cn:bio:g10:cellular-respiration",
+          "strength": "hard",
+          "reason": "无氧呼吸解释常见发酵产物。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g12:cell-engineering",
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修3《生物技术与工程》·第2章 细胞工程",
+      "name": "细胞工程中的全能性与细胞分化",
+      "nameEn": "Cell Potency and Differentiation in Cell Engineering",
+      "description": "比较植物细胞全能性与动物细胞核的发育潜能，讨论技术应用的边界。",
+      "keywords": [
+        "植物组织培养",
+        "全能性",
+        "干细胞",
+        "核移植"
+      ],
+      "evidence": [
+        "用遗传信息解释植物组织再生成株",
+        "区分核移植与受精产生胚胎的遗传来源"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g12:cell-engineering#explain-totipotency",
+          "name": "解释全能性",
+          "nameEn": "Explain totipotency"
+        },
+        {
+          "id": "cn:bio:g12:cell-engineering#distinguish-stem-cell-potentials",
+          "name": "辨析干细胞潜能",
+          "nameEn": "Distinguish stem cell potentials"
+        },
+        {
+          "id": "cn:bio:g12:cell-engineering#evaluate-cell-engineering-applications",
+          "name": "评价细胞工程应用",
+          "nameEn": "Evaluate cell engineering applications"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:cell-fates",
+          "strength": "hard",
+          "reason": "分化程度与发育潜能相关。"
+        },
+        {
+          "id": "cn:bio:g10:meiosis",
+          "strength": "soft",
+          "reason": "受精提供有性生殖的对照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:bio:g12:gene-engineering",
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中生物学选择性必修3《生物技术与工程》·第3章 基因工程、第4章 生物技术的安全性与伦理问题",
+      "name": "基因工程的遗传学原理与生物伦理",
+      "nameEn": "Genetic Principles and Ethics of Genetic Engineering",
+      "description": "联系遗传信息的通用性解释跨物种表达现象，依据证据讨论应用边界。",
+      "keywords": [
+        "基因工程",
+        "遗传信息",
+        "基因表达",
+        "生物安全",
+        "伦理"
+      ],
+      "evidence": [
+        "说明含有某基因与呈现相应性状的区别",
+        "从案例中分别提取效益证据与伦理争议"
+      ],
+      "subskills": [
+        {
+          "id": "cn:bio:g12:gene-engineering#explain-genetic-code-universality",
+          "name": "解释密码通用性",
+          "nameEn": "Explain genetic code universality"
+        },
+        {
+          "id": "cn:bio:g12:gene-engineering#distinguish-expression-from-inheritance",
+          "name": "辨析表达与遗传",
+          "nameEn": "Distinguish expression from inheritance"
+        },
+        {
+          "id": "cn:bio:g12:gene-engineering#evaluate-ethical-arguments",
+          "name": "评估伦理论据",
+          "nameEn": "Evaluate ethical arguments"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:bio:g10:gene-expression",
+          "strength": "hard",
+          "reason": "基因表达把遗传信息转为功能产物。"
+        },
+        {
+          "id": "cn:bio:g10:dna",
+          "strength": "hard",
+          "reason": "DNA的共同结构是遗传信息载体的基础。"
+        },
+        {
+          "id": "cn:bio:g12:cell-engineering",
+          "strength": "soft",
+          "reason": "细胞工程案例提供技术比较视角。"
+        }
+      ]
+    }
+  ]
+}

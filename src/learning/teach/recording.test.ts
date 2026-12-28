@@ -24,7 +24,7 @@ function slopeLesson(): LearnerRecording {
   const recording = createRecording({
     id: "rec-1",
     now,
-    topic: { text: " slope ", type: "on_map_lit", starTopicId: "mt_-3udyo6VyB" },
+    topic: { text: " slope ", type: "on_map_lit", starTopicId: "cn:math:g8:linear-functions" },
     goals: ["Find the slope from any two points", " "],
   });
   return planCards(recording, now, [

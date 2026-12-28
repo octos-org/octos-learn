@@ -125,14 +125,15 @@ export function paintAtlas(ctx: CanvasRenderingContext2D, atlas: Atlas, s: Paint
     ctx.fillRect(point.x * w, point.y * h, point.size, point.size);
   }
 
-  // Academy rings; the outermost is drawn dashed until its stars are charted.
+  // Academy rings; only unpopulated rings are dashed.
   const [cx, cy] = toScreen(s, 0, 0);
   atlas.rings.forEach((r, k) => {
     const radius = r * s.view.k * (k === 0 ? 1.02 : 1.06);
-    ctx.strokeStyle = k === 2 ? "rgba(142,161,200,0.12)" : "rgba(242,199,102,0.12)"; ctx.lineWidth = 1;
-    ctx.setLineDash(k === 2 ? [4, 10] : []); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    const hasStars = atlas.stars.some(star => star.ring === k);
+    ctx.strokeStyle = hasStars ? "rgba(242,199,102,0.12)" : "rgba(142,161,200,0.12)"; ctx.lineWidth = 1;
+    ctx.setLineDash(hasStars ? [] : [4, 10]); ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
     ctx.font = `12px ${FONT_BODY}`; ctx.fillStyle = "rgba(242,199,102,0.5)"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(`${RING_NAMES[k].name} · ${RING_NAMES[k].note}${k === 2 ? tr(" · 尚未绘制") : ""}`, cx, cy - radius - 8);
+    ctx.fillText(`${RING_NAMES[k].name} · ${RING_NAMES[k].note}${hasStars ? "" : tr(" · 尚未绘制")}`, cx, cy - radius - 8);
   });
 
   // Domain nebulae brighten as more of the domain is explored.

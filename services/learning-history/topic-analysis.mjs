@@ -55,7 +55,7 @@ export function validateAnalysisResult(input, candidate, catalog = topicCatalog(
     seen.add(unit.unit_id);
     if (unit.status === "mapped" ? !unit.topics.length || source.missing_media : unit.topics.length) fail("Uncertain material cannot produce a topic count");
     for (const topic of unit.topics) {
-      if (!exactFields(topic, ["topic_id", "quote"]) || !catalog.has(topic.topic_id) || typeof topic.quote !== "string"
+      if (!exactFields(topic, ["topic_id", "quote"]) || !catalog.has(topic.topic_id) || !catalog.isEnabled(topic.topic_id) || typeof topic.quote !== "string"
         || topic.quote.trim().length < 2 || topic.quote.length > 1024 || !source.content.includes(topic.quote)) fail("Analysis evidence or catalog reference is invalid");
     }
   }

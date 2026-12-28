@@ -18,12 +18,14 @@ async function withServer(run) {
     await run(call);
   } finally { await new Promise(resolve => server.close(resolve)); await rm(root, { recursive: true, force: true }); }
 }
-const recording = { schema: "octos.learner-recording.v1", id: "rec-one", topic: { text: "Slope", type: "on_map_lit", starTopicId: "mt_slope" }, goals: [], cards: [] };
+const recording = { schema: "octos.learner-recording.v1", id: "rec-one", topic: { text: "Slope", type: "on_map_lit", starTopicId: "cn:math:g8:linear-functions" }, goals: [], cards: [] };
 const json = (method, body) => ({ method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 test("a learner's lesson is saved, played back, exported and deleted only by its own account", async () => {
   await withServer(async call => {
     assert.equal((await call("/api/learn/lessons", { token: null })).status, 401);
+    const disabled = { ...recording, topic: { ...recording.topic, starTopicId: "cn:phys:g9:ohm" } };
+    assert.equal((await call("/api/learn/lessons/rec-one/draft", json("PUT", { base_revision: null, recording: disabled, ink: {} }))).status, 400);
     assert.equal((await call("/api/learn/lessons/rec-one/draft", json("PUT", { base_revision: null, recording, ink: {} }))).status, 200);
     assert.equal((await call("/api/learn/lessons/rec-one/draft", json("PUT", { base_revision: null, recording, ink: {} }))).status, 409);
     assert.equal((await call("/api/learn/lessons/rec-one", { token: "bob" })).status, 404);

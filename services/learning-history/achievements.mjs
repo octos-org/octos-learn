@@ -15,6 +15,13 @@ import { WORKSHEET_HIGH_SCORE, WORKSHEET_TOPICS } from "./worksheet-request.mjs"
 export const ACHIEVEMENT_RULES_VERSION = "achievements-v5";
 export const REGULAR_GUEST_DAYS = 3;
 export const REUNION_GAP_DAYS = 14;
+const PI_DAY_TOPICS = new Set([
+  "cn:math:g6:circle", "cn:math:g6:circle-area", "cn:math:g9:circle-basics", "cn:math:g9:inscribed-angle",
+  "cn:math:g9:line-and-circle", "cn:math:g9:arc-sector-and-regular-polygon", "cn:math:g10:radian-and-trig-functions",
+  "cn:math:g11:circle-equations",
+  // Corresponding IDs in the pinned cn-k12-v1 catalog.
+  "cn:math:g9:circle-chords", "cn:math:g9:circle-tangents", "cn:math:g9:arcs-and-sectors", "cn:math:g10:trigonometric-functions",
+]);
 const DAY_MS = 86_400_000;
 
 export function createAchievementSchema(db) {
@@ -372,13 +379,15 @@ export function accountAwards({ events, pending = [], factsByTopic, topics, teac
   }
 
   // Teaching: lessons the learner taught and saved, each counted once however often it is saved again.
+  const catalog = topicCatalog();
   const taughtEvents = all.filter(event => event.kind === "lesson_taught");
   const firstSave = new Map();
   for (const event of taughtEvents) if (!firstSave.has(event.data.lesson_id)) firstSave.set(event.data.lesson_id, event);
   const taughtLessons = [...firstSave.values()];
   award("first-lesson", taughtLessons[0]);
   reach("three-lessons", taughtLessons, 3); reach("ten-lessons", taughtLessons, 10);
-  award("teach-a-star", taughtEvents.find(event => event.data.topic_id));
+  const taughtStars = taughtEvents.filter(event => event.data.topic_id && catalog.isEnabled(event.data.topic_id));
+  award("teach-a-star", taughtStars[0]);
   award("your-turn", taughtEvents.find(event => event.data.practice_tasks > 0));
 
   const worksheetCompletions = worksheetAwards(all, { award, reach, progress, day });
@@ -454,7 +463,7 @@ export function accountAwards({ events, pending = [], factsByTopic, topics, teac
   if (followUp) reach("follow-up", followUp, 3);
 
   // The map: footprints, lit stars, domains, schools, constellations, rings.
-  const catalog = topicCatalog(), structure = topicStructure();
+  const structure = topicStructure();
   const info = new Map(catalog.read(topics.map(topic => topic.topic_id)).map(topic => [topic.id, topic]));
   // Each group is one qualifying star, ring, constellation or pair. Keep
   // every prerequisite for snapshot replay, including late uploads whose
@@ -477,8 +486,8 @@ export function accountAwards({ events, pending = [], factsByTopic, topics, teac
     const ring = ringEvidence(facts, lit, day);
     if (ring) rings.push(ring);
   }
-  const pairs = taughtEvents.filter(event => litAt.has(event.data.topic_id))
-    .map(event => [event, litAt.get(event.data.topic_id)]);
+  const pairs = taughtStars.filter(event => litAt.has(catalog.resolveId(event.data.topic_id)))
+    .map(event => [event, litAt.get(catalog.resolveId(event.data.topic_id))]);
   mapReach("teach-lit-star", pairs);
   const litList = [...litAt.entries()].sort((a, b) => byTime(a[1], b[1]));
   const litEvents = litList.map(([, event]) => event);
@@ -493,7 +502,8 @@ export function accountAwards({ events, pending = [], factsByTopic, topics, teac
   }
   const domainEvents = [...domainFirst.values()].map(event => [event]);
   mapReach("new-domain", domainEvents, 2); mapReach("three-domains", domainEvents, 3); mapReach("five-domains", domainEvents, 5);
-  const band = topic => Number(topic.ageRangeStart) <= 9 ? 0 : Number(topic.ageRangeStart) <= 12 ? 1 : 2;
+  const band = topic => topic.stage ? (topic.stage === "primary" ? 0 : topic.stage === "middle" ? 1 : 2)
+    : Number(topic.ageRangeStart) <= 11 ? 0 : Number(topic.ageRangeStart) <= 14 ? 1 : 2;
   const schoolFirst = new Map();
   for (const [id, event] of litList) { const topic = info.get(id); if (topic && !schoolFirst.has(band(topic))) schoolFirst.set(band(topic), event); }
   mapReach("three-schools", [...schoolFirst.values()].map(event => [event]), 3);
@@ -506,7 +516,7 @@ export function accountAwards({ events, pending = [], factsByTopic, topics, teac
   }
   mapReach("first-constellation", constellations); mapReach("five-constellations", constellations, 5);
   mapReach("ring-max", rings); mapReach("ten-ring-max", rings, 10);
-  const everyTopic = catalog.list();
+  const everyTopic = catalog.list({ includeDisabled: false });
   const fullyLit = topicsIn => topicsIn.length && topicsIn.every(topic => litAt.has(topic.id))
     ? topicsIn.map(topic => litAt.get(topic.id)) : undefined;
   const domainsLit = [...new Set(litList.map(([id]) => info.get(id)).filter(Boolean).map(topic => `${topic.subject}/${topic.domain}`))]
@@ -549,7 +559,11 @@ export function accountAwards({ events, pending = [], factsByTopic, topics, teac
       seasonal("spring-festival", beats.find(event => inWindow(event, shift(newYear, -1), shift(newYear, 6))));
       seasonal("lantern", successes.find(event => inWindow(event, shift(newYear, 13), shift(newYear, 15))));
     }
-    const circles = topics.filter(topic => /circle|\bpi\b|π/i.test(info.get(topic.topic_id)?.name ?? topic.name));
+    const circles = topics.filter(topic => {
+      if (PI_DAY_TOPICS.has(topic.topic_id)) return true;
+      if (info.has(topic.topic_id)) return false;
+      return /(?:^|[^椭])圆(?!锥|柱)|圆周|弧度|circle|\bpi\b|π/i.test([topic.name, topic.nameEn].join(" "));
+    });
     const piDay = circles.flatMap(topic => factsByTopic.get(topic.topic_id) ?? []).filter(learning).sort(byTime).find(event => day(event) === `${year}-03-14`);
     if (piDay) awards.push(mapAward("pi-day", [piDay], year));
   }
@@ -599,24 +613,45 @@ export function projectAchievements(store, owner, { through, analysis_through, u
 export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now = () => new Date().toISOString() } = {}, mappings = TOPIC_MAPPINGS) {
   createAchievementSchema(store.db);
   const { snapshot, events, names, awards, progress, worksheetCompletions } = projectAchievements(store, owner, { utcOffsetMinutes }, mappings);
-  const fresh = new Set();
+  const catalog = topicCatalog(), fresh = new Set();
+  const awardKey = row => row.achievement_id + "\u0000" + catalog.resolveId(row.scope);
   store.db.exec("BEGIN IMMEDIATE");
   try {
     // A worksheet award follows the sheets there still are. One that is no longer met goes, also when the sheet named as
     // its evidence is not the one deleted (ten sheets were counted); one that others still meet stays, without a new ceremony.
-    const met = new Map(awards.map(award => [`${award.achievement_id}\u0000${award.scope}`, award]));
+    const met = new Map(awards.map(award => [awardKey(award), award]));
+    const heldScopes = new Map();
     const remaining = new Set(events.map(event => event.id));
-    for (const held of store.db.prepare("SELECT achievement_id,scope,evidence_event_id,partner_event_id,map_evidence FROM achievements WHERE owner=?").all(owner)) {
-      const candidate = met.get(`${held.achievement_id}\u0000${held.scope}`);
-      if (!WORKSHEET_ACHIEVEMENT_IDS.has(held.achievement_id)) {
+    const intact = row => remaining.has(row.evidence_event_id)
+      && (!row.map_evidence || JSON.parse(row.map_evidence).ids.every(id => remaining.has(id)));
+    const remove = store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?");
+    const stored = store.db.prepare(`SELECT achievement_id,scope,evidence_event_id,partner_event_id,map_evidence
+      FROM achievements WHERE owner=? ORDER BY earned_at,scope`).all(owner);
+    for (const [key, group] of Map.groupBy(stored, awardKey)) {
+      // Preserve independent proofs for collapsed aliases. Never copy a
+      // surviving proof onto another row whose run has been deleted.
+      if (group.length > 1) {
+        const surviving = group.find(intact);
+        if (surviving) {
+          for (const row of group) if (!intact(row)) remove.run(owner, row.achievement_id, row.scope);
+          heldScopes.set(key, surviving.scope);
+          continue;
+        }
+        // All proofs expired. Re-evaluate the canonical award only once.
+        for (const row of group.slice(1)) remove.run(owner, row.achievement_id, row.scope);
+      }
+      const [held] = group;
+      heldScopes.set(key, held.scope);
+      const candidate = met.get(key);
+      if (!WORKSHEET_ACHIEVEMENT_IDS.has(held.achievement_id) && held.achievement_id !== "teach-a-star") {
         // Backfill older map awards without a second announcement. Once
         // pinned, keep them through mapping changes unless evidence is deleted.
         if (held.map_evidence) {
-          if (JSON.parse(held.map_evidence).ids.every(id => remaining.has(id))) continue;
+          if (intact(held)) continue;
         } else if (!candidate?.mapEvidence) continue;
       } else if (candidate?.event.id === held.evidence_event_id && (candidate.partner ?? null) === held.partner_event_id) continue;
       if (!candidate && held.achievement_id === "worksheet-double-day" && hasDoubleDayPair(held, worksheetCompletions)) continue;
-      if (!candidate) store.db.prepare("DELETE FROM achievements WHERE owner=? AND achievement_id=? AND scope=?").run(owner, held.achievement_id, held.scope);
+      if (!candidate) remove.run(owner, held.achievement_id, held.scope);
       else store.db.prepare("UPDATE achievements SET evidence_event_id=?,partner_event_id=?,earned_at=?,teacher_id=?,map_evidence=? WHERE owner=? AND achievement_id=? AND scope=?")
         .run(candidate.event.id, candidate.partner ?? null, candidate.earned_at, candidate.teacher_id, candidate.mapEvidence ? JSON.stringify(candidate.mapEvidence) : null, owner, held.achievement_id, held.scope);
     }
@@ -625,18 +660,24 @@ export function evaluateAchievements(store, owner, { utcOffsetMinutes = 0, now =
       SELECT 1 FROM events e WHERE e.owner=achievements.owner AND e.event_id=achievements.evidence_event_id)`).run(owner);
     const insert = store.db.prepare(`INSERT OR IGNORE INTO achievements(owner,achievement_id,scope,rules_version,evidence_event_id,partner_event_id,earned_at,teacher_id,awarded_at,map_evidence)
       VALUES(?,?,?,?,?,?,?,?,?,?)`);
-    for (const award of awards) {
-      const inserted = insert.run(owner, award.achievement_id, award.scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.partner ?? null, award.earned_at,
+    for (const [key, award] of met) {
+      const scope = heldScopes.get(key) ?? award.scope;
+      const inserted = insert.run(owner, award.achievement_id, scope, ACHIEVEMENT_RULES_VERSION, award.event.id, award.partner ?? null, award.earned_at,
         award.teacher_id, now(), award.mapEvidence ? JSON.stringify(award.mapEvidence) : null);
-      if (inserted.changes) fresh.add(`${award.achievement_id}\u0000${award.scope}`);
+      if (inserted.changes) fresh.add(key);
     }
     store.db.exec("COMMIT");
   } catch (error) { store.db.exec("ROLLBACK"); throw error; }
   const rows = store.db.prepare(`SELECT achievement_id,scope,rules_version,evidence_event_id,earned_at,teacher_id,awarded_at
     FROM achievements WHERE owner=? ORDER BY earned_at,achievement_id,scope`).all(owner);
-  const earned = new Set(rows.map(row => row.achievement_id));
-  return { rules_version: ACHIEVEMENT_RULES_VERSION, through: snapshot.through,
-    achievements: rows.map(row => ({ ...row, topic_name: row.scope && names.has(row.scope) ? names.get(row.scope) : null, new: fresh.has(`${row.achievement_id}\u0000${row.scope}`) })),
+  const achievements = [];
+  for (const [key, [row]] of Map.groupBy(rows, awardKey)) {
+    const scope = catalog.resolveId(row.scope);
+    const topic = catalog.hasEnabled(scope) ? catalog.read([scope])[0] : null;
+    achievements.push({ ...row, scope, topic_name: topic?.name ?? names.get(scope) ?? null, new: fresh.has(key) });
+  }
+  const earned = new Set(achievements.map(row => row.achievement_id));
+  return { rules_version: ACHIEVEMENT_RULES_VERSION, through: snapshot.through, achievements,
     progress: [...progress].filter(([id]) => !earned.has(id) && !ACHIEVEMENT_BY_ID.get(id)?.hidden).map(([achievement_id, value]) => ({ achievement_id, ...value })),
     title: currentTitle(store, owner) };
 }

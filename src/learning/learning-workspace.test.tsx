@@ -103,7 +103,7 @@ const backgroundMock = vi.hoisted(() => ({
   getMyMemory: vi.fn(async () => ({ long_term: "学生说过以后讲新内容先看图。" })),
   connected: vi.fn(() => false),
   runs: vi.fn(async () => ({ runs: [] })),
-  learningMap: vi.fn(async () => ({ rules_version: "map-states-v1", through: 0, taxonomy: { commit: "c7ed549" }, topics: [] })),
+  learningMap: vi.fn(async () => ({ rules_version: "map-states-v1", through: 0, taxonomy: { commit: "cn-k12-v1" }, topics: [] })),
   achievements: vi.fn(async () => ({ rules_version: "achievements-v1", achievements: [] as unknown[] })),
 }));
 const sendMessageMock = vi.hoisted(() => vi.fn());

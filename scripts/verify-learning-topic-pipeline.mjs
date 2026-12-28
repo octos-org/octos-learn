@@ -51,8 +51,8 @@ const provider = createServer(async (request, response) => {
     finish = 'tool_calls';
   } else {
     catalogLookups++;
-    assert.ok(JSON.stringify(body).includes('mt_WBdHkc2HTf'), 'Real pinned catalog did not reach Octos');
-    message = { role: 'assistant', content: JSON.stringify({ schema: 1, input_sha256: input.input_sha256, units: input.units.map(unit => ({ unit_id: unit.unit_id, status: 'mapped', topics: [{ topic_id: 'mt_WBdHkc2HTf', quote: '斜率' }], reason: 'Local scripted answer checks transport, not semantic quality' })) }) };
+    assert.ok(JSON.stringify(body).includes('cn:math:g8:linear-functions'), 'Real pinned catalog did not reach Octos');
+    message = { role: 'assistant', content: JSON.stringify({ schema: 1, input_sha256: input.input_sha256, units: input.units.map(unit => ({ unit_id: unit.unit_id, status: 'mapped', topics: [{ topic_id: 'cn:math:g8:linear-functions', quote: '斜率' }], reason: 'Local scripted answer checks transport, not semantic quality' })) }) };
     finish = 'stop';
   }
   response.writeHead(200, { 'content-type': body.stream ? 'text/event-stream' : 'application/json' });
@@ -151,14 +151,14 @@ try {
   const controls = await fetch(`${restartedBase}/api/learn/history/analysis/controls`, { headers }).then(r => r.json());
   assert.deepEqual(controls.controls, [], 'Temporary analysis namespace cleanup not acknowledged');
   history.append(identity.owner, [{ ...delivery, id: 'played', kind: 'beat_completed', log_id: 'log-fixture', data: { step_id: 'step-one', beat_id: 'beat-one', presentation: 'text', delivery_sha256: snapshotHash } }]);
-  const topic = await fetch(`${restartedBase}/api/learn/history/topics/mt_WBdHkc2HTf`, { headers }).then(r => r.json());
+  const topic = await fetch(`${restartedBase}/api/learn/history/topics/cn:math:g8:linear-functions`, { headers }).then(r => r.json());
   assert.equal(topic.automatic.counts.played_runs, 1); assert.equal(topic.automatic.events.length, 1);
   history.append(identity.owner, [{ ...delivery, id: 'task-attempt', kind: 'task_attempt', log_id: 'task-log', data: {
     task_id: 'namespaced:set-slope', source_task_id: 'set-slope', delivery_sha256: snapshotHash, operation_id: 'student-operation', result: 'succeeded', hints_used: 1,
   } }, { ...delivery, id: 'task-hint', kind: 'task_hint', log_id: 'task-log', data: {
     task_id: 'namespaced:set-slope', source_task_id: 'set-slope', delivery_sha256: snapshotHash, hint_index: 1,
   } }]);
-  const taskTopic = await fetch(`${restartedBase}/api/learn/history/topics/mt_WBdHkc2HTf`, { headers }).then(r => r.json());
+  const taskTopic = await fetch(`${restartedBase}/api/learn/history/topics/cn:math:g8:linear-functions`, { headers }).then(r => r.json());
   assert.equal(taskTopic.automatic.counts.task_attempts, 1); assert.equal(taskTopic.automatic.counts.task_successes, 1);
   assert.equal(taskTopic.automatic.counts.task_hints, 1); assert.equal(taskTopic.automatic.events.length, 3);
   const reader = bridge();

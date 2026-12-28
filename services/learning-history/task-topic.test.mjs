@@ -5,7 +5,7 @@ import { TopicAnalysisStore } from "./topic-analysis-store.mjs";
 import { buildAnalysisInput, analysisHash, validateAnalysisResult } from "./topic-analysis.mjs";
 import { queryTopic } from "./topic-query.mjs";
 import { TOPIC_RULES_VERSION } from "./topic-catalog.mjs";
-const plotting = "mt_-3udyo6VyB", triangle = "mt_cdMlC7EpTJ";
+const plotting = "cn:math:g8:linear-functions", triangle = "cn:math:g4:triangles";
 const q = { version: 1, id: "question", kind: "question_submitted", occurred_at: "2026-10-22T00:00:00.000Z", device_id: "tv", session_id: "board", run_id: "run", question_id: "q", data: { text: "三角形的第三个角是多少？", modality: "text" } };
 const task = { as: "compute-slope", prompt: "由点(1,3)和(4,9)求斜率，调整m到计算结果", allowed_operations: [{ kind: "variable_change", variable: "m" }], completion: { kind: "expression_target", expression: "m", value: 2, tolerance: 0.01 } };
 function deliver(store, id, changedTask = task) {

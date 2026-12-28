@@ -12,7 +12,22 @@ function answerKey(row) {
 
 function taxonomyTopic(row) {
   const key = answerKey(row);
-  return key?.taxonomy_topic_id ?? families.get(key?.family_id)?.taxonomy_topic_id;
+  return topicCatalog().resolveId(key?.taxonomy_topic_id ?? families.get(key?.family_id)?.taxonomy_topic_id);
+}
+
+/** Combine aliases once per revision, without changing the stored evidence. */
+export function worksheetTopicTotals(results) {
+  const catalog = topicCatalog();
+  const totals = new Map();
+  for (const [rawId, counts] of Object.entries(results)) {
+    const id = catalog.resolveId(rawId);
+    if (!catalog.isEnabled(id)) continue;
+    const total = totals.get(id) ?? { attempted: 0, correct: 0 };
+    total.attempted += counts.attempted;
+    total.correct += counts.correct;
+    totals.set(id, total);
+  }
+  return totals;
 }
 
 /** Only a marked answer is practice. Blank boxes still count in the paper's score denominator. */
@@ -29,7 +44,7 @@ export function worksheetCounts(results) {
       outcome[status]++;
     }
     const id = taxonomyTopic(row);
-    if (!topicCatalog().has(id)) continue;
+    if (!topicCatalog().hasEnabled(id)) continue;
     const counts = topic_results[id] ??= { attempted: 0, correct: 0 };
     counts.attempted++;
     if (status === "correct") counts.correct++;

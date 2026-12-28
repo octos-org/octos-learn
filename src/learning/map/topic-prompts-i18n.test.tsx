@@ -1,15 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { setLocale } from "@/i18n";
+import metadata from "../../../services/learning-history/taxonomy/metadata.json";
 import english from "./topic-prompts-en.json";
 import chinese from "./topic-prompts-zh.json";
 import { loadPromptBank, topicDraft, usePromptBank } from "./topic-prompts";
 
 afterEach(() => setLocale("zh-CN", false));
 
-it("keeps all 567 topics and three distinct starter questions in both languages", () => {
+it("keeps all enabled topics and three distinct starter questions in both languages", () => {
   expect(Object.keys(english.prompts)).toEqual(Object.keys(chinese.prompts));
-  expect(Object.keys(english.prompts)).toHaveLength(567);
+  expect(Object.keys(english.prompts)).toHaveLength(metadata.enabled_topic_count);
   for (const [id, questions] of Object.entries(english.prompts)) {
     expect(questions, id).toHaveLength(3);
     expect(new Set(questions).size, id).toBe(3);

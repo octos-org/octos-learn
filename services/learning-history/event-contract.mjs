@@ -1,3 +1,4 @@
+import { isValidTopicId } from "./topic-ids.mjs";
 import { WORKSHEET_MODES, WORKSHEET_STYLES, WORKSHEET_TOPICS, isFloor, scoreOf } from "./worksheet-request.mjs";
 
 // Shared by the device queue and product service. These are observations, not
@@ -175,7 +176,7 @@ export function validateHistoryEvent(candidate) {
       fields(d, ["lesson_id", "topic_id", "cards", "practice_tasks", "content_sha256"], ["lesson_id", "cards", "practice_tasks", "content_sha256"]);
       id(d.lesson_id, "lesson id");
       if (e.run_id !== `taught:${d.lesson_id}`) fail("A taught lesson is its own run");
-      if (d.topic_id !== undefined && !/^mt_[A-Za-z0-9_-]{1,64}$/.test(d.topic_id)) fail("Invalid taught topic");
+      if (d.topic_id !== undefined && !isValidTopicId(d.topic_id)) fail("Invalid taught topic");
       integer(d.cards, "cards"); integer(d.practice_tasks, "practice_tasks");
       if (!d.cards) fail("A taught lesson has cards");
       if (typeof d.content_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(d.content_sha256)) fail("Invalid taught lesson digest");
@@ -219,7 +220,7 @@ export function validateHistoryEvent(candidate) {
         if (!object(d.topic_results) || ![Object.prototype, null].includes(Object.getPrototypeOf(d.topic_results))) fail("Invalid topic results");
         let right = 0, wrong = 0;
         for (const [topic, counts] of Object.entries(d.topic_results)) {
-          if (!/^mt_[A-Za-z0-9_-]{1,64}$/.test(topic)) fail("Invalid worksheet topic");
+          if (!isValidTopicId(topic)) fail("Invalid worksheet topic");
           fields(counts, ["attempted", "correct"], ["attempted", "correct"]);
           integer(counts.attempted, "topic attempts");
           integer(counts.correct, "topic correct");

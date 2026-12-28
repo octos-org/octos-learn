@@ -16,6 +16,8 @@ export interface Fact {
    * operation group is part of the id, because 2 + 2 and 2 × 2 share numbers.
    */
   family: string;
+  /** The specific operation within a mixed practice set. */
+  topicId: string;
 }
 
 /**
@@ -61,7 +63,12 @@ function buildFact(op: Operation, left: number, right: number): Fact {
   const group = op === "add" || op === "sub" ? "as" : "md";
   // The family is named by its two parts and their total or product.
   const [x, y, whole] = op === "add" || op === "mul" ? [left, right, answer] : [answer, right, left];
-  return { id: `${op}:${left}:${right}`, op, left, right, answer, family: `fam:${group}:${Math.min(x, y)}:${Math.max(x, y)}:${whole}` };
+  const topicId = group === "as"
+    ? whole <= 5 ? "cn:math:g1:add-five" : whole <= 10 ? "cn:math:g1:facts-to-ten"
+      : op === "add" ? "cn:math:g1:make-ten" : "cn:math:g1:break-ten"
+    : op === "div" ? "cn:math:g2:quotient"
+      : Math.max(x, y) <= 6 ? "cn:math:g2:tables-six" : "cn:math:g2:tables-seven-to-nine";
+  return { id: `${op}:${left}:${right}`, op, left, right, answer, topicId, family: `fam:${group}:${Math.min(x, y)}:${Math.max(x, y)}:${whole}` };
 }
 
 function addSubWithin(n: number): Fact[] {
@@ -90,13 +97,14 @@ function mulDiv(tables?: readonly number[]): Fact[] {
   return [...products, ...divisions];
 }
 
+const standard = (scope: string) => `义务教育数学课程标准（2022年版）· 第一学段 · 数与运算 · ${scope}`;
 export const SKILLS: readonly Skill[] = [
-  { id: "add-sub-5", name: "5 以内加减", ages: "幼儿园", standard: "K.OA.A.5", topicId: "mt_ghF3Vv6taM", facts: addSubWithin(5), missingAddend: false },
-  { id: "add-sub-10", name: "10 以内加减", ages: "一年级", standard: "1.OA.C.6", topicId: "mt__we2TDqnJx", facts: addSubWithin(10), missingAddend: true },
-  { id: "add-sub-20", name: "20 以内加减", ages: "一、二年级", standard: "2.OA.B.2", topicId: "mt__t4afSyZRm", facts: addSubOneDigit(), missingAddend: true },
-  { id: "mul-2-5-10", name: "2、5、10 的乘除", ages: "三年级", standard: "3.OA.C.7", topicId: "mt_HhuSDxwDNM", facts: mulDiv([2, 5, 10]), missingAddend: false },
-  { id: "mul-3-4-8", name: "3、4、8 的乘除", ages: "三年级", standard: "3.OA.C.7", topicId: "mt_wQ89AEXhz3", facts: mulDiv([3, 4, 8]), missingAddend: false },
-  { id: "mul-div-100", name: "10×10 以内乘除", ages: "三、四年级", standard: "3.OA.C.7", topicId: "mt_K5jM7vlVhA", facts: mulDiv(), missingAddend: false },
+  { id: "add-sub-5", name: "5 以内加减", ages: "幼儿园", standard: standard("5以内加减"), topicId: "cn:math:g1:add-five", facts: addSubWithin(5), missingAddend: false },
+  { id: "add-sub-10", name: "10 以内加减", ages: "一年级", standard: standard("10以内加减"), topicId: "cn:math:g1:facts-to-ten", facts: addSubWithin(10), missingAddend: true },
+  { id: "add-sub-20", name: "20 以内加减", ages: "一、二年级", standard: standard("20以内进位加法与退位减法"), topicId: "cn:math:g1:make-ten", facts: addSubOneDigit(), missingAddend: true },
+  { id: "mul-2-5-10", name: "2、5、10 的乘除", ages: "三年级", standard: standard("乘法口诀与表内除法"), topicId: "cn:math:g2:tables-six", facts: mulDiv([2, 5, 10]), missingAddend: false },
+  { id: "mul-3-4-8", name: "3、4、8 的乘除", ages: "三年级", standard: standard("乘法口诀与表内除法"), topicId: "cn:math:g2:tables-seven-to-nine", facts: mulDiv([3, 4, 8]), missingAddend: false },
+  { id: "mul-div-100", name: "10×10 以内乘除", ages: "三、四年级", standard: standard("表内乘除法"), topicId: "cn:math:g2:quotient", facts: mulDiv(), missingAddend: false },
 ];
 
 export function skillById(id: string): Skill | undefined {
