@@ -1,0 +1,470 @@
+[
+  {
+    "packId": "g3-perimeter-translation",
+    "version": "1.0.0",
+    "order": 1,
+    "title": "巧求不规则图形周长：平移法一眼拉直",
+    "description": "把台阶的横边和竖边分别移到外框，数清一圈的长度。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-3",
+    "gradeLabel": "三年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "巧求不规则图形周长"
+    ],
+    "featured": false,
+    "learnerRequest": "给三年级学生讲「巧求不规则图形周长：平移法一眼拉直」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。拖动滑块，把宽8高5的缺角台阶形横边向上、竖边向右平移，等长边同色，保留虚线原位。沿边走一圈验证26，换成向内凹槽反问能否照搬。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g3-tree-planting",
+    "version": "1.0.0",
+    "order": 2,
+    "title": "植树问题三大情形：为什么棵数有时加 1、有时减 1？",
+    "description": "从间隔数出发，比较两端都种、只种一端和两端都不种。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-3",
+    "gradeLabel": "三年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "植树问题三大情形"
+    ],
+    "featured": false,
+    "learnerRequest": "给三年级学生讲「植树问题三大情形：为什么棵数有时加 1、有时减 1？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。用线段、短刻度和极简圆点徽章，禁止写实树。拖动整数滑块改变间隔数，轻触端点切换是否种树。先画20米每5米一段，齐排比较5、4、3棵，指出间隔和点的区别。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g4-chicken-rabbit",
+    "version": "1.0.0",
+    "order": 3,
+    "title": "鸡兔同笼·抬脚法（极简徽章图标版）：不用方程 3 秒秒杀",
+    "description": "让每只动物都抬起两只脚，看看剩下的脚属于谁。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "鸡兔同笼·抬脚法（极简徽章图标版）"
+    ],
+    "featured": true,
+    "learnerRequest": "给四年级学生讲「鸡兔同笼·抬脚法（极简徽章图标版）：不用方程 3 秒秒杀」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。从8头22脚出发，只用8枚等大极简圆形鸡兔徽章和脚点，禁止复杂动物插画。拖动抬脚进度，每枚隐去两点，余6点每两点圈成一组，数出3兔5鸡，再放下脚逆向验算。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g4-inclusion-exclusion-venn",
+    "version": "1.0.0",
+    "order": 4,
+    "title": "容斥原理·韦恩图：为什么总人数要减掉重叠部分？",
+    "description": "用两种颜色标出被数了两遍的人，再用三个互斥区域验算。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "容斥原理·韦恩图"
+    ],
+    "featured": false,
+    "learnerRequest": "给四年级学生讲「容斥原理·韦恩图：为什么总人数要减掉重叠部分？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。两个兴趣组各28、24人，拖动重叠人数滑块从0到24，让两圆移动，交集高亮，联动显示两侧独有数和并集。停在10，演示52中哪10人重复，再分块算出42。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g4-meeting-speed",
+    "version": "1.0.0",
+    "order": 5,
+    "title": "相向而行相遇问题：相遇时间 = 总路程 ÷ 速度和",
+    "description": "观察两人每分钟一起缩短多少距离，预测相遇时刻。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "相向而行相遇问题"
+    ],
+    "featured": false,
+    "learnerRequest": "给四年级学生讲「相向而行相遇问题：相遇时间 = 总路程 ÷ 速度和」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。两人相距600米，以每分钟60米、40米同时相向而行。拖动时间轴让两色点同步前进，标剩余距离与各自路程，停在第6分钟对接。改一人速度，先猜再验证。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g5-train-bridge",
+    "version": "1.0.0",
+    "order": 6,
+    "title": "火车过桥问题：为什么总路程必须加上车身长度？",
+    "description": "从车头上桥到车尾离桥，跟着车头量出实际路程。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "火车过桥问题"
+    ],
+    "featured": false,
+    "learnerRequest": "给五年级学生讲「火车过桥问题：为什么总路程必须加上车身长度？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。用矩形车身和水平桥，拖动100米列车通过300米桥，标车头、车尾及起点虚线。比较车头刚到对岸和完全过桥，在20米每秒下计算20秒，并对照过电杆。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g5-area-dissection",
+    "version": "1.0.0",
+    "order": 7,
+    "title": "平行四边形与三角形面积：沿高割补动态拼长方形",
+    "description": "移动一个角，再复制一个三角形，理解面积公式中的一半。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "平行四边形与三角形面积"
+    ],
+    "featured": false,
+    "learnerRequest": "给五年级学生讲「平行四边形与三角形面积：沿高割补动态拼长方形」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。画底8高5的平行四边形，垂足在底边内，拖动进度沿高切下三角形平移补成长方形。再旋转全等三角形副本拼平行四边形，标直角，区别斜边与高。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g5-sliding-curtain",
+    "version": "1.0.0",
+    "order": 8,
+    "title": "拉窗帘等积变形：同底等高顶点随便滑，面积为什么不变？",
+    "description": "把顶点滑到底边外侧，追踪垂直高度与面积。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "拉窗帘等积变形"
+    ],
+    "featured": true,
+    "learnerRequest": "给五年级学生讲「拉窗帘等积变形：同底等高顶点随便滑，面积为什么不变？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。固定底边6，上方画距离4的平行虚线，顶点可直接左右拖动并联动滑块。垂足越界时延长底边，保留原三角形淡影，底、高、面积12同步显示，用割补解释等积。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g6-trapezoid-butterfly",
+    "version": "1.0.0",
+    "order": 9,
+    "title": "小升初几何蝴蝶模型：梯形左右翅膀面积为什么相等？",
+    "description": "从两个等积的大三角形里减掉同一块，留下两只翅膀。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-6",
+    "gradeLabel": "六年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "小升初几何蝴蝶模型"
+    ],
+    "featured": false,
+    "learnerRequest": "给六年级学生讲「小升初几何蝴蝶模型：梯形左右翅膀面积为什么相等？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。梯形两底平行，连对角线交于O。拖动上底水平偏移保持凸形，左右翅膀异色标面积。以共同下底作两个等高三角形，同步淡去公共下三角形，说明等积不必全等。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g6-circle-area",
+    "version": "1.0.0",
+    "order": 10,
+    "title": "化圆为方：把圆越切越细，如何拼出长方形推出 πr²？",
+    "description": "交错排列扇形，观察半周长和半径怎样变成长与宽。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-6",
+    "gradeLabel": "六年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "化圆为方"
+    ],
+    "featured": false,
+    "learnerRequest": "给六年级学生讲「化圆为方：把圆越切越细，如何拼出长方形推出 πr²？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。拖动偶数分割滑块取8、16、32、64份，交错翻转等大扇形拼排。上下弧分别染色，对应半周长πr，标出高趋于r，强调有限份时边缘仍有起伏。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g7-absolute-distance",
+    "version": "1.0.0",
+    "order": 11,
+    "title": "绝对值的几何意义：|x-a|+|x-b| 最小值「奇点偶段」",
+    "description": "在数轴上移动一点，寻找距离和保持最小的整段位置。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-7",
+    "gradeLabel": "七年级",
+    "gradeStage": "middle",
+    "topicCategory": "数与代数",
+    "topics": [
+      "绝对值的几何意义"
+    ],
+    "featured": false,
+    "learnerRequest": "给七年级学生讲「绝对值的几何意义：|x-a|+|x-b| 最小值「奇点偶段」」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。固定a=-2、b=4，拖动x，画上下两条距离带和总长曲线，突出闭区间内和为6。加入第三点1说明中位点，再用两端配对解释奇数取中点值、偶数取中间两数之间。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g7-parallel-bend",
+    "version": "1.0.0",
+    "order": 12,
+    "title": "平行线拐点模型（猪蹄/铅笔模型）：过拐点作平行线拆分",
+    "description": "过折线拐点添一条平行线，把陌生角拆成两个熟悉的角。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-7",
+    "gradeLabel": "七年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "平行线拐点模型（猪蹄/铅笔模型）"
+    ],
+    "featured": false,
+    "learnerRequest": "给七年级学生讲「平行线拐点模型（猪蹄/铅笔模型）：过拐点作平行线拆分」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。画上下平行线和同侧开口折线，拖动拐点并用滑块控制高度，过点添平行虚线，同色弧标内错角。对比点在线间和延长区域的图，明确所取角及和差条件。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g8-general-horse-shortest-path",
+    "version": "1.0.0",
+    "order": 13,
+    "title": "将军饮马最短路径：河岸轴对称把折线拉直",
+    "description": "沿河岸移动饮马点，把两段路换成一条可以比较的直线。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-8",
+    "gradeLabel": "八年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "将军饮马最短路径"
+    ],
+    "featured": true,
+    "learnerRequest": "给八年级学生讲「将军饮马最短路径：河岸轴对称把折线拉直」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。河岸同侧两点A、B，拖动岸上P并联动滑块显示PA+PB。作B的镜像B′，同步标PB=PB′，虚线连接AB′，在交点吸附并用两点之间线段最短证明。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g8-pythagorean-dissection",
+    "version": "1.0.0",
+    "order": 14,
+    "title": "勾股定理·赵爽弦图：旋转割补动态拼出 a²+b²=c²",
+    "description": "四个全等直角三角形围成正方形，从两种面积算法推出勾股定理。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-8",
+    "gradeLabel": "八年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "勾股定理·赵爽弦图"
+    ],
+    "featured": false,
+    "learnerRequest": "给八年级学生讲「勾股定理·赵爽弦图：旋转割补动态拼出 a²+b²=c²」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。拖动旋转进度让四个直角三角形围成边长c的外正方形，中央小正方形边长|a-b|。标直角，联动c²=4×ab/2+(a-b)²，试3、4和两直角边相等两种情况。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g8-rotation-congruence",
+    "version": "1.0.0",
+    "order": 15,
+    "title": "手拉手旋转全等：共顶点等边三角形与 60° 夹角之谜",
+    "description": "把一组连线绕公共顶点旋转，找出对应边和夹角。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-8",
+    "gradeLabel": "八年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "手拉手旋转全等"
+    ],
+    "featured": false,
+    "learnerRequest": "给八年级学生讲「手拉手旋转全等：共顶点等边三角形与 60° 夹角之谜」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。以O为中心将A、C同向转60°分别到B、D。拖动A并用角度滑块展示AC转到BD，保留对应色和旋转弧，用全等解释等长与直线锐夹角，避免重合退化。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g8-linear-functions",
+    "version": "1.0.0",
+    "order": 16,
+    "title": "一次函数 y=kx+b：拖动 k,b 看透斜率、平移与方程组交点",
+    "description": "改变斜率和截距，观察两条直线交点与方程组解的关系。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-8",
+    "gradeLabel": "八年级",
+    "gradeStage": "middle",
+    "topicCategory": "函数图像",
+    "topics": [
+      "一次函数 y=kx+b"
+    ],
+    "featured": false,
+    "learnerRequest": "给八年级学生讲「一次函数 y=kx+b：拖动 k,b 看透斜率、平移与方程组交点」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。在等比例坐标系分别拖动k、b滑块，用单位水平步和竖直增量表示斜率，标截距。与y=-x+2联动求交，平行和重合分开提示，k=0时说明函数类型变化。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g9-inscribed-angle",
+    "version": "1.0.0",
+    "order": 17,
+    "title": "圆周角与圆心角定理：同弧所对圆周角为什么总等于一半？",
+    "description": "固定一条弧，沿对面的弧移动顶点，比较两种角的度数。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-9",
+    "gradeLabel": "九年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "圆周角与圆心角定理"
+    ],
+    "featured": false,
+    "learnerRequest": "给九年级学生讲「圆周角与圆心角定理：同弧所对圆周角为什么总等于一半？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。固定小弧AB，拖动大弧上的P且避开端点，滑块同步改位置。用同色弧标∠APB和∠AOB，连OP并延长成直径，利用等腰三角形外角分情况推导。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g9-linked-locus",
+    "version": "1.0.0",
+    "order": 18,
+    "title": "瓜豆原理（主从联动）：母点走直线/圆，子点轨迹一秒看穿",
+    "description": "通过固定中心的旋转和缩放，把母点轨迹映射到子点轨迹。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-9",
+    "gradeLabel": "九年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "瓜豆原理（主从联动）"
+    ],
+    "featured": false,
+    "learnerRequest": "给九年级学生讲「瓜豆原理（主从联动）：母点走直线/圆，子点轨迹一秒看穿」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。固定O，拖动母点P或进度滑块，令OQ由OP旋转30°再缩短一半得到。线段与圆两种路径可切换，显示Q轨迹，分别追踪端点和圆心、半径的对应关系。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g9-weighted-shortest-path",
+    "version": "1.0.0",
+    "order": 19,
+    "title": "胡不归最短路径：带系数 PA + k·PB 最值的三角函数转化",
+    "description": "用直角三角形把带系数的距离换成垂线段，检查等号何时成立。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-9",
+    "gradeLabel": "九年级",
+    "gradeStage": "middle",
+    "topicCategory": "几何模型",
+    "topics": [
+      "胡不归最短路径"
+    ],
+    "featured": false,
+    "learnerRequest": "给九年级学生讲「胡不归最短路径：带系数 PA + k·PB 最值的三角函数转化」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。P在以B为端点的射线上，取k=sinθ且0<θ<90°。过B作夹角θ的辅助线，拖动P显示垂足H和PH=k·PB。选A使向辅助线作垂线经过射线内点，展示A、P、H依次共线取等，并讨论交点越界。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g9-quadratic-triangle-area",
+    "version": "1.0.0",
+    "order": 20,
+    "title": "中考压轴：铅垂高 × 水平宽秒求二次函数三角形最大面积",
+    "description": "把三角形沿竖线拆开，让动点面积变成可求最大值的二次函数。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-9",
+    "gradeLabel": "九年级",
+    "gradeStage": "middle",
+    "topicCategory": "函数图像",
+    "topics": [
+      "中考压轴"
+    ],
+    "featured": true,
+    "learnerRequest": "给九年级学生讲「中考压轴：铅垂高 × 水平宽秒求二次函数三角形最大面积」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。在y=-x²+4x上固定A(0,0)、B(3,3)，拖动弧AB上的P并联动横坐标滑块。竖线交弦于D，分色两块，推出面积=3x(3-x)/2，突出宽3及二分之一，配方验证峰值。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g10-sine-transform",
+    "version": "1.0.0",
+    "order": 21,
+    "title": "y = A sin(ωx + φ)：拖动参数彻底告别「左加右减」死记硬背",
+    "description": "跟踪正弦曲线的同一个零点，分清振幅、周期与相位移动。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-10",
+    "gradeLabel": "高一",
+    "gradeStage": "high",
+    "topicCategory": "函数图像",
+    "topics": [
+      "y = A sin(ωx + φ)"
+    ],
+    "featured": false,
+    "learnerRequest": "给高一学生讲「y = A sin(ωx + φ)：拖动参数彻底告别「左加右减」死记硬背」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。等距坐标轴以π标刻度，分别拖动正的A、ω和相位φ，淡显原图。锁定相位为0的点x=-φ/ω和相邻波峰，比较ω=1、2时同一φ的平移量。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g10-exponential-inverse",
+    "version": "1.0.0",
+    "order": 22,
+    "title": "指数与对数函数互为反函数：沿 y=x 对称折叠与单调性突变",
+    "description": "交换一对坐标，观察底数跨过 1 前后两条曲线的变化。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-10",
+    "gradeLabel": "高一",
+    "gradeStage": "high",
+    "topicCategory": "函数图像",
+    "topics": [
+      "指数与对数函数互为反函数"
+    ],
+    "featured": false,
+    "learnerRequest": "给高一学生讲「指数与对数函数互为反函数：沿 y=x 对称折叠与单调性突变」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。等比例坐标系画y=aˣ及其反函数，拖动底数滑块，在a=1处隐藏对数图并说明无反函数，禁止非正底数。拖动对应点沿y=x镜像折叠，比较定义域、渐近线和增减性。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g11-conic-eccentricity",
+    "version": "1.0.0",
+    "order": 23,
+    "title": "圆锥曲线离心率统一演化：拖动 e 看穿圆、椭圆、抛物线与双曲线",
+    "description": "保持焦点和通径参数固定，观察离心率怎样改变曲线形状。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-11",
+    "gradeLabel": "高二",
+    "gradeStage": "high",
+    "topicCategory": "几何模型",
+    "topics": [
+      "圆锥曲线离心率统一演化"
+    ],
+    "featured": true,
+    "learnerRequest": "给高二学生讲「圆锥曲线离心率统一演化：拖动 e 看穿圆、椭圆、抛物线与双曲线」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。等比例坐标系用√(x²+y²)=|2-ex|绘图，直接拖动e从0到2并吸附0、1。e>0画准线x=2/e和距离比，e=0单独画半径2的圆；双曲线两支分开绘制，避免跨渐近线连线。准线在两顶点之间但不经过中点，不能说与两顶点等距。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g11-derivative-secant-tangent",
+    "version": "1.0.0",
+    "order": 24,
+    "title": "导数的几何意义：Δx → 0 时割线一步步逼近切线",
+    "description": "从左右两侧把动点拉向定点，观察割线斜率怎样趋近导数。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-11",
+    "gradeLabel": "高二",
+    "gradeStage": "high",
+    "topicCategory": "微积分",
+    "topics": [
+      "导数的几何意义"
+    ],
+    "featured": true,
+    "learnerRequest": "给高二学生讲「导数的几何意义：Δx → 0 时割线一步步逼近切线」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。在y=x²上固定P(1,1)，拖动Q或Δx滑块从两侧靠近P，画水平和竖直增量、割线与淡色切线。显示差商2+Δx，零点只显示极限2，解释不能代入0作除数。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g11-derivative-zeros",
+    "version": "1.0.0",
+    "order": 25,
+    "title": "导数与含参函数零点：拖动参数 a 直观秒杀分类讨论",
+    "description": "让三次函数上下平移，借两个极值点数清不同实根。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-11",
+    "gradeLabel": "高二",
+    "gradeStage": "high",
+    "topicCategory": "微积分",
+    "topics": [
+      "导数与含参函数零点"
+    ],
+    "featured": false,
+    "learnerRequest": "给高二学生讲「导数与含参函数零点：拖动参数 a 直观秒杀分类讨论」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。在坐标系画f(x)=x³-3x+a，拖动a滑块吸附±2，标极值位置±1和零点。联动导数符号、极值及与横轴交点，说明临界相切时重根只算一个不同零点。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  },
+  {
+    "packId": "g12-galton-board",
+    "version": "1.0.0",
+    "order": 26,
+    "title": "高尔顿钉板模拟：从随机落球一眼看懂二项分布逼近正态分布",
+    "description": "追踪单球向右的次数，再比较大量落球的频率与钟形曲线。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-12",
+    "gradeLabel": "高三",
+    "gradeStage": "high",
+    "topicCategory": "概率统计",
+    "topics": [
+      "高尔顿钉板模拟"
+    ],
+    "featured": false,
+    "learnerRequest": "给高三学生讲「高尔顿钉板模拟：从随机落球一眼看懂二项分布逼近正态分布」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。画极简高尔顿钉板，拖动层数和球数滑块，以固定种子可复现的左右等概率序列逐步展示球路，避免计时器和无界循环。槽位按向右次数编号，叠加二项理论频率和按槽宽缩放的正态近似，指出独立性及有限样本波动。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+  }
+]

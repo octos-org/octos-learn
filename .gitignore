@@ -72,3 +72,6 @@ android/app/src/main/assets/
 
 # Generated local hand tracking worker and WASM assets.
 public/handwriting-runtime/
+
+# Local, unpublished CoursePack builds and narration
+.local-course-packs/

@@ -1,4 +1,4 @@
-import { tr } from "@/i18n";
+import { setLocale, tr } from "@/i18n";
 import { showcaseCatalog, showcaseEntry } from "@/test/showcase-catalog";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { webcrypto } from "node:crypto";
@@ -180,6 +180,18 @@ describe("shared course launcher", () => {
     fireEvent.click(screen.getByRole("link", { name: new RegExp(tr("全部课程集").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") }));
     expect(screen.queryByRole("heading", { name: "等高线" })).toBeNull();
     expect(screen.getByRole("link", { name: new RegExp(tr("用截面理解多元函数").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") })).toBeTruthy();
+  });
+
+  it.each([
+    ["grade-4", undefined, "Grade 4"],
+    ["primary-age-8-9", "三年级", "Grade 3"],
+  ])("localizes the signed-in card grade for %s", async (grade, gradeLabel, label) => {
+    auth.token = "signed-in";
+    setLocale("en-US", false);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(catalog([{ ...release, grade, gradeLabel }]))));
+    showLauncher();
+    expect(await screen.findByText(label + " · " + tr("数学"))).toBeTruthy();
+    expect(document.querySelector(".course-launcher-grade")?.textContent).not.toContain(grade);
   });
 
   it.each([

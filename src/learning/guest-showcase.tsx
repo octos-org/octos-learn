@@ -1,23 +1,59 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, Check, Clock3, Headphones, SlidersHorizontal } from "lucide-react";
 import { tr } from "@/i18n";
-import { courseLink, type CoursePackCatalogEntry, type GradeStage } from "./course-pack/course-pack-catalog";
+import { portraitAsset } from "./teachers/teacher-portrait-state";
+import { TEACHERS, useSelectedTeacher } from "./teachers/teachers";
+import {
+  courseLink, gradeLabel, gradeNames, gradeOf, normalizeSubject, type CoursePackCatalogEntry, type GradeStage,
+} from "./course-pack/course-pack-catalog";
 
 function stageOf(pack: CoursePackCatalogEntry): GradeStage {
   if (pack.gradeStage) return pack.gradeStage;
+  const grade = gradeOf(pack);
+  if (grade) return grade <= 6 ? "primary" : grade <= 9 ? "middle" : "high";
   if (/^(primary|小学|[一二三四五六]年级)/u.test(pack.grade)) return "primary";
   if (/^(secondary|middle|初中)/u.test(pack.grade)) return "middle";
   if (/^(high|高中)/u.test(pack.grade)) return "high";
   return "general";
 }
 
+export function CourseTeacherPicker() {
+  const { teacher, setTeacherId } = useSelectedTeacher();
+  const taglines = { alan: tr("一步步找理由"), doudou: tr("用比喻讲难题"), sufei: tr("把细节讲透") };
+  return <div className="course-teachers" role="group" aria-label={tr("选择陪学老师")}>
+    <strong>{tr("选择陪学老师")}</strong>
+    {TEACHERS.map(({ id, name }) => (
+      <button key={id} type="button" aria-pressed={teacher.id === id} aria-label={name}
+        onClick={() => setTeacherId(id)}>
+        <span className="course-teacher-face"><img src={portraitAsset(id, "portrait")} alt="" width={48} height={48} /></span>
+        <span>{name}<small>{taglines[id]}</small></span>
+        {teacher.id === id && <Check size={16} aria-hidden="true" />}
+      </button>
+    ))}
+  </div>;
+}
+
 export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
   const [stage, setStage] = useState("");
+  const [grade, setGrade] = useState("");
   const [subject, setSubject] = useState("");
   const stages = { primary: tr("小学"), middle: tr("初中"), high: tr("高中"), general: tr("拓展") };
   const subjects = { math: tr("数学"), physics: tr("物理"), chemistry: tr("化学"), science: tr("科学"), english: tr("英语"), general: tr("综合") };
-  const visible = packs.filter(pack => (!stage || stage === stageOf(pack)) && (!subject || subject === (pack.subject ?? "general")));
+  const scoped = packs.filter(pack => !stage || stage === stageOf(pack));
+  const grades = [...new Set(scoped.map(gradeOf).filter(Boolean))].sort((a, b) => a - b);
+  const visible = scoped.filter(pack => (!grade || Number(grade) === gradeOf(pack))
+    && (!subject || subject === normalizeSubject(pack.subject)));
+
+  function metadata(pack: CoursePackCatalogEntry) {
+    const level = gradeLabel(pack) ?? stages[stageOf(pack)];
+    const topic = pack.topicCategory ? tr(pack.topicCategory) : subjects[normalizeSubject(pack.subject)];
+    return <div className="course-launcher-card-meta">
+      <span className="course-launcher-grade">{level}</span>
+      <span className="showcase-topic">{topic}</span>
+      {pack.featured && <span className="showcase-featured">{tr("热门")}</span>}
+    </div>;
+  }
   function filters(label: string, options: string[][], selected: string, change: (key: string) => void) {
     return <div className="showcase-filters" role="group" aria-label={label}>
       <strong>{label}</strong>
@@ -27,15 +63,31 @@ export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
   }
   return <section className="showcase" aria-labelledby="showcase-title">
     <h2 id="showcase-title">{tr("互动精品课")}</h2>
-    {filters(tr("学段"), Object.entries(stages), stage, setStage)}
-    {filters(tr("学科"), Object.entries(subjects).filter(([key]) => packs.some(pack => (pack.subject ?? "general") === key)), subject, setSubject)}
+    <CourseTeacherPicker />
+    <div className="showcase-options">
+      {filters(tr("学段"), Object.entries(stages), stage, key => { setStage(key); setGrade(""); })}
+      {grades.length > 0 && filters(tr("年级"), grades.map(n => [String(n), tr(gradeNames[n - 1]!)]), grade, setGrade)}
+      {filters(tr("学科"), Object.entries(subjects).filter(([key]) => packs.some(pack => normalizeSubject(pack.subject) === key)), subject, setSubject)}
+    </div>
     {!visible.length && <p role="status">{tr("这个分类的课程正在准备中，敬请期待。")}</p>}
     <div className="showcase-grid">
-      {visible.map(pack => <Link key={pack.packId} to={courseLink(pack)}>
+      {visible.map(pack => <Link className="course-collection-card" key={pack.packId} to={courseLink(pack)}>
         <img src={pack.thumbnailUrl} loading="lazy" alt="" />
-        <div>
-          <small>{pack.grade === "college-calculus" ? tr("大学微积分") : stages[stageOf(pack)]} · {subjects[pack.subject ?? "general"]} · {pack.durationMinutes ?? Math.ceil(pack.durationSeconds / 60)} {tr("分钟")}</small>
-          <h3>{tr(pack.title)} <ArrowUpRight size={18} aria-hidden="true" /></h3>
+        <div className="course-launcher-card-body">
+          {metadata(pack)}
+          <h3>{tr(pack.title)}</h3>
+          <p>{tr(pack.description)}</p>
+          <div className="course-launcher-facts">
+            <span><Clock3 size={14} aria-hidden="true" />{pack.durationMinutes ?? Math.ceil(pack.durationSeconds / 60)} {tr("分钟")}</span>
+            {(pack.hasInteractiveWidget ?? pack.capabilities.interactiveWhiteboard) &&
+              <span><SlidersHorizontal size={14} aria-hidden="true" />{tr("互动微件")}</span>}
+          </div>
+          <div className="course-launcher-card-footer course-launcher-actions">
+            {pack.capabilities.offlineNarration && <span className="showcase-offline">
+              <Headphones size={15} aria-hidden="true" />{tr("可离线试听")}
+            </span>}
+            <span className="course-launcher-start">{tr("开始互动")} <ArrowRight size={16} aria-hidden="true" /></span>
+          </div>
         </div>
       </Link>)}
     </div>

@@ -1199,3 +1199,13 @@ describe("explicit construction reproducibility", () => {
     expect(materializeOllLessonWithReport(source, options).requirements.requiredCapabilities).not.toContain("action:lesson.phase.start");
   });
 });
+
+it("counts a sandbox widget as a planned visual in its creation step", () => {
+  const events = parseCanonicalJsonl(mathTwoPointsSource);
+  const step = events.find(event => event.step)!.step!;
+  const create = step.beats.flatMap(beat => Object.values(beat.stage).flat()).find(action => action.node)!;
+  const before = buildOllLessonTopics([events])[0]!.plannedSteps![step.id]!;
+  const actions = step.beats[0]!.stage.before_speech;
+  actions.push({ ...create, node: { ...create.node!, id: "example-widget", kind: "sandbox_widget" } });
+  expect(buildOllLessonTopics([events])[0]!.plannedSteps![step.id]).toEqual({ ...before, visual: before.visual + 1 });
+});

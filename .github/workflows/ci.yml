@@ -55,6 +55,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium --with-deps
+      - run: sudo apt-get install -y ffmpeg
+      - run: pnpm test:pipeline
       # Playwright owns the Vite process through its webServer configuration,
       # so the server remains alive for the complete test lifecycle.
       # Native-bridge fixtures cover initial camera and completed-course ink handoff.

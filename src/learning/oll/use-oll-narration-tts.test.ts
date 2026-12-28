@@ -1,6 +1,7 @@
 import { setLocale, tr } from "@/i18n";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useCoursePackNarration } from "../course-pack/use-course-pack";
 import { useOllNarrationTts } from "./use-oll-narration-tts";
 import { configureNativeTts } from "@/home/voice/native-tts";
 import { ServiceError } from "@/byok/providers";
@@ -77,6 +78,40 @@ describe("useOllNarrationTts", () => {
     expect(mocks.synthesizeSpeech).not.toHaveBeenCalled();
     expect(mocks.playPrivateSpeech).not.toHaveBeenCalled();
     unmount();
+  });
+
+  it("plays both guest recordings around a missing beat with only a caption clock in between", async () => {
+    vi.useFakeTimers();
+    mocks.route = "cloud";
+    const complete = vi.fn();
+    const segments = ["first", "last"].map(beatId => ({ beatId, file: beatId + ".mp3", durationMs: 1250 }));
+    const source = { isEmbedded: true, pack: {
+      files: new Map(segments.map(({ file }, i) => [file, new Uint8Array(i + 1)])),
+      manifest: { files: [], narration: { segments } },
+    } } as never;
+    const view = renderHook((id: string) => {
+      const track = useCoursePackNarration(source, "alan", id, true);
+      return useOllNarrationTts({
+        enabled: true, playing: true, recordedOnly: true, narrationId: id, text: "请观察。",
+        resolveAudio: track.resolveAudio, recordingDurationMs: track.recordingDurationMs, onPlaybackComplete: complete,
+      });
+    }, { initialProps: "first" });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(mocks.playAudioBlob.mock.calls[0][0].size).toBe(1);
+    act(() => mocks.playAudioBlob.mock.calls[0][1]());
+    view.rerender("missing");
+    await act(() => vi.advanceTimersByTimeAsync(1999));
+    expect(complete.mock.calls).toEqual([["first"]]);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(complete.mock.calls).toEqual([["first"], ["missing"]]);
+    view.rerender("last");
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(mocks.playAudioBlob.mock.calls.map(([audio]) => audio.size)).toEqual([1, 2]);
+    act(() => mocks.playAudioBlob.mock.calls[1][1]());
+    expect(complete).toHaveBeenLastCalledWith("last");
+    expect(mocks.synthesizeSpeech).not.toHaveBeenCalled();
+    expect(mocks.playPrivateSpeech).not.toHaveBeenCalled();
+    view.unmount();
   });
 
   it("cancels a failed recording's caption timer on pause, seek and unmount", async () => {

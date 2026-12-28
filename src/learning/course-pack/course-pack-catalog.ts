@@ -1,6 +1,11 @@
 import { tr } from "@/i18n";
 import { OLL_PLAYER_EXECUTION_VERSION } from "octos-lesson-language";
 
+export interface VoiceTrack {
+  manifestUrl: string;
+  manifestSha256: string;
+}
+
 export type GradeStage = "primary" | "middle" | "high" | "general";
 export type CurriculumSubject = "math" | "physics" | "chemistry" | "science" | "english" | "general";
 
@@ -13,7 +18,11 @@ export interface CoursePackCatalogEntry {
   // Older manifests use open subject identifiers such as mathematics and earth-space.
   subject?: CurriculumSubject;
   legacySubject?: string;
+  defaultTeacher?: "alan";
+  voiceTracks?: Partial<Record<"doudou" | "sufei", VoiceTrack>>;
   gradeStage?: GradeStage;
+  gradeLabel?: string;
+  topicCategory?: string;
   topics?: string[];
   featured?: boolean;
   hasInteractiveWidget?: boolean;
@@ -37,6 +46,19 @@ export interface CoursePackCatalogEntry {
   };
 }
 
+export const gradeNames = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级", "高一", "高二", "高三"];
+
+export function gradeOf(pack: CoursePackCatalogEntry) {
+  const match = /^grade-([1-9]|1[0-2])$/u.exec(pack.grade.trim());
+  return match ? Number(match[1]) : gradeNames.indexOf(pack.gradeLabel ?? pack.grade) + 1;
+}
+
+export function gradeLabel(pack: CoursePackCatalogEntry): string | undefined {
+  const label = pack.gradeLabel?.trim() || gradeNames[gradeOf(pack) - 1];
+  if (label) return tr(label);
+  if (pack.grade === "college-calculus") return tr("大学微积分");
+}
+
 export interface CoursePackCatalog {
   schemaVersion: 1;
   generatedAt: string;
@@ -46,6 +68,10 @@ export interface CoursePackCatalog {
 const PACK_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$/u;
 const DIGEST = /^[a-f0-9]{64}$/u;
+export function isVoiceDigest(value: unknown): value is string {
+  return typeof value === "string" && DIGEST.test(value);
+}
+
 const CATALOG_CACHE_KEY = "octos:course-pack-catalog:v1";
 // This is the executable protocol level, independent of the app's release label.
 const PLAYER_VERSION = OLL_PLAYER_EXECUTION_VERSION;
@@ -81,12 +107,37 @@ function parseEntry(value: unknown): CoursePackCatalogEntry {
     throw new Error(tr("课程目录中存在无效的课程身份"));
   }
   const base = `/api/learn/course-packs/${entry.packId}/${entry.version}`;
+  if (entry.defaultTeacher !== undefined && entry.defaultTeacher !== "alan") {
+    throw new Error(tr("课程目录中存在无效的课程元数据"));
+  }
+  let voiceTracks: CoursePackCatalogEntry["voiceTracks"];
+  if (entry.voiceTracks !== undefined) {
+    const tracks = record(entry.voiceTracks);
+    const embedded = `/course-packs/embedded/${entry.packId}/${entry.version}`;
+    if (!tracks) throw new Error(tr("课程目录中存在无效的课程元数据"));
+    const verified: CoursePackCatalogEntry["voiceTracks"] = {};
+    for (const [id, value] of Object.entries(tracks)) {
+      const track = record(value);
+      const path = `/voices/${id}/manifest.json`;
+      if ((id !== "doudou" && id !== "sufei") || !track
+        || (track.manifestUrl !== base + path && track.manifestUrl !== embedded + path)) {
+        throw new Error(tr("课程目录中存在无效的课程元数据"));
+      }
+      // An unpinned alternate must not prevent playback of the pinned archive.
+      if (isVoiceDigest(track.manifestSha256)) {
+        verified[id] = { manifestUrl: track.manifestUrl, manifestSha256: track.manifestSha256 };
+      }
+    }
+    voiceTracks = verified;
+  }
   if (entry.archiveUrl !== `${base}/archive.ocpack`
     || entry.manifestUrl !== `${base}/manifest.json`
     || !safeThumbnailUrl(entry.thumbnailUrl, base)
     || ["title", "description", "locale", "grade", "minimumPlayerVersion"]
       .some((field) => typeof entry[field] !== "string" || !entry[field])
     || (entry.subject !== undefined && typeof entry.subject !== "string")
+    || ["gradeLabel", "topicCategory"].some(key => entry[key] !== undefined
+      && (typeof entry[key] !== "string" || !entry[key].trim()))
     || (entry.gradeStage !== undefined && (typeof entry.gradeStage !== "string" || !["primary", "middle", "high", "general"].includes(entry.gradeStage)))
     || (entry.topics !== undefined && (!Array.isArray(entry.topics) || entry.topics.some(topic => typeof topic !== "string")))
     || (entry.featured !== undefined && typeof entry.featured !== "boolean")
@@ -103,12 +154,17 @@ function parseEntry(value: unknown): CoursePackCatalogEntry {
   }
   const parsed = entry as unknown as CoursePackCatalogEntry;
   const raw = typeof entry.legacySubject === "string" ? entry.legacySubject : entry.subject;
+  const subject = normalizeSubject(raw);
+  return { ...parsed, ...(voiceTracks && { voiceTracks }), subject, ...(typeof raw === "string" && raw !== subject && { legacySubject: raw }) };
+}
+
+export function normalizeSubject(raw: unknown): CurriculumSubject {
   switch (raw) {
-    case "mathematics": return { ...parsed, subject: "math", legacySubject: raw };
-    case "biology": case "earth-space": return { ...parsed, subject: "science", legacySubject: raw };
+    case "mathematics": return "math";
+    case "biology": case "earth-space": return "science";
     case "math": case "physics": case "chemistry": case "science": case "english": case "general":
-      return { ...parsed, subject: raw };
-    default: return { ...parsed, subject: "general", legacySubject: typeof raw === "string" ? raw : undefined };
+      return raw;
+    default: return "general";
   }
 }
 

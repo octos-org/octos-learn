@@ -21,6 +21,7 @@ import {
   courseLink,
   fetchCoursePackCatalog,
   getEmbeddedCoursePackCatalog,
+  gradeLabel,
   loadSavedCoursePackCatalog,
   saveCoursePackCatalog,
   selectLatestCoursePacks,
@@ -46,7 +47,7 @@ import { groupCoursePacks } from "./course-collections";
 import { AcademyHeader } from "./academy/academy-header";
 import { HallHero } from "./academy/hall-hero";
 import "./course-launcher.css";
-import { GuestShowcase } from "./guest-showcase";
+import { CourseTeacherPicker, GuestShowcase } from "./guest-showcase";
 import { TrialAccess } from "@/byok/trial-access";
 import { isAndroidRuntime } from "./oll/board-chrome-insets";
 import { GuestLessons, GuestFooter } from "./guest-lessons";
@@ -65,7 +66,6 @@ function courseTags(entry: CoursePackCatalogEntry): string {
     "primary-age-8-9": tr("小学（8–9岁）"),
     "secondary-age-12-14": tr("初中（12–14岁）"),
     "highschool-mathematics": tr("高中"),
-    "college-calculus": tr("大学微积分"),
   };
   const grade = entry.grade.trim();
   const subjects: Record<string, string> = {
@@ -74,7 +74,7 @@ function courseTags(entry: CoursePackCatalogEntry): string {
   };
   const subject = (entry.legacySubject ?? entry.subject)?.trim() ?? "";
   return [
-    grade.toLowerCase() === "unspecified" ? "" : (grades[grade] ?? grade),
+    gradeLabel(entry) ?? (grade.toLowerCase() === "unspecified" ? "" : grades[grade] ?? grade),
     subjects[subject] ?? subject,
   ].filter(Boolean).join(" · ");
 }
@@ -484,6 +484,7 @@ export function CourseLauncher() {
 
         {!flagship && showLibrary && <section className="course-launcher-library" aria-labelledby="course-launcher-library-title">
           {collectionId && <Link to="/" className="course-collection-back"><ArrowLeft size={17} /> {tr("全部课程集")}</Link>}
+          {token && visiblePacks.length > 0 && <CourseTeacherPicker />}
           <div className="course-launcher-section-title">
             <div>
               <p>{selected ? selected.level : tr("CURATED COLLECTIONS")}</p>
