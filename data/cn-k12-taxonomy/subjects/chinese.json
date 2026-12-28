@@ -1,0 +1,6171 @@
+{
+  "subject": "Chinese",
+  "topics": [
+    {
+      "id": "cn:zh:g1:strokes",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·一上·识字与写字",
+      "name": "基本笔画与笔顺",
+      "nameEn": "Basic Chinese Strokes and Stroke Order",
+      "description": "在田字格里观察起笔和收笔的位置，按笔顺写好独体字。",
+      "keywords": [
+        "田字格",
+        "横竖撇捺",
+        "笔顺"
+      ],
+      "evidence": [
+        "按顺序写出“木”的四笔",
+        "指出“十”的两笔在哪里相交",
+        "比较“三”字中各横的长短和间距"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:strokes#identify-strokes",
+          "name": "辨认笔画",
+          "nameEn": "Identify strokes"
+        },
+        {
+          "id": "cn:zh:g1:strokes#follow-stroke-order",
+          "name": "遵循笔顺",
+          "nameEn": "Follow stroke order"
+        },
+        {
+          "id": "cn:zh:g1:strokes#place-strokes-on-a-grid",
+          "name": "看格定位",
+          "nameEn": "Place strokes on a grid"
+        },
+        {
+          "id": "cn:zh:g1:strokes#balance-spacing",
+          "name": "安排笔画间距",
+          "nameEn": "Balance stroke spacing"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:zh:g1:pictures",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·一上·识字·日月水火",
+      "name": "看图识字与象形字",
+      "nameEn": "Recognizing Pictographs in Pictures",
+      "description": "把图画、字形和事物联系起来，辨认生活中的常用字。",
+      "keywords": [
+        "象形字",
+        "字形",
+        "看图识字"
+      ],
+      "evidence": [
+        "给山水图贴上对应字卡",
+        "在日历上找到“日”和“月”"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:pictures#match-pictures-to-characters",
+          "name": "图字配对",
+          "nameEn": "Match pictures to characters"
+        },
+        {
+          "id": "cn:zh:g1:pictures#compare-character-shapes",
+          "name": "比较字形",
+          "nameEn": "Compare character shapes"
+        },
+        {
+          "id": "cn:zh:g1:pictures#read-familiar-signs",
+          "name": "生活中认字",
+          "nameEn": "Read familiar signs"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:zh:g1:sounds",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·一上·汉语拼音",
+      "name": "声母、韵母与四声",
+      "nameEn": "Pinyin Initials, Finals and Tones",
+      "description": "听辨声母和单韵母，借助手势读出四声，在常用词里辨认轻声。",
+      "keywords": [
+        "声母",
+        "单韵母",
+        "声调",
+        "四声",
+        "轻声"
+      ],
+      "evidence": [
+        "听音区分b和p",
+        "依次读准ā、á、ǎ、à",
+        "读出“桌子”中第二个音节的轻声"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:sounds#distinguish-initials",
+          "name": "听辨声母",
+          "nameEn": "Distinguish initials"
+        },
+        {
+          "id": "cn:zh:g1:sounds#pronounce-simple-finals",
+          "name": "读准单韵母",
+          "nameEn": "Pronounce simple finals"
+        },
+        {
+          "id": "cn:zh:g1:sounds#produce-four-tones",
+          "name": "模仿四声",
+          "nameEn": "Produce four tones"
+        },
+        {
+          "id": "cn:zh:g1:sounds#recognize-neutral-tone",
+          "name": "辨认轻声",
+          "nameEn": "Recognize the neutral tone"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:zh:g1:syllables",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·一上·汉语拼音综合练习",
+      "name": "拼读音节与整体认读",
+      "nameEn": "Blending Pinyin and Reading Whole Syllables",
+      "description": "拼读含复韵母和鼻韵母的音节，辨别需要整体认读的音节。",
+      "keywords": [
+        "两拼音节",
+        "三拼音节",
+        "整体认读音节",
+        "鼻韵母",
+        "标调",
+        "复韵母"
+      ],
+      "evidence": [
+        "拼出guā并指出介母",
+        "读准zhī和zī并给指定音节标调"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:syllables#blend-initials-and-finals",
+          "name": "拼合声韵",
+          "nameEn": "Blend initials and finals"
+        },
+        {
+          "id": "cn:zh:g1:syllables#contrast-nasal-finals",
+          "name": "辨前后鼻音",
+          "nameEn": "Contrast nasal finals"
+        },
+        {
+          "id": "cn:zh:g1:syllables#read-whole-syllables",
+          "name": "整体认读",
+          "nameEn": "Read whole syllables"
+        },
+        {
+          "id": "cn:zh:g1:syllables#place-tone-marks",
+          "name": "标注声调",
+          "nameEn": "Place tone marks"
+        },
+        {
+          "id": "cn:zh:g1:syllables#blend-compound-finals",
+          "name": "拼读复韵母",
+          "nameEn": "Blend compound finals"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:sounds",
+          "strength": "hard",
+          "reason": "拼合音节要能分辨声母和韵母"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g1:listen",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·一上·口语交际·我说你做",
+      "name": "听清要求与礼貌回应",
+      "nameEn": "Listening and Responding Politely",
+      "description": "听完简短指令再行动，没听清时礼貌地请对方重复。",
+      "keywords": [
+        "倾听",
+        "指令",
+        "礼貌用语"
+      ],
+      "evidence": [
+        "按先后顺序完成两个动作",
+        "用“请再说一遍”请求帮助"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:listen#identify-actions",
+          "name": "听清动作",
+          "nameEn": "Identify actions"
+        },
+        {
+          "id": "cn:zh:g1:listen#follow-directions-in-order",
+          "name": "按序执行",
+          "nameEn": "Follow directions in order"
+        },
+        {
+          "id": "cn:zh:g1:listen#ask-politely",
+          "name": "礼貌询问",
+          "nameEn": "Ask politely"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:zh:g1:parts",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·一下·识字·字族",
+      "name": "偏旁识字与汉字结构",
+      "nameEn": "Character Components and Layouts",
+      "description": "观察同一偏旁在不同字中的位置，按结构归类并组词。",
+      "keywords": [
+        "偏旁",
+        "左右结构",
+        "上下结构",
+        "组词"
+      ],
+      "evidence": [
+        "从一组字中找出带三点水的字",
+        "区分“明”和“星”的结构并组词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:parts#separate-components",
+          "name": "拆分部件",
+          "nameEn": "Separate components"
+        },
+        {
+          "id": "cn:zh:g1:parts#recognize-layouts",
+          "name": "辨认结构",
+          "nameEn": "Recognize layouts"
+        },
+        {
+          "id": "cn:zh:g1:parts#build-words",
+          "name": "用字组词",
+          "nameEn": "Build words"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:pictures",
+          "strength": "hard",
+          "reason": "熟悉的独体字可以成为合体字的部件"
+        },
+        {
+          "id": "cn:zh:g1:strokes",
+          "strength": "soft",
+          "reason": "观察笔画有助于看清部件边界"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g1:pinyin-dictionary",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·一下·语文园地·音序查字法",
+      "name": "音序查字法",
+      "nameEn": "Dictionary Lookup by Pinyin",
+      "description": "知道字音时，在汉语拼音音节索引中先找大写字母，再找音节，翻到正文按声调和字形核对。",
+      "keywords": [
+        "音序查字法",
+        "查字典",
+        "大写字母",
+        "音节索引",
+        "页码"
+      ],
+      "evidence": [
+        "说出“春”的音序是 C，在 C 下找到 chun",
+        "按索引页码翻到正文，在读 chūn 的字中找出“春”"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:pinyin-dictionary#match-letters",
+          "name": "配对大小写字母",
+          "nameEn": "Match uppercase and lowercase letters"
+        },
+        {
+          "id": "cn:zh:g1:pinyin-dictionary#identify-initial-letter",
+          "name": "确定音序",
+          "nameEn": "Identify the first pinyin letter"
+        },
+        {
+          "id": "cn:zh:g1:pinyin-dictionary#use-the-pinyin-index",
+          "name": "按音节查页码",
+          "nameEn": "Find a page in the pinyin index"
+        },
+        {
+          "id": "cn:zh:g1:pinyin-dictionary#check-tone-and-form",
+          "name": "核对声调和字形",
+          "nameEn": "Check the tone and character form"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:syllables",
+          "strength": "hard",
+          "reason": "从拼读的音节中找出第一个字母"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g1:sentences",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·一下·课文朗读",
+      "name": "读好句子与句末标点",
+      "nameEn": "Reading Sentences with End Punctuation",
+      "description": "借助拼音把词连成句，按句号、问号和感叹号读出语气。",
+      "keywords": [
+        "句号",
+        "问号",
+        "感叹号",
+        "朗读"
+      ],
+      "evidence": [
+        "给一句提问补上问号",
+        "用不同语气朗读陈述句和感叹句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:sentences#read-in-phrases",
+          "name": "连词成句",
+          "nameEn": "Read in phrases"
+        },
+        {
+          "id": "cn:zh:g1:sentences#identify-end-marks",
+          "name": "辨认句末标点",
+          "nameEn": "Identify end marks"
+        },
+        {
+          "id": "cn:zh:g1:sentences#express-tone",
+          "name": "读出语气",
+          "nameEn": "Express tone"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:syllables",
+          "strength": "hard",
+          "reason": "借拼音读通生字所在的句子"
+        },
+        {
+          "id": "cn:zh:g1:parts",
+          "strength": "soft",
+          "reason": "熟词有助于连贯朗读"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g1:rhyme",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·一下·古诗二首·小池",
+      "name": "必背古诗的节奏与画面",
+      "nameEn": "Rhythm and Pictures in Early Chinese Verse",
+      "description": "跟读五言或七言短诗，在停顿处换气，想象诗中的景物。",
+      "keywords": [
+        "古诗背诵",
+        "小池",
+        "节奏",
+        "画面"
+      ],
+      "evidence": [
+        "按节奏背诵《小池》",
+        "说出画里应有的两种景物"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:rhyme#echo-verse-lines",
+          "name": "跟读诗行",
+          "nameEn": "Echo verse lines"
+        },
+        {
+          "id": "cn:zh:g1:rhyme#visualize-scenery",
+          "name": "想象景物",
+          "nameEn": "Visualize scenery"
+        },
+        {
+          "id": "cn:zh:g1:rhyme#recite-fluently",
+          "name": "连贯背诵",
+          "nameEn": "Recite fluently"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:syllables",
+          "strength": "soft",
+          "reason": "可借拼音核对诗中字音"
+        },
+        {
+          "id": "cn:zh:g1:pictures",
+          "strength": "soft",
+          "reason": "图字联系帮助想象景物"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g1:caption",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·一下·写话起步",
+      "name": "看图说话与写一句话",
+      "nameEn": "Talking About a Picture and Writing a Sentence",
+      "description": "观察画面中人物的动作，说清谁在哪里做什么，再写下来。",
+      "keywords": [
+        "看图说话",
+        "动作",
+        "写话"
+      ],
+      "evidence": [
+        "用一句完整的话说出画意",
+        "把说过的话写下来并加句号"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g1:caption#find-the-people",
+          "name": "找出人物",
+          "nameEn": "Find the people"
+        },
+        {
+          "id": "cn:zh:g1:caption#describe-the-action",
+          "name": "说清动作",
+          "nameEn": "Describe the action"
+        },
+        {
+          "id": "cn:zh:g1:caption#write-a-complete-sentence",
+          "name": "写完整句",
+          "nameEn": "Write a complete sentence"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:sentences",
+          "strength": "hard",
+          "reason": "写完一句话要标明句子的结束"
+        },
+        {
+          "id": "cn:zh:g1:strokes",
+          "strength": "hard",
+          "reason": "书写句子要按笔顺写字"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:radical",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·二上·语文园地·部首查字法",
+      "name": "部首查字法",
+      "nameEn": "Dictionary Lookup by Radical",
+      "description": "遇到不认识的字，先按笔画数在部首目录中找部首，再按部外笔画查检字表，翻到正文核对字形和读音。",
+      "keywords": [
+        "部首查字法",
+        "查字典",
+        "部首目录",
+        "部外笔画",
+        "检字表"
+      ],
+      "evidence": [
+        "在三画部首中找到“氵”，数出“湖”除部首外还有九画",
+        "从检字表查到“湖”的正文页码，核对字形并读出字音",
+        "说明只知道字形时为什么选用部首查字法"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:radical#find-radical",
+          "name": "按笔画查部首目录",
+          "nameEn": "Find a radical by stroke count"
+        },
+        {
+          "id": "cn:zh:g2:radical#count-remaining-strokes",
+          "name": "数部外笔画",
+          "nameEn": "Count remaining strokes"
+        },
+        {
+          "id": "cn:zh:g2:radical#use-character-index",
+          "name": "查检字表找页码",
+          "nameEn": "Find the page in the character index"
+        },
+        {
+          "id": "cn:zh:g2:radical#verify-the-head-character",
+          "name": "核对字头",
+          "nameEn": "Verify the head character"
+        },
+        {
+          "id": "cn:zh:g2:radical#select-lookup-method",
+          "name": "按已知信息选择查法",
+          "nameEn": "Choose a lookup method"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:parts",
+          "strength": "hard",
+          "reason": "部首检索先要拆分字形"
+        },
+        {
+          "id": "cn:zh:g1:strokes",
+          "strength": "hard",
+          "reason": "查部首和检字表都要数清笔画"
+        },
+        {
+          "id": "cn:zh:g1:pinyin-dictionary",
+          "strength": "soft",
+          "reason": "沿用按索引页码查正文的方法，比较已知字音和只知字形时的查法"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:phonograms",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·二上·识字·形声字",
+      "name": "形声字与同音字辨析",
+      "nameEn": "Sound and Meaning Clues in Chinese Characters",
+      "description": "借形旁猜字义，用声旁提示读音，在词语中选对同音字。",
+      "keywords": [
+        "形声字",
+        "形旁",
+        "声旁",
+        "同音字"
+      ],
+      "evidence": [
+        "比较“晴”和“睛”的偏旁",
+        "在“公园”和“圆形”中选对字"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:phonograms#infer-meaning-from-components",
+          "name": "看形旁猜义",
+          "nameEn": "Infer meaning from components"
+        },
+        {
+          "id": "cn:zh:g2:phonograms#try-phonetic-clues",
+          "name": "借声旁试读",
+          "nameEn": "Try phonetic clues"
+        },
+        {
+          "id": "cn:zh:g2:phonograms#choose-homophones-by-meaning",
+          "name": "据义选字",
+          "nameEn": "Choose homophones by meaning"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:parts",
+          "strength": "hard",
+          "reason": "形旁和声旁都要从字形中辨认"
+        },
+        {
+          "id": "cn:zh:g2:radical",
+          "strength": "soft",
+          "reason": "字典可核实猜测的读音"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:sequence",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·二上·童话阅读",
+      "name": "按事情的顺序读故事",
+      "nameEn": "Following a Story in Order",
+      "description": "找出时间词和动作词，按故事的发展排列插图并复述。",
+      "keywords": [
+        "时间词",
+        "插图",
+        "复述",
+        "故事顺序"
+      ],
+      "evidence": [
+        "把三幅图按情节排序",
+        "用“先、再、最后”讲清经过"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:sequence#find-time-markers",
+          "name": "圈出时间词",
+          "nameEn": "Find time markers"
+        },
+        {
+          "id": "cn:zh:g2:sequence#sequence-pictures",
+          "name": "排列插图",
+          "nameEn": "Sequence pictures"
+        },
+        {
+          "id": "cn:zh:g2:sequence#retell-events",
+          "name": "复述经过",
+          "nameEn": "Retell events"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:sentences",
+          "strength": "hard",
+          "reason": "连读各句才能看出动作先后"
+        },
+        {
+          "id": "cn:zh:g1:caption",
+          "strength": "soft",
+          "reason": "说清单幅图的内容有助于给多幅图排序"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:note",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·二上·写话·留言条",
+      "name": "留言条的格式与要点",
+      "nameEn": "Writing a Short Message in Chinese",
+      "description": "写清留言对象、要转告的事和落款，检查时间地点是否明确。",
+      "keywords": [
+        "留言条",
+        "称呼",
+        "署名",
+        "日期"
+      ],
+      "evidence": [
+        "为借书未遇的同学留条",
+        "补齐留言中缺失的归还时间"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:note#address-the-recipient",
+          "name": "写对称呼",
+          "nameEn": "Address the recipient"
+        },
+        {
+          "id": "cn:zh:g2:note#state-the-message",
+          "name": "交代事项",
+          "nameEn": "State the message"
+        },
+        {
+          "id": "cn:zh:g2:note#sign-and-date-the-note",
+          "name": "补全落款",
+          "nameEn": "Sign and date the note"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:caption",
+          "strength": "hard",
+          "reason": "用完整句子交代事情"
+        },
+        {
+          "id": "cn:zh:g1:listen",
+          "strength": "soft",
+          "reason": "听清要求才便于准确转告"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:landscape",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·二上·古诗二首·望庐山瀑布",
+      "name": "山水古诗的观察视角与动静",
+      "nameEn": "Distance and Motion in Landscape Poems",
+      "description": "根据表示位置和动作的字词想象景物，边背边说画面怎样变化。",
+      "keywords": [
+        "必背古诗",
+        "望庐山瀑布",
+        "远景",
+        "动静"
+      ],
+      "evidence": [
+        "背诵《望庐山瀑布》并找出表示远望的词",
+        "指出哪个字写出了水流的速度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:landscape#locate-the-viewpoint",
+          "name": "寻找观察点",
+          "nameEn": "Locate the viewpoint"
+        },
+        {
+          "id": "cn:zh:g2:landscape#contrast-stillness-and-motion",
+          "name": "比较动静",
+          "nameEn": "Contrast stillness and motion"
+        },
+        {
+          "id": "cn:zh:g2:landscape#describe-scenes-from-memory",
+          "name": "背诗说画面",
+          "nameEn": "Describe scenes from memory"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:rhyme",
+          "strength": "hard",
+          "reason": "先读准节奏再把诗行连成画面"
+        },
+        {
+          "id": "cn:zh:g1:caption",
+          "strength": "soft",
+          "reason": "用完整句子描述诗中的动作"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:requests",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·二上·口语交际·商量",
+      "name": "商量事情与说明理由",
+      "nameEn": "Making Requests and Giving Reasons",
+      "description": "说明自己的困难和请求，听取回应后协商可行的办法。",
+      "keywords": [
+        "商量",
+        "请求",
+        "理由",
+        "轮流发言"
+      ],
+      "evidence": [
+        "说明想调换值日时间的原因",
+        "在对方不便时提出另一个办法"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:requests#explain-a-problem",
+          "name": "说明困难",
+          "nameEn": "Explain a problem"
+        },
+        {
+          "id": "cn:zh:g2:requests#make-a-request",
+          "name": "提出请求",
+          "nameEn": "Make a request"
+        },
+        {
+          "id": "cn:zh:g2:requests#respond-to-suggestions",
+          "name": "回应意见",
+          "nameEn": "Respond to suggestions"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:listen",
+          "strength": "hard",
+          "reason": "听清回应才能接着商量"
+        },
+        {
+          "id": "cn:zh:g2:note",
+          "strength": "soft",
+          "reason": "留言时交代事项的经验可用于说明请求"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:word-choice",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·二下·语文园地·字词句运用",
+      "name": "近义词、反义词与词语搭配",
+      "nameEn": "Synonyms, Antonyms and Word Partners",
+      "description": "联系句子比较词义，在描述事物时选用合适的动词和形容词。",
+      "keywords": [
+        "近义词",
+        "反义词",
+        "词语搭配"
+      ],
+      "evidence": [
+        "给“暖和”找一个反义词",
+        "为“帽子”和“衣服”分别选动词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:word-choice#compare-synonyms",
+          "name": "比较近义词",
+          "nameEn": "Compare synonyms"
+        },
+        {
+          "id": "cn:zh:g2:word-choice#pair-opposites",
+          "name": "配对反义词",
+          "nameEn": "Pair opposites"
+        },
+        {
+          "id": "cn:zh:g2:word-choice#choose-word-partners",
+          "name": "选词搭配",
+          "nameEn": "Choose word partners"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:phonograms",
+          "strength": "hard",
+          "reason": "辨别字义有助于分清词义"
+        },
+        {
+          "id": "cn:zh:g2:radical",
+          "strength": "soft",
+          "reason": "可用字典核实生词的意思"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:panels",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·二下·写话·看图编故事",
+      "name": "多幅图写话与逗号",
+      "nameEn": "Writing from Picture Sequences Using Commas",
+      "description": "把连续画面写成几句连贯的话，用逗号表示句中的停顿。",
+      "keywords": [
+        "看图写话",
+        "逗号",
+        "连接词"
+      ],
+      "evidence": [
+        "写清两幅图之间发生的事",
+        "给一段写话补上逗号和句号"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:panels#connect-scenes",
+          "name": "串联画面",
+          "nameEn": "Connect scenes"
+        },
+        {
+          "id": "cn:zh:g2:panels#add-a-transition",
+          "name": "补写过渡",
+          "nameEn": "Add a transition"
+        },
+        {
+          "id": "cn:zh:g2:panels#punctuate-pauses",
+          "name": "标明停顿",
+          "nameEn": "Punctuate pauses"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g1:caption",
+          "strength": "hard",
+          "reason": "每幅图先写成一句话"
+        },
+        {
+          "id": "cn:zh:g2:sequence",
+          "strength": "hard",
+          "reason": "按事情顺序连接画面"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g2:book",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·二下·快乐读书吧·读读儿童故事",
+      "name": "整本书阅读与故事分享",
+      "nameEn": "Reading and Sharing a Storybook",
+      "description": "利用封面和目录挑选故事，分次读完全书并分享喜欢的片段。",
+      "keywords": [
+        "整本书阅读",
+        "封面",
+        "目录",
+        "读书分享"
+      ],
+      "evidence": [
+        "通过目录找到指定故事",
+        "讲出最喜欢的片段和理由"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g2:book#browse-contents",
+          "name": "浏览目录",
+          "nameEn": "Browse contents"
+        },
+        {
+          "id": "cn:zh:g2:book#track-reading",
+          "name": "记录进度",
+          "nameEn": "Track reading"
+        },
+        {
+          "id": "cn:zh:g2:book#share-a-favorite-passage",
+          "name": "分享片段",
+          "nameEn": "Share a favorite passage"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:sequence",
+          "strength": "hard",
+          "reason": "按情节复述读过的故事"
+        },
+        {
+          "id": "cn:zh:g1:listen",
+          "strength": "soft",
+          "reason": "分享时要听懂同伴的问题"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:context",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·三上·多种方法理解难懂的词语",
+      "name": "联系上下文理解词句",
+      "nameEn": "Using Context to Understand Chinese Words",
+      "description": "用前后句的动作、例子或相反情况推测词义，再把解释放回原句检验。",
+      "keywords": [
+        "上下文",
+        "词义推断",
+        "替换",
+        "查词典"
+      ],
+      "evidence": [
+        "从人物动作猜出“犹豫”的意思",
+        "用近义词替换后检查句意"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:context#find-context-clues",
+          "name": "寻找提示",
+          "nameEn": "Find context clues"
+        },
+        {
+          "id": "cn:zh:g3:context#infer-word-meanings",
+          "name": "推想词义",
+          "nameEn": "Infer word meanings"
+        },
+        {
+          "id": "cn:zh:g3:context#reread-to-verify",
+          "name": "回读验证",
+          "nameEn": "Reread to verify"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:word-choice",
+          "strength": "hard",
+          "reason": "近义替换可检验词义"
+        },
+        {
+          "id": "cn:zh:g2:radical",
+          "strength": "soft",
+          "reason": "推断后可查字典核实"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:predict",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·三上·阅读策略·预测",
+      "name": "边读边预测故事情节",
+      "nameEn": "Predicting What Happens Next",
+      "description": "依据题目、插图和反复出现的细节预测后文，读下去修正猜想。",
+      "keywords": [
+        "预测",
+        "线索",
+        "验证",
+        "童话"
+      ],
+      "evidence": [
+        "在故事暂停处写出有依据的猜想",
+        "指出让自己改变预测的细节"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:predict#predict-from-titles",
+          "name": "借题猜想",
+          "nameEn": "Predict from titles"
+        },
+        {
+          "id": "cn:zh:g3:predict#support-predictions",
+          "name": "寻找依据",
+          "nameEn": "Support predictions"
+        },
+        {
+          "id": "cn:zh:g3:predict#revise-predictions",
+          "name": "修正猜想",
+          "nameEn": "Revise predictions"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:sequence",
+          "strength": "hard",
+          "reason": "已发生的事件为后续推测提供依据"
+        },
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "soft",
+          "reason": "前后句能提示人物下一步行动"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:diary",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·三上·习作·写日记",
+      "name": "观察日记与一件小事",
+      "nameEn": "Keeping a Diary of Everyday Events",
+      "description": "记录日期、天气和亲历的小事，用动作和感受写出当天的发现。",
+      "keywords": [
+        "日记",
+        "观察",
+        "事情经过",
+        "感受"
+      ],
+      "evidence": [
+        "按日记格式记录一次课间活动",
+        "补写最有趣的一个动作"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:diary#format-a-diary-entry",
+          "name": "写日记开头",
+          "nameEn": "Format a diary entry"
+        },
+        {
+          "id": "cn:zh:g3:diary#record-events",
+          "name": "记录经过",
+          "nameEn": "Record events"
+        },
+        {
+          "id": "cn:zh:g3:diary#describe-feelings",
+          "name": "表达感受",
+          "nameEn": "Describe feelings"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:panels",
+          "strength": "hard",
+          "reason": "用连续句子写出事情经过"
+        },
+        {
+          "id": "cn:zh:g2:word-choice",
+          "strength": "soft",
+          "reason": "恰当的动词能写清细节"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:brief-prose",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·三上·文言短篇启蒙",
+      "name": "小古文的停顿与大意",
+      "nameEn": "Pausing and Paraphrasing in Classical Chinese",
+      "description": "结合注释读准短句的停顿，找出人物和动作，用自己的话讲故事。",
+      "keywords": [
+        "小古文",
+        "注释",
+        "停顿",
+        "文言文"
+      ],
+      "evidence": [
+        "为一句短文标出停顿",
+        "依据注释讲清故事结果"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:brief-prose#consult-glosses",
+          "name": "借助注释",
+          "nameEn": "Consult glosses"
+        },
+        {
+          "id": "cn:zh:g3:brief-prose#pause-by-meaning",
+          "name": "按意停顿",
+          "nameEn": "Pause by meaning"
+        },
+        {
+          "id": "cn:zh:g3:brief-prose#retell-in-modern-chinese",
+          "name": "讲述大意",
+          "nameEn": "Retell in modern Chinese"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:sequence",
+          "strength": "hard",
+          "reason": "复述古文也要理清事件先后"
+        },
+        {
+          "id": "cn:zh:g1:rhyme",
+          "strength": "soft",
+          "reason": "古诗诵读有助于把握节奏"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:dialogue",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·三上·习作修改·人物语言",
+      "name": "人物对话与引号用法",
+      "nameEn": "Punctuating Dialogue in Chinese",
+      "description": "区分提示语和人物原话，随提示语的位置调整冒号、逗号和引号。",
+      "keywords": [
+        "对话",
+        "提示语",
+        "引号",
+        "冒号"
+      ],
+      "evidence": [
+        "给两轮对话补全标点",
+        "把提示语移到中间并调整标点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:dialogue#track-speakers",
+          "name": "分清说话人",
+          "nameEn": "Track speakers"
+        },
+        {
+          "id": "cn:zh:g3:dialogue#mark-direct-speech",
+          "name": "标出原话",
+          "nameEn": "Mark direct speech"
+        },
+        {
+          "id": "cn:zh:g3:dialogue#punctuate-speech-tags",
+          "name": "调整提示语标点",
+          "nameEn": "Punctuate speech tags"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:panels",
+          "strength": "hard",
+          "reason": "区分句中停顿和句末停顿"
+        },
+        {
+          "id": "cn:zh:g3:diary",
+          "strength": "soft",
+          "reason": "亲历事件能提供对话素材"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:figures",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·三下·语文园地·品读佳句",
+      "name": "比喻、拟人与生动表达",
+      "nameEn": "Simile, Metaphor and Personification in Chinese",
+      "description": "比较普通句和修辞句，找出相似点或赋予事物的人的动作。",
+      "keywords": [
+        "比喻",
+        "拟人",
+        "相似点"
+      ],
+      "evidence": [
+        "说明把荷叶比作伞的理由",
+        "用拟人手法改写一句春景描写"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:figures#identify-similes",
+          "name": "辨认比喻",
+          "nameEn": "Identify figurative comparisons"
+        },
+        {
+          "id": "cn:zh:g3:figures#find-shared-features",
+          "name": "找出相似点",
+          "nameEn": "Find shared features"
+        },
+        {
+          "id": "cn:zh:g3:figures#personify-objects",
+          "name": "尝试拟人",
+          "nameEn": "Personify objects"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:word-choice",
+          "strength": "hard",
+          "reason": "动词选择关系到拟人效果"
+        },
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "soft",
+          "reason": "结合句意判断是否在打比方"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:paragraph",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·三下·借助关键语句概括段意",
+      "name": "关键句与段落大意",
+      "nameEn": "Key Sentences and Paragraph Gist",
+      "description": "比较各句写了什么，利用段首、段中或段末的关键句概括段意。",
+      "keywords": [
+        "关键句",
+        "段意",
+        "概括"
+      ],
+      "evidence": [
+        "圈出能概括全段的句子",
+        "删去例子后用一句话写出段意"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:paragraph#compare-sentences",
+          "name": "比较句意",
+          "nameEn": "Compare sentences"
+        },
+        {
+          "id": "cn:zh:g3:paragraph#locate-key-sentences",
+          "name": "定位关键句",
+          "nameEn": "Locate key sentences"
+        },
+        {
+          "id": "cn:zh:g3:paragraph#summarize-a-paragraph",
+          "name": "概括段意",
+          "nameEn": "Summarize a paragraph"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "hard",
+          "reason": "理解各句的联系才能归纳共同意思"
+        },
+        {
+          "id": "cn:zh:g2:sequence",
+          "strength": "soft",
+          "reason": "按先后梳理可帮助概括叙事段"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:notice",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·三下·语文园地·通知",
+      "name": "通知的内容与格式",
+      "nameEn": "Writing a Notice in Chinese",
+      "description": "从活动安排中提取对象、时间、地点和任务，写成简明的通知。",
+      "keywords": [
+        "通知",
+        "活动时间",
+        "地点",
+        "落款"
+      ],
+      "evidence": [
+        "写一则班级集合通知",
+        "找出容易误解的时间并改清楚"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:notice#extract-event-details",
+          "name": "提取活动信息",
+          "nameEn": "Extract event details"
+        },
+        {
+          "id": "cn:zh:g3:notice#format-a-notice",
+          "name": "安排通知格式",
+          "nameEn": "Format a notice"
+        },
+        {
+          "id": "cn:zh:g3:notice#check-for-omissions",
+          "name": "检查遗漏",
+          "nameEn": "Check for omissions"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:note",
+          "strength": "hard",
+          "reason": "通知与留言都要交代事项和落款"
+        },
+        {
+          "id": "cn:zh:g2:requests",
+          "strength": "soft",
+          "reason": "从接收者角度检查要求是否清楚"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g3:fables",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·三下·快乐读书吧·寓言故事",
+      "name": "整本书读寓言与悟道理",
+      "nameEn": "Reading a Collection of Fables",
+      "description": "比较多篇寓言中角色的做法和后果，把读出的道理联系到生活。",
+      "keywords": [
+        "寓言",
+        "寓意",
+        "故事对比"
+      ],
+      "evidence": [
+        "为两则寓言列出做法和结果",
+        "举出与其中一则道理相近的生活事例"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g3:fables#trace-consequences",
+          "name": "梳理因果",
+          "nameEn": "Trace consequences"
+        },
+        {
+          "id": "cn:zh:g3:fables#infer-morals",
+          "name": "概括寓意",
+          "nameEn": "Infer morals"
+        },
+        {
+          "id": "cn:zh:g3:fables#relate-to-daily-life",
+          "name": "联系生活",
+          "nameEn": "Relate to daily life"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:book",
+          "strength": "hard",
+          "reason": "按阅读计划读完故事集"
+        },
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "hard",
+          "reason": "从具体内容中提炼主要意思"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:polysemy",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·四上·语文园地·字词辨析",
+      "name": "多音字与一词多义",
+      "nameEn": "Multiple Readings and Meanings in Chinese",
+      "description": "根据词语搭配选择多音字读音，比较同一词在不同句子中的意思。",
+      "keywords": [
+        "多音字",
+        "一词多义",
+        "义项"
+      ],
+      "evidence": [
+        "读准“行走”和“银行”",
+        "为两句中的“深”选择不同义项"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:polysemy#select-pronunciations",
+          "name": "辨别读音",
+          "nameEn": "Select pronunciations"
+        },
+        {
+          "id": "cn:zh:g4:polysemy#compare-senses",
+          "name": "比较义项",
+          "nameEn": "Compare senses"
+        },
+        {
+          "id": "cn:zh:g4:polysemy#illustrate-uses",
+          "name": "举例组句",
+          "nameEn": "Illustrate uses"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "hard",
+          "reason": "前后文限定读音和义项"
+        },
+        {
+          "id": "cn:zh:g2:radical",
+          "strength": "hard",
+          "reason": "查字典能列出候选读音和释义"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:questions",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·四上·阅读策略·提问",
+      "name": "从不同角度提问与筛选问题",
+      "nameEn": "Asking and Sorting Reading Questions",
+      "description": "围绕内容、写法和生活经验提出问题，筛选有助于理解全文的问题。",
+      "keywords": [
+        "提问策略",
+        "问题清单",
+        "阅读理解"
+      ],
+      "evidence": [
+        "读一段话提出两类问题",
+        "说明哪个问题能帮助读懂全文"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:questions#generate-questions",
+          "name": "提出疑问",
+          "nameEn": "Generate questions"
+        },
+        {
+          "id": "cn:zh:g4:questions#group-questions",
+          "name": "分类整理",
+          "nameEn": "Group questions"
+        },
+        {
+          "id": "cn:zh:g4:questions#prioritize-questions",
+          "name": "选择重点",
+          "nameEn": "Prioritize questions"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "hard",
+          "reason": "先把握段意才能发现关键疑问"
+        },
+        {
+          "id": "cn:zh:g3:predict",
+          "strength": "soft",
+          "reason": "预测落空处常值得追问"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:observation",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·四上·习作·写观察日记",
+      "name": "连续观察与变化描写",
+      "nameEn": "Describing Changes over Time",
+      "description": "持续记录同一对象的外形和状态，按时间顺序写出具体变化。",
+      "keywords": [
+        "观察日记",
+        "连续观察",
+        "变化",
+        "顺序"
+      ],
+      "evidence": [
+        "记录三次种子发芽情况",
+        "比较前后两次叶片的形状"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:observation#choose-a-focus",
+          "name": "确定观察点",
+          "nameEn": "Choose a focus"
+        },
+        {
+          "id": "cn:zh:g4:observation#log-changes",
+          "name": "记录变化",
+          "nameEn": "Log changes"
+        },
+        {
+          "id": "cn:zh:g4:observation#describe-contrasts",
+          "name": "对照描写",
+          "nameEn": "Describe contrasts"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:diary",
+          "strength": "hard",
+          "reason": "多篇日记构成连续记录"
+        },
+        {
+          "id": "cn:zh:g3:figures",
+          "strength": "soft",
+          "reason": "恰当比喻能表现外形特点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:myth",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·四上·快乐读书吧·神话",
+      "name": "整本书读神话与想象",
+      "nameEn": "Imagination in Myth Collections",
+      "description": "整理神话中困难、行动和结果的关系，比较不同故事怎样想象世界的起源。",
+      "keywords": [
+        "神话",
+        "神奇想象",
+        "起源",
+        "整本书"
+      ],
+      "evidence": [
+        "给一篇神话画出事件图",
+        "比较两种解释自然现象的想象"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:myth#map-events",
+          "name": "整理事件",
+          "nameEn": "Map events"
+        },
+        {
+          "id": "cn:zh:g4:myth#identify-fantastic-details",
+          "name": "辨认神奇细节",
+          "nameEn": "Identify fantastic details"
+        },
+        {
+          "id": "cn:zh:g4:myth#compare-origin-stories",
+          "name": "比较起源故事",
+          "nameEn": "Compare origin stories"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:book",
+          "strength": "soft",
+          "reason": "借目录选择同类篇目对读"
+        },
+        {
+          "id": "cn:zh:g3:fables",
+          "strength": "soft",
+          "reason": "比较角色行为与结果有助于整理故事"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:letter",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·四上·习作·写信",
+      "name": "书信格式与真情表达",
+      "nameEn": "Writing a Personal Letter in Chinese",
+      "description": "围绕收信人关心的事情组织正文，正确安排称呼、祝福语和落款。",
+      "keywords": [
+        "书信",
+        "祝福语",
+        "正文",
+        "落款"
+      ],
+      "evidence": [
+        "写信向远方亲友介绍近况",
+        "改正祝福语和日期的位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:letter#identify-the-reader",
+          "name": "明确对象",
+          "nameEn": "Identify the reader"
+        },
+        {
+          "id": "cn:zh:g4:letter#develop-the-message",
+          "name": "组织正文",
+          "nameEn": "Develop the message"
+        },
+        {
+          "id": "cn:zh:g4:letter#format-the-closing",
+          "name": "规范落款",
+          "nameEn": "Format the closing"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:note",
+          "strength": "hard",
+          "reason": "书信沿用称呼和署名等格式"
+        },
+        {
+          "id": "cn:zh:g3:diary",
+          "strength": "hard",
+          "reason": "从日记中选取具体的生活片段"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:pastoral",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·四下·古诗词三首·四时田园杂兴",
+      "name": "田园诗的景物与情趣",
+      "nameEn": "Rural Scenes and Mood in Classical Verse",
+      "description": "从季节、色彩和人物活动想象乡村画面，联系诗句说出感受。",
+      "keywords": [
+        "田园诗",
+        "四时田园杂兴",
+        "必背诗词",
+        "情趣"
+      ],
+      "evidence": [
+        "默写两句相连的写景诗句",
+        "解释静景中的活动如何增添生趣"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:pastoral#infer-the-season",
+          "name": "判断时节",
+          "nameEn": "Infer the season"
+        },
+        {
+          "id": "cn:zh:g4:pastoral#combine-images",
+          "name": "整合景物",
+          "nameEn": "Combine images"
+        },
+        {
+          "id": "cn:zh:g4:pastoral#interpret-mood",
+          "name": "体会情趣",
+          "nameEn": "Interpret mood"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:landscape",
+          "strength": "hard",
+          "reason": "从动静观察过渡到体会情趣"
+        },
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "soft",
+          "reason": "相邻诗句可帮助解释景物特征"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:science-text",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·四下·科普阅读·提出问题并解决",
+      "name": "科普短文中的问题与解释",
+      "nameEn": "Questions and Explanations in Science Texts",
+      "description": "找出文章提出的科学问题，借助例子和图示复述解释过程。",
+      "keywords": [
+        "科普文",
+        "图示",
+        "原因",
+        "解释"
+      ],
+      "evidence": [
+        "在文中找出问题的答案",
+        "对照插图解释一个自然现象"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:science-text#identify-the-question",
+          "name": "确定问题",
+          "nameEn": "Identify the question"
+        },
+        {
+          "id": "cn:zh:g4:science-text#match-diagrams-and-text",
+          "name": "图文对照",
+          "nameEn": "Match diagrams and text"
+        },
+        {
+          "id": "cn:zh:g4:science-text#explain-causes",
+          "name": "复述原因",
+          "nameEn": "Explain causes"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:questions",
+          "strength": "soft",
+          "reason": "带着核心问题筛选信息"
+        },
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "hard",
+          "reason": "从各段提取解释的要点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:tour",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·四下·习作·游览记",
+      "name": "按游览顺序写景",
+      "nameEn": "Writing a Tour in Spatial Order",
+      "description": "用地点变化串起游览路线，选择有特点的一处景物详细描写。",
+      "keywords": [
+        "游记",
+        "移步换景",
+        "游览顺序",
+        "过渡句"
+      ],
+      "evidence": [
+        "标出游览路线并据此分段",
+        "写一句自然衔接两个景点的过渡语"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:tour#map-a-route",
+          "name": "规划路线",
+          "nameEn": "Map a route"
+        },
+        {
+          "id": "cn:zh:g4:tour#signal-movement",
+          "name": "转换地点",
+          "nameEn": "Signal movement"
+        },
+        {
+          "id": "cn:zh:g4:tour#develop-a-scene",
+          "name": "细写景物",
+          "nameEn": "Develop a scene"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:observation",
+          "strength": "hard",
+          "reason": "抓住景物特点需要细致观察"
+        },
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "soft",
+          "reason": "每段围绕一处景物组织"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g4:traits",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·四下·习作·我的自画像",
+      "name": "用一件事写出人物特点",
+      "nameEn": "Showing Character through an Incident",
+      "description": "选择能表现人物特点的一件事，通过语言和动作让读者看出特点。",
+      "keywords": [
+        "写人",
+        "典型事例",
+        "动作描写",
+        "语言描写"
+      ],
+      "evidence": [
+        "为“有耐心”选择合适的事例",
+        "补写一句符合人物特点的对话"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g4:traits#select-a-trait",
+          "name": "提炼特点",
+          "nameEn": "Select a trait"
+        },
+        {
+          "id": "cn:zh:g4:traits#choose-an-incident",
+          "name": "选取事例",
+          "nameEn": "Choose an incident"
+        },
+        {
+          "id": "cn:zh:g4:traits#show-words-and-actions",
+          "name": "写活言行",
+          "nameEn": "Show words and actions"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:diary",
+          "strength": "hard",
+          "reason": "从日常事件中选材"
+        },
+        {
+          "id": "cn:zh:g3:dialogue",
+          "strength": "hard",
+          "reason": "用人物原话表现性格"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:patterns",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·五上·语文园地·句子练习",
+      "name": "关联词与句子衔接",
+      "nameEn": "Connectives and Sentence Cohesion in Chinese",
+      "description": "辨清分句之间的因果、转折和条件关系，选用搭配恰当的关联词。",
+      "keywords": [
+        "关联词",
+        "因果",
+        "转折",
+        "条件"
+      ],
+      "evidence": [
+        "用“虽然……但是……”连接两句",
+        "纠正把条件写成因果的句子"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:patterns#identify-clauses",
+          "name": "辨认分句",
+          "nameEn": "Identify clauses"
+        },
+        {
+          "id": "cn:zh:g5:patterns#determine-relations",
+          "name": "判断关系",
+          "nameEn": "Determine relations"
+        },
+        {
+          "id": "cn:zh:g5:patterns#pair-connectives",
+          "name": "配对关联词",
+          "nameEn": "Pair connectives"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "hard",
+          "reason": "联系上下句确定语意关系"
+        },
+        {
+          "id": "cn:zh:g2:word-choice",
+          "strength": "soft",
+          "reason": "关联词也有搭配限制"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:pace",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·五上·阅读策略·提高阅读速度",
+      "name": "提高阅读速度与抓取要点",
+      "nameEn": "Reading Faster for Key Information",
+      "description": "带着问题按意群默读，略过次要信息后核对理解是否准确。",
+      "keywords": [
+        "默读",
+        "意群",
+        "阅读速度",
+        "关键词"
+      ],
+      "evidence": [
+        "限时读文后写出主要事件",
+        "回读核实遗漏的一项信息"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:pace#read-in-chunks",
+          "name": "按意群读",
+          "nameEn": "Read in chunks"
+        },
+        {
+          "id": "cn:zh:g5:pace#select-key-words",
+          "name": "筛选关键词",
+          "nameEn": "Select key words"
+        },
+        {
+          "id": "cn:zh:g5:pace#check-comprehension",
+          "name": "核实理解",
+          "nameEn": "Check comprehension"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:questions",
+          "strength": "hard",
+          "reason": "问题决定哪些信息要细读"
+        },
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "hard",
+          "reason": "抓住段意才能略读细节"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:explain",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·五上·习作·介绍一种事物",
+      "name": "用说明方法介绍事物",
+      "nameEn": "Explaining an Object with Facts and Comparisons",
+      "description": "围绕事物的主要特征选取可靠资料，用列数字、作比较等方法说清特点。",
+      "keywords": [
+        "说明文",
+        "列数字",
+        "作比较",
+        "举例子"
+      ],
+      "evidence": [
+        "用具体数据写出物体大小",
+        "用熟悉物品作比较并说明共同尺度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:explain#choose-features",
+          "name": "选定特征",
+          "nameEn": "Choose features"
+        },
+        {
+          "id": "cn:zh:g5:explain#use-measurements",
+          "name": "使用数据",
+          "nameEn": "Use measurements"
+        },
+        {
+          "id": "cn:zh:g5:explain#make-apt-comparisons",
+          "name": "作恰当比较",
+          "nameEn": "Make apt comparisons"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:science-text",
+          "strength": "hard",
+          "reason": "从科普短文学习怎样解释特点"
+        },
+        {
+          "id": "cn:zh:g4:observation",
+          "strength": "hard",
+          "reason": "观察记录提供准确材料"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:folk",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·五上·快乐读书吧·民间故事",
+      "name": "民间故事的复述与改编",
+      "nameEn": "Retelling and Adapting Folktales",
+      "description": "保留故事的主要情节，更换讲述者或补充细节，比较不同版本。",
+      "keywords": [
+        "民间故事",
+        "创造性复述",
+        "版本",
+        "视角"
+      ],
+      "evidence": [
+        "以故事中次要角色的口吻复述",
+        "指出两个版本的共同情节"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:folk#extract-the-storyline",
+          "name": "提取主线",
+          "nameEn": "Extract the storyline"
+        },
+        {
+          "id": "cn:zh:g5:folk#change-the-narrative-voice",
+          "name": "转换口吻",
+          "nameEn": "Change the narrative voice"
+        },
+        {
+          "id": "cn:zh:g5:folk#compare-versions",
+          "name": "对读版本",
+          "nameEn": "Compare versions"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:myth",
+          "strength": "hard",
+          "reason": "梳理奇异事件有助于把握民间叙事"
+        },
+        {
+          "id": "cn:zh:g3:dialogue",
+          "strength": "soft",
+          "reason": "人物原话可以体现不同口吻"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:classical-words",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·五下·文言文·自相矛盾",
+      "name": "文言字词与故事译述",
+      "nameEn": "Interpreting Words in Classical Narratives",
+      "description": "借注释和上下句辨明文言词义，补出省略的人物并讲清冲突。",
+      "keywords": [
+        "自相矛盾",
+        "文言词义",
+        "指代",
+        "省略"
+      ],
+      "evidence": [
+        "解释文中“誉”的含义",
+        "用自己的话说明两种说法为何矛盾"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:classical-words#read-annotations",
+          "name": "参照注释",
+          "nameEn": "Read annotations"
+        },
+        {
+          "id": "cn:zh:g5:classical-words#recover-implied-actors",
+          "name": "还原人物",
+          "nameEn": "Recover implied actors"
+        },
+        {
+          "id": "cn:zh:g5:classical-words#paraphrase-the-conflict",
+          "name": "译述冲突",
+          "nameEn": "Paraphrase the conflict"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:brief-prose",
+          "strength": "hard",
+          "reason": "正确停顿有助于确定词义"
+        },
+        {
+          "id": "cn:zh:g4:polysemy",
+          "strength": "hard",
+          "reason": "依据语境筛选古文义项"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:vernacular",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·五下·快乐读书吧·古典名著",
+      "name": "古典名著的章回与人物",
+      "nameEn": "Chapters and Characters in Classical Novels",
+      "description": "借回目预想情节，遇到陌生说法先联系上下文，再从多件事认识人物。",
+      "keywords": [
+        "古典名著",
+        "章回体",
+        "回目",
+        "西游记"
+      ],
+      "evidence": [
+        "根据《西游记》回目定位故事",
+        "以两个情节说明同一人物的特点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:vernacular#interpret-chapter-headings",
+          "name": "解读回目",
+          "nameEn": "Interpret chapter headings"
+        },
+        {
+          "id": "cn:zh:g5:vernacular#infer-older-expressions",
+          "name": "猜读旧词",
+          "nameEn": "Infer older expressions"
+        },
+        {
+          "id": "cn:zh:g5:vernacular#discuss-characters",
+          "name": "评说人物",
+          "nameEn": "Discuss characters"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:folk",
+          "strength": "hard",
+          "reason": "提取主线有助于串联章回"
+        },
+        {
+          "id": "cn:zh:g3:context",
+          "strength": "hard",
+          "reason": "上下文能帮助理解古白话"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:portrait",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·五下·习作·把一个人的特点写具体",
+      "name": "人物描写与典型细节",
+      "nameEn": "Portrait Writing through Telling Details",
+      "description": "围绕一个鲜明特点选择外貌、动作、语言和神态细节，删去无关描写。",
+      "keywords": [
+        "人物描写",
+        "神态",
+        "外貌",
+        "细节"
+      ],
+      "evidence": [
+        "把“很紧张”改成可见的动作",
+        "解释删去某处外貌描写的理由"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:portrait#select-telling-details",
+          "name": "筛选细节",
+          "nameEn": "Select telling details"
+        },
+        {
+          "id": "cn:zh:g5:portrait#break-down-actions",
+          "name": "分解动作",
+          "nameEn": "Break down actions"
+        },
+        {
+          "id": "cn:zh:g5:portrait#describe-expressions",
+          "name": "描写神态",
+          "nameEn": "Describe expressions"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:traits",
+          "strength": "hard",
+          "reason": "先确定事例要表现的特点"
+        },
+        {
+          "id": "cn:zh:g4:observation",
+          "strength": "soft",
+          "reason": "持续观察有助于捕捉细微变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g5:response",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·五下·习作·写读后感",
+      "name": "读后感的引述与感想",
+      "nameEn": "Writing a Personal Reading Response",
+      "description": "简要引述触动自己的内容，联系经历说明为什么产生这样的感受。",
+      "keywords": [
+        "读后感",
+        "引述",
+        "联系实际",
+        "感想"
+      ],
+      "evidence": [
+        "用两句话概括所读片段",
+        "写一段与原文相关的真实感想"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g5:response#select-a-passage",
+          "name": "选取触发点",
+          "nameEn": "Select a passage"
+        },
+        {
+          "id": "cn:zh:g5:response#summarize-the-source",
+          "name": "简述原文",
+          "nameEn": "Summarize the source"
+        },
+        {
+          "id": "cn:zh:g5:response#connect-personal-experience",
+          "name": "联系经历",
+          "nameEn": "Connect personal experience"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "hard",
+          "reason": "概括原文能避免大段抄录"
+        },
+        {
+          "id": "cn:zh:g3:fables",
+          "strength": "soft",
+          "reason": "用生活事例解释阅读所得"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:parallel",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·六上·语文园地·表达效果",
+      "name": "排比、反复与分号",
+      "nameEn": "Parallelism, Repetition and Semicolons",
+      "description": "比较并列句式和反复用语的作用，按分句层次选择逗号或分号。",
+      "keywords": [
+        "排比",
+        "反复",
+        "分号",
+        "并列分句"
+      ],
+      "evidence": [
+        "指出反复出现的词语强调了什么",
+        "给较复杂的并列分句补分号"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:parallel#identify-parallelism",
+          "name": "辨认排比",
+          "nameEn": "Identify parallelism"
+        },
+        {
+          "id": "cn:zh:g6:parallel#explain-repetition",
+          "name": "分析反复",
+          "nameEn": "Explain repetition"
+        },
+        {
+          "id": "cn:zh:g6:parallel#separate-clause-groups",
+          "name": "划分层次",
+          "nameEn": "Separate clause groups"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:patterns",
+          "strength": "hard",
+          "reason": "先确定分句之间的并列关系"
+        },
+        {
+          "id": "cn:zh:g3:figures",
+          "strength": "soft",
+          "reason": "对比普通句和修辞句能看出表达效果"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:purpose",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·六上·阅读策略·有目的地阅读",
+      "name": "有目的地阅读与多材料筛选",
+      "nameEn": "Reading Across Sources for a Purpose",
+      "description": "根据任务选择材料，结合图表、说明和限制条件作出判断。",
+      "keywords": [
+        "非连续性文本",
+        "图表",
+        "阅读目的",
+        "信息筛选"
+      ],
+      "evidence": [
+        "从开放时间表找出可参观时段",
+        "结合两条规则解释路线选择"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:purpose#define-the-task",
+          "name": "分析任务",
+          "nameEn": "Define the task"
+        },
+        {
+          "id": "cn:zh:g6:purpose#locate-details",
+          "name": "定位信息",
+          "nameEn": "Locate details"
+        },
+        {
+          "id": "cn:zh:g6:purpose#cross-check-conditions",
+          "name": "核对条件",
+          "nameEn": "Cross-check conditions"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:pace",
+          "strength": "hard",
+          "reason": "快速浏览帮助定位相关材料"
+        },
+        {
+          "id": "cn:zh:g4:science-text",
+          "strength": "hard",
+          "reason": "图文对照有助于整合信息"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:fiction",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·六上·小说阅读·人物形象",
+      "name": "小说的情节、环境与人物",
+      "nameEn": "Plot, Setting and Character in Fiction",
+      "description": "梳理情节转折，用环境和人物言行解释关键选择。",
+      "keywords": [
+        "小说",
+        "情节",
+        "环境描写",
+        "人物形象"
+      ],
+      "evidence": [
+        "圈出使局面改变的事件",
+        "结合环境说明人物为何这样做"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:fiction#map-turning-points",
+          "name": "梳理转折",
+          "nameEn": "Map turning points"
+        },
+        {
+          "id": "cn:zh:g6:fiction#analyze-setting",
+          "name": "分析环境",
+          "nameEn": "Analyze setting"
+        },
+        {
+          "id": "cn:zh:g6:fiction#explain-decisions",
+          "name": "解释行为",
+          "nameEn": "Explain decisions"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:vernacular",
+          "strength": "hard",
+          "reason": "从多个情节归纳人物形象"
+        },
+        {
+          "id": "cn:zh:g5:portrait",
+          "strength": "soft",
+          "reason": "细节描写提示人物心理"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:speech",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·六上·口语交际·演讲",
+      "name": "演讲稿与现场表达",
+      "nameEn": "Writing and Delivering a Speech in Chinese",
+      "description": "围绕听众关心的问题亮明观点，用事例说明并借停顿突出重点。",
+      "keywords": [
+        "演讲稿",
+        "听众",
+        "观点",
+        "停顿"
+      ],
+      "evidence": [
+        "写出含观点的演讲开头",
+        "面向同伴作一分钟有例证的演讲"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:speech#consider-listeners",
+          "name": "确定听众",
+          "nameEn": "Consider listeners"
+        },
+        {
+          "id": "cn:zh:g6:speech#organize-examples",
+          "name": "组织事例",
+          "nameEn": "Organize examples"
+        },
+        {
+          "id": "cn:zh:g6:speech#control-pace",
+          "name": "控制语速",
+          "nameEn": "Control pace"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:response",
+          "strength": "soft",
+          "reason": "从个人感受提炼观点并联系事例"
+        },
+        {
+          "id": "cn:zh:g6:parallel",
+          "strength": "soft",
+          "reason": "排比和反复可突出发言重点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:farewell",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·六下·古诗词诵读与咏物诗",
+      "name": "送别诗与咏物诗的情志",
+      "nameEn": "Farewell Poems and Verse on Objects",
+      "description": "比较送别场景和咏物形象，体会借景抒情与托物言志的不同。",
+      "keywords": [
+        "必背古诗词",
+        "送别诗",
+        "咏物诗",
+        "托物言志"
+      ],
+      "evidence": [
+        "默写《竹石》中表现坚韧的诗句",
+        "找出送别诗中寄托惜别的景物"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:farewell#distinguish-themes",
+          "name": "分辨题材",
+          "nameEn": "Distinguish themes"
+        },
+        {
+          "id": "cn:zh:g6:farewell#interpret-objects",
+          "name": "解读物象",
+          "nameEn": "Interpret objects"
+        },
+        {
+          "id": "cn:zh:g6:farewell#compare-sentiments",
+          "name": "比较情志",
+          "nameEn": "Compare sentiments"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:pastoral",
+          "strength": "hard",
+          "reason": "从景物中体会情感是辨析寄托的基础"
+        },
+        {
+          "id": "cn:zh:g3:figures",
+          "strength": "soft",
+          "reason": "物与人的相似处提示所寄之志"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:argument-intro",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·六下·体会文章怎样用具体事例说明观点",
+      "name": "观点与事例的联系",
+      "nameEn": "Linking a Viewpoint to Examples",
+      "description": "区分作者的观点和讲述的事例，解释事例的哪一点支持观点。",
+      "keywords": [
+        "观点",
+        "事例",
+        "理由",
+        "说理文"
+      ],
+      "evidence": [
+        "在说理短文中标出中心观点",
+        "剔除不能支持观点的例子并说明原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:argument-intro#find-the-viewpoint",
+          "name": "提取观点",
+          "nameEn": "Find the viewpoint"
+        },
+        {
+          "id": "cn:zh:g6:argument-intro#outline-examples",
+          "name": "概括事例",
+          "nameEn": "Outline examples"
+        },
+        {
+          "id": "cn:zh:g6:argument-intro#explain-relevance",
+          "name": "说明联系",
+          "nameEn": "Explain relevance"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g3:paragraph",
+          "strength": "hard",
+          "reason": "从关键句中提取观点"
+        },
+        {
+          "id": "cn:zh:g5:patterns",
+          "strength": "hard",
+          "reason": "因果关系有助于读懂理由"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:narrative",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·六下·习作·让真情自然流露",
+      "name": "围绕中心写事与真情实感",
+      "nameEn": "Writing a Focused Personal Narrative",
+      "description": "选择与中心密切相关的经历，围绕情绪变化安排详略，修改空泛的抒情。",
+      "keywords": [
+        "记叙文",
+        "中心意思",
+        "详略",
+        "真情实感"
+      ],
+      "evidence": [
+        "列出一件事中的情绪变化",
+        "把转折处扩写为有动作和心理的片段"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:narrative#choose-relevant-events",
+          "name": "围绕中心选材",
+          "nameEn": "Choose relevant events"
+        },
+        {
+          "id": "cn:zh:g6:narrative#balance-detail",
+          "name": "安排详略",
+          "nameEn": "Balance detail"
+        },
+        {
+          "id": "cn:zh:g6:narrative#trace-changing-feelings",
+          "name": "写出心情变化",
+          "nameEn": "Trace changing feelings"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:portrait",
+          "strength": "hard",
+          "reason": "用动作和神态表现情绪"
+        },
+        {
+          "id": "cn:zh:g3:diary",
+          "strength": "hard",
+          "reason": "亲历记录提供可选择的素材"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g6:foreign",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·六下·快乐读书吧·外国文学名著",
+      "name": "外国名著的阅读笔记与交流",
+      "nameEn": "Reading Journals for World Classics",
+      "description": "用阅读笔记跟踪人物处境和选择，比较同伴对同一情节的看法。",
+      "keywords": [
+        "外国名著",
+        "阅读笔记",
+        "人物评价",
+        "交流"
+      ],
+      "evidence": [
+        "按章节记录主人公遇到的困难",
+        "引用情节回应一种不同评价"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g6:foreign#log-challenges",
+          "name": "记录困境",
+          "nameEn": "Log challenges"
+        },
+        {
+          "id": "cn:zh:g6:foreign#track-choices",
+          "name": "追踪选择",
+          "nameEn": "Track choices"
+        },
+        {
+          "id": "cn:zh:g6:foreign#respond-to-disagreement",
+          "name": "回应异议",
+          "nameEn": "Respond to disagreement"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:fiction",
+          "strength": "hard",
+          "reason": "环境和行为是评价人物的依据"
+        },
+        {
+          "id": "cn:zh:g5:response",
+          "strength": "hard",
+          "reason": "读后感提供交流的初步观点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:phrases",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·七上·语法知识·词类与短语",
+      "name": "汉语词类与短语结构",
+      "nameEn": "Chinese Word Classes and Phrase Structure",
+      "description": "在句中辨析名词、动词和形容词等词类，按成分关系判断短语结构。",
+      "keywords": [
+        "词性",
+        "偏正短语",
+        "动宾短语",
+        "并列短语"
+      ],
+      "evidence": [
+        "指出“认真阅读”的中心语",
+        "区分“学习方法”和“学习语文”的结构"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:phrases#classify-words",
+          "name": "判定词类",
+          "nameEn": "Classify words"
+        },
+        {
+          "id": "cn:zh:g7:phrases#locate-heads",
+          "name": "寻找中心语",
+          "nameEn": "Locate heads"
+        },
+        {
+          "id": "cn:zh:g7:phrases#classify-phrases",
+          "name": "判断结构",
+          "nameEn": "Classify phrases"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g2:word-choice",
+          "strength": "hard",
+          "reason": "词语搭配体现语法功能"
+        },
+        {
+          "id": "cn:zh:g4:polysemy",
+          "strength": "soft",
+          "reason": "同一词在不同语境中可能有不同功能"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:narrator",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·七上·记事散文精读",
+      "name": "记叙文的线索与叙述顺序",
+      "nameEn": "Narrative Threads and Time Order",
+      "description": "借反复出现的事物、时间变化和情感转折梳理线索，辨别顺叙、倒叙和插叙。",
+      "keywords": [
+        "记叙文",
+        "线索",
+        "倒叙",
+        "插叙"
+      ],
+      "evidence": [
+        "按实际时间重排事件",
+        "说明一处插叙补充了什么信息"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:narrator#rebuild-chronology",
+          "name": "梳理时间线",
+          "nameEn": "Rebuild chronology"
+        },
+        {
+          "id": "cn:zh:g7:narrator#identify-inserted-episodes",
+          "name": "识别插叙",
+          "nameEn": "Identify inserted episodes"
+        },
+        {
+          "id": "cn:zh:g7:narrator#trace-narrative-threads",
+          "name": "提取线索",
+          "nameEn": "Trace narrative threads"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:fiction",
+          "strength": "hard",
+          "reason": "先梳理关键事件才能比较叙述顺序"
+        },
+        {
+          "id": "cn:zh:g2:sequence",
+          "strength": "soft",
+          "reason": "时间词可用于重建事件次序"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:content",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·七上·文言文精读·积累实词",
+      "name": "文言实词与古今异义",
+      "nameEn": "Content Words and Meaning Shifts in Classical Chinese",
+      "description": "联系语境确定常见实词的古义，辨别用现代词义解释造成的误读。",
+      "keywords": [
+        "文言实词",
+        "古今异义",
+        "一词多义"
+      ],
+      "evidence": [
+        "比较“走”的古今常用义",
+        "用语境解释同一个实词的两种用法"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:content#collect-classical-senses",
+          "name": "积累古义",
+          "nameEn": "Collect classical senses"
+        },
+        {
+          "id": "cn:zh:g7:content#contrast-historical-meanings",
+          "name": "辨别古今义",
+          "nameEn": "Contrast historical meanings"
+        },
+        {
+          "id": "cn:zh:g7:content#test-interpretations",
+          "name": "代入检验",
+          "nameEn": "Test interpretations"
+        },
+        {
+          "id": "cn:zh:g7:content#compare-polysemous-words",
+          "name": "比较同一实词的不同义项",
+          "nameEn": "Compare senses of a content word"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:classical-words",
+          "strength": "hard",
+          "reason": "由注释释词过渡到独立判断"
+        },
+        {
+          "id": "cn:zh:g4:polysemy",
+          "strength": "hard",
+          "reason": "多义词辨析需要比较不同语境"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:memoir",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·七上·名著导读·朝花夕拾",
+      "name": "《朝花夕拾》的回忆视角",
+      "nameEn": "Memory and Perspective in Dawn Blossoms Plucked at Dusk",
+      "description": "区分儿时的感受与成年后的回望，结合篇目比较叙述态度。",
+      "keywords": [
+        "朝花夕拾",
+        "回忆性散文",
+        "叙述视角"
+      ],
+      "evidence": [
+        "摘录一处儿童视角的细节",
+        "对读两篇并说明回忆语气的差别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:memoir#group-essays",
+          "name": "整理篇目",
+          "nameEn": "Group essays"
+        },
+        {
+          "id": "cn:zh:g7:memoir#distinguish-perspectives",
+          "name": "辨别视角",
+          "nameEn": "Distinguish perspectives"
+        },
+        {
+          "id": "cn:zh:g7:memoir#compare-tones",
+          "name": "比较语气",
+          "nameEn": "Compare tones"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:narrator",
+          "strength": "soft",
+          "reason": "叙述时间与事件时间的差别提示回望视角"
+        },
+        {
+          "id": "cn:zh:g6:foreign",
+          "strength": "soft",
+          "reason": "按篇记录便于跨文比较"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:incident",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·七上·写作·热爱生活与写人记事",
+      "name": "记叙文选材与细节描写",
+      "nameEn": "Selecting Incidents and Details for a Narrative",
+      "description": "从生活素材中筛选有表现力的事件，放慢关键场面的叙述节奏。",
+      "keywords": [
+        "记事",
+        "选材",
+        "细节描写",
+        "场面"
+      ],
+      "evidence": [
+        "从三件事中选出最切题的一件",
+        "用连续动作扩写关键时刻"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:incident#evaluate-material",
+          "name": "审视材料",
+          "nameEn": "Evaluate material"
+        },
+        {
+          "id": "cn:zh:g7:incident#focus-on-a-scene",
+          "name": "聚焦场面",
+          "nameEn": "Focus on a scene"
+        },
+        {
+          "id": "cn:zh:g7:incident#refine-action-details",
+          "name": "推敲动作",
+          "nameEn": "Refine action details"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:narrative",
+          "strength": "hard",
+          "reason": "依据中心决定取舍和详略"
+        },
+        {
+          "id": "cn:zh:g7:narrator",
+          "strength": "soft",
+          "reason": "叙述顺序影响细节出现的位置"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:errors",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·七下·语法实践·修改病句",
+      "name": "句子成分与常见病句修改",
+      "nameEn": "Chinese Sentence Elements and Error Correction",
+      "description": "提取句子主干，诊断成分残缺、搭配不当和语序不当，保留原意作修改。",
+      "keywords": [
+        "主谓宾",
+        "病句",
+        "搭配不当",
+        "语序不当"
+      ],
+      "evidence": [
+        "写出长句的主干",
+        "用最少改动修正两处病句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:errors#extract-the-sentence-core",
+          "name": "提取主干",
+          "nameEn": "Extract the sentence core"
+        },
+        {
+          "id": "cn:zh:g7:errors#diagnose-errors",
+          "name": "判断病因",
+          "nameEn": "Diagnose errors"
+        },
+        {
+          "id": "cn:zh:g7:errors#edit-for-intended-meaning",
+          "name": "保留原意修改",
+          "nameEn": "Edit for intended meaning"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:phrases",
+          "strength": "hard",
+          "reason": "短语内部结构有助于辨认句子成分"
+        },
+        {
+          "id": "cn:zh:g5:patterns",
+          "strength": "soft",
+          "reason": "分句关系能提示关联词位置"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:marks",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·七下·语言实践·标点运用",
+      "name": "复句标点与引文规范",
+      "nameEn": "Punctuation in Chinese Complex Sentences and Quotations",
+      "description": "按复句层次安排点号，区分独立引语与句中引用的句末标点位置。",
+      "keywords": [
+        "标点符号",
+        "分号",
+        "冒号",
+        "引号",
+        "书名号"
+      ],
+      "evidence": [
+        "调整并列分句间的点号",
+        "为完整引语和摘引词语分别加标点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:marks#parse-clause-levels",
+          "name": "分析层次",
+          "nameEn": "Parse clause levels"
+        },
+        {
+          "id": "cn:zh:g7:marks#mark-quotations",
+          "name": "标明引文",
+          "nameEn": "Mark quotations"
+        },
+        {
+          "id": "cn:zh:g7:marks#check-punctuation-placement",
+          "name": "核对点号",
+          "nameEn": "Check punctuation placement"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:parallel",
+          "strength": "hard",
+          "reason": "分号选择取决于并列层次"
+        },
+        {
+          "id": "cn:zh:g3:dialogue",
+          "strength": "hard",
+          "reason": "人物原话是直接引用的基础"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:tang",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·七下·古代诗歌·登临抒怀",
+      "name": "唐诗绝句与律诗的诵读鉴赏",
+      "nameEn": "Reading Tang Quatrains and Regulated Verse",
+      "description": "依据句数、对仗和节奏辨别诗体，分析写景到抒情的转折。",
+      "keywords": [
+        "唐诗",
+        "绝句",
+        "律诗",
+        "对仗"
+      ],
+      "evidence": [
+        "辨认一首律诗的颔联和颈联",
+        "解释登高所见如何引出感慨"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:tang#identify-verse-forms",
+          "name": "分辨诗体",
+          "nameEn": "Identify verse forms"
+        },
+        {
+          "id": "cn:zh:g7:tang#read-parallel-couplets",
+          "name": "品读对仗",
+          "nameEn": "Read parallel couplets"
+        },
+        {
+          "id": "cn:zh:g7:tang#trace-emotional-turns",
+          "name": "把握情感转折",
+          "nameEn": "Trace emotional turns"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:farewell",
+          "strength": "hard",
+          "reason": "由景入情是理解唐诗抒怀的基础"
+        },
+        {
+          "id": "cn:zh:g6:parallel",
+          "strength": "soft",
+          "reason": "句式对应有助于发现对仗"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:lyric-prose",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·七下·散文阅读·托物言志",
+      "name": "抒情散文的景物与语言",
+      "nameEn": "Imagery and Diction in Lyrical Prose",
+      "description": "品味描写景物的动词和修辞，追踪叙述者心境的变化。",
+      "keywords": [
+        "抒情散文",
+        "借景抒情",
+        "语言赏析"
+      ],
+      "evidence": [
+        "替换一个动词并比较表达效果",
+        "找出与心境转变照应的景物"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:lyric-prose#mark-descriptive-language",
+          "name": "圈画景语",
+          "nameEn": "Mark descriptive language"
+        },
+        {
+          "id": "cn:zh:g7:lyric-prose#compare-diction",
+          "name": "比较用词",
+          "nameEn": "Compare diction"
+        },
+        {
+          "id": "cn:zh:g7:lyric-prose#trace-moods",
+          "name": "追踪心境",
+          "nameEn": "Trace moods"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:narrator",
+          "strength": "hard",
+          "reason": "情感变化可以构成散文线索"
+        },
+        {
+          "id": "cn:zh:g3:figures",
+          "strength": "hard",
+          "reason": "修辞辨析帮助解释景物特征"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:adventure",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·七下·名著导读·海底两万里",
+      "name": "《海底两万里》的快读与精读",
+      "nameEn": "Skimming and Close Reading in Twenty Thousand Leagues Under the Seas",
+      "description": "沿行程梳理探险故事，选读关键险情，区分科学知识和文学想象。",
+      "keywords": [
+        "海底两万里",
+        "快速阅读",
+        "科幻小说",
+        "精读"
+      ],
+      "evidence": [
+        "按行程列出三次见闻",
+        "结合一个险情说明想象的现实依据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:adventure#map-the-voyage",
+          "name": "梳理航程",
+          "nameEn": "Map the voyage"
+        },
+        {
+          "id": "cn:zh:g7:adventure#examine-a-crisis",
+          "name": "精读险情",
+          "nameEn": "Examine a crisis"
+        },
+        {
+          "id": "cn:zh:g7:adventure#assess-speculation",
+          "name": "辨析想象",
+          "nameEn": "Assess speculation"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:pace",
+          "strength": "hard",
+          "reason": "长篇阅读需要按目的调节速度"
+        },
+        {
+          "id": "cn:zh:g4:science-text",
+          "strength": "hard",
+          "reason": "辨认科学解释有助于判断想象的依据"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g7:revision",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·七下·写作·布局谋篇",
+      "name": "叙事结构与首尾照应",
+      "nameEn": "Structuring a Narrative with Echoes",
+      "description": "按情节推进划分段落，借物件或话语建立首尾联系，修订突兀的过渡。",
+      "keywords": [
+        "布局谋篇",
+        "首尾照应",
+        "过渡",
+        "伏笔"
+      ],
+      "evidence": [
+        "列出标有转折点的提纲",
+        "修改结尾使其回应开篇细节"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g7:revision#plan-paragraphs",
+          "name": "安排段落",
+          "nameEn": "Plan paragraphs"
+        },
+        {
+          "id": "cn:zh:g7:revision#bridge-turning-points",
+          "name": "衔接转折",
+          "nameEn": "Bridge turning points"
+        },
+        {
+          "id": "cn:zh:g7:revision#create-narrative-echoes",
+          "name": "设计照应",
+          "nameEn": "Create narrative echoes"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:incident",
+          "strength": "hard",
+          "reason": "先确定关键场面再布局"
+        },
+        {
+          "id": "cn:zh:g7:narrator",
+          "strength": "hard",
+          "reason": "线索把不同段落连在一起"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:news",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·八上·活动探究·新闻阅读",
+      "name": "新闻消息的结构与事实核查",
+      "nameEn": "News Structure and Fact Checking",
+      "description": "提取标题、导语和主体中的信息，区分事实陈述与评价并核对来源。",
+      "keywords": [
+        "消息",
+        "导语",
+        "新闻要素",
+        "事实与观点"
+      ],
+      "evidence": [
+        "从导语提取事件要素",
+        "指出两则报道中需核查的一处差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:news#read-a-news-lead",
+          "name": "识读导语",
+          "nameEn": "Read a news lead"
+        },
+        {
+          "id": "cn:zh:g8:news#separate-commentary",
+          "name": "分辨评论",
+          "nameEn": "Separate commentary"
+        },
+        {
+          "id": "cn:zh:g8:news#check-sources",
+          "name": "核对来源",
+          "nameEn": "Check sources"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:purpose",
+          "strength": "hard",
+          "reason": "跨材料筛选是核查报道的基础"
+        },
+        {
+          "id": "cn:zh:g6:argument-intro",
+          "strength": "hard",
+          "reason": "辨别观点能避免把评价当事实"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:particles",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·八上·文言文·山水游记",
+      "name": "文言虚词的意义与用法",
+      "nameEn": "Functions of Classical Chinese Particles",
+      "description": "依据句法位置和前后关系辨别之、其、而、以的指代或连接作用。",
+      "keywords": [
+        "文言虚词",
+        "之",
+        "其",
+        "而",
+        "以"
+      ],
+      "evidence": [
+        "指出两句中“之”的不同作用",
+        "说明“而”前后是并列还是转折",
+        "对照两例解释“以”是引出工具还是表示目的"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:particles#resolve-references",
+          "name": "确定指代",
+          "nameEn": "Resolve references"
+        },
+        {
+          "id": "cn:zh:g8:particles#identify-linking-functions",
+          "name": "辨明连接关系",
+          "nameEn": "Identify linking functions"
+        },
+        {
+          "id": "cn:zh:g8:particles#contrast-particle-uses",
+          "name": "比较虚词用法",
+          "nameEn": "Contrast particle uses"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:content",
+          "strength": "hard",
+          "reason": "先理清实词含义再判断虚词功能"
+        },
+        {
+          "id": "cn:zh:g7:phrases",
+          "strength": "hard",
+          "reason": "句法位置有助于确定修饰关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:expository",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·八上·说明文·建筑与园林",
+      "name": "说明文的顺序与说明方法",
+      "nameEn": "Organization and Methods in Expository Prose",
+      "description": "依据对象特点区分空间、时间和逻辑顺序，分析说明方法及限制语的作用。",
+      "keywords": [
+        "说明文",
+        "说明顺序",
+        "说明方法",
+        "准确性"
+      ],
+      "evidence": [
+        "画出一段建筑说明的空间路线",
+        "说明删去“大约”后准确性如何变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:expository#identify-organizing-order",
+          "name": "识别说明顺序",
+          "nameEn": "Identify organizing order"
+        },
+        {
+          "id": "cn:zh:g8:expository#analyze-explanatory-methods",
+          "name": "分析说明方法",
+          "nameEn": "Analyze explanatory methods"
+        },
+        {
+          "id": "cn:zh:g8:expository#examine-qualifiers",
+          "name": "推敲限制语",
+          "nameEn": "Examine qualifiers"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:explain",
+          "strength": "hard",
+          "reason": "运用说明方法的经验可用于分析效果"
+        },
+        {
+          "id": "cn:zh:g4:tour",
+          "strength": "soft",
+          "reason": "游览路线提示空间顺序"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:reportage",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·八上·名著导读·红星照耀中国",
+      "name": "纪实作品的访谈与史料",
+      "nameEn": "Interviews and Sources in Literary Nonfiction",
+      "description": "以《红星照耀中国》为例，区分亲历、采访和转述，追踪同一问题的多种材料。",
+      "keywords": [
+        "红星照耀中国",
+        "纪实作品",
+        "采访",
+        "史料"
+      ],
+      "evidence": [
+        "标注一段材料的获取方式",
+        "比较两处记述如何互相印证"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:reportage#identify-source-types",
+          "name": "辨认材料来源",
+          "nameEn": "Identify source types"
+        },
+        {
+          "id": "cn:zh:g8:reportage#organize-interviews",
+          "name": "整理访谈",
+          "nameEn": "Organize interviews"
+        },
+        {
+          "id": "cn:zh:g8:reportage#corroborate-accounts",
+          "name": "交叉印证",
+          "nameEn": "Corroborate accounts"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:news",
+          "strength": "hard",
+          "reason": "事实核查要追溯信息来源"
+        },
+        {
+          "id": "cn:zh:g6:foreign",
+          "strength": "soft",
+          "reason": "整本书笔记方便跨章节查证"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:biography",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·八上·写作·学写传记",
+      "name": "人物小传的采访与写作",
+      "nameEn": "Interviewing and Writing a Short Biography",
+      "description": "拟定采访提纲，核对经历的时间和出处，选择能反映人物特点的事件写成小传。",
+      "keywords": [
+        "人物小传",
+        "采访提纲",
+        "典型事件"
+      ],
+      "evidence": [
+        "设计三个与经历有关的追问",
+        "按时间顺序写出有材料依据的小传"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:biography#plan-interviews",
+          "name": "准备访谈",
+          "nameEn": "Plan interviews"
+        },
+        {
+          "id": "cn:zh:g8:biography#verify-events",
+          "name": "核实经历",
+          "nameEn": "Verify events"
+        },
+        {
+          "id": "cn:zh:g8:biography#narrate-key-episodes",
+          "name": "选写事迹",
+          "nameEn": "Narrate key episodes"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:news",
+          "strength": "hard",
+          "reason": "纪实写作需要核实事实"
+        },
+        {
+          "id": "cn:zh:g5:portrait",
+          "strength": "hard",
+          "reason": "具体细节可以表现传主特点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:complex",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·八上·语法知识·复句",
+      "name": "复句层次与关联词辨析",
+      "nameEn": "Clause Hierarchy in Complex Chinese Sentences",
+      "description": "按意思划分多重复句层次，检查递进、假设和条件关系是否成立。",
+      "keywords": [
+        "多重复句",
+        "递进",
+        "假设",
+        "条件"
+      ],
+      "evidence": [
+        "给三分句复句划出第一层",
+        "修正错用的一组关联词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:complex#segment-clauses",
+          "name": "分隔分句",
+          "nameEn": "Segment clauses"
+        },
+        {
+          "id": "cn:zh:g8:complex#identify-main-relations",
+          "name": "辨明主次",
+          "nameEn": "Identify main relations"
+        },
+        {
+          "id": "cn:zh:g8:complex#revise-connectives",
+          "name": "调整关联词",
+          "nameEn": "Revise connectives"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:patterns",
+          "strength": "hard",
+          "reason": "先辨清基本关系再划分层次"
+        },
+        {
+          "id": "cn:zh:g7:marks",
+          "strength": "hard",
+          "reason": "标点提示分句的边界"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:forms",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·八下·文言文·句式整理",
+      "name": "文言判断句、省略句与倒装句",
+      "nameEn": "Judgment Sentences, Ellipsis and Inversion in Classical Chinese",
+      "description": "根据语意识别判断标志，补出省略成分，把倒装语序还原为现代汉语表达。",
+      "keywords": [
+        "文言句式",
+        "判断句",
+        "省略句",
+        "倒装句"
+      ],
+      "evidence": [
+        "补出短文中省略的主语",
+        "调整一处宾语前置并翻译"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:forms#recognize-judgments",
+          "name": "识别判断句",
+          "nameEn": "Recognize judgments"
+        },
+        {
+          "id": "cn:zh:g8:forms#restore-omissions",
+          "name": "补足省略",
+          "nameEn": "Restore omissions"
+        },
+        {
+          "id": "cn:zh:g8:forms#restore-word-order",
+          "name": "还原语序",
+          "nameEn": "Restore word order"
+        },
+        {
+          "id": "cn:zh:g8:forms#translate-special-patterns",
+          "name": "按现代语序译句",
+          "nameEn": "Translate special sentence patterns"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:particles",
+          "strength": "hard",
+          "reason": "虚词能标示特殊句式"
+        },
+        {
+          "id": "cn:zh:g7:errors",
+          "strength": "hard",
+          "reason": "分析主干可检查译文成分"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:songs",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·八下·古诗文·诗经二首",
+      "name": "《诗经》的重章叠句与比兴",
+      "nameEn": "Repetition and Evocation in the Book of Songs",
+      "description": "对照各章反复与变化的词语，解释开头物象与所咏情感的联系。",
+      "keywords": [
+        "诗经",
+        "重章叠句",
+        "比兴",
+        "民歌"
+      ],
+      "evidence": [
+        "列表比较各章替换的字词",
+        "分析起兴物象怎样引出所咏之事"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:songs#compare-stanzas",
+          "name": "对照章句",
+          "nameEn": "Compare stanzas"
+        },
+        {
+          "id": "cn:zh:g8:songs#identify-analogy-and-evocation",
+          "name": "辨析比兴",
+          "nameEn": "Identify analogy and evocation"
+        },
+        {
+          "id": "cn:zh:g8:songs#interpret-refrains",
+          "name": "品味复沓",
+          "nameEn": "Interpret refrains"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:parallel",
+          "strength": "hard",
+          "reason": "反复中的变化是理解重章的线索"
+        },
+        {
+          "id": "cn:zh:g7:tang",
+          "strength": "soft",
+          "reason": "诵读节奏有助于辨认诗体特点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:travel",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·八下·游记阅读·所至所见所感",
+      "name": "游记散文的游踪与所感",
+      "nameEn": "Routes and Reflections in Travel Essays",
+      "description": "标注游踪和观察角度，分析景物特写与作者感受的关系。",
+      "keywords": [
+        "游记散文",
+        "游踪",
+        "观察角度",
+        "所感"
+      ],
+      "evidence": [
+        "绘出作者移动的路线",
+        "解释一处停笔细写的用意"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:travel#trace-the-route",
+          "name": "标出游踪",
+          "nameEn": "Trace the route"
+        },
+        {
+          "id": "cn:zh:g8:travel#identify-viewpoints",
+          "name": "辨认视点",
+          "nameEn": "Identify viewpoints"
+        },
+        {
+          "id": "cn:zh:g8:travel#relate-impressions",
+          "name": "联系感受",
+          "nameEn": "Relate impressions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g4:tour",
+          "strength": "hard",
+          "reason": "空间顺序帮助还原游踪"
+        },
+        {
+          "id": "cn:zh:g7:lyric-prose",
+          "strength": "hard",
+          "reason": "从景语中读出情感"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:debate",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·八下·口语交际·即席讲话",
+      "name": "即席讲话与有据讨论",
+      "nameEn": "Speaking off the Cuff and Discussing Evidence",
+      "description": "快速提炼发言要点，复述对方的主张后依据事实补充或质疑。",
+      "keywords": [
+        "即席讲话",
+        "讨论",
+        "倾听",
+        "质疑"
+      ],
+      "evidence": [
+        "围绕临时话题作简短发言",
+        "准确转述同伴观点并提出追问"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:debate#outline-remarks",
+          "name": "组织要点",
+          "nameEn": "Outline remarks"
+        },
+        {
+          "id": "cn:zh:g8:debate#restate-views",
+          "name": "转述观点",
+          "nameEn": "Restate views"
+        },
+        {
+          "id": "cn:zh:g8:debate#question-with-evidence",
+          "name": "据实追问",
+          "nameEn": "Question with evidence"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:speech",
+          "strength": "hard",
+          "reason": "发言要围绕听众和观点组织"
+        },
+        {
+          "id": "cn:zh:g8:news",
+          "strength": "hard",
+          "reason": "区分事实和评论有助于准确质疑"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g8:popular-science",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·八下·名著导读·科普作品专题阅读",
+      "name": "科普名著的推测与验证",
+      "nameEn": "Hypotheses and Evidence in Popular Science Books",
+      "description": "追踪作者提出问题、列举证据和修正解释的过程，标出推测的适用范围。",
+      "keywords": [
+        "科普名著",
+        "假说",
+        "证据",
+        "推理"
+      ],
+      "evidence": [
+        "按章节列出一个问题的证据链",
+        "指出结论中保留不确定性的词语"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g8:popular-science#follow-a-question",
+          "name": "追踪问题",
+          "nameEn": "Follow a question"
+        },
+        {
+          "id": "cn:zh:g8:popular-science#assemble-evidence",
+          "name": "整理证据",
+          "nameEn": "Assemble evidence"
+        },
+        {
+          "id": "cn:zh:g8:popular-science#qualify-conclusions",
+          "name": "界定结论",
+          "nameEn": "Qualify conclusions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:expository",
+          "strength": "hard",
+          "reason": "限制语提示结论范围"
+        },
+        {
+          "id": "cn:zh:g8:reportage",
+          "strength": "soft",
+          "reason": "跨章节核对材料有助于评价证据"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:argument",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·九上·议论性文章阅读",
+      "name": "议论文的论点、论据与论证",
+      "nameEn": "Claims, Evidence and Reasoning in Chinese Essays",
+      "description": "划分论证层次，区分事实论据和道理论据，解释举例、对比或引用怎样证明论点。",
+      "keywords": [
+        "议论文",
+        "中心论点",
+        "论据",
+        "论证方法"
+      ],
+      "evidence": [
+        "用一句话概括中心论点",
+        "说明一组对比怎样支持分论点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:argument#state-the-thesis",
+          "name": "概括论点",
+          "nameEn": "State the thesis"
+        },
+        {
+          "id": "cn:zh:g9:argument#classify-evidence",
+          "name": "分类论据",
+          "nameEn": "Classify evidence"
+        },
+        {
+          "id": "cn:zh:g9:argument#trace-reasoning",
+          "name": "分析论证",
+          "nameEn": "Trace reasoning"
+        },
+        {
+          "id": "cn:zh:g9:argument#explain-evidence",
+          "name": "阐释论据与论点的联系",
+          "nameEn": "Explain how evidence supports claims"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:argument-intro",
+          "strength": "hard",
+          "reason": "从观点与事例的联系进入论证分析"
+        },
+        {
+          "id": "cn:zh:g8:complex",
+          "strength": "hard",
+          "reason": "分句关系提示推理方向"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:conflict",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·九上·小说阅读·社会生活",
+      "name": "小说的矛盾冲突与主题",
+      "nameEn": "Conflict and Theme in Short Fiction",
+      "description": "围绕人物之间或人物内心的冲突梳理情节，结合社会环境和结局解释主题。",
+      "keywords": [
+        "小说阅读",
+        "矛盾冲突",
+        "社会环境",
+        "主题"
+      ],
+      "evidence": [
+        "找出冲突最激烈的情节",
+        "用结尾细节支持一种主题解释"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:conflict#locate-conflict",
+          "name": "识别冲突",
+          "nameEn": "Locate conflict"
+        },
+        {
+          "id": "cn:zh:g9:conflict#consider-social-context",
+          "name": "联系社会环境",
+          "nameEn": "Consider social context"
+        },
+        {
+          "id": "cn:zh:g9:conflict#interpret-theme",
+          "name": "阐释主题",
+          "nameEn": "Interpret theme"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g6:fiction",
+          "strength": "hard",
+          "reason": "冲突建立在人物处境和行动之上"
+        },
+        {
+          "id": "cn:zh:g7:narrator",
+          "strength": "hard",
+          "reason": "叙事先后会影响读者对冲突的理解"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:claims",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·九上·写作·观点要明确与议论要言之有据",
+      "name": "议论文的观点与论据选择",
+      "nameEn": "Choosing a Thesis and Supporting Evidence",
+      "description": "把宽泛话题收束为可论证的判断，筛选有代表性的材料并分析其意义。",
+      "keywords": [
+        "议论文写作",
+        "论点",
+        "典型论据",
+        "论据分析"
+      ],
+      "evidence": [
+        "把话题改写成明确论点",
+        "为一个例子补写连接论点的分析句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:claims#form-a-claim",
+          "name": "提出判断",
+          "nameEn": "Form a claim"
+        },
+        {
+          "id": "cn:zh:g9:claims#select-evidence",
+          "name": "筛选论据",
+          "nameEn": "Select evidence"
+        },
+        {
+          "id": "cn:zh:g9:claims#explain-the-link",
+          "name": "补写分析",
+          "nameEn": "Explain the link"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:argument",
+          "strength": "hard",
+          "reason": "理解论据如何支撑论点才能选材"
+        },
+        {
+          "id": "cn:zh:g8:debate",
+          "strength": "soft",
+          "reason": "回应异议有助于限定判断范围"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:chapters",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·九上·名著导读·水浒传",
+      "name": "《水浒传》的群像与叙事结构",
+      "nameEn": "Ensemble Characters and Structure in Water Margin",
+      "description": "绘制人物相遇和事件交汇的路线，比较相似处境中不同人物的选择。",
+      "keywords": [
+        "水浒传",
+        "人物群像",
+        "章回小说",
+        "情节结构"
+      ],
+      "evidence": [
+        "标出两条情节线的交汇处",
+        "用原著情节比较两种处事方式"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:chapters#track-characters",
+          "name": "追踪人物",
+          "nameEn": "Track characters"
+        },
+        {
+          "id": "cn:zh:g9:chapters#connect-plotlines",
+          "name": "串联情节",
+          "nameEn": "Connect plotlines"
+        },
+        {
+          "id": "cn:zh:g9:chapters#contrast-personalities",
+          "name": "比较性格",
+          "nameEn": "Contrast personalities"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g5:vernacular",
+          "strength": "hard",
+          "reason": "回目帮助定位人物出场章节"
+        },
+        {
+          "id": "cn:zh:g9:conflict",
+          "strength": "soft",
+          "reason": "人物冲突能显出性格差异"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:pavilions",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·九上·古文精读·亭台楼阁记",
+      "name": "山水亭记的景情理交融",
+      "nameEn": "Landscape, Emotion and Ideas in Classical Essays",
+      "description": "辨认写景、抒情和议论语段，分析景物变化怎样引出作者的志趣。",
+      "keywords": [
+        "古代散文",
+        "记",
+        "写景抒情",
+        "议论"
+      ],
+      "evidence": [
+        "译出表明志趣的关键句",
+        "解释写景和议论之间的过渡"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:pavilions#clarify-sentence-meaning",
+          "name": "疏通句意",
+          "nameEn": "Clarify sentence meaning"
+        },
+        {
+          "id": "cn:zh:g9:pavilions#identify-modes-of-expression",
+          "name": "区分表达方式",
+          "nameEn": "Identify modes of expression"
+        },
+        {
+          "id": "cn:zh:g9:pavilions#interpret-ideals",
+          "name": "阐释志趣",
+          "nameEn": "Interpret ideals"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:forms",
+          "strength": "hard",
+          "reason": "准确译句是理解志趣的前提"
+        },
+        {
+          "id": "cn:zh:g8:travel",
+          "strength": "hard",
+          "reason": "游记的所见所感有助于辨析景情关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:usage",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·九下·中考专题·语言运用",
+      "name": "语境中的病句、标点与得体表达",
+      "nameEn": "Editing Chinese for Grammar, Punctuation and Register",
+      "description": "根据对象和场合修订通知、倡议和发言中的语病、标点及不得体用语。",
+      "keywords": [
+        "病句修改",
+        "标点",
+        "语言得体",
+        "敬辞谦辞"
+      ],
+      "evidence": [
+        "改正一则邀请中误用的敬辞",
+        "修订长句中的搭配错误和标点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:usage#check-syntax",
+          "name": "检查句法",
+          "nameEn": "Check syntax"
+        },
+        {
+          "id": "cn:zh:g9:usage#edit-punctuation",
+          "name": "校订标点",
+          "nameEn": "Edit punctuation"
+        },
+        {
+          "id": "cn:zh:g9:usage#adjust-register",
+          "name": "调整语体",
+          "nameEn": "Adjust register"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:errors",
+          "strength": "hard",
+          "reason": "找准句子主干有助于定位语病"
+        },
+        {
+          "id": "cn:zh:g7:marks",
+          "strength": "hard",
+          "reason": "正确断句才能校订标点"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:ci",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·九下·词四首与课外古诗词诵读",
+      "name": "宋词的意境与抒情方式",
+      "nameEn": "Mood and Lyric Expression in Song Ci",
+      "description": "辨别词牌和题目，联系上下片的时空变化，赏析直抒胸臆与借景抒情。",
+      "keywords": [
+        "宋词",
+        "词牌",
+        "上下片",
+        "意境"
+      ],
+      "evidence": [
+        "标明一首词的换片处",
+        "引用两处意象解释情感的转变"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:ci#recognize-ci-form",
+          "name": "识别词体",
+          "nameEn": "Recognize ci form"
+        },
+        {
+          "id": "cn:zh:g9:ci#map-shifts-in-time-and-place",
+          "name": "梳理时空",
+          "nameEn": "Map shifts in time and place"
+        },
+        {
+          "id": "cn:zh:g9:ci#analyze-lyric-expression",
+          "name": "赏析抒情",
+          "nameEn": "Analyze lyric expression"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:tang",
+          "strength": "hard",
+          "reason": "诗歌的情景关系可迁移到词的鉴赏"
+        },
+        {
+          "id": "cn:zh:g8:songs",
+          "strength": "soft",
+          "reason": "分章比较有助于联系上下片"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:sources",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·九下·中考专题·非连续性文本",
+      "name": "多文本阅读与信息整合",
+      "nameEn": "Synthesizing Information across Chinese Texts",
+      "description": "围绕共同议题比较图表、报道和评论，区分一致信息、差异和材料未说明之处。",
+      "keywords": [
+        "多文本阅读",
+        "图表",
+        "信息整合",
+        "材料比较"
+      ],
+      "evidence": [
+        "归纳两份材料的共同结论",
+        "指出一项图表无法支持的判断"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:sources#align-comparisons",
+          "name": "统一比较口径",
+          "nameEn": "Align comparisons"
+        },
+        {
+          "id": "cn:zh:g9:sources#synthesize-findings",
+          "name": "整合信息",
+          "nameEn": "Synthesize findings"
+        },
+        {
+          "id": "cn:zh:g9:sources#test-inferences",
+          "name": "检验推断",
+          "nameEn": "Test inferences"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:news",
+          "strength": "hard",
+          "reason": "先识别信息来源和事实"
+        },
+        {
+          "id": "cn:zh:g9:argument",
+          "strength": "hard",
+          "reason": "对照观点与论据才能判断推断是否成立"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:exam-story",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·九下·中考写作·记叙文",
+      "name": "中考记叙文的审题与构思",
+      "nameEn": "Planning a Timed Narrative for the Zhongkao",
+      "description": "圈出题目限制，选择有转折的个人经历，用细节扣题并限时修改。",
+      "keywords": [
+        "中考作文",
+        "记叙文",
+        "审题",
+        "扣题"
+      ],
+      "evidence": [
+        "为半命题作文补题并列提纲",
+        "修改一处与中心脱节的段落",
+        "在限定时间内删减一段无关铺垫"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:exam-story#find-key-prompt-words",
+          "name": "识别题眼",
+          "nameEn": "Find key prompt words"
+        },
+        {
+          "id": "cn:zh:g9:exam-story#plan-a-turning-point",
+          "name": "构思转折",
+          "nameEn": "Plan a turning point"
+        },
+        {
+          "id": "cn:zh:g9:exam-story#reconnect-to-the-prompt",
+          "name": "回扣题目",
+          "nameEn": "Reconnect to the prompt"
+        },
+        {
+          "id": "cn:zh:g9:exam-story#revise-under-time-pressure",
+          "name": "限时检查详略与扣题",
+          "nameEn": "Revise under time pressure"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:revision",
+          "strength": "hard",
+          "reason": "首尾照应能强化扣题"
+        },
+        {
+          "id": "cn:zh:g7:incident",
+          "strength": "hard",
+          "reason": "关键细节使事件具体可信"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g9:exam-argument",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·九下·中考写作·议论文",
+      "name": "中考议论文的结构与论证",
+      "nameEn": "Organizing a Timed Argument for the Zhongkao",
+      "description": "从材料中提炼主张，组织有层次的理由和事例，在结尾回应题意。",
+      "keywords": [
+        "中考作文",
+        "议论文",
+        "材料作文",
+        "分论点"
+      ],
+      "evidence": [
+        "写出两个互不重复的分论点",
+        "完成包含事例和推理的论证段"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g9:exam-argument#extract-a-claim",
+          "name": "提炼主张",
+          "nameEn": "Extract a claim"
+        },
+        {
+          "id": "cn:zh:g9:exam-argument#order-supporting-claims",
+          "name": "安排分论点",
+          "nameEn": "Order supporting claims"
+        },
+        {
+          "id": "cn:zh:g9:exam-argument#develop-an-argument",
+          "name": "展开论证",
+          "nameEn": "Develop an argument"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:claims",
+          "strength": "hard",
+          "reason": "论点和论据是考场谋篇的基础"
+        },
+        {
+          "id": "cn:zh:g8:complex",
+          "strength": "soft",
+          "reason": "准确关联句子有助于表达推理"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:semantics",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高一上·必修上册·词语积累与词语解释",
+      "name": "现代汉语的词义、语体与语境",
+      "nameEn": "Meaning and Register in Modern Chinese",
+      "description": "比较近义词的适用对象、感情色彩与语体，解释语境如何改变表达效果。",
+      "keywords": [
+        "现代汉语",
+        "语体色彩",
+        "词义",
+        "语境"
+      ],
+      "evidence": [
+        "比较两个近义词的搭配范围",
+        "把一段口语改为符合公告场合的书面语"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:semantics#distinguish-semantic-scope",
+          "name": "辨析语义范围",
+          "nameEn": "Distinguish semantic scope"
+        },
+        {
+          "id": "cn:zh:g10:semantics#identify-connotations",
+          "name": "判断感情色彩",
+          "nameEn": "Identify connotations"
+        },
+        {
+          "id": "cn:zh:g10:semantics#shift-register",
+          "name": "转换语体",
+          "nameEn": "Shift register"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:usage",
+          "strength": "hard",
+          "reason": "根据交际场合选择语体"
+        },
+        {
+          "id": "cn:zh:g4:polysemy",
+          "strength": "hard",
+          "reason": "多义现象说明词义受语境制约"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:images",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高一上·必修上册·古典诗词诵读",
+      "name": "古诗词的意象组合与意境",
+      "nameEn": "Image Clusters and Atmosphere in Classical Poetry",
+      "description": "从感官、色调、空间和动静分析意象之间的联系，说明整体氛围怎样生成。",
+      "keywords": [
+        "古诗词",
+        "意象群",
+        "意境",
+        "情景交融"
+      ],
+      "evidence": [
+        "按远近整理一组意象",
+        "结合两处具体描写说明意境特点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:images#group-images",
+          "name": "归类意象",
+          "nameEn": "Group images"
+        },
+        {
+          "id": "cn:zh:g10:images#analyze-image-patterns",
+          "name": "分析组合",
+          "nameEn": "Analyze image patterns"
+        },
+        {
+          "id": "cn:zh:g10:images#characterize-atmosphere",
+          "name": "概括氛围",
+          "nameEn": "Characterize atmosphere"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:ci",
+          "strength": "hard",
+          "reason": "联系上下片理解意象变化"
+        },
+        {
+          "id": "cn:zh:g7:tang",
+          "strength": "hard",
+          "reason": "把握诗句间的情景联系"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:literary",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高一上·必修上册·文学阅读与写作",
+      "name": "现代诗与散文的语言张力",
+      "nameEn": "Voice and Tension in Modern Poetry and Prose",
+      "description": "比较诗行和散文语句的节奏、陌生化搭配与抒情声音，解释隐含情感。",
+      "keywords": [
+        "现代诗",
+        "文学类文本",
+        "散文",
+        "节奏"
+      ],
+      "evidence": [
+        "朗读标出一处节奏突变",
+        "说明反常搭配如何表现复杂心境"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:literary#identify-the-speaker",
+          "name": "辨认声音",
+          "nameEn": "Identify the speaker"
+        },
+        {
+          "id": "cn:zh:g10:literary#compare-rhythms",
+          "name": "比较节奏",
+          "nameEn": "Compare rhythms"
+        },
+        {
+          "id": "cn:zh:g10:literary#interpret-unusual-pairings",
+          "name": "阐释反常搭配",
+          "nameEn": "Interpret unusual pairings"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:lyric-prose",
+          "strength": "hard",
+          "reason": "品读景物语言可发现隐含情感"
+        },
+        {
+          "id": "cn:zh:g10:images",
+          "strength": "soft",
+          "reason": "意象组合有助于理解现代诗"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:rural",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高一上·必修上册·整本书阅读与研讨",
+      "name": "《乡土中国》的概念与论证",
+      "nameEn": "Concepts and Arguments in From the Soil",
+      "description": "整理差序格局、礼治秩序等概念，追踪章节间的推论并讨论解释范围。",
+      "keywords": [
+        "乡土中国",
+        "差序格局",
+        "礼治秩序",
+        "整本书阅读",
+        "学术著作"
+      ],
+      "evidence": [
+        "用自己的话解释差序格局",
+        "以一则生活材料讨论概念的适用条件",
+        "从相邻章节找出一处概念之间的联系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:rural#define-concepts",
+          "name": "提炼概念",
+          "nameEn": "Define concepts"
+        },
+        {
+          "id": "cn:zh:g10:rural#map-the-argument",
+          "name": "绘制论证图",
+          "nameEn": "Map the argument"
+        },
+        {
+          "id": "cn:zh:g10:rural#test-explanatory-scope",
+          "name": "检验解释力",
+          "nameEn": "Test explanatory scope"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:argument",
+          "strength": "hard",
+          "reason": "辨别论点与论据才能重建推理"
+        },
+        {
+          "id": "cn:zh:g8:popular-science",
+          "strength": "soft",
+          "reason": "跨章节追踪问题有助于理解学术著作"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:commentary",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高一上·必修上册·学写文学短评",
+      "name": "文学短评的切入点与细读",
+      "nameEn": "Close Reading for a Short Literary Review",
+      "description": "选择有解释价值的细节，把阅读感受转化为可由文本支持的评论。",
+      "keywords": [
+        "文学短评",
+        "细读",
+        "引文",
+        "评价"
+      ],
+      "evidence": [
+        "为一处反复意象拟评论标题",
+        "写一段包含引文和解释的短评"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:commentary#narrow-the-focus",
+          "name": "确定切口",
+          "nameEn": "Narrow the focus"
+        },
+        {
+          "id": "cn:zh:g10:commentary#read-quotations-closely",
+          "name": "细读引文",
+          "nameEn": "Read quotations closely"
+        },
+        {
+          "id": "cn:zh:g10:commentary#develop-a-judgment",
+          "name": "形成评价",
+          "nameEn": "Develop a judgment"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g10:literary",
+          "strength": "hard",
+          "reason": "节奏和用词可成为短评切口"
+        },
+        {
+          "id": "cn:zh:g9:claims",
+          "strength": "hard",
+          "reason": "评论判断需要文本证据"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:history",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高一下·必修下册·史传选读",
+      "name": "史传文言文的叙事与人物",
+      "nameEn": "Narrative and Character in Classical Histories",
+      "description": "结合纪事顺序、官职变动和人物言语，辨明行动主体并评价人物选择。",
+      "keywords": [
+        "史传文言文",
+        "官职",
+        "人物言行",
+        "史记"
+      ],
+      "evidence": [
+        "补出连续动作的不同主语",
+        "据一段对话说明人物面临的抉择",
+        "根据任免动词排列一段仕途经历"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:history#reconstruct-events",
+          "name": "理清事件",
+          "nameEn": "Reconstruct events"
+        },
+        {
+          "id": "cn:zh:g10:history#resolve-roles",
+          "name": "辨识人物关系",
+          "nameEn": "Resolve roles"
+        },
+        {
+          "id": "cn:zh:g10:history#evaluate-conduct",
+          "name": "评析言行",
+          "nameEn": "Evaluate conduct"
+        },
+        {
+          "id": "cn:zh:g10:history#interpret-official-titles",
+          "name": "辨认官职升降与调任",
+          "nameEn": "Interpret changes in official posts"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:forms",
+          "strength": "hard",
+          "reason": "还原省略和倒装有助于辨清施事者"
+        },
+        {
+          "id": "cn:zh:g7:content",
+          "strength": "hard",
+          "reason": "实词古义影响对事件的判断"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:stage",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高一下·必修下册·戏剧阅读",
+      "name": "戏剧冲突与潜台词",
+      "nameEn": "Dramatic Conflict and Subtext",
+      "description": "从舞台说明、场次和对白中辨析人物目标，解释言外之意怎样推动冲突。",
+      "keywords": [
+        "戏剧",
+        "舞台说明",
+        "潜台词",
+        "戏剧冲突"
+      ],
+      "evidence": [
+        "标注一场戏中双方的目标",
+        "结合动作说明一句台词的隐含意图"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:stage#read-stage-directions",
+          "name": "阅读舞台说明",
+          "nameEn": "Read stage directions"
+        },
+        {
+          "id": "cn:zh:g10:stage#infer-subtext",
+          "name": "推断潜台词",
+          "nameEn": "Infer subtext"
+        },
+        {
+          "id": "cn:zh:g10:stage#analyze-escalation",
+          "name": "分析冲突升级",
+          "nameEn": "Analyze escalation"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:conflict",
+          "strength": "hard",
+          "reason": "明确矛盾双方是分析戏剧冲突的起点"
+        },
+        {
+          "id": "cn:zh:g10:semantics",
+          "strength": "soft",
+          "reason": "语境影响台词的实际含义"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:dream",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高一下·必修下册·整本书阅读与研讨",
+      "name": "《红楼梦》的关系网络与多重解读",
+      "nameEn": "Relationships and Interpretations in Dream of the Red Chamber",
+      "description": "结合家族关系、日常场景和前后照应，比较对人物命运的不同解释。",
+      "keywords": [
+        "红楼梦",
+        "人物关系",
+        "伏笔",
+        "整本书阅读"
+      ],
+      "evidence": [
+        "画出一处场景中的人物关系",
+        "用前后两回的细节检验一种解读",
+        "找出一个不符合初读印象的细节并修正人物评价"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:dream#map-relationships",
+          "name": "梳理关系",
+          "nameEn": "Map relationships"
+        },
+        {
+          "id": "cn:zh:g10:dream#trace-foreshadowing",
+          "name": "追踪伏笔",
+          "nameEn": "Trace foreshadowing"
+        },
+        {
+          "id": "cn:zh:g10:dream#weigh-interpretations",
+          "name": "比较解读",
+          "nameEn": "Weigh interpretations"
+        },
+        {
+          "id": "cn:zh:g10:dream#verify-interpretations",
+          "name": "用反面细节检验判断",
+          "nameEn": "Test interpretations against counterevidence"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:chapters",
+          "strength": "hard",
+          "reason": "群像阅读需要跨回追踪人物"
+        },
+        {
+          "id": "cn:zh:g10:commentary",
+          "strength": "hard",
+          "reason": "细读原文为不同解释提供依据"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g10:public",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高一下·必修下册·实用性阅读与交流",
+      "name": "公共议题的调查与建议书",
+      "nameEn": "Investigating a Public Issue and Writing Proposals",
+      "description": "围绕现实问题收集不同立场的材料，根据调查结果向特定对象提出建议。",
+      "keywords": [
+        "调查",
+        "建议书",
+        "公共议题",
+        "受众"
+      ],
+      "evidence": [
+        "设计能获得具体信息的访谈问题",
+        "为一项建议注明依据和执行条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g10:public#frame-the-issue",
+          "name": "界定问题",
+          "nameEn": "Frame the issue"
+        },
+        {
+          "id": "cn:zh:g10:public#organize-findings",
+          "name": "整理调查结果",
+          "nameEn": "Organize findings"
+        },
+        {
+          "id": "cn:zh:g10:public#draft-recommendations",
+          "name": "撰写建议",
+          "nameEn": "Draft recommendations"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:sources",
+          "strength": "hard",
+          "reason": "跨材料比较可以核对调查结果"
+        },
+        {
+          "id": "cn:zh:g8:biography",
+          "strength": "hard",
+          "reason": "访谈提纲有助于获取具体证据"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:logic",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高二上·选择性必修上册·逻辑的力量",
+      "name": "概念、判断与逻辑推理",
+      "nameEn": "Concepts, Judgments and Logical Inference",
+      "description": "检验概念是否前后一致，辨析充分条件与必要条件，用反例揭示推理漏洞。",
+      "keywords": [
+        "逻辑推理",
+        "偷换概念",
+        "必要条件",
+        "充分条件",
+        "反例"
+      ],
+      "evidence": [
+        "指出论证中概念变化的位置",
+        "用反例说明逆向推断为何不成立"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:logic#check-conceptual-consistency",
+          "name": "统一概念",
+          "nameEn": "Check conceptual consistency"
+        },
+        {
+          "id": "cn:zh:g11:logic#distinguish-conditions",
+          "name": "辨别条件",
+          "nameEn": "Distinguish conditions"
+        },
+        {
+          "id": "cn:zh:g11:logic#construct-counterexamples",
+          "name": "构造反例",
+          "nameEn": "Construct counterexamples"
+        },
+        {
+          "id": "cn:zh:g11:logic#test-conclusions",
+          "name": "检验结论能否推出",
+          "nameEn": "Test whether conclusions follow"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:complex",
+          "strength": "hard",
+          "reason": "复句关系提示条件方向"
+        },
+        {
+          "id": "cn:zh:g9:argument",
+          "strength": "hard",
+          "reason": "识别前提与结论才能检验推理"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:schools",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高二上·选择性必修上册·先秦诸子选读",
+      "name": "先秦诸子的思想与说理方式",
+      "nameEn": "Ideas and Persuasion in Pre-Qin Philosophy",
+      "description": "比较语录、对话和寓言中的核心主张，分析譬喻、类比和反问的说服作用。",
+      "keywords": [
+        "先秦诸子",
+        "诸子散文",
+        "类比",
+        "寓言"
+      ],
+      "evidence": [
+        "译出表达核心主张的一句话",
+        "比较两段文字说理路径的差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:schools#parse-key-statements",
+          "name": "疏解关键句",
+          "nameEn": "Parse key statements"
+        },
+        {
+          "id": "cn:zh:g11:schools#distinguish-positions",
+          "name": "辨析主张",
+          "nameEn": "Distinguish positions"
+        },
+        {
+          "id": "cn:zh:g11:schools#evaluate-analogies",
+          "name": "评析类比",
+          "nameEn": "Evaluate analogies"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g8:forms",
+          "strength": "hard",
+          "reason": "理解主张需先疏通特殊句式"
+        },
+        {
+          "id": "cn:zh:g11:logic",
+          "strength": "hard",
+          "reason": "类比说理需要检验相似条件"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:discourse",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高二上·选择性必修·思辨性阅读",
+      "name": "论述类文本的结构与隐含前提",
+      "nameEn": "Structure and Assumptions in Discursive Texts",
+      "description": "梳理论题、分论点和证据的关系，补出从证据到结论所需的隐含前提。",
+      "keywords": [
+        "论述类文本",
+        "论证结构",
+        "隐含前提",
+        "论证链"
+      ],
+      "evidence": [
+        "画出一篇文章的论证层次",
+        "写出一条未明说的必要前提"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:discourse#identify-the-issue",
+          "name": "确定论题",
+          "nameEn": "Identify the issue"
+        },
+        {
+          "id": "cn:zh:g11:discourse#reconstruct-reasoning",
+          "name": "重构推理",
+          "nameEn": "Reconstruct reasoning"
+        },
+        {
+          "id": "cn:zh:g11:discourse#recover-assumptions",
+          "name": "补出前提",
+          "nameEn": "Recover assumptions"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g11:logic",
+          "strength": "hard",
+          "reason": "前提是否充分决定推理是否可靠"
+        },
+        {
+          "id": "cn:zh:g10:rural",
+          "strength": "hard",
+          "reason": "概念之间的联系提示文章结构"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:perspective",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高二上·选择性必修上册·外国小说研读",
+      "name": "小说的叙述视角与时间安排",
+      "nameEn": "Focalization and Narrative Time in Fiction",
+      "description": "区分叙述者与人物所知，分析视角限制、时间跳跃和叙述留白的效果。",
+      "keywords": [
+        "文学类文本",
+        "叙述视角",
+        "叙事时间",
+        "留白"
+      ],
+      "evidence": [
+        "圈出超出人物所知的信息",
+        "解释延后揭示真相如何改变阅读预期"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:perspective#separate-narrative-levels",
+          "name": "区分叙述层次",
+          "nameEn": "Separate narrative levels"
+        },
+        {
+          "id": "cn:zh:g11:perspective#track-focalization",
+          "name": "追踪视角",
+          "nameEn": "Track focalization"
+        },
+        {
+          "id": "cn:zh:g11:perspective#explain-delayed-revelation",
+          "name": "解释信息延迟",
+          "nameEn": "Explain delayed revelation"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g7:narrator",
+          "strength": "hard",
+          "reason": "叙述顺序是分析信息分配的依据"
+        },
+        {
+          "id": "cn:zh:g10:dream",
+          "strength": "soft",
+          "reason": "多人物场景提供比较视角的经验"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:refute",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高二上·选择性必修上册·驳论文写作",
+      "name": "驳论写作与反方观点回应",
+      "nameEn": "Rebuttal and Counterargument in Chinese Essays",
+      "description": "准确复述异议，分别检查论点、证据和推理，回应合理部分并限定自己的结论。",
+      "keywords": [
+        "驳论",
+        "反方观点",
+        "让步",
+        "反驳"
+      ],
+      "evidence": [
+        "概括对方论证而不歪曲原意",
+        "写出一段先让步再反驳的文字"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:refute#represent-objections",
+          "name": "复述异议",
+          "nameEn": "Represent objections"
+        },
+        {
+          "id": "cn:zh:g11:refute#locate-flaws",
+          "name": "定位漏洞",
+          "nameEn": "Locate flaws"
+        },
+        {
+          "id": "cn:zh:g11:refute#compose-a-rebuttal",
+          "name": "组织回应",
+          "nameEn": "Compose a rebuttal"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g11:discourse",
+          "strength": "hard",
+          "reason": "重构对方推理才能准确反驳"
+        },
+        {
+          "id": "cn:zh:g9:exam-argument",
+          "strength": "hard",
+          "reason": "反驳后也要建立自己的论证"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:diction",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高二下·选择性必修下册·古代诗歌研习",
+      "name": "古诗词炼字与诗眼",
+      "nameEn": "Word Choice and Pivotal Words in Classical Verse",
+      "description": "通过替换、调序和前后照应，解释关键字在节奏、画面与全诗情感中的作用。",
+      "keywords": [
+        "炼字",
+        "诗眼",
+        "动词",
+        "表达效果"
+      ],
+      "evidence": [
+        "比较一个动词与近义替换的差异",
+        "说明诗眼怎样贯穿全篇"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:diction#gloss-a-key-word",
+          "name": "解释字义",
+          "nameEn": "Gloss a key word"
+        },
+        {
+          "id": "cn:zh:g11:diction#test-substitutions",
+          "name": "比较替换",
+          "nameEn": "Test substitutions"
+        },
+        {
+          "id": "cn:zh:g11:diction#connect-to-the-whole-poem",
+          "name": "联系全篇",
+          "nameEn": "Connect to the whole poem"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g10:images",
+          "strength": "hard",
+          "reason": "关键字常改变意象之间的关系"
+        },
+        {
+          "id": "cn:zh:g10:semantics",
+          "strength": "hard",
+          "reason": "比较词义和语境才能辨析用字之妙"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:translation",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高二下·选择性必修·传统文化经典研习",
+      "name": "文言词类活用与句子翻译",
+      "nameEn": "Word Class Shifts and Classical Chinese Translation",
+      "description": "根据句法和语境识别名词作状语、使动和意动用法，落实关键词并通顺译句。",
+      "keywords": [
+        "词类活用",
+        "使动",
+        "意动",
+        "文言翻译"
+      ],
+      "evidence": [
+        "辨别两句中名词的不同功能",
+        "译出使动句并标明施受关系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:translation#detect-functional-shifts",
+          "name": "辨别活用",
+          "nameEn": "Detect functional shifts"
+        },
+        {
+          "id": "cn:zh:g11:translation#recover-semantic-roles",
+          "name": "还原施受关系",
+          "nameEn": "Recover semantic roles"
+        },
+        {
+          "id": "cn:zh:g11:translation#review-translations",
+          "name": "核校译句",
+          "nameEn": "Review translations"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g10:history",
+          "strength": "hard",
+          "reason": "史传语境可用于推断人物动作"
+        },
+        {
+          "id": "cn:zh:g7:phrases",
+          "strength": "hard",
+          "reason": "辨识通常词性有助于发现活用"
+        },
+        {
+          "id": "cn:zh:g8:forms",
+          "strength": "hard",
+          "reason": "还原句式才能检查译文"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:practical",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高二下·选择性必修·跨媒介阅读",
+      "name": "实用类文本的数据与立场",
+      "nameEn": "Data and Stance in Informational Texts",
+      "description": "对照报告、图表和访谈的样本、时间与措辞，评估数据能支持哪些结论。",
+      "keywords": [
+        "实用类文本",
+        "统计图表",
+        "调查报告",
+        "立场"
+      ],
+      "evidence": [
+        "指出两组数据不可直接比较的原因",
+        "改写一条超出调查范围的结论"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:practical#inspect-samples",
+          "name": "核查样本",
+          "nameEn": "Inspect samples"
+        },
+        {
+          "id": "cn:zh:g11:practical#compare-charts-and-prose",
+          "name": "对读图文",
+          "nameEn": "Compare charts and prose"
+        },
+        {
+          "id": "cn:zh:g11:practical#assess-conclusions",
+          "name": "评估结论",
+          "nameEn": "Assess conclusions"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g10:public",
+          "strength": "soft",
+          "reason": "了解调查过程有助于判断样本范围"
+        },
+        {
+          "id": "cn:zh:g11:logic",
+          "strength": "hard",
+          "reason": "检验从样本到总体的推断"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g11:inquiry",
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "统编版语文·高二下·整本书阅读与研讨·专题探究",
+      "name": "整本书专题研讨与证据互证",
+      "nameEn": "Evidence in Whole-Book Seminars",
+      "description": "提出可争论的问题，搜集支持和挑战假设的段落，区分概念解释与文学阐释。",
+      "keywords": [
+        "专题研讨",
+        "整本书阅读",
+        "证据互证",
+        "读书报告"
+      ],
+      "evidence": [
+        "为一个问题列出正反两组引文",
+        "根据反例修订读书报告的结论"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g11:inquiry#pose-a-research-question",
+          "name": "提出问题",
+          "nameEn": "Pose a research question"
+        },
+        {
+          "id": "cn:zh:g11:inquiry#contrast-evidence",
+          "name": "对照证据",
+          "nameEn": "Contrast evidence"
+        },
+        {
+          "id": "cn:zh:g11:inquiry#revise-interpretations",
+          "name": "修订解释",
+          "nameEn": "Revise interpretations"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g10:dream",
+          "strength": "hard",
+          "reason": "跨回细读能提供不同解释的证据"
+        },
+        {
+          "id": "cn:zh:g10:rural",
+          "strength": "hard",
+          "reason": "概念边界能约束跨文本推论"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:compression",
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高三上·高考复习·语言文字运用",
+      "name": "语段压缩、扩写与连贯衔接",
+      "nameEn": "Condensing, Expanding and Linking Chinese Passages",
+      "description": "保留主体和关键限制压缩语段，按话题、指代和逻辑关系补写缺句。",
+      "keywords": [
+        "语段压缩",
+        "扩写",
+        "语句补写",
+        "衔接连贯"
+      ],
+      "evidence": [
+        "在字数限制内概括一段新闻",
+        "填补两处空缺并说明衔接依据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:compression#extract-essential-information",
+          "name": "提取主干信息",
+          "nameEn": "Extract essential information"
+        },
+        {
+          "id": "cn:zh:g12:compression#track-references",
+          "name": "追踪指代",
+          "nameEn": "Track references"
+        },
+        {
+          "id": "cn:zh:g12:compression#supply-linking-sentences",
+          "name": "补写衔接句",
+          "nameEn": "Supply linking sentences"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g10:semantics",
+          "strength": "hard",
+          "reason": "改写时需保持原意和语体"
+        },
+        {
+          "id": "cn:zh:g8:complex",
+          "strength": "hard",
+          "reason": "分句关系限制补写内容"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:devices",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高三上·高考复习·古代诗歌鉴赏",
+      "name": "古诗词的表达技巧与比较鉴赏",
+      "nameEn": "Techniques and Comparative Analysis of Classical Poems",
+      "description": "对读同题诗词，分析用典、虚实相生和反衬怎样形成不同的抒情效果。",
+      "keywords": [
+        "表达技巧",
+        "用典",
+        "虚实结合",
+        "反衬",
+        "比较鉴赏"
+      ],
+      "evidence": [
+        "标出两首诗中实写与想象的分界",
+        "结合诗句比较同一意象的不同作用",
+        "说明一处明快景象为何能衬出哀情"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:devices#identify-poetic-devices",
+          "name": "识别手法",
+          "nameEn": "Identify poetic devices"
+        },
+        {
+          "id": "cn:zh:g12:devices#interpret-allusions",
+          "name": "解释典故",
+          "nameEn": "Interpret allusions"
+        },
+        {
+          "id": "cn:zh:g12:devices#compare-effects",
+          "name": "比较效果",
+          "nameEn": "Compare effects"
+        },
+        {
+          "id": "cn:zh:g12:devices#explain-contrast",
+          "name": "分析反衬的抒情效果",
+          "nameEn": "Explain the effect of contrast"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g11:diction",
+          "strength": "hard",
+          "reason": "手法分析需要落实到具体字句"
+        },
+        {
+          "id": "cn:zh:g9:ci",
+          "strength": "hard",
+          "reason": "上下片的时空转换能提示虚实关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:paired",
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高三上·高考复习·文言文阅读",
+      "name": "文言多文本断句与观点比较",
+      "nameEn": "Segmenting and Comparing Classical Passages",
+      "description": "依据句法、虚词和对话标志断句，比较史事记载与相关评论中的立场。",
+      "keywords": [
+        "文言断句",
+        "文言多文本",
+        "史论",
+        "观点比较"
+      ],
+      "evidence": [
+        "给一段无标点古文断句并说明两处依据",
+        "概括两则材料对同一事件的不同评价"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:paired#locate-sentence-boundaries",
+          "name": "寻找句界",
+          "nameEn": "Locate sentence boundaries"
+        },
+        {
+          "id": "cn:zh:g12:paired#check-historical-accounts",
+          "name": "核对史事",
+          "nameEn": "Check historical accounts"
+        },
+        {
+          "id": "cn:zh:g12:paired#contrast-judgments",
+          "name": "比较评价",
+          "nameEn": "Contrast judgments"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g11:translation",
+          "strength": "hard",
+          "reason": "试译可以核验断句"
+        },
+        {
+          "id": "cn:zh:g11:schools",
+          "strength": "hard",
+          "reason": "比较主张需要辨析说理方式"
+        },
+        {
+          "id": "cn:zh:g8:particles",
+          "strength": "hard",
+          "reason": "句首和句末虚词提示句界"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:thesis",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "统编版语文·高三上·高考写作·材料审读",
+      "name": "高考材料作文的审题立意",
+      "nameEn": "Framing a Gaokao Essay from Source Material",
+      "description": "梳理材料中的概念关系、情境和价值冲突，形成能覆盖核心信息的中心论点。",
+      "keywords": [
+        "高考作文",
+        "审题立意",
+        "材料作文",
+        "核心概念"
+      ],
+      "evidence": [
+        "列出材料中的两组关键关系",
+        "比较两个立意并指出偏题之处"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:thesis#unpack-source-material",
+          "name": "拆解材料",
+          "nameEn": "Unpack source material"
+        },
+        {
+          "id": "cn:zh:g12:thesis#identify-tensions",
+          "name": "提炼矛盾",
+          "nameEn": "Identify tensions"
+        },
+        {
+          "id": "cn:zh:g12:thesis#check-thesis-relevance",
+          "name": "校验立意",
+          "nameEn": "Check thesis relevance"
+        },
+        {
+          "id": "cn:zh:g12:thesis#define-key-terms",
+          "name": "界定核心概念",
+          "nameEn": "Define key terms"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g9:exam-argument",
+          "strength": "hard",
+          "reason": "从材料提取主张是立意起点"
+        },
+        {
+          "id": "cn:zh:g11:discourse",
+          "strength": "hard",
+          "reason": "分析前提能发现材料的隐含限制"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:synthesis",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高三下·高考复习·信息类文本阅读",
+      "name": "信息类文本的推断与迁移",
+      "nameEn": "Inference and Transfer in Informational Reading",
+      "description": "综合论述和实用材料中的概念、数据及条件，判断能否将结论用于新情境。",
+      "keywords": [
+        "信息类文本",
+        "合理推断",
+        "迁移运用",
+        "证据"
+      ],
+      "evidence": [
+        "指出一项推断缺失的条件",
+        "用两份材料解释一个新案例"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:synthesis#combine-premises",
+          "name": "整合前提",
+          "nameEn": "Combine premises"
+        },
+        {
+          "id": "cn:zh:g12:synthesis#reject-overclaims",
+          "name": "排除过度推断",
+          "nameEn": "Reject overclaims"
+        },
+        {
+          "id": "cn:zh:g12:synthesis#apply-concepts",
+          "name": "迁移概念",
+          "nameEn": "Apply concepts"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g11:practical",
+          "strength": "hard",
+          "reason": "数据的适用范围限制迁移"
+        },
+        {
+          "id": "cn:zh:g11:discourse",
+          "strength": "hard",
+          "reason": "推断须保留原文的隐含前提"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:literature",
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高三下·高考复习·文学类文本阅读",
+      "name": "文学类文本的多角度阐释",
+      "nameEn": "Interpreting Literary Texts from Multiple Angles",
+      "description": "联系语言、结构和叙述视角，比较对小说或散文结尾的不同解释并评价证据。",
+      "keywords": [
+        "文学类文本",
+        "探究题",
+        "文本细读",
+        "结构作用"
+      ],
+      "evidence": [
+        "提出两种有依据的结尾解读",
+        "用文中细节说明哪一种解释更充分"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:literature#propose-interpretations",
+          "name": "提出解读",
+          "nameEn": "Propose interpretations"
+        },
+        {
+          "id": "cn:zh:g12:literature#link-form-and-theme",
+          "name": "关联形式与主题",
+          "nameEn": "Link form and theme"
+        },
+        {
+          "id": "cn:zh:g12:literature#weigh-textual-support",
+          "name": "权衡依据",
+          "nameEn": "Weigh textual support"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g11:perspective",
+          "strength": "hard",
+          "reason": "视角决定结尾提供哪些信息"
+        },
+        {
+          "id": "cn:zh:g10:commentary",
+          "strength": "hard",
+          "reason": "细节分析使阐释有据可查"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:reasoning",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高三下·高考写作·议论文论证",
+      "name": "高考议论文的论证层次与思辨",
+      "nameEn": "Developing a Nuanced Gaokao Argument",
+      "description": "以中心论点统领分论点，安排并列或递进关系，用反例、让步和条件限制深化论证。",
+      "keywords": [
+        "高考议论文",
+        "递进论证",
+        "思辨",
+        "论证结构"
+      ],
+      "evidence": [
+        "画出从现象到原因再到条件的提纲",
+        "用反例修正一项绝对化判断",
+        "预想读者的一条异议并以材料回应"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:reasoning#structure-subclaims",
+          "name": "组织分论点",
+          "nameEn": "Structure subclaims"
+        },
+        {
+          "id": "cn:zh:g12:reasoning#analyze-examples",
+          "name": "论析例证",
+          "nameEn": "Analyze examples"
+        },
+        {
+          "id": "cn:zh:g12:reasoning#qualify-the-thesis",
+          "name": "限定结论",
+          "nameEn": "Qualify the thesis"
+        },
+        {
+          "id": "cn:zh:g12:reasoning#answer-objections",
+          "name": "回应可能的质疑",
+          "nameEn": "Address potential objections"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g12:thesis",
+          "strength": "hard",
+          "reason": "分论点要共同服务于立意"
+        },
+        {
+          "id": "cn:zh:g11:refute",
+          "strength": "hard",
+          "reason": "回应反方能发现原判断的边界"
+        }
+      ]
+    },
+    {
+      "id": "cn:zh:g12:task",
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "统编版语文·高三下·高考写作·情境与任务",
+      "name": "任务驱动型写作与考场修订",
+      "nameEn": "Task-Based Gaokao Writing and Revision",
+      "description": "识别材料给定的身份、读者、文体和任务，将论证转化为符合情境的发言稿或书信并校订。",
+      "keywords": [
+        "任务驱动型写作",
+        "情境",
+        "文体",
+        "考场修改"
+      ],
+      "evidence": [
+        "列出题干的身份与任务清单",
+        "把议论段改成面向指定听众的发言并核对格式"
+      ],
+      "subskills": [
+        {
+          "id": "cn:zh:g12:task#decode-the-brief",
+          "name": "解析任务",
+          "nameEn": "Decode the brief"
+        },
+        {
+          "id": "cn:zh:g12:task#adapt-the-genre",
+          "name": "适配文体",
+          "nameEn": "Adapt the genre"
+        },
+        {
+          "id": "cn:zh:g12:task#review-against-requirements",
+          "name": "逐项校订",
+          "nameEn": "Review against requirements"
+        },
+        {
+          "id": "cn:zh:g12:task#maintain-speaker-role",
+          "name": "保持指定身份与口吻",
+          "nameEn": "Maintain the assigned speaker role"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:zh:g12:reasoning",
+          "strength": "hard",
+          "reason": "情境写作中的观点需要完整论证"
+        },
+        {
+          "id": "cn:zh:g10:public",
+          "strength": "soft",
+          "reason": "受众决定建议和措辞"
+        },
+        {
+          "id": "cn:zh:g12:compression",
+          "strength": "soft",
+          "reason": "限时修订要能精简冗余表达"
+        }
+      ]
+    }
+  ]
+}

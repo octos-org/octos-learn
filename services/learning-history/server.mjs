@@ -5,7 +5,7 @@ import { HISTORY_BATCH_LIMIT, HistoryValidationError, SERVICE_KINDS } from "./ev
 
 import { queryTopic, queryRunCoverage } from "./topic-query.mjs";
 import { TopicAnalysisStore } from "./topic-analysis-store.mjs";
-import { topicCatalog } from "./topic-catalog.mjs";
+import { topicCatalog, isValidTopicId, isValidSuggestionId } from "./topic-catalog.mjs";
 import { AnalysisControlStore, validReportControl } from "./analysis-control.mjs";
 import { queryLearningMap } from "./map-progress.mjs";
 import { chooseTitle, evaluateAchievements, TitleError } from "./achievements.mjs";
@@ -34,6 +34,19 @@ function integer(search, name, fallback, max = Number.MAX_SAFE_INTEGER) {
   const value = Number(values[0]);
   if (!Number.isSafeInteger(value) || value > max) throw new HttpError(400, `Invalid ${name}`);
   return value;
+}
+
+function catalogQuery(search, key) {
+  if ([...search.keys()].some(field => ![key, "ids", "limit"].includes(field)) || search.getAll(key).length > 1 || search.getAll("ids").length > 1
+    || search.has(key) === search.has("ids")) throw new HttpError(400, "Choose one catalog query");
+  const catalog = topicCatalog(), limit = integer(search, "limit", 8, 12);
+  if (!limit) throw new HttpError(400, "Invalid catalog limit");
+  const ids = search.get("ids")?.split(",");
+  if (ids && (ids.length > 12 || ids.some(id => !isValidTopicId(id)))) throw new HttpError(400, "Invalid topic identifiers");
+  const query = search.get(key);
+  if (query !== null && query.length > 256) throw new HttpError(400, "Catalog query too long");
+  const topics = ids ? catalog.read(ids, { resolveLegacy: true }).filter(topic => catalog.hasEnabled(topic.id)) : catalog.search(query, limit);
+  return { taxonomy: catalog.learnerMetadata, topics };
 }
 
 function snapshotCursors(search) {
@@ -133,6 +146,8 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
           else throw new HttpError(400, "Invalid report comment operation");
         } else throw new HttpError(404, "Unknown report comment endpoint");
         send(200, { profile_id: owner, ...result });
+      } else if (request.method === "GET" && path.length === 1 && path[0] === "topics") {
+        send(200, { profile_id: owner, ...catalogQuery(url.searchParams, "q") });
       } else if (path[0] === "analysis") {
         const analysis = new TopicAnalysisStore(store());
         const post = async (allowed, max = 2048) => {
@@ -164,15 +179,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
           if (typeof body.event_id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(body.event_id)) throw new HttpError(400, "Invalid source event");
           result = analysis.reanalyze(owner, body.event_id);
         } else if (path.length === 2 && path[1] === "catalog" && request.method === "GET") {
-          if ([...url.searchParams.keys()].some(key => !["query", "ids", "limit"].includes(key)) || url.searchParams.getAll("query").length > 1 || url.searchParams.getAll("ids").length > 1
-            || url.searchParams.has("query") === url.searchParams.has("ids")) throw new HttpError(400, "Choose one catalog query");
-          const catalog = topicCatalog(), limit = integer(url.searchParams, "limit", 8, 12);
-          if (!limit) throw new HttpError(400, "Invalid catalog limit");
-          const ids = url.searchParams.get("ids")?.split(",");
-          if (ids && (ids.length > 12 || ids.some(id => !/^mt_[A-Za-z0-9_-]+$/.test(id)))) throw new HttpError(400, "Invalid topic identifiers");
-          const query = url.searchParams.get("query");
-          if (query !== null && query.length > 256) throw new HttpError(400, "Catalog query too long");
-          result = { taxonomy: catalog.metadata, topics: ids ? catalog.read(ids) : catalog.search(query, limit) };
+          result = catalogQuery(url.searchParams, "query");
         } else if (path.length === 3 && path[1] === "results" && request.method === "GET" && /^\d+$/.test(path[2]) && !url.search) {
           const row = store().db.prepare(`SELECT r.seq,r.source_event_id,r.result_json,j.octos_session_id,j.octos_turn_id,j.input_sha256,j.revision FROM topic_analysis_results r
             JOIN topic_analysis_jobs j ON j.owner=r.owner AND j.id=r.job_id WHERE r.owner=? AND r.seq=?`).get(owner, Number(path[2]));
@@ -212,8 +219,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
         if (request.method === "POST") {
           if (url.search) throw new HttpError(400, "Unexpected query");
           const body = await limitedJson(request, 1024);
-          if (!body || Object.keys(body).length !== 1 || typeof body.id !== "string"
-            || !/^(continue|foundation|next|revisit):mt_[A-Za-z0-9_-]{1,64}:(mt_[A-Za-z0-9_-]{1,64})?$/.test(body.id)) throw new HttpError(400, "Invalid suggestion");
+          if (!body || Object.keys(body).length !== 1 || !isValidSuggestionId(body.id)) throw new HttpError(400, "Invalid suggestion");
           send(200, { profile_id: owner, ...dismissSuggestion(store(), owner, body.id) });
         } else {
           if ([...url.searchParams.keys()].some(key => key !== "utc_offset_minutes") || url.searchParams.getAll("utc_offset_minutes").length > 1) throw new HttpError(400, "Unknown query field");
@@ -282,7 +288,7 @@ export function createHistoryHandler({ octosBaseUrl = "http://127.0.0.1:50080", 
         if (url.search) throw new HttpError(400, "Unexpected query");
         send(200, { profile_id: owner, states: store().deliveryStatus(owner), probe_session_id: store().deliveryProbeSession(owner), pending_session_deletions: store().pendingSessionDeletions(owner) });
       } else if (request.method === "GET" && ((path[0] === "topics" && path.length === 2) || (path[0] === "runs" && path.length === 3 && path[2] === "coverage"))) {
-        if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(path[1])) throw new HttpError(400, "Invalid record identifier");
+        if (path[0] === "topics" ? !isValidTopicId(path[1]) : !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(path[1])) throw new HttpError(400, "Invalid record identifier");
         if ([...url.searchParams.keys()].some(key => !(path[0] === "topics" ? ["limit", "through", "analysis_through", "after", "from", "until"] : ["through"]).includes(key))) throw new HttpError(400, "Unknown query field");
         const options = { limit: integer(url.searchParams, "limit", 50, 100), after: integer(url.searchParams, "after", 0),
           through: Math.min(integer(url.searchParams, "through", store().upperBound(owner)), store().upperBound(owner)) };

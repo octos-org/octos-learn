@@ -23,10 +23,10 @@ import { showWeeklyReport } from "../report/report-week";
 import { adoptLearningSession } from "../learning-session-store";
 import { TEACHERS } from "../teachers/teachers";
 
-const MAP: LearningMap = { rules_version: "map-states-v1", through: 9, taxonomy: { commit: "c7ed549" }, topics: [
-  { topic_id: "mt_WBdHkc2HTf", subject: "Mathematics", domain: "Algebra", name: "Linear Function Graphs", state: "did-it",
+const MAP: LearningMap = { rules_version: "map-states-v1", through: 9, taxonomy: { commit: "cn-k12-v1" }, topics: [
+  { topic_id: "cn:math:g8:linear-functions", subject: "Mathematics", domain: "EquationsAndFunctions", name: "Linear Functions, Slope and Intercept", state: "did-it",
     evidence: { played_beats: 4, runs: 3, task_attempts: 2, unassisted_successes: 1, assisted_successes: 1, days: ["2026-10-01"], first_at: null, last_at: null } },
-  { topic_id: "mt_x", subject: "Mathematics", domain: "Geometry", name: "Circles", state: "explored",
+  { topic_id: "cn:math:g6:circle", subject: "Mathematics", domain: "Geometry", name: "Circles", state: "explored",
     evidence: { played_beats: 1, runs: 1, task_attempts: 0, unassisted_successes: 0, assisted_successes: 0, days: ["2026-10-05"], first_at: null, last_at: null } },
 ] };
 
@@ -41,7 +41,7 @@ beforeEach(() => {
   api.analysisStatus.mockRejectedValue(new Error("unavailable"));
   api.suggestions.mockResolvedValue({ suggestions: [] });
   api.runs.mockResolvedValue({ runs: [], through: 9, next_before: null });
-  api.topic.mockResolvedValue({ topic_id: "mt_WBdHkc2HTf", through: 9, counting_rule: "rule", objectives: [], events: [], next_after: null });
+  api.topic.mockResolvedValue({ topic_id: "cn:math:g8:linear-functions", through: 9, counting_rule: "rule", objectives: [], events: [], next_after: null });
 });
 afterEach(cleanup);
 
@@ -258,9 +258,9 @@ it("moves between the records tabs with arrow keys, and Back returns to the prev
 });
 
 it("opens a star's topic evidence on the records page", async () => {
-  render(<MemoryRouter initialEntries={["/records?topic=mt_WBdHkc2HTf&name=Linear+Function+Graphs"]}><RecordsPage /></MemoryRouter>);
-  expect(await screen.findByRole("heading", { level: 3, name: "一次函数图像" })).toBeTruthy();
-  await waitFor(() => expect(api.topic).toHaveBeenCalledWith("mt_WBdHkc2HTf", 9));
+  render(<MemoryRouter initialEntries={["/records?topic=cn:math:g8:linear-functions&name=Linear+Function+Graphs"]}><RecordsPage /></MemoryRouter>);
+  expect(await screen.findByRole("heading", { level: 3, name: "一次函数的图像与性质" })).toBeTruthy();
+  await waitFor(() => expect(api.topic).toHaveBeenCalledWith("cn:math:g8:linear-functions", 9));
   expect(await screen.findByText(new RegExp(tr("这里仅统计有来源依据的部分内容，不代表整个知识点已掌握。人工确认的课程对应与模型分析分别列出。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: tr("返回列表") }));
   expect(await screen.findByText(new RegExp(tr("还没有已同步的学习经过。此前的白板仍可从“白板与课程”打开。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();

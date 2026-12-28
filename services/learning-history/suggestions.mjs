@@ -1,5 +1,5 @@
 import { learningSnapshot, localDay, mapTopics, MAP_RULES_VERSION } from "./map-progress.mjs";
-import { topicCatalog, topicStructure } from "./topic-catalog.mjs";
+import { resolveSuggestionId, topicCatalog, topicStructure } from "./topic-catalog.mjs";
 import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 // Next-step suggestions decided by program rules over the learning map and the
@@ -33,7 +33,7 @@ export function querySuggestions(store, owner, { utcOffsetMinutes = 0 } = {}, ma
   const now = store.now(), catalog = topicCatalog(), structure = topicStructure();
   const recorded = new Set(entries.map(({ topic }) => topic.topic_id));
   const hiddenSince = new Date(Date.parse(now) - DISMISS_DAYS * DAY_MS).toISOString();
-  const hidden = new Set(store.db.prepare("SELECT suggestion_id FROM suggestion_dismissals WHERE owner=? AND dismissed_at>?").all(owner, hiddenSince).map(row => row.suggestion_id));
+  const hidden = new Set(store.db.prepare("SELECT suggestion_id FROM suggestion_dismissals WHERE owner=? AND dismissed_at>?").all(owner, hiddenSince).map(row => resolveSuggestionId(row.suggestion_id)));
   const today = Date.parse(`${localDay(now, utcOffsetMinutes)}T00:00:00.000Z`);
   const target = (edge, id) => { const [topic] = catalog.read([id]); return { topic_id: id, name: topic.name, subject: topic.subject, domain: topic.domain, strength: edge.strength, reason: edge.reason }; };
   const candidates = [];
@@ -43,7 +43,7 @@ export function querySuggestions(store, owner, { utcOffsetMinutes = 0 } = {}, ma
     if (!last) continue; // A worksheet-only star has no lesson to resume.
     const base = { topic: { topic_id: topic.topic_id, name: topic.name, subject: topic.subject, domain: topic.domain, state: topic.state, last_at: topic.evidence.last_at },
       resume: { session_id: last.session_id, run_id: last.run_id } };
-    const unvisited = (edges, pick) => edges.filter(edge => edge.strength === "hard" && !recorded.has(pick(edge)) && catalog.read([pick(edge)])[0].subject === topic.subject);
+    const unvisited = (edges, pick) => edges.filter(edge => edge.strength === "hard" && catalog.isEnabled(pick(edge)) && !recorded.has(pick(edge)) && catalog.read([pick(edge)])[0].subject === topic.subject);
     if (topic.state === "practising") candidates.push({ type: "continue", ...base });
     if (topic.state !== "did-it") for (const edge of unvisited(structure.prerequisitesOf(topic.topic_id), edge => edge.prerequisiteId)) candidates.push({ type: "foundation", ...base, target: target(edge, edge.prerequisiteId) });
     if (topic.state === "did-it") for (const edge of unvisited(structure.dependentsOf(topic.topic_id), edge => edge.topicId)) candidates.push({ type: "next", ...base, target: target(edge, edge.topicId) });

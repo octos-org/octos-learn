@@ -590,7 +590,7 @@ test("geometry survives storage, grading, topic reporting and a drill on the mis
   const [{ data }] = settledEvents();
   assert.deepEqual(data.topic_correct, { geometry: 13 });
   assert.equal(Object.values(data.topic_results).reduce((sum, result) => sum + result.attempted, 0), 14);
-  assert.ok(data.topic_results.mt_IL86kadLSS.correct);
+  assert.ok(data.topic_results["cn:math:g3:seconds"].correct);
   const practice = (await drill("geometry-repeat", id, "q14", { diagrams: true })).body.worksheet;
   assert.equal(practice.focus_topic, "geometry");
   assert.ok(practice.items.every(item => item.diagram));
@@ -781,7 +781,7 @@ test("a settled sheet is recorded once with its score; a reading put right that 
   assert.deepEqual(settledEvents().map(({ id: event, run_id, session_id, data }) => [event, run_id, session_id, data]),
     [[`worksheet:${id}:50`, `worksheet:${id}`, "learn-settled", { worksheet_id: id, mode: "regular", percent: 50, correct: 1, questions: 2, teacher_id: "sufei", topic_correct: { queues: 1 }, warm_up_perfect: false, learner_corrections: 0, attempted: 2,
       family_outcomes: { "queue-total": { correct: 1, incorrect: 0 }, "interval-circle": { correct: 0, incorrect: 1 } },
-      topic_results: { mt_yTWxkzzoOZ: { attempted: 1, correct: 1 }, "mt_Zdv-b-iW5K": { attempted: 1, correct: 0 } } }]]);
+      topic_results: { "cn:math:g1:queue": { attempted: 1, correct: 1 }, "cn:math:g5:loop-trees": { attempted: 1, correct: 0 } } }]]);
   const before = awards();
   assert.deepEqual([before["worksheet-first"].new, before["worksheet-first"].teacher_id, "worksheet-perfect" in before], [true, "sufei", false]);
   // The same again, and a correction that is still wrong: nothing more to record.
@@ -905,7 +905,7 @@ test("a device cannot report a worksheet as settled, and the record refuses one 
   assert.ok(validateHistoryEvent(event({ style: "foundation", topic_correct: { reasoning: 1, substitution: 3 }, learner_corrections: 4, warm_up_perfect: true })));
   assert.ok(validateHistoryEvent(event({ mode: "drill", source_explained: true })));
   const good = { attempted: 4, correct: 4 };
-  assert.ok(validateHistoryEvent(event({ topic_results: { mt_yTWxkzzoOZ: good } })));
+  assert.ok(validateHistoryEvent(event({ topic_results: { "cn:math:g1:queue": good } })));
   for (const topic_results of [null, [], new Date(), { queues: good }, { mt_: good }, { mt_a: { ...good, answer: "1" } },
     { mt_a: { attempted: 1 } }, { mt_a: { attempted: 0, correct: 0 } }, { mt_a: { attempted: 1, correct: 2 } },
     { mt_a: { attempted: 2, correct: 1 } }, { mt_a: { attempted: 1.5, correct: 1.5 } }, { mt_a: good, mt_b: good }]) {
@@ -1092,6 +1092,12 @@ test("legacy tied corrections follow the recorded categories, even when q2 was c
   const weekStart = weekStartOf(settledEvents()[1].occurred_at.slice(0, 10));
   const { activity, topics } = queryWeeklyReport(store, "alice", { weekStart, through });
   assert.deepEqual([activity.worksheet_items, activity.worksheet_correct, topics], [2, 1, []]);
+  // Two aliases of the same star remove the ambiguity, even without categories.
+  store.db.exec(`UPDATE worksheet_answer_keys SET key_json=json_set(key_json, '$.taxonomy_topic_id',
+    CASE item_id WHEN 'q1' THEN 'mt_UQnAFPs83F' ELSE 'mt_cChv2j_-Da' END)`);
+  const combined = queryLearningMap(store, "alice", { through }).topics;
+  assert.deepEqual(combined.map(t => [t.topic_id, t.evidence.worksheet_attempts, t.evidence.worksheet_correct]),
+    [["cn:math:g2:column-sums", 2, 1]]);
 });
 
 test("a missing correct legacy row cannot erase an observed incorrect attempt", async () => {

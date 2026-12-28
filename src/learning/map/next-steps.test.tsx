@@ -13,11 +13,11 @@ import { NextSteps } from './next-steps';
 import { nextStepDraft } from './next-step-line';
 import { PLAIN_SUGGESTIONS, TEACHERS } from '../teachers/teachers';
 
-const topic = { topic_id: 'mt_WBdHkc2HTf', name: 'Linear Function Graphs', subject: 'Mathematics', domain: 'Algebra', state: 'practising' as const, last_at: '2026-10-22T02:00:00.000Z' };
+const topic = { topic_id: 'cn:math:g8:linear-functions', name: 'Linear Functions, Slope and Intercept', subject: 'Mathematics', domain: 'EquationsAndFunctions', state: 'practising' as const, last_at: '2026-10-22T02:00:00.000Z' };
 const STEPS: NextStep[] = [
-  { id: 'continue:mt_WBdHkc2HTf:', type: 'continue', topic, resume: { session_id: 'board-r1', run_id: 'r1' } },
-  { id: 'foundation:mt_WBdHkc2HTf:mt_hVpGOEz2kG', type: 'foundation', topic, resume: { session_id: 'board-r1', run_id: 'r1' },
-    target: { topic_id: 'mt_hVpGOEz2kG', name: 'Coordinates (age 11+)', subject: 'Mathematics', domain: 'Geometry', strength: 'hard', reason: 'Understanding linear graphs requires confident coordinate plotting' } },
+  { id: 'continue:cn:math:g8:linear-functions:', type: 'continue', topic, resume: { session_id: 'board-r1', run_id: 'r1' } },
+  { id: 'foundation:cn:math:g8:linear-functions:cn:math:g8:proportional-functions', type: 'foundation', topic, resume: { session_id: 'board-r1', run_id: 'r1' },
+    target: { topic_id: 'cn:math:g8:proportional-functions', name: 'Direct Proportion and Its Graph', subject: 'Mathematics', domain: 'EquationsAndFunctions', strength: 'hard', reason: 'Translate a direct proportion graph to obtain a linear function' } },
 ];
 
 beforeEach(() => { localStorage.clear(); api.suggestions.mockClear(); api.suggestions.mockResolvedValue({ rules_version: 'suggestions-v1', suggestions: STEPS }); api.dismissSuggestion.mockClear(); });
@@ -27,7 +27,7 @@ it('resumes the original board, or fills a new board without sending, in the cho
   localStorage.setItem('octos-learn-teacher', 'doudou');
   const onSelect = vi.fn(), onNew = vi.fn();
   render(<NextSteps onSelect={onSelect} onNew={onNew} />);
-  expect(await screen.findByText(`窦鸢：${TEACHERS[1].suggestions.continue.replace('{topic}', '一次函数图像')}`)).toBeTruthy();
+  expect(await screen.findByText(`窦鸢：${TEACHERS[1].suggestions.continue.replace('{topic}', '一次函数的图像与性质')}`)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: tr("回到那节课") }));
   expect(onSelect).toHaveBeenCalledWith(session);
   // A double click opens one board.
@@ -42,11 +42,11 @@ it('resumes the original board, or fills a new board without sending, in the cho
 it('hides a dismissed step and records it; plain wording when playful lines are off', async () => {
   localStorage.setItem('octos-learn-award-tone', 'plain');
   render(<NextSteps onNew={vi.fn()} />);
-  expect(await screen.findByText(PLAIN_SUGGESTIONS.continue.replace('{topic}', '一次函数图像'))).toBeTruthy();
+  expect(await screen.findByText(PLAIN_SUGGESTIONS.continue.replace('{topic}', '一次函数的图像与性质'))).toBeTruthy();
   expect(screen.queryByText('为什么推荐这个')).toBeNull();
   fireEvent.click(screen.getAllByRole('button', { name: tr("不感兴趣") })[0]);
-  expect(screen.queryByText(PLAIN_SUGGESTIONS.continue.replace('{topic}', '一次函数图像'))).toBeNull();
-  expect(api.dismissSuggestion).toHaveBeenCalledWith('continue:mt_WBdHkc2HTf:');
+  expect(screen.queryByText(PLAIN_SUGGESTIONS.continue.replace('{topic}', '一次函数的图像与性质'))).toBeNull();
+  expect(api.dismissSuggestion).toHaveBeenCalledWith('continue:cn:math:g8:linear-functions:');
 });
 
 it('requests nothing when the learner turned suggestions off', async () => {

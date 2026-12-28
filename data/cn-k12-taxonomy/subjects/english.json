@@ -1,0 +1,5361 @@
+{
+  "subject": "English",
+  "topics": [
+    {
+      "id": "cn:en:g3:alphabet",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三上·Letters and Sounds·字母学习",
+      "name": "英语字母的认读与书写",
+      "nameEn": "Reading and Writing the English Alphabet",
+      "description": "听辨字母名称，配对大小写并在四线三格中按笔顺书写。",
+      "keywords": [
+        "英语字母",
+        "大小写",
+        "四线三格",
+        "alphabet"
+      ],
+      "evidence": [
+        "按听到的顺序写出五个字母",
+        "正确配对易混的大小写字母",
+        "按字母表顺序补全缺失的大小写字母"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:alphabet#identify-letter-names",
+          "name": "听辨字母",
+          "nameEn": "Identify letter names"
+        },
+        {
+          "id": "cn:en:g3:alphabet#match-letter-cases",
+          "name": "配对大小写",
+          "nameEn": "Match letter cases"
+        },
+        {
+          "id": "cn:en:g3:alphabet#form-letters",
+          "name": "规范书写",
+          "nameEn": "Form letters"
+        },
+        {
+          "id": "cn:en:g3:alphabet#order-letters",
+          "name": "排列字母顺序",
+          "nameEn": "Order letters alphabetically"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:en:g3:greetings",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三上·交际·结识朋友",
+      "name": "英语问候与自我介绍",
+      "nameEn": "Greetings and Introductions in English",
+      "description": "在初次见面、日常问候和告别时选择恰当用语，听懂并回应简短提问。",
+      "keywords": [
+        "Hello",
+        "Good morning",
+        "I'm",
+        "Goodbye"
+      ],
+      "evidence": [
+        "按见面时间选择问候语",
+        "完成一轮介绍和告别对话"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:greetings#choose-a-greeting",
+          "name": "选择问候语",
+          "nameEn": "Choose a greeting"
+        },
+        {
+          "id": "cn:en:g3:greetings#introduce-yourself",
+          "name": "介绍自己",
+          "nameEn": "Introduce yourself"
+        },
+        {
+          "id": "cn:en:g3:greetings#respond-to-farewells",
+          "name": "回应告别",
+          "nameEn": "Respond to farewells"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:en:g3:short",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三上·Letters and Sounds·字母音",
+      "name": "自然拼读与五个短元音",
+      "nameEn": "Phonics with Short Vowels",
+      "description": "建立常见辅音字母与发音的联系，拼读由辅音、元音、辅音组成的单词。",
+      "keywords": [
+        "自然拼读",
+        "短元音",
+        "CVC",
+        "phonics"
+      ],
+      "evidence": [
+        "分音再拼读cat和sit",
+        "听到pen后补出中间的元音字母"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:short#hear-initial-sounds",
+          "name": "辨别首音",
+          "nameEn": "Hear initial sounds"
+        },
+        {
+          "id": "cn:en:g3:short#distinguish-short-vowels",
+          "name": "听辨短元音",
+          "nameEn": "Distinguish short vowels"
+        },
+        {
+          "id": "cn:en:g3:short#blend-phonemes",
+          "name": "拼合音素",
+          "nameEn": "Blend phonemes"
+        },
+        {
+          "id": "cn:en:g3:short#segment-sounds",
+          "name": "拆分单词中的音素",
+          "nameEn": "Segment words into sounds"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:alphabet",
+          "strength": "hard",
+          "reason": "辨认字母才能把字形和发音对应"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g3:count",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三上·交际·数字与年龄",
+      "name": "基数词与年龄数量问答",
+      "nameEn": "Cardinal Numbers, Age and Quantity",
+      "description": "在数物品和询问年龄时听懂基数词，区分问数量和问年龄的句型。",
+      "keywords": [
+        "基数词",
+        "How many",
+        "How old",
+        "numbers"
+      ],
+      "evidence": [
+        "听数词选出相应数量的图片",
+        "根据生日卡回答年龄问题"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:count#read-numbers",
+          "name": "认读数词",
+          "nameEn": "Read numbers"
+        },
+        {
+          "id": "cn:en:g3:count#ask-about-age",
+          "name": "询问年龄",
+          "nameEn": "Ask about age"
+        },
+        {
+          "id": "cn:en:g3:count#give-quantities",
+          "name": "回答数量",
+          "nameEn": "Give quantities"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:greetings",
+          "strength": "soft",
+          "reason": "介绍自己时可以补充年龄"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g3:articles",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三下·词汇·动物与物品",
+      "name": "单数名词与不定冠词",
+      "nameEn": "Singular Nouns and Indefinite Articles",
+      "description": "用单数可数名词指认物品，依据紧随冠词的第一个音选择a或an。",
+      "keywords": [
+        "可数名词",
+        "冠词",
+        "a",
+        "an"
+      ],
+      "evidence": [
+        "为apple和bag选冠词",
+        "读出an orange并解释选择依据"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:articles#identify-countable-items",
+          "name": "辨认可数物",
+          "nameEn": "Identify countable items"
+        },
+        {
+          "id": "cn:en:g3:articles#hear-the-first-sound",
+          "name": "听清开头音",
+          "nameEn": "Hear the first sound"
+        },
+        {
+          "id": "cn:en:g3:articles#choose-an-article",
+          "name": "搭配冠词",
+          "nameEn": "Choose an article"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:short",
+          "strength": "soft",
+          "reason": "选择冠词要听清开头的音"
+        },
+        {
+          "id": "cn:en:g3:count",
+          "strength": "soft",
+          "reason": "数量一有助于理解单数"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g3:be",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三下·交际·介绍家人",
+      "name": "人称代词与be动词搭配",
+      "nameEn": "Subject Pronouns and Forms of Be",
+      "description": "介绍自己和他人时选择主格代词，配合使用am、is和are。",
+      "keywords": [
+        "人称代词",
+        "主格",
+        "am",
+        "is",
+        "are"
+      ],
+      "evidence": [
+        "用代词替换重复出现的家庭成员称谓",
+        "把I am开头的介绍改为She is开头"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:be#choose-subject-pronouns",
+          "name": "选择代词",
+          "nameEn": "Choose subject pronouns"
+        },
+        {
+          "id": "cn:en:g3:be#match-forms-of-be",
+          "name": "匹配be动词",
+          "nameEn": "Match forms of be"
+        },
+        {
+          "id": "cn:en:g3:be#change-person",
+          "name": "转换人称",
+          "nameEn": "Change person"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:greetings",
+          "strength": "hard",
+          "reason": "从熟悉的自我介绍中辨认主语"
+        },
+        {
+          "id": "cn:en:g3:articles",
+          "strength": "soft",
+          "reason": "介绍身份可以用单数名词短语"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g3:pictures",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·三下·绘本阅读·家庭与动物",
+      "name": "英语绘本的图文配对与跟读",
+      "nameEn": "Matching Pictures and Reading Along in English",
+      "description": "借助插图辨认角色与物品，跟读重复句型并为画面选择合适的句子。",
+      "keywords": [
+        "英语绘本",
+        "图文匹配",
+        "跟读",
+        "picture book"
+      ],
+      "evidence": [
+        "把三句介绍与插图配对",
+        "指着画面读出对应句子"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g3:pictures#study-picture-clues",
+          "name": "观察图片",
+          "nameEn": "Study picture clues"
+        },
+        {
+          "id": "cn:en:g3:pictures#recognize-repeated-lines",
+          "name": "识别重复句",
+          "nameEn": "Recognize repeated lines"
+        },
+        {
+          "id": "cn:en:g3:pictures#read-and-match",
+          "name": "跟读配对",
+          "nameEn": "Read and match"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "介绍句帮助辨认图中人物"
+        },
+        {
+          "id": "cn:en:g3:short",
+          "strength": "hard",
+          "reason": "拼读简单单词可核实图意"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:silent-e",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四上·Let's spell·长短元音",
+      "name": "自然拼读中的词尾不发音e",
+      "nameEn": "Phonics with Silent Final E",
+      "description": "比较cap和cape等词，归纳常见元音字母在辅音字母加不发音e之前的读音。",
+      "keywords": [
+        "自然拼读",
+        "长元音",
+        "silent e",
+        "CVCe"
+      ],
+      "evidence": [
+        "对比朗读kit和kite",
+        "听音在hop和hope之间作选择"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:silent-e#contrast-vowel-sounds",
+          "name": "对比长短音",
+          "nameEn": "Contrast vowel sounds"
+        },
+        {
+          "id": "cn:en:g4:silent-e#recognize-silent-e",
+          "name": "识别词尾模式",
+          "nameEn": "Recognize silent e"
+        },
+        {
+          "id": "cn:en:g4:silent-e#decode-new-words",
+          "name": "迁移拼读",
+          "nameEn": "Decode new words"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:short",
+          "strength": "hard",
+          "reason": "从短元音词比较加e后的变化"
+        },
+        {
+          "id": "cn:en:g3:alphabet",
+          "strength": "hard",
+          "reason": "部分长元音与字母名称相同"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:plural",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四上·词汇·学习用品",
+      "name": "可数名词复数与指示代词",
+      "nameEn": "Plural Nouns and Demonstratives",
+      "description": "按物品数量和远近选用this、that、these、those，掌握常见复数形式。",
+      "keywords": [
+        "名词复数",
+        "these",
+        "those",
+        "复数词尾"
+      ],
+      "evidence": [
+        "把一个盒子改说成多个盒子",
+        "用those指认远处的书并配对be动词",
+        "朗读books、bags和boxes并辨别词尾的三种读音"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:plural#form-plurals",
+          "name": "变化复数",
+          "nameEn": "Form plurals"
+        },
+        {
+          "id": "cn:en:g4:plural#distinguish-distance",
+          "name": "辨别远近",
+          "nameEn": "Distinguish distance"
+        },
+        {
+          "id": "cn:en:g4:plural#match-number",
+          "name": "保持单复数一致",
+          "nameEn": "Match number"
+        },
+        {
+          "id": "cn:en:g4:plural#pronounce-plural-endings",
+          "name": "读准复数词尾",
+          "nameEn": "Pronounce plural endings"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:articles",
+          "strength": "hard",
+          "reason": "由单数名词过渡到复数"
+        },
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "指示代词的单复数影响be动词选择"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:possessive",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四上·交际·文具与衣物",
+      "name": "形容词性物主代词与物品归属",
+      "nameEn": "Possessive Determiners for Belongings",
+      "description": "根据物品主人选择my、your、his或her等词，放在名词前说明归属。",
+      "keywords": [
+        "物主代词",
+        "my",
+        "your",
+        "his",
+        "her"
+      ],
+      "evidence": [
+        "看图给书包加上合适的物主代词",
+        "转换对话角色后改写my和your"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:possessive#find-the-owner",
+          "name": "识别主人",
+          "nameEn": "Find the owner"
+        },
+        {
+          "id": "cn:en:g4:possessive#match-possessors",
+          "name": "匹配人称",
+          "nameEn": "Match possessors"
+        },
+        {
+          "id": "cn:en:g4:possessive#build-possessive-phrases",
+          "name": "组合名词短语",
+          "nameEn": "Build possessive phrases"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "主格代词提供人称对应关系"
+        },
+        {
+          "id": "cn:en:g4:plural",
+          "strength": "soft",
+          "reason": "物主代词能修饰单数或复数名词"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:place",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四上·交际·教室与居室",
+      "name": "方位介词与物品位置问答",
+      "nameEn": "Prepositions of Place and Where Questions",
+      "description": "借实物判断相对位置，用Where引导问句并用介词短语回答。",
+      "keywords": [
+        "方位介词",
+        "in",
+        "on",
+        "under",
+        "Where"
+      ],
+      "evidence": [
+        "按指令把铅笔放在书下",
+        "根据教室图问答两件物品的位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:place#recognize-positions",
+          "name": "辨别方位",
+          "nameEn": "Recognize positions"
+        },
+        {
+          "id": "cn:en:g4:place#ask-about-location",
+          "name": "询问位置",
+          "nameEn": "Ask about location"
+        },
+        {
+          "id": "cn:en:g4:place#describe-location",
+          "name": "描述位置",
+          "nameEn": "Describe location"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "位置问答需要选择is或are"
+        },
+        {
+          "id": "cn:en:g4:plural",
+          "strength": "hard",
+          "reason": "物品数量影响问句形式"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:time",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四下·交际·时间与活动",
+      "name": "英语时间表达与日程安排",
+      "nameEn": "Telling Time and Describing a Schedule",
+      "description": "读懂钟面和简单作息表，用整点或时分表达时间，说明该做什么。",
+      "keywords": [
+        "What time",
+        "o'clock",
+        "It's time",
+        "作息表"
+      ],
+      "evidence": [
+        "按听到的时间画出时针和分针",
+        "对照作息表说出下一项活动"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:time#read-a-clock",
+          "name": "读钟面",
+          "nameEn": "Read a clock"
+        },
+        {
+          "id": "cn:en:g4:time#ask-the-time",
+          "name": "询问时间",
+          "nameEn": "Ask the time"
+        },
+        {
+          "id": "cn:en:g4:time#state-a-schedule",
+          "name": "说明日程",
+          "nameEn": "State a schedule"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:count",
+          "strength": "hard",
+          "reason": "钟点与分钟用基数词表示"
+        },
+        {
+          "id": "cn:en:g3:be",
+          "strength": "soft",
+          "reason": "时间句常用It is开头"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:shopping",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四下·交际·购物",
+      "name": "英语购物与价格问答",
+      "nameEn": "Shopping and Asking about Prices",
+      "description": "按需要询问价格、颜色和尺码，用礼貌表达作出购买选择。",
+      "keywords": [
+        "购物",
+        "How much",
+        "size",
+        "please"
+      ],
+      "evidence": [
+        "分别询问一件和多件商品的价格",
+        "听懂报价后礼貌回应"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:shopping#ask-the-price",
+          "name": "询问价格",
+          "nameEn": "Ask the price"
+        },
+        {
+          "id": "cn:en:g4:shopping#specify-preferences",
+          "name": "说明需求",
+          "nameEn": "Specify preferences"
+        },
+        {
+          "id": "cn:en:g4:shopping#respond-to-an-offer",
+          "name": "回应报价",
+          "nameEn": "Respond to an offer"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:plural",
+          "strength": "hard",
+          "reason": "问价要根据商品数量选用单复数"
+        },
+        {
+          "id": "cn:en:g3:count",
+          "strength": "hard",
+          "reason": "听懂报价需要辨认数词"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:listen-and-respond",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四下·Let’s talk·时间与活动",
+      "name": "英语听指令与口头确认",
+      "nameEn": "Listening to Instructions and Checking Details in English",
+      "description": "听简短的活动安排，把时间、地点和动作与图片配对，没听清时请对方重复，再用短句确认。",
+      "keywords": [
+        "听力理解",
+        "口语交际",
+        "活动指令",
+        "时间地点",
+        "请求重复"
+      ],
+      "evidence": [
+        "听两条活动指令，把钟面图和地点图配对",
+        "漏听时间时用 Pardon? 请求重复，再说出几点到哪里集合"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:listen-and-respond#listen-for-actions",
+          "name": "听辨动作词",
+          "nameEn": "Listen for action words"
+        },
+        {
+          "id": "cn:en:g4:listen-and-respond#match-time-and-place",
+          "name": "听取时间和地点",
+          "nameEn": "Match times to places"
+        },
+        {
+          "id": "cn:en:g4:listen-and-respond#request-repetition",
+          "name": "请求重复",
+          "nameEn": "Ask for repetition"
+        },
+        {
+          "id": "cn:en:g4:listen-and-respond#confirm-details",
+          "name": "复述关键信息",
+          "nameEn": "Repeat details for confirmation"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:time",
+          "strength": "hard",
+          "reason": "听懂活动安排要辨认钟点"
+        },
+        {
+          "id": "cn:en:g4:place",
+          "strength": "soft",
+          "reason": "方位词帮助确定集合地点"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g4:labels",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·四下·Read and write·看图写句",
+      "name": "读图写句与英文句子规范",
+      "nameEn": "Writing English Captions and Punctuating Sentences",
+      "description": "根据房间或物品图补写简句，注意句首大写、词间空格和句末标点。",
+      "keywords": [
+        "看图写句",
+        "大写字母",
+        "空格",
+        "句号"
+      ],
+      "evidence": [
+        "给房间图配两句英文",
+        "找出并修正漏写的大写字母和句号"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g4:labels#match-the-scene",
+          "name": "匹配图意",
+          "nameEn": "Match the scene"
+        },
+        {
+          "id": "cn:en:g4:labels#complete-captions",
+          "name": "补全句子",
+          "nameEn": "Complete captions"
+        },
+        {
+          "id": "cn:en:g4:labels#check-writing-conventions",
+          "name": "检查书写",
+          "nameEn": "Check writing conventions"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:pictures",
+          "strength": "hard",
+          "reason": "由图文配对转向自主配文"
+        },
+        {
+          "id": "cn:en:g4:place",
+          "strength": "hard",
+          "reason": "方位短语提供可写内容"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:teams",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五上·Let's spell·字母组合",
+      "name": "常见元音组合与自然拼读",
+      "nameEn": "Decoding Common Vowel Teams",
+      "description": "按音归类含ee、ea、ai、ay等组合的常见单词，结合词形和语境核实读音。",
+      "keywords": [
+        "字母组合",
+        "元音组合",
+        "ee",
+        "ea",
+        "ai",
+        "ay"
+      ],
+      "evidence": [
+        "按发音归类see、tea和rain",
+        "听音补全学过的含ay的词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:teams#spot-vowel-teams",
+          "name": "圈出组合",
+          "nameEn": "Spot vowel teams"
+        },
+        {
+          "id": "cn:en:g5:teams#sort-by-sound",
+          "name": "按音归组",
+          "nameEn": "Sort by sound"
+        },
+        {
+          "id": "cn:en:g5:teams#spell-from-dictation",
+          "name": "听音拼写",
+          "nameEn": "Spell from dictation"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:silent-e",
+          "strength": "hard",
+          "reason": "已知长元音可对应新的拼写方式"
+        },
+        {
+          "id": "cn:en:g3:short",
+          "strength": "soft",
+          "reason": "短元音提供辨音参照"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:routine",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五上·日常活动·课程与周末",
+      "name": "一般现在时与日常习惯",
+      "nameEn": "Simple Present for Daily Routines",
+      "description": "用实义动词原形描述自己或多人经常做的事，用do进行问答和否定。",
+      "keywords": [
+        "一般现在时",
+        "do",
+        "don't",
+        "often",
+        "usually"
+      ],
+      "evidence": [
+        "写出两项周末习惯",
+        "把一项活动改成一般疑问句并作否定回答"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:routine#describe-habits",
+          "name": "表达习惯",
+          "nameEn": "Describe habits"
+        },
+        {
+          "id": "cn:en:g5:routine#ask-with-do",
+          "name": "用do提问",
+          "nameEn": "Ask with do"
+        },
+        {
+          "id": "cn:en:g5:routine#form-negatives",
+          "name": "构成否定",
+          "nameEn": "Form negatives"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:time",
+          "strength": "hard",
+          "reason": "作息表提供习惯性动作语境"
+        },
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "人称辨认帮助选择主语"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:can",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五上·交际·才艺与活动",
+      "name": "用can表达能力与请求",
+      "nameEn": "Expressing Ability and Requests with Can",
+      "description": "用can接动词原形说明会做的事，在对话中区分询问能力与提出请求。",
+      "keywords": [
+        "can",
+        "can't",
+        "能力",
+        "请求"
+      ],
+      "evidence": [
+        "根据活动图说出会做和不会做的事",
+        "区分两句Can you的交际意图"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:can#state-ability",
+          "name": "表达能力",
+          "nameEn": "State ability"
+        },
+        {
+          "id": "cn:en:g5:can#form-questions",
+          "name": "构造问句",
+          "nameEn": "Form questions"
+        },
+        {
+          "id": "cn:en:g5:can#interpret-requests",
+          "name": "理解请求",
+          "nameEn": "Interpret requests"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:routine",
+          "strength": "soft",
+          "reason": "熟悉的动作词可接在can之后"
+        },
+        {
+          "id": "cn:en:g4:shopping",
+          "strength": "soft",
+          "reason": "购物对话提供礼貌请求的情境"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:existence",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五上·场景·居室与自然公园",
+      "name": "there be句型与场景描述",
+      "nameEn": "Describing Scenes with There Is and There Are",
+      "description": "用there is或there are说明某地有什么，改为问句核对画面信息。",
+      "keywords": [
+        "there be",
+        "there is",
+        "there are",
+        "场景描述"
+      ],
+      "evidence": [
+        "按图写出公园里有什么",
+        "将含复数名词的句子改为问句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:existence#choose-singular-or-plural",
+          "name": "选择单复数",
+          "nameEn": "Choose singular or plural"
+        },
+        {
+          "id": "cn:en:g5:existence#add-locations",
+          "name": "补充位置",
+          "nameEn": "Add locations"
+        },
+        {
+          "id": "cn:en:g5:existence#make-yes-no-questions",
+          "name": "转换疑问句",
+          "nameEn": "Make yes-no questions"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:place",
+          "strength": "hard",
+          "reason": "用介词短语限定地点"
+        },
+        {
+          "id": "cn:en:g4:plural",
+          "strength": "hard",
+          "reason": "存在句中名词的数影响be动词"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:dates",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五下·交际·月份与节日",
+      "name": "序数词、日期与时间介词",
+      "nameEn": "Ordinal Numbers, Dates and Time Prepositions",
+      "description": "读写常见序数词，用in、on和at分别说明月份、具体日期和时刻。",
+      "keywords": [
+        "序数词",
+        "日期",
+        "in",
+        "on",
+        "at"
+      ],
+      "evidence": [
+        "写出前三个序数词及缩写",
+        "为活动日期和开始时刻选对介词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:dates#form-ordinals",
+          "name": "构成序数词",
+          "nameEn": "Form ordinals"
+        },
+        {
+          "id": "cn:en:g5:dates#read-and-write-dates",
+          "name": "读写日期",
+          "nameEn": "Read and write dates"
+        },
+        {
+          "id": "cn:en:g5:dates#select-time-prepositions",
+          "name": "选用时间介词",
+          "nameEn": "Select time prepositions"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:count",
+          "strength": "hard",
+          "reason": "序数词与基数词有形义联系"
+        },
+        {
+          "id": "cn:en:g4:time",
+          "strength": "hard",
+          "reason": "具体时刻是选择at的语境"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:progressive",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五下·活动·正在做什么",
+      "name": "现在进行时与正在发生的动作",
+      "nameEn": "Present Continuous for Actions in Progress",
+      "description": "根据现场动作选择be动词和动词的-ing形式，区别眼前活动与日常习惯。",
+      "keywords": [
+        "现在进行时",
+        "be doing",
+        "now",
+        "动词ing形式"
+      ],
+      "evidence": [
+        "描述图中两个人正在做的事",
+        "把每天的活动改成此刻正在做的事",
+        "分别写出play、make和run的-ing形式"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:progressive#form-ing-verbs",
+          "name": "拼写动词的-ing形式",
+          "nameEn": "Form verbs ending in -ing"
+        },
+        {
+          "id": "cn:en:g5:progressive#choose-the-auxiliary",
+          "name": "搭配助动词",
+          "nameEn": "Choose the auxiliary"
+        },
+        {
+          "id": "cn:en:g5:progressive#distinguish-current-actions",
+          "name": "辨别动作时间",
+          "nameEn": "Distinguish current actions"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "进行时的助动词须与主语一致"
+        },
+        {
+          "id": "cn:en:g5:routine",
+          "strength": "hard",
+          "reason": "习惯动作可与当前动作对比"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g5:postcard",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·五下·Read and write·活动分享",
+      "name": "英语短文阅读与明信片仿写",
+      "nameEn": "Reading Short Texts and Writing a Postcard",
+      "description": "从短文提取人物、地点和活动，仿照明信片写几句所见所做。",
+      "keywords": [
+        "短文阅读",
+        "明信片",
+        "地点",
+        "活动"
+      ],
+      "evidence": [
+        "在短文中圈出地点和活动",
+        "写一张包含称呼和近况的明信片"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g5:postcard#find-details",
+          "name": "定位细节",
+          "nameEn": "Find details"
+        },
+        {
+          "id": "cn:en:g5:postcard#organize-a-message",
+          "name": "组织内容",
+          "nameEn": "Organize a message"
+        },
+        {
+          "id": "cn:en:g5:postcard#model-a-postcard",
+          "name": "仿写明信片",
+          "nameEn": "Model a postcard"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:labels",
+          "strength": "hard",
+          "reason": "独立写句是连句成篇的基础"
+        },
+        {
+          "id": "cn:en:g5:progressive",
+          "strength": "hard",
+          "reason": "描述眼前活动可用进行时"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:directions",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·六上·交际·城市与交通",
+      "name": "英语问路、指路与出行方式",
+      "nameEn": "Asking for Directions and Describing Transport",
+      "description": "听懂转弯和直行指令，借助路线图说明目的地和出行方式。",
+      "keywords": [
+        "问路",
+        "turn left",
+        "go straight",
+        "by bus"
+      ],
+      "evidence": [
+        "根据英语指令在图上标出终点",
+        "说明如何乘车到达图书馆"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:directions#ask-for-directions",
+          "name": "询问路线",
+          "nameEn": "Ask for directions"
+        },
+        {
+          "id": "cn:en:g6:directions#follow-directions",
+          "name": "听辨指令",
+          "nameEn": "Follow directions"
+        },
+        {
+          "id": "cn:en:g6:directions#describe-transport",
+          "name": "说明交通方式",
+          "nameEn": "Describe transport"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:place",
+          "strength": "hard",
+          "reason": "方位介词用于确定地标关系"
+        },
+        {
+          "id": "cn:en:g5:can",
+          "strength": "soft",
+          "reason": "可以用can礼貌询问路线"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:plans",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·六上·周末计划·将来活动",
+      "name": "一般将来时入门与周末计划",
+      "nameEn": "Future Plans with Be Going To",
+      "description": "用be going to和动词原形描述打算，围绕时间、地点和活动进行问答。",
+      "keywords": [
+        "一般将来时",
+        "be going to",
+        "tomorrow",
+        "计划"
+      ],
+      "evidence": [
+        "按日程写两句周末计划",
+        "就计划的时间和地点各提一个问题"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:plans#identify-future-time",
+          "name": "识别将来时间",
+          "nameEn": "Identify future time"
+        },
+        {
+          "id": "cn:en:g6:plans#state-intentions",
+          "name": "表达打算",
+          "nameEn": "State intentions"
+        },
+        {
+          "id": "cn:en:g6:plans#ask-about-plans",
+          "name": "追问计划",
+          "nameEn": "Ask about plans"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "be随主语变化"
+        },
+        {
+          "id": "cn:en:g5:dates",
+          "strength": "hard",
+          "reason": "计划常需说明具体日期"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:third",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·六上·兴趣与职业·介绍他人",
+      "name": "一般现在时第三人称单数",
+      "nameEn": "Third-Person Singular in the Simple Present",
+      "description": "介绍他人的兴趣和日常工作，正确变化动词并在does后还原动词。",
+      "keywords": [
+        "第三人称单数",
+        "does",
+        "doesn't",
+        "动词加s"
+      ],
+      "evidence": [
+        "把自我介绍改成第三人称介绍",
+        "改正does后重复加s的错误"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:third#identify-third-person",
+          "name": "确定人称",
+          "nameEn": "Identify third person"
+        },
+        {
+          "id": "cn:en:g6:third#form-third-person-verbs",
+          "name": "变化词尾",
+          "nameEn": "Form third-person verbs"
+        },
+        {
+          "id": "cn:en:g6:third#use-does-in-questions",
+          "name": "使用does",
+          "nameEn": "Use does in questions"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:routine",
+          "strength": "hard",
+          "reason": "从原形谓语过渡到第三人称单数"
+        },
+        {
+          "id": "cn:en:g4:possessive",
+          "strength": "soft",
+          "reason": "介绍他人时要同步调整所属关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:ipa",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "人教版PEP小学英语·六下·语音拓展·词典注音",
+      "name": "英语音标入门与查词跟读",
+      "nameEn": "First Steps with English Phonetic Symbols",
+      "description": "将常见元音和辅音音标与熟词对应，查词典区分易混读音并模仿跟读。",
+      "keywords": [
+        "音标",
+        "国际音标",
+        "IPA",
+        "词典"
+      ],
+      "evidence": [
+        "根据音标分辨ship和sheep",
+        "查出一个生词的读音并跟读"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:ipa#match-phonetic-symbols",
+          "name": "匹配音标",
+          "nameEn": "Match phonetic symbols"
+        },
+        {
+          "id": "cn:en:g6:ipa#contrast-similar-sounds",
+          "name": "辨析近音",
+          "nameEn": "Contrast similar sounds"
+        },
+        {
+          "id": "cn:en:g6:ipa#read-dictionary-pronunciations",
+          "name": "查读单词",
+          "nameEn": "Read dictionary pronunciations"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:short",
+          "strength": "hard",
+          "reason": "用已知短元音建立音标对应"
+        },
+        {
+          "id": "cn:en:g5:teams",
+          "strength": "hard",
+          "reason": "同音不同拼写说明查音标的用途"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:compare",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·六下·比较·身高与年龄",
+      "name": "形容词比较级与身高变化",
+      "nameEn": "Comparative Adjectives for Size and Growth",
+      "description": "用比较级和than比较两者的身高、年龄或长短，关注常见拼写变化。",
+      "keywords": [
+        "形容词比较级",
+        "than",
+        "taller",
+        "heavier"
+      ],
+      "evidence": [
+        "根据数据比较两件物品的长度",
+        "写出big和heavy的比较级"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:compare#identify-the-pair",
+          "name": "识别比较对象",
+          "nameEn": "Identify the pair"
+        },
+        {
+          "id": "cn:en:g6:compare#form-comparatives",
+          "name": "变化形容词",
+          "nameEn": "Form comparatives"
+        },
+        {
+          "id": "cn:en:g6:compare#compare-with-than",
+          "name": "使用than",
+          "nameEn": "Compare with than"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "比较句中的系动词随主语变化"
+        },
+        {
+          "id": "cn:en:g3:count",
+          "strength": "soft",
+          "reason": "数量数据支撑具体比较"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:past",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·六下·过去活动·周末与旅行",
+      "name": "一般过去时与周末经历",
+      "nameEn": "Simple Past for Weekend Experiences",
+      "description": "借助过去时间词用was、were或动词过去式讲述经历，用did询问动作。",
+      "keywords": [
+        "一般过去时",
+        "过去式",
+        "did",
+        "last weekend"
+      ],
+      "evidence": [
+        "用规则和不规则过去式各写一句",
+        "用did询问周末活动并简答"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:past#identify-past-time",
+          "name": "辨认过去时间",
+          "nameEn": "Identify past time"
+        },
+        {
+          "id": "cn:en:g6:past#use-past-forms",
+          "name": "使用过去式",
+          "nameEn": "Use past forms"
+        },
+        {
+          "id": "cn:en:g6:past#ask-about-past-events",
+          "name": "进行过去时问答",
+          "nameEn": "Ask about past events"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:routine",
+          "strength": "hard",
+          "reason": "动词原形是比较过去式的基础"
+        },
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "was和were对应不同主语"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g6:trip",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版PEP小学英语·六下·Read and write·旅行经历",
+      "name": "英文旅行短文的顺序与写作",
+      "nameEn": "Reading and Writing a Short Trip Report",
+      "description": "从游记中提取时间、地点和活动，按先后顺序写一段旅行经历并表达感受。",
+      "keywords": [
+        "旅行短文",
+        "时间顺序",
+        "过去时",
+        "感受"
+      ],
+      "evidence": [
+        "为打乱的旅行片段排序",
+        "写出含交通方式和两项活动的旅行记录"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g6:trip#sequence-the-trip",
+          "name": "梳理行程",
+          "nameEn": "Sequence the trip"
+        },
+        {
+          "id": "cn:en:g6:trip#link-activities",
+          "name": "衔接活动",
+          "nameEn": "Link activities"
+        },
+        {
+          "id": "cn:en:g6:trip#describe-reactions",
+          "name": "写出感受",
+          "nameEn": "Describe reactions"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:past",
+          "strength": "hard",
+          "reason": "已完成的行程通常用过去时叙述"
+        },
+        {
+          "id": "cn:en:g5:postcard",
+          "strength": "hard",
+          "reason": "从简短近况扩展到完整段落"
+        },
+        {
+          "id": "cn:en:g6:directions",
+          "strength": "soft",
+          "reason": "交通表达可用于说明出行方式"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:stress",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·Pronunciation·语音与语调",
+      "name": "英语音节、重音与问句语调",
+      "nameEn": "English Syllables, Stress and Question Intonation",
+      "description": "按音节跟读多音节词，辨认重读音节，结合语境模仿两类问句的常见语调。",
+      "keywords": [
+        "音节",
+        "单词重音",
+        "升调",
+        "降调",
+        "intonation"
+      ],
+      "evidence": [
+        "听音标出一个双音节词的重音",
+        "朗读一般疑问句和特殊疑问句并比较语调"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:stress#count-syllables",
+          "name": "划分音节",
+          "nameEn": "Count syllables"
+        },
+        {
+          "id": "cn:en:g7:stress#mark-stress",
+          "name": "标记重音",
+          "nameEn": "Mark stress"
+        },
+        {
+          "id": "cn:en:g7:stress#imitate-intonation",
+          "name": "模仿语调",
+          "nameEn": "Imitate intonation"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:teams",
+          "strength": "hard",
+          "reason": "元音读音有助于识别音节"
+        },
+        {
+          "id": "cn:en:g6:ipa",
+          "strength": "soft",
+          "reason": "词典重音符号便于核对"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:nouns",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·Grammar Focus·饮食与物品",
+      "name": "可数与不可数名词及冠词选择",
+      "nameEn": "Countability and Article Choice",
+      "description": "区分可数和不可数用法，按数量、首次提及和特指选择量词与冠词。",
+      "keywords": [
+        "可数名词",
+        "不可数名词",
+        "定冠词",
+        "零冠词",
+        "some"
+      ],
+      "evidence": [
+        "用恰当单位表示两杯水",
+        "在一段对话中解释a变为the的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:nouns#judge-countability",
+          "name": "判断可数性",
+          "nameEn": "Judge countability"
+        },
+        {
+          "id": "cn:en:g7:nouns#use-measures",
+          "name": "组合量词",
+          "nameEn": "Use measures"
+        },
+        {
+          "id": "cn:en:g7:nouns#identify-definite-reference",
+          "name": "辨别特指",
+          "nameEn": "Identify definite reference"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g3:articles",
+          "strength": "hard",
+          "reason": "不定冠词要求单数可数用法"
+        },
+        {
+          "id": "cn:en:g4:plural",
+          "strength": "hard",
+          "reason": "可数名词在数量变化时要变形"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:pronouns",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·Grammar Focus·人与物品归属",
+      "name": "英语代词的格与所有格",
+      "nameEn": "English Pronoun Case and Possession",
+      "description": "按主语、宾语和所属位置选代词，区分形容词性和名词性物主代词。",
+      "keywords": [
+        "主格",
+        "宾格",
+        "物主代词",
+        "名词所有格",
+        "mine"
+      ],
+      "evidence": [
+        "用宾格代词替换介词后的名词",
+        "将my book改写为对应的名词性物主代词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:pronouns#distinguish-subject-and-object-forms",
+          "name": "区分主宾格",
+          "nameEn": "Distinguish subject and object forms"
+        },
+        {
+          "id": "cn:en:g7:pronouns#express-possession",
+          "name": "表示所属",
+          "nameEn": "Express possession"
+        },
+        {
+          "id": "cn:en:g7:pronouns#avoid-repeated-nouns",
+          "name": "避免名词重复",
+          "nameEn": "Avoid repeated nouns"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g4:possessive",
+          "strength": "hard",
+          "reason": "由修饰名词过渡到独立表示所属"
+        },
+        {
+          "id": "cn:en:g3:be",
+          "strength": "hard",
+          "reason": "主格形式是比较代词格的起点"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:basics",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·Grammar Focus·简单句",
+      "name": "英语基本句型与句子成分",
+      "nameEn": "Core English Sentence Patterns and Elements",
+      "description": "找出简单句的主语和谓语动词，比较主谓、主系表和主谓宾等结构。",
+      "keywords": [
+        "句子成分",
+        "主谓宾",
+        "主系表",
+        "简单句"
+      ],
+      "evidence": [
+        "划出三个例句的主语和动词",
+        "判断动词后是宾语还是表语"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:basics#find-subjects-and-verbs",
+          "name": "识别主谓",
+          "nameEn": "Find subjects and verbs"
+        },
+        {
+          "id": "cn:en:g7:basics#distinguish-objects-and-complements",
+          "name": "区分宾表",
+          "nameEn": "Distinguish objects and complements"
+        },
+        {
+          "id": "cn:en:g7:basics#classify-sentence-patterns",
+          "name": "匹配句型",
+          "nameEn": "Classify sentence patterns"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:pronouns",
+          "strength": "hard",
+          "reason": "代词的格提示主宾位置"
+        },
+        {
+          "id": "cn:en:g6:third",
+          "strength": "hard",
+          "reason": "识别谓语要注意人称变化"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:present",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·Grammar Focus·学校生活",
+      "name": "一般现在时的主谓一致与频率",
+      "nameEn": "Simple Present Agreement and Frequency",
+      "description": "在校园日常中区分be与实义动词，调整频度副词位置并完成肯定、否定和疑问转换。",
+      "keywords": [
+        "一般现在时",
+        "主谓一致",
+        "频度副词",
+        "always",
+        "sometimes"
+      ],
+      "evidence": [
+        "改正一段日程介绍中的主谓不一致",
+        "在两类谓语旁放对频度副词",
+        "用一般疑问句核实同伴的日常习惯"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:present#check-agreement",
+          "name": "检查主谓一致",
+          "nameEn": "Check agreement"
+        },
+        {
+          "id": "cn:en:g7:present#place-frequency-adverbs",
+          "name": "定位频度副词",
+          "nameEn": "Place frequency adverbs"
+        },
+        {
+          "id": "cn:en:g7:present#transform-statements",
+          "name": "转换句式",
+          "nameEn": "Transform statements"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:third",
+          "strength": "hard",
+          "reason": "第三人称单数是现在时一致关系的重点"
+        },
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "动词类型决定否定和提问形式"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:questions",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·交际·校园访谈",
+      "name": "英语特殊疑问句与信息追问",
+      "nameEn": "Wh-Questions and Follow-Up Questions",
+      "description": "根据未知信息选择疑问词，区分对主语和其他成分提问的语序。",
+      "keywords": [
+        "特殊疑问句",
+        "who",
+        "what",
+        "how often",
+        "疑问词"
+      ],
+      "evidence": [
+        "就活动频率提问",
+        "比较询问动作执行者和承受者的两种问句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:questions#identify-missing-information",
+          "name": "确定未知信息",
+          "nameEn": "Identify missing information"
+        },
+        {
+          "id": "cn:en:g7:questions#choose-question-words",
+          "name": "选择疑问词",
+          "nameEn": "Choose question words"
+        },
+        {
+          "id": "cn:en:g7:questions#order-questions",
+          "name": "调整疑问语序",
+          "nameEn": "Order questions"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:present",
+          "strength": "hard",
+          "reason": "一般现在时问句需选对助动词"
+        },
+        {
+          "id": "cn:en:g7:stress",
+          "strength": "soft",
+          "reason": "语调有助于听清疑问焦点"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:listening-and-dialogue",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七上·Listening and Speaking·校园生活",
+      "name": "英语校园对话听辨与追问",
+      "nameEn": "Listening and Asking Follow-Up Questions in School Conversations",
+      "description": "先听出对话双方在商量什么，再分角色记录关键信息，轮流追问并核实双方的约定。",
+      "keywords": [
+        "听力理解",
+        "口语交际",
+        "对话主旨",
+        "信息差",
+        "追问",
+        "确认"
+      ],
+      "evidence": [
+        "听社团报名对话，分清两位同学各自想参加的活动及理由",
+        "两人各持一张信息不全的活动表，轮流追问缺项，口头核对时间和地点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:listening-and-dialogue#identify-purpose",
+          "name": "听出交谈目的",
+          "nameEn": "Identify the purpose of a conversation"
+        },
+        {
+          "id": "cn:en:g7:listening-and-dialogue#track-speakers",
+          "name": "区分各方信息",
+          "nameEn": "Track details by speaker"
+        },
+        {
+          "id": "cn:en:g7:listening-and-dialogue#ask-follow-ups",
+          "name": "根据回答追问",
+          "nameEn": "Ask follow-up questions"
+        },
+        {
+          "id": "cn:en:g7:listening-and-dialogue#check-agreement",
+          "name": "复述并核实约定",
+          "nameEn": "Restate and confirm arrangements"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:questions",
+          "strength": "hard",
+          "reason": "按缺失信息选择疑问词进行追问"
+        },
+        {
+          "id": "cn:en:g7:stress",
+          "strength": "soft",
+          "reason": "重音提示关键信息，语调帮助辨认提问"
+        },
+        {
+          "id": "cn:en:g4:listen-and-respond",
+          "strength": "soft",
+          "reason": "把请求重复和口头确认用到多轮对话中"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:rules",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七下·交际·规则与指令",
+      "name": "祈使句、规则与建议",
+      "nameEn": "Imperatives, Rules and Advice",
+      "description": "用动词原形和否定祈使句表达规则，依据对象选择命令、提醒或建议的语气。",
+      "keywords": [
+        "祈使句",
+        "Don't",
+        "Let's",
+        "please",
+        "规则"
+      ],
+      "evidence": [
+        "把两条标识写成英文规则",
+        "将直接指令改成礼貌建议"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:rules#form-imperatives",
+          "name": "构成祈使句",
+          "nameEn": "Form imperatives"
+        },
+        {
+          "id": "cn:en:g7:rules#express-prohibitions",
+          "name": "表达禁止",
+          "nameEn": "Express prohibitions"
+        },
+        {
+          "id": "cn:en:g7:rules#adjust-politeness",
+          "name": "调节语气",
+          "nameEn": "Adjust politeness"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:directions",
+          "strength": "hard",
+          "reason": "指路用语提供祈使句实例"
+        },
+        {
+          "id": "cn:en:g5:can",
+          "strength": "soft",
+          "reason": "请求句可替换生硬指令"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:now",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七下·Grammar Focus·正在进行的活动",
+      "name": "一般现在时与现在进行时辨析",
+      "nameEn": "Simple Present versus Present Continuous",
+      "description": "根据情境区分经常性活动和当前正在发生的活动，检查动词形式与时间线索。",
+      "keywords": [
+        "一般现在时",
+        "现在进行时",
+        "usually",
+        "right now"
+      ],
+      "evidence": [
+        "对照平时安排和现场图写两句",
+        "纠正误把习惯写成眼前动作的句子"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:now#read-time-cues",
+          "name": "解读时间线索",
+          "nameEn": "Read time cues"
+        },
+        {
+          "id": "cn:en:g7:now#contrast-action-types",
+          "name": "比较动作状态",
+          "nameEn": "Contrast action types"
+        },
+        {
+          "id": "cn:en:g7:now#check-verb-forms",
+          "name": "核对动词形式",
+          "nameEn": "Check verb forms"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:progressive",
+          "strength": "hard",
+          "reason": "进行时表达眼前动作"
+        },
+        {
+          "id": "cn:en:g7:present",
+          "strength": "hard",
+          "reason": "一般现在时表达习惯"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:past-story",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七下·Grammar Focus·过去的经历",
+      "name": "一般过去时的规则变化与叙事问答",
+      "nameEn": "Simple Past Forms in Stories and Questions",
+      "description": "掌握常用不规则变化和规则词尾的读音，区分was、were与did引导的问答。",
+      "keywords": [
+        "一般过去时",
+        "规则过去式",
+        "不规则动词",
+        "ed读音",
+        "did"
+      ],
+      "evidence": [
+        "把规则动词按过去式词尾读音分类",
+        "根据游记用两类过去时问句追问"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:past-story#recall-irregular-forms",
+          "name": "辨认不规则变化",
+          "nameEn": "Recall irregular forms"
+        },
+        {
+          "id": "cn:en:g7:past-story#pronounce-past-endings",
+          "name": "读准过去式词尾",
+          "nameEn": "Pronounce past endings"
+        },
+        {
+          "id": "cn:en:g7:past-story#choose-past-question-forms",
+          "name": "选择问句结构",
+          "nameEn": "Choose past question forms"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:past",
+          "strength": "hard",
+          "reason": "过去式是讲述经历的基础"
+        },
+        {
+          "id": "cn:en:g7:questions",
+          "strength": "soft",
+          "reason": "根据被问成分安排语序"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:gist",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七下·Reading·校园与社区生活",
+      "name": "英语短文的主旨与细节定位",
+      "nameEn": "Finding Main Ideas and Details in English Texts",
+      "description": "利用标题和段落内容预测主题，按题干关键词查找细节并核对同义表达。",
+      "keywords": [
+        "主旨大意",
+        "细节理解",
+        "略读",
+        "寻读",
+        "skimming"
+      ],
+      "evidence": [
+        "为短文选择能覆盖全篇的标题",
+        "定位与题干同义的原句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:gist#skim-for-gist",
+          "name": "略读主旨",
+          "nameEn": "Skim for gist"
+        },
+        {
+          "id": "cn:en:g7:gist#scan-for-details",
+          "name": "寻读细节",
+          "nameEn": "Scan for details"
+        },
+        {
+          "id": "cn:en:g7:gist#check-paraphrases",
+          "name": "核对改写",
+          "nameEn": "Check paraphrases"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:trip",
+          "strength": "hard",
+          "reason": "从行程要素提取扩展到多段信息"
+        },
+        {
+          "id": "cn:en:g7:questions",
+          "strength": "soft",
+          "reason": "疑问词提示需要定位的信息类型"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g7:profile",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·七下·Writing·人物与爱好",
+      "name": "英文人物介绍与段落组织",
+      "nameEn": "Writing an English Profile Paragraph",
+      "description": "围绕一个人物组织外貌、兴趣和活动，使用恰当的代词和连接词避免重复。",
+      "keywords": [
+        "人物介绍",
+        "主题句",
+        "连接词",
+        "人称一致"
+      ],
+      "evidence": [
+        "为人物段落补写主题句",
+        "用代词和连接词合并重复信息"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g7:profile#choose-relevant-traits",
+          "name": "选取特点",
+          "nameEn": "Choose relevant traits"
+        },
+        {
+          "id": "cn:en:g7:profile#organize-a-paragraph",
+          "name": "组织段落",
+          "nameEn": "Organize a paragraph"
+        },
+        {
+          "id": "cn:en:g7:profile#check-pronoun-reference",
+          "name": "检查指代",
+          "nameEn": "Check pronoun reference"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:pronouns",
+          "strength": "hard",
+          "reason": "人物介绍需要明确代词所指"
+        },
+        {
+          "id": "cn:en:g7:present",
+          "strength": "hard",
+          "reason": "兴趣和习惯常用一般现在时"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:formation",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八上·词汇学习·派生与合成",
+      "name": "英语构词法与词性转换",
+      "nameEn": "Word Formation and Changes of Word Class",
+      "description": "拆分前缀、词根和后缀，结合句中位置判断派生词的词义与词性。",
+      "keywords": [
+        "构词法",
+        "派生词",
+        "合成词",
+        "词性转换",
+        "prefix",
+        "suffix"
+      ],
+      "evidence": [
+        "标出unhappy中的否定前缀",
+        "按句法需要把care改为形容词或副词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:formation#analyze-affixes",
+          "name": "拆分词缀",
+          "nameEn": "Analyze affixes"
+        },
+        {
+          "id": "cn:en:g8:formation#identify-compounds",
+          "name": "辨认合成词",
+          "nameEn": "Identify compounds"
+        },
+        {
+          "id": "cn:en:g8:formation#infer-word-class",
+          "name": "推断词性",
+          "nameEn": "Infer word class"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "句子成分限制可填词性"
+        },
+        {
+          "id": "cn:en:g7:nouns",
+          "strength": "soft",
+          "reason": "名词位置有助于识别名词后缀"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:degrees",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八上·Grammar Focus·人物与场所比较",
+      "name": "形容词与副词的比较级和最高级",
+      "nameEn": "Comparative and Superlative Adjectives and Adverbs",
+      "description": "区分修饰名词和修饰动作的词，按比较范围使用规则、不规则或多音节比较形式。",
+      "keywords": [
+        "比较级",
+        "最高级",
+        "形容词",
+        "副词",
+        "as…as"
+      ],
+      "evidence": [
+        "根据比赛成绩比较三人的表现",
+        "把一组比较句改写为同级比较"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:degrees#choose-modifiers",
+          "name": "选择修饰词",
+          "nameEn": "Choose modifiers"
+        },
+        {
+          "id": "cn:en:g8:degrees#form-degrees-of-comparison",
+          "name": "变化比较等级",
+          "nameEn": "Form degrees of comparison"
+        },
+        {
+          "id": "cn:en:g8:degrees#set-the-comparison-group",
+          "name": "界定比较范围",
+          "nameEn": "Set the comparison group"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:compare",
+          "strength": "hard",
+          "reason": "两者比较是学习最高级的起点"
+        },
+        {
+          "id": "cn:en:g8:formation",
+          "strength": "soft",
+          "reason": "词性转换有助于区分形容词和副词"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:modals",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八上·Grammar Focus·邀请与建议",
+      "name": "情态动词的许可、义务与建议",
+      "nameEn": "Modal Verbs for Permission, Obligation and Advice",
+      "description": "根据交际目的选用can、may、must、should等，区分禁止和没有必要。",
+      "keywords": [
+        "情态动词",
+        "must",
+        "should",
+        "may",
+        "needn't"
+      ],
+      "evidence": [
+        "分别表达禁止入内和不必等候",
+        "为同伴的困难提出两条英文建议"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:modals#ask-permission",
+          "name": "请求许可",
+          "nameEn": "Ask permission"
+        },
+        {
+          "id": "cn:en:g8:modals#distinguish-obligation",
+          "name": "区分义务强度",
+          "nameEn": "Distinguish obligation"
+        },
+        {
+          "id": "cn:en:g8:modals#give-advice",
+          "name": "提出建议",
+          "nameEn": "Give advice"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:can",
+          "strength": "hard",
+          "reason": "情态动词后接动词原形"
+        },
+        {
+          "id": "cn:en:g7:rules",
+          "strength": "hard",
+          "reason": "规则情境有助于区分禁止和建议"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:future",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八上·Grammar Focus·未来生活",
+      "name": "一般将来时的预测、决定与计划",
+      "nameEn": "Predictions, Decisions and Plans with Will and Going To",
+      "description": "联系语境使用will和be going to表达预测、临时决定与已有计划，构造否定和疑问形式。",
+      "keywords": [
+        "一般将来时",
+        "will",
+        "be going to",
+        "预测"
+      ],
+      "evidence": [
+        "听到求助后用will作出回应",
+        "说明一段假期计划为何适合用going to"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:future#interpret-context",
+          "name": "确定语境",
+          "nameEn": "Interpret context"
+        },
+        {
+          "id": "cn:en:g8:future#choose-future-forms",
+          "name": "选用将来表达",
+          "nameEn": "Choose future forms"
+        },
+        {
+          "id": "cn:en:g8:future#make-questions-and-negatives",
+          "name": "变换句式",
+          "nameEn": "Make questions and negatives"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:plans",
+          "strength": "hard",
+          "reason": "已有打算可用going to表达"
+        },
+        {
+          "id": "cn:en:g8:modals",
+          "strength": "soft",
+          "reason": "will后动词形式与常见情态动词相似"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:conditions",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八上·Grammar Focus·条件与结果",
+      "name": "时间与条件状语从句入门",
+      "nameEn": "Time and Condition Clauses in English",
+      "description": "用when、if和unless连接事件，在谈论将来时协调主句和时间或条件从句的时态。",
+      "keywords": [
+        "状语从句",
+        "if",
+        "unless",
+        "when",
+        "主将从现"
+      ],
+      "evidence": [
+        "把条件和结果合成一句",
+        "改正表示将来条件的从句中的时态错误"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:conditions#separate-clauses",
+          "name": "区分主从句",
+          "nameEn": "Separate clauses"
+        },
+        {
+          "id": "cn:en:g8:conditions#select-conjunctions",
+          "name": "选择连接词",
+          "nameEn": "Select conjunctions"
+        },
+        {
+          "id": "cn:en:g8:conditions#coordinate-tenses",
+          "name": "协调时态",
+          "nameEn": "Coordinate tenses"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:future",
+          "strength": "hard",
+          "reason": "主句可以表达将来的结果"
+        },
+        {
+          "id": "cn:en:g7:present",
+          "strength": "hard",
+          "reason": "时间或条件从句可用现在时表示将来"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:invitation",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八上·Listening and Speaking / Writing·邀请与回复",
+      "name": "英文邀请与接受、婉拒",
+      "nameEn": "Extending and Responding to Invitations in Speech and Writing",
+      "description": "听出受邀者的安排和顾虑，口头协商双方都方便的时间，再写清活动目的、时间和地点，礼貌回复邀请。",
+      "keywords": [
+        "邀请函",
+        "接受邀请",
+        "婉拒",
+        "回复",
+        "invitation",
+        "听说互动"
+      ],
+      "evidence": [
+        "写一封要素完整的活动邀请",
+        "说明不能参加的原因并提出替代安排",
+        "听出同伴婉拒的理由，提出另一个时间并听取回应，确认双方能否参加"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:invitation#give-event-details",
+          "name": "说明活动",
+          "nameEn": "Give event details"
+        },
+        {
+          "id": "cn:en:g8:invitation#accept-invitations",
+          "name": "表示接受",
+          "nameEn": "Accept invitations"
+        },
+        {
+          "id": "cn:en:g8:invitation#decline-politely",
+          "name": "礼貌婉拒",
+          "nameEn": "Decline politely"
+        },
+        {
+          "id": "cn:en:g8:invitation#listen-for-conflicts",
+          "name": "听辨日程冲突",
+          "nameEn": "Listen for scheduling conflicts"
+        },
+        {
+          "id": "cn:en:g8:invitation#negotiate-a-time",
+          "name": "口头协商时间",
+          "nameEn": "Negotiate a meeting time"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:modals",
+          "strength": "hard",
+          "reason": "情态动词能调整邀请语气"
+        },
+        {
+          "id": "cn:en:g5:dates",
+          "strength": "hard",
+          "reason": "活动信息需要清楚的日期和时间"
+        },
+        {
+          "id": "cn:en:g7:listening-and-dialogue",
+          "strength": "soft",
+          "reason": "追问和复述有助于核实改约后的安排"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:infinitive",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八下·Grammar Focus·志愿活动",
+      "name": "动词不定式的常见用法",
+      "nameEn": "Common Uses of the To-Infinitive",
+      "description": "辨别不定式作宾语、宾语补足语和目的状语的用法，结合动词搭配完成表达。",
+      "keywords": [
+        "非谓语动词",
+        "动词不定式",
+        "to do",
+        "目的状语"
+      ],
+      "evidence": [
+        "区分want to do和ask someone to do的结构",
+        "用不定式说明参与活动的目的"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:infinitive#identify-infinitives",
+          "name": "识别不定式",
+          "nameEn": "Identify infinitives"
+        },
+        {
+          "id": "cn:en:g8:infinitive#use-object-complements",
+          "name": "补充宾语信息",
+          "nameEn": "Use object complements"
+        },
+        {
+          "id": "cn:en:g8:infinitive#express-purpose",
+          "name": "表达目的",
+          "nameEn": "Express purpose"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "宾语和补足语的区分依靠句子结构"
+        },
+        {
+          "id": "cn:en:g7:rules",
+          "strength": "soft",
+          "reason": "指令可转述为要求某人做某事"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:past-cont",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八下·Grammar Focus·过去某时正在做什么",
+      "name": "过去进行时与背景动作",
+      "nameEn": "Past Continuous for Background Actions",
+      "description": "用was或were加动词-ing形式描述过去某时的动作，配合一般过去时交代突发事件。",
+      "keywords": [
+        "过去进行时",
+        "was doing",
+        "were doing",
+        "while",
+        "when"
+      ],
+      "evidence": [
+        "根据时间轴描述过去某一时刻",
+        "用when连接背景动作和突发事件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:past-cont#locate-a-past-moment",
+          "name": "定位过去时刻",
+          "nameEn": "Locate a past moment"
+        },
+        {
+          "id": "cn:en:g8:past-cont#form-the-past-continuous",
+          "name": "构成过去进行时",
+          "nameEn": "Form the past continuous"
+        },
+        {
+          "id": "cn:en:g8:past-cont#contrast-background-and-event",
+          "name": "区分背景与事件",
+          "nameEn": "Contrast background and event"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g5:progressive",
+          "strength": "hard",
+          "reason": "进行体保留动词的-ing形式"
+        },
+        {
+          "id": "cn:en:g7:past-story",
+          "strength": "hard",
+          "reason": "过去的短动作常用一般过去时"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:perfect",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八下·Grammar Focus·经历与变化",
+      "name": "现在完成时的经历、结果与持续",
+      "nameEn": "Present Perfect for Experience, Result and Duration",
+      "description": "用have或has加过去分词说明对现在有影响的经历和结果，用since或for表达持续。",
+      "keywords": [
+        "现在完成时",
+        "过去分词",
+        "have done",
+        "since",
+        "for",
+        "延续性动词"
+      ],
+      "evidence": [
+        "用already和yet分别写句",
+        "根据起始时间选择since或for并使用合适的持续性表达",
+        "用have kept表达借来的书已保留一周"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:perfect#form-the-present-perfect",
+          "name": "构成完成时",
+          "nameEn": "Form the present perfect"
+        },
+        {
+          "id": "cn:en:g8:perfect#describe-experience-and-results",
+          "name": "表达经历结果",
+          "nameEn": "Describe experience and results"
+        },
+        {
+          "id": "cn:en:g8:perfect#express-duration",
+          "name": "表达持续",
+          "nameEn": "Express duration"
+        },
+        {
+          "id": "cn:en:g8:perfect#choose-duration-verbs",
+          "name": "选用能表达持续的动词",
+          "nameEn": "Choose verbs for duration"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:past-story",
+          "strength": "hard",
+          "reason": "要区分动词过去式与过去分词"
+        },
+        {
+          "id": "cn:en:g7:present",
+          "strength": "hard",
+          "reason": "have和has需与主语一致"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:adverbials",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八下·Grammar Focus·说明原因与结果",
+      "name": "原因、结果与让步状语从句",
+      "nameEn": "Clauses of Reason, Result and Concession",
+      "description": "从语意关系选择because、so…that或although等连接形式，避免重复连词。",
+      "keywords": [
+        "状语从句",
+        "because",
+        "although",
+        "so…that",
+        "让步"
+      ],
+      "evidence": [
+        "用从句解释活动取消的原因",
+        "改正although和but重复使用的句子"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:adverbials#identify-logical-relations",
+          "name": "识别逻辑关系",
+          "nameEn": "Identify logical relations"
+        },
+        {
+          "id": "cn:en:g8:adverbials#join-clauses",
+          "name": "组合分句",
+          "nameEn": "Join clauses"
+        },
+        {
+          "id": "cn:en:g8:adverbials#remove-redundant-conjunctions",
+          "name": "删除多余连词",
+          "nameEn": "Remove redundant conjunctions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:conditions",
+          "strength": "hard",
+          "reason": "时间和条件句已建立主从结构"
+        },
+        {
+          "id": "cn:en:g8:degrees",
+          "strength": "soft",
+          "reason": "程度修饰有助于理解结果结构"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:context",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八下·Reading·上下文线索",
+      "name": "英语语境猜词与指代还原",
+      "nameEn": "Inferring Word Meaning and Resolving References",
+      "description": "借定义、例子、转折和词缀推断生词，回到句中验证代词所指。",
+      "keywords": [
+        "猜词",
+        "指代",
+        "上下文",
+        "context clues"
+      ],
+      "evidence": [
+        "从转折关系推断陌生形容词",
+        "指出it代替的具体事物并回读核验"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:context#locate-contextual-clues",
+          "name": "寻找语境线索",
+          "nameEn": "Locate contextual clues"
+        },
+        {
+          "id": "cn:en:g8:context#infer-word-meaning",
+          "name": "推断词义",
+          "nameEn": "Infer word meaning"
+        },
+        {
+          "id": "cn:en:g8:context#resolve-references",
+          "name": "还原指代",
+          "nameEn": "Resolve references"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:formation",
+          "strength": "hard",
+          "reason": "词根词缀提供词义线索"
+        },
+        {
+          "id": "cn:en:g7:gist",
+          "strength": "hard",
+          "reason": "理解段落主旨能缩小猜测范围"
+        },
+        {
+          "id": "cn:en:g7:pronouns",
+          "strength": "soft",
+          "reason": "人称和数限制指代对象"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g8:cloze",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·八下·综合阅读·完形填空",
+      "name": "英语完形填空的上下文与搭配",
+      "nameEn": "Context and Collocation in English Cloze Tests",
+      "description": "先通读把握情节，再根据复现词、搭配和上下句关系选词，回读检查连贯性。",
+      "keywords": [
+        "完形填空",
+        "固定搭配",
+        "词汇复现",
+        "cloze"
+      ],
+      "evidence": [
+        "指出跨句提示答案的一处复现词",
+        "解释一个选项为何搭配正确却不合情境"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g8:cloze#survey-the-plot",
+          "name": "通读情节",
+          "nameEn": "Survey the plot"
+        },
+        {
+          "id": "cn:en:g8:cloze#use-collocations",
+          "name": "利用搭配",
+          "nameEn": "Use collocations"
+        },
+        {
+          "id": "cn:en:g8:cloze#reread-for-coherence",
+          "name": "回读验证",
+          "nameEn": "Reread for coherence"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:context",
+          "strength": "hard",
+          "reason": "跨句线索帮助选择合适词义"
+        },
+        {
+          "id": "cn:en:g8:adverbials",
+          "strength": "hard",
+          "reason": "因果和让步关系限定空缺内容"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:object",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九上·Grammar Focus·节日与礼貌问路",
+      "name": "英语宾语从句的连接词、语序与时态",
+      "nameEn": "Connectors, Word Order and Tense in Object Clauses",
+      "description": "把陈述和疑问内容放入宾语从句，选择that、whether、if或疑问词并使用陈述语序。",
+      "keywords": [
+        "宾语从句",
+        "陈述语序",
+        "whether",
+        "that",
+        "间接问句"
+      ],
+      "evidence": [
+        "把直接问路改为礼貌的间接问句",
+        "根据转述时间调整从句动词",
+        "比较两个含if的句子并说明哪句表示条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:object#select-clause-markers",
+          "name": "选择引导词",
+          "nameEn": "Select clause markers"
+        },
+        {
+          "id": "cn:en:g9:object#restore-statement-order",
+          "name": "还原陈述语序",
+          "nameEn": "Restore statement order"
+        },
+        {
+          "id": "cn:en:g9:object#check-tense-relationships",
+          "name": "核对时态",
+          "nameEn": "Check tense relationships"
+        },
+        {
+          "id": "cn:en:g9:object#distinguish-if",
+          "name": "区分if表示是否与条件",
+          "nameEn": "Distinguish whether from conditional if"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:questions",
+          "strength": "hard",
+          "reason": "需辨清原问题的疑问类型"
+        },
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "宾语可以由整个从句充当"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:passive",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九上·Grammar Focus·产品与发明",
+      "name": "一般现在时与一般过去时的被动语态",
+      "nameEn": "Present and Past Simple Passives",
+      "description": "聚焦动作承受者，用相应时态的be加过去分词改写句子，判断是否需要by短语。",
+      "keywords": [
+        "被动语态",
+        "be done",
+        "过去分词",
+        "by"
+      ],
+      "evidence": [
+        "把制作过程改写成一般现在时被动句",
+        "用过去时被动句介绍一项发明"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:passive#identify-agents-and-recipients",
+          "name": "识别施受关系",
+          "nameEn": "Identify agents and recipients"
+        },
+        {
+          "id": "cn:en:g9:passive#build-passive-forms",
+          "name": "构成被动式",
+          "nameEn": "Build passive forms"
+        },
+        {
+          "id": "cn:en:g9:passive#include-or-omit-agents",
+          "name": "取舍施动者",
+          "nameEn": "Include or omit agents"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "主动句的宾语可转换为被动句的主语"
+        },
+        {
+          "id": "cn:en:g8:perfect",
+          "strength": "soft",
+          "reason": "区分过去分词和过去式有助于构成被动式"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:modal-passive",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九上·Grammar Focus·规则与许可",
+      "name": "含情态动词的被动语态",
+      "nameEn": "Passive Voice with Modal Verbs",
+      "description": "用情态动词加be和过去分词表达规定、许可和建议，区分禁止与不必。",
+      "keywords": [
+        "情态动词",
+        "被动语态",
+        "must be done",
+        "should be done"
+      ],
+      "evidence": [
+        "把校园规定改成以物品为主语的被动句",
+        "解释两种否定规定的不同含义"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:modal-passive#select-a-modal",
+          "name": "选择情态动词",
+          "nameEn": "Select a modal"
+        },
+        {
+          "id": "cn:en:g9:modal-passive#keep-the-base-form-of-be",
+          "name": "保持be原形",
+          "nameEn": "Keep the base form of be"
+        },
+        {
+          "id": "cn:en:g9:modal-passive#negate-passive-rules",
+          "name": "表达否定",
+          "nameEn": "Negate passive rules"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:passive",
+          "strength": "hard",
+          "reason": "被动关系用be加过去分词表达"
+        },
+        {
+          "id": "cn:en:g8:modals",
+          "strength": "hard",
+          "reason": "规则强度由情态动词决定"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:relative",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九上·Grammar Focus·偏好与评价",
+      "name": "定语从句入门与关系代词",
+      "nameEn": "Introductory Relative Clauses with Pronouns",
+      "description": "找出先行词，按指人或指物及从句所缺成分选择who、which或that。",
+      "keywords": [
+        "定语从句",
+        "先行词",
+        "关系代词",
+        "who",
+        "which",
+        "that"
+      ],
+      "evidence": [
+        "把两句含重复名词的话合并为一句",
+        "指出关系代词在从句中作主语还是宾语",
+        "在两个限制性定语从句中找出可省略的关系代词"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:relative#find-the-antecedent",
+          "name": "定位先行词",
+          "nameEn": "Find the antecedent"
+        },
+        {
+          "id": "cn:en:g9:relative#identify-the-missing-element",
+          "name": "判断成分",
+          "nameEn": "Identify the missing element"
+        },
+        {
+          "id": "cn:en:g9:relative#combine-sentences",
+          "name": "合并句子",
+          "nameEn": "Combine sentences"
+        },
+        {
+          "id": "cn:en:g9:relative#omit-object-pronouns",
+          "name": "判断关系代词能否省略",
+          "nameEn": "Check when object relatives allow omission"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "关系词选择依赖主宾成分分析"
+        },
+        {
+          "id": "cn:en:g7:pronouns",
+          "strength": "hard",
+          "reason": "代词指代帮助识别重复名词"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:gerund",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九上·Grammar Focus·学习方法与爱好",
+      "name": "动名词与不定式的动词搭配",
+      "nameEn": "Verb Patterns with Gerunds and Infinitives",
+      "description": "归纳常用动词的宾语搭配，结合语境辨析stop doing与stop to do等结构的含义。",
+      "keywords": [
+        "动名词",
+        "非谓语动词",
+        "enjoy doing",
+        "decide to do",
+        "stop doing"
+      ],
+      "evidence": [
+        "为enjoy和decide补入正确的动词形式",
+        "用两个情境解释stop后不同结构的含义"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:gerund#recognize-gerunds",
+          "name": "识别动名词",
+          "nameEn": "Recognize gerunds"
+        },
+        {
+          "id": "cn:en:g9:gerund#group-verb-patterns",
+          "name": "整理动词搭配",
+          "nameEn": "Group verb patterns"
+        },
+        {
+          "id": "cn:en:g9:gerund#distinguish-changes-in-meaning",
+          "name": "辨别意义变化",
+          "nameEn": "Distinguish changes in meaning"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:infinitive",
+          "strength": "hard",
+          "reason": "不定式既能作宾语也能表示目的"
+        },
+        {
+          "id": "cn:en:g5:progressive",
+          "strength": "soft",
+          "reason": "同形的-ing形式在句中作用不同"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:listening",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九上·Listening·日常对话与独白",
+      "name": "英语听力中的连读、弱读与信息记录",
+      "nameEn": "Connected Speech and Note-Taking in English Listening",
+      "description": "利用重读词捕捉主题，辨认连读与弱读中的功能词，记录时间、数字和态度变化。",
+      "keywords": [
+        "听力",
+        "连读",
+        "弱读",
+        "关键词",
+        "笔记"
+      ],
+      "evidence": [
+        "听出短语中弱读的介词",
+        "听完改期对话后写出最终时间和原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:listening#catch-stressed-words",
+          "name": "捕捉重音",
+          "nameEn": "Catch stressed words"
+        },
+        {
+          "id": "cn:en:g9:listening#recognize-weak-forms",
+          "name": "辨认弱读",
+          "nameEn": "Recognize weak forms"
+        },
+        {
+          "id": "cn:en:g9:listening#note-corrected-details",
+          "name": "记录变更",
+          "nameEn": "Note corrected details"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:stress",
+          "strength": "hard",
+          "reason": "句子重音建立在单词重音之上"
+        },
+        {
+          "id": "cn:en:g7:gist",
+          "strength": "soft",
+          "reason": "抓主旨再找细节的策略适用于听力"
+        },
+        {
+          "id": "cn:en:g8:invitation",
+          "strength": "soft",
+          "reason": "从口头协商改期过渡到记录最终安排和变更原因"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:past-perfect",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九下·Grammar Focus·意外经历",
+      "name": "过去完成时与事件先后",
+      "nameEn": "Past Perfect and Event Sequence",
+      "description": "确定过去参照点，用had加过去分词表达在此之前已经发生的动作。",
+      "keywords": [
+        "过去完成时",
+        "had done",
+        "by the time",
+        "过去参照点"
+      ],
+      "evidence": [
+        "在时间轴上标出两件往事",
+        "用过去完成时解释到达时已错过的活动"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:past-perfect#set-a-past-reference-point",
+          "name": "确定参照点",
+          "nameEn": "Set a past reference point"
+        },
+        {
+          "id": "cn:en:g9:past-perfect#form-the-past-perfect",
+          "name": "构成过去完成时",
+          "nameEn": "Form the past perfect"
+        },
+        {
+          "id": "cn:en:g9:past-perfect#sequence-past-events",
+          "name": "理清先后",
+          "nameEn": "Sequence past events"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:perfect",
+          "strength": "soft",
+          "reason": "完成体使用过去分词"
+        },
+        {
+          "id": "cn:en:g7:past-story",
+          "strength": "hard",
+          "reason": "一般过去时可提供参照事件"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:future-past",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九下·时态梳理·回忆与展望",
+      "name": "过去将来时与转述中的计划",
+      "nameEn": "Future in the Past and Reported Plans",
+      "description": "从过去的时间点描述当时尚未发生的打算或预期，辨认would和was或were going to。",
+      "keywords": [
+        "过去将来时",
+        "would",
+        "was going to",
+        "转述"
+      ],
+      "evidence": [
+        "把一项当时的计划放入过去时转述句",
+        "指出预期事件相对说话时间的位置"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:future-past#adopt-a-past-viewpoint",
+          "name": "确定过去视角",
+          "nameEn": "Adopt a past viewpoint"
+        },
+        {
+          "id": "cn:en:g9:future-past#report-intentions",
+          "name": "转述计划",
+          "nameEn": "Report intentions"
+        },
+        {
+          "id": "cn:en:g9:future-past#identify-expectations",
+          "name": "辨别预期",
+          "nameEn": "Identify expectations"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:future",
+          "strength": "hard",
+          "reason": "将来表达随参照点变化"
+        },
+        {
+          "id": "cn:en:g9:object",
+          "strength": "soft",
+          "reason": "转述计划可用宾语从句"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:tense-review",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九下·中考复习·时态与语态",
+      "name": "英语八大时态与语态综合辨析",
+      "nameEn": "Choosing among Eight English Tenses and Two Voices",
+      "description": "用参照时间、动作状态和主语角色判断谓语形式，区分完成与过去、进行与习惯、将来与过去将来。",
+      "keywords": [
+        "八大时态",
+        "主动语态",
+        "被动语态",
+        "时间轴",
+        "谓语"
+      ],
+      "evidence": [
+        "把八个例句按时间参照与动作状态配到对应的时态栏",
+        "在短文中修正时态和语态不一致处",
+        "用明确的过去时间和截至现在的经历分别造句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:tense-review#locate-reference-times",
+          "name": "确定时间参照",
+          "nameEn": "Locate reference times"
+        },
+        {
+          "id": "cn:en:g9:tense-review#choose-aspect",
+          "name": "判断动作状态",
+          "nameEn": "Choose aspect"
+        },
+        {
+          "id": "cn:en:g9:tense-review#choose-voice",
+          "name": "判定语态",
+          "nameEn": "Choose voice"
+        },
+        {
+          "id": "cn:en:g9:tense-review#check-consistency",
+          "name": "检查上下文",
+          "nameEn": "Check consistency"
+        },
+        {
+          "id": "cn:en:g9:tense-review#contrast-past-and-perfect",
+          "name": "区分一般过去时和现在完成时",
+          "nameEn": "Contrast simple past and present perfect"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:past-perfect",
+          "strength": "hard",
+          "reason": "过去参照点可区分两种完成时"
+        },
+        {
+          "id": "cn:en:g9:future-past",
+          "strength": "hard",
+          "reason": "说话视角决定将来的表达"
+        },
+        {
+          "id": "cn:en:g8:past-cont",
+          "strength": "hard",
+          "reason": "进行体能区分背景和事件"
+        },
+        {
+          "id": "cn:en:g9:passive",
+          "strength": "hard",
+          "reason": "主语角色决定语态"
+        },
+        {
+          "id": "cn:en:g7:now",
+          "strength": "hard",
+          "reason": "习惯和此刻动作的区分是时态选择基础"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:exam-reading",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九下·中考阅读·语篇理解",
+      "name": "中考英语阅读推断与完形综合",
+      "nameEn": "Inference and Cloze Strategies for the Zhongkao",
+      "description": "根据上下文推断人物态度和写作目的，结合情节转折与词义排除干扰项。",
+      "keywords": [
+        "中考英语",
+        "阅读理解",
+        "推理判断",
+        "完形填空"
+      ],
+      "evidence": [
+        "引用原文支持一项态度推断",
+        "指出一个完形干扰项与后文冲突的地方"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:exam-reading#infer-attitude",
+          "name": "推断态度",
+          "nameEn": "Infer attitude"
+        },
+        {
+          "id": "cn:en:g9:exam-reading#identify-purpose",
+          "name": "识别写作目的",
+          "nameEn": "Identify purpose"
+        },
+        {
+          "id": "cn:en:g9:exam-reading#verify-choices",
+          "name": "核验选项",
+          "nameEn": "Verify choices"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:cloze",
+          "strength": "hard",
+          "reason": "完形选择需要全篇语境"
+        },
+        {
+          "id": "cn:en:g7:gist",
+          "strength": "hard",
+          "reason": "主旨约束对写作意图的推断"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g9:exam-writing",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版新目标英语 Go for it!·九下·中考写作·提示性作文",
+      "name": "中考英语书面表达与修改",
+      "nameEn": "Planning and Revising Zhongkao English Writing",
+      "description": "从文字或图表提示列出要点，组织连贯段落，检查人称、时态、拼写和任务完成度。",
+      "keywords": [
+        "中考书面表达",
+        "要点",
+        "衔接",
+        "修改"
+      ],
+      "evidence": [
+        "将提示信息转成英文提纲",
+        "完成一篇短文并标出修改过的两类错误"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g9:exam-writing#list-required-points",
+          "name": "提取要点",
+          "nameEn": "List required points"
+        },
+        {
+          "id": "cn:en:g9:exam-writing#build-coherent-paragraphs",
+          "name": "组织语段",
+          "nameEn": "Build coherent paragraphs"
+        },
+        {
+          "id": "cn:en:g9:exam-writing#proofread-language",
+          "name": "校订语言",
+          "nameEn": "Proofread language"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:profile",
+          "strength": "hard",
+          "reason": "主题句和细节构成基本段落"
+        },
+        {
+          "id": "cn:en:g9:tense-review",
+          "strength": "hard",
+          "reason": "全文时态要与表达任务一致"
+        },
+        {
+          "id": "cn:en:g8:invitation",
+          "strength": "soft",
+          "reason": "交际任务要求明确读者和目的"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:families",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一上·必修第一册·词汇学习",
+      "name": "高中英语词族与语境选词",
+      "nameEn": "English Word Families and Contextual Choice",
+      "description": "从词根拓展不同词性的词族，辨析近义词在搭配、语体和感情色彩上的差别。",
+      "keywords": [
+        "词族",
+        "词根词缀",
+        "近义词",
+        "搭配",
+        "word families"
+      ],
+      "evidence": [
+        "从一个动词整理出常见名词和形容词",
+        "解释一组近义词为何不能在原句互换"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:families#build-word-families",
+          "name": "构建词族",
+          "nameEn": "Build word families"
+        },
+        {
+          "id": "cn:en:g10:families#contrast-synonyms",
+          "name": "辨析近义词",
+          "nameEn": "Contrast synonyms"
+        },
+        {
+          "id": "cn:en:g10:families#verify-collocations",
+          "name": "核实搭配",
+          "nameEn": "Verify collocations"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:formation",
+          "strength": "hard",
+          "reason": "词缀变化提示词族成员的词性"
+        },
+        {
+          "id": "cn:en:g8:context",
+          "strength": "hard",
+          "reason": "语境决定近义词能否替换"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:patterns",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一上·必修第一册·句子结构与短语",
+      "name": "英语基本句型扩展与短语功能",
+      "nameEn": "Expanding English Sentence Patterns with Phrases",
+      "description": "在主干基础上区分双宾语与宾语补足语，分析名词、形容词和副词短语的功能。",
+      "keywords": [
+        "基本句型",
+        "双宾语",
+        "宾语补足语",
+        "名词短语",
+        "形容词短语"
+      ],
+      "evidence": [
+        "比较两个名词连续出现时的不同句法关系",
+        "用短语扩写一个简单句并保留主干"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:patterns#isolate-the-sentence-core",
+          "name": "提取核心结构",
+          "nameEn": "Isolate the sentence core"
+        },
+        {
+          "id": "cn:en:g10:patterns#distinguish-object-complements",
+          "name": "辨别宾补",
+          "nameEn": "Distinguish object complements"
+        },
+        {
+          "id": "cn:en:g10:patterns#expand-phrases",
+          "name": "扩展短语",
+          "nameEn": "Expand phrases"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:basics",
+          "strength": "hard",
+          "reason": "分析复杂成分前需识别基本句型"
+        },
+        {
+          "id": "cn:en:g8:degrees",
+          "strength": "soft",
+          "reason": "形容词和副词的修饰功能可扩展为短语"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:relative-adv",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一上·必修第一册·定语从句",
+      "name": "限制性定语从句与关系副词",
+      "nameEn": "Defining Relative Clauses and Relative Adverbs",
+      "description": "依据从句是否缺少主宾成分，选择关系代词、关系副词或介词加关系代词。",
+      "keywords": [
+        "限制性定语从句",
+        "where",
+        "when",
+        "why",
+        "介词加关系代词"
+      ],
+      "evidence": [
+        "对比同一地点先行词后where和which的选择",
+        "用介词加which改写一个地点从句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:relative-adv#analyze-gaps",
+          "name": "判断成分空缺",
+          "nameEn": "Analyze gaps"
+        },
+        {
+          "id": "cn:en:g10:relative-adv#select-relative-adverbs",
+          "name": "选择关系副词",
+          "nameEn": "Select relative adverbs"
+        },
+        {
+          "id": "cn:en:g10:relative-adv#recast-prepositional-relatives",
+          "name": "改写介词结构",
+          "nameEn": "Recast prepositional relatives"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:relative",
+          "strength": "hard",
+          "reason": "先行词和关系代词是分析起点"
+        },
+        {
+          "id": "cn:en:g10:patterns",
+          "strength": "hard",
+          "reason": "要区分地点状语与动词宾语"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:prosody",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一上·必修第一册·Listening and Talking",
+      "name": "英语意群、句子重音与口头展示",
+      "nameEn": "Thought Groups, Sentence Stress and Oral Presentations",
+      "description": "按语义划分意群，利用重音、语调和停顿突出对比信息并完成简短展示。",
+      "keywords": [
+        "意群",
+        "句子重音",
+        "语调",
+        "口头展示",
+        "thought groups"
+      ],
+      "evidence": [
+        "为一段介绍标注意群边界",
+        "移动句子重音传达不同的对比重点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:prosody#mark-thought-groups",
+          "name": "切分意群",
+          "nameEn": "Mark thought groups"
+        },
+        {
+          "id": "cn:en:g10:prosody#stress-focus-words",
+          "name": "突出焦点",
+          "nameEn": "Stress focus words"
+        },
+        {
+          "id": "cn:en:g10:prosody#deliver-a-presentation",
+          "name": "组织展示",
+          "nameEn": "Deliver a presentation"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:listening",
+          "strength": "hard",
+          "reason": "听辨连读和重音有助于模仿自然节奏"
+        },
+        {
+          "id": "cn:en:g10:patterns",
+          "strength": "soft",
+          "reason": "短语边界能提示停顿位置"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:structure",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一上·必修第一册·Reading and Thinking",
+      "name": "英语语篇结构与段落功能",
+      "nameEn": "English Text Structure and Paragraph Function",
+      "description": "借标题、主题句和衔接词识别问题解决、因果与对比结构，判断段落在全文中的作用。",
+      "keywords": [
+        "语篇结构",
+        "段落功能",
+        "主题句",
+        "衔接词"
+      ],
+      "evidence": [
+        "用结构图还原一篇说明文",
+        "解释某段举例与中心问题的关系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:structure#summarize-paragraphs",
+          "name": "提炼段意",
+          "nameEn": "Summarize paragraphs"
+        },
+        {
+          "id": "cn:en:g10:structure#recognize-text-patterns",
+          "name": "识别篇章模式",
+          "nameEn": "Recognize text patterns"
+        },
+        {
+          "id": "cn:en:g10:structure#determine-paragraph-roles",
+          "name": "判断段落功能",
+          "nameEn": "Determine paragraph roles"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:gist",
+          "strength": "hard",
+          "reason": "整体主旨为分析段落作用提供参照"
+        },
+        {
+          "id": "cn:en:g8:adverbials",
+          "strength": "hard",
+          "reason": "句内逻辑可延伸到段落之间"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:passive-aspect",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一下·必修第二册·被动语态",
+      "name": "进行时与完成时的被动语态",
+      "nameEn": "Progressive and Perfect Passive Forms",
+      "description": "区别正在进行和已经完成的被动动作，正确排列助动词、being或been和过去分词。",
+      "keywords": [
+        "现在进行时被动",
+        "现在完成时被动",
+        "being done",
+        "been done"
+      ],
+      "evidence": [
+        "按工程进度区分正在修建和已经建成",
+        "把两种主动句改为保留原时态的被动句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:passive-aspect#determine-action-status",
+          "name": "判断动作进度",
+          "nameEn": "Determine action status"
+        },
+        {
+          "id": "cn:en:g10:passive-aspect#order-auxiliaries",
+          "name": "排列助动词",
+          "nameEn": "Order auxiliaries"
+        },
+        {
+          "id": "cn:en:g10:passive-aspect#preserve-tense-in-passives",
+          "name": "保持时态改写",
+          "nameEn": "Preserve tense in passives"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:passive",
+          "strength": "hard",
+          "reason": "被动结构保留过去分词"
+        },
+        {
+          "id": "cn:en:g9:tense-review",
+          "strength": "hard",
+          "reason": "先确定动作状态再安排助动词"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:participles",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一下·必修第二、三册·分词用法",
+      "name": "现在分词与过去分词作定语和状语",
+      "nameEn": "Participles as Modifiers and Adverbials",
+      "description": "识别分词的逻辑主语，依据主动、被动或完成意义选择形式，将合适的从句压缩为分词短语。",
+      "keywords": [
+        "非谓语动词",
+        "现在分词",
+        "过去分词",
+        "逻辑主语"
+      ],
+      "evidence": [
+        "将一个定语从句改成分词短语",
+        "指出一处分词状语的逻辑主语错误"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:participles#find-the-implied-subject",
+          "name": "定位逻辑主语",
+          "nameEn": "Find the implied subject"
+        },
+        {
+          "id": "cn:en:g10:participles#determine-semantic-relations",
+          "name": "判断语义关系",
+          "nameEn": "Determine semantic relations"
+        },
+        {
+          "id": "cn:en:g10:participles#reduce-clauses",
+          "name": "改写从句",
+          "nameEn": "Reduce clauses"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:relative-adv",
+          "strength": "soft",
+          "reason": "从完整定语从句判断修饰关系"
+        },
+        {
+          "id": "cn:en:g9:passive",
+          "strength": "hard",
+          "reason": "分词选择常取决于主动或被动关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:modal-perfect",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一下·必修第三册·情态动词与语境拓展",
+      "name": "情态动词表推测与过去推断",
+      "nameEn": "Modal Deductions about the Present and Past",
+      "description": "根据信息充分程度选择must、might或can't，比较对现在的推测与对往事的推测。",
+      "keywords": [
+        "情态动词",
+        "推测",
+        "must have done",
+        "might have done"
+      ],
+      "evidence": [
+        "为三种证据强度选择推测表达",
+        "将现在推测改为对过去事件的推断"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:modal-perfect#assess-certainty",
+          "name": "评估确定程度",
+          "nameEn": "Assess certainty"
+        },
+        {
+          "id": "cn:en:g10:modal-perfect#distinguish-deduction-times",
+          "name": "区分推测时间",
+          "nameEn": "Distinguish deduction times"
+        },
+        {
+          "id": "cn:en:g10:modal-perfect#build-modal-perfects",
+          "name": "构成完成形式",
+          "nameEn": "Build modal perfects"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:modals",
+          "strength": "hard",
+          "reason": "情态动词表达说话人的判断"
+        },
+        {
+          "id": "cn:en:g8:perfect",
+          "strength": "hard",
+          "reason": "have加过去分词可表达先于当前的动作"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:listening-inference-and-speaking",
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一下·必修·Listening and Talking·观点交流",
+      "name": "英语听力中的意图推断与讨论回应",
+      "nameEn": "Inferring Speaker Intent and Responding in English Discussions",
+      "description": "结合措辞、重音、停顿和上下文推断说话者的态度，把听到的事实与推测分开，先向对方求证再回应。",
+      "keywords": [
+        "听力推断",
+        "口语互动",
+        "说话意图",
+        "语气",
+        "澄清",
+        "观点回应"
+      ],
+      "evidence": [
+        "听两段措辞相近的评论，引用原话和语气线索解释哪位发言者有所保留",
+        "讨论社团方案时先概括同伴的顾虑，用澄清问句求证，再根据回答修改建议"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:listening-inference-and-speaking#separate-fact-and-inference",
+          "name": "区分明示信息与推断",
+          "nameEn": "Distinguish explicit information from inference"
+        },
+        {
+          "id": "cn:en:g10:listening-inference-and-speaking#infer-stance",
+          "name": "结合语境与语气判断态度",
+          "nameEn": "Infer stance from context and tone"
+        },
+        {
+          "id": "cn:en:g10:listening-inference-and-speaking#check-interpretations",
+          "name": "转述观点并求证",
+          "nameEn": "Paraphrase and check interpretations"
+        },
+        {
+          "id": "cn:en:g10:listening-inference-and-speaking#respond-with-reasons",
+          "name": "回应异议并说明理由",
+          "nameEn": "Address objections with reasons"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:listening",
+          "strength": "hard",
+          "reason": "先听辨连续语流并记录关键信息，才能核对推断的依据"
+        },
+        {
+          "id": "cn:en:g10:prosody",
+          "strength": "soft",
+          "reason": "重音和停顿能提示说话者强调的内容"
+        },
+        {
+          "id": "cn:en:g8:invitation",
+          "strength": "soft",
+          "reason": "从协商具体安排过渡到澄清不同意见"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:ellipsis",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一下·必修第三册·省略",
+      "name": "英语省略句与语义还原",
+      "nameEn": "Ellipsis and Recovery of Meaning in English",
+      "description": "从并列、问答和状语从句中还原省略成分，检查省略后主语和语义是否清楚。",
+      "keywords": [
+        "省略句",
+        "并列结构",
+        "状语从句",
+        "省略还原"
+      ],
+      "evidence": [
+        "补全一段简短回答中的省略成分",
+        "将合适的时间状语从句改为省略结构"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:ellipsis#identify-omissions",
+          "name": "辨认省略",
+          "nameEn": "Identify omissions"
+        },
+        {
+          "id": "cn:en:g10:ellipsis#restore-missing-elements",
+          "name": "还原成分",
+          "nameEn": "Restore missing elements"
+        },
+        {
+          "id": "cn:en:g10:ellipsis#check-for-ambiguity",
+          "name": "检验歧义",
+          "nameEn": "Check for ambiguity"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:patterns",
+          "strength": "hard",
+          "reason": "完整句型是还原成分的依据"
+        },
+        {
+          "id": "cn:en:g8:adverbials",
+          "strength": "hard",
+          "reason": "省略条件与从句结构有关"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g10:mail",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高一下·必修·Reading for Writing·邮件交流",
+      "name": "英文应用文的邮件格式与语气",
+      "nameEn": "English Email Format and Tone",
+      "description": "根据收件人和交际目的安排主题、开头、正文和结尾，恰当提出请求或建议。",
+      "keywords": [
+        "应用文",
+        "英文邮件",
+        "请求",
+        "语气",
+        "email"
+      ],
+      "evidence": [
+        "为咨询邮件写明确的主题和开头",
+        "把直接命令改成适合收件人的请求"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g10:mail#identify-the-audience",
+          "name": "辨认受众",
+          "nameEn": "Identify the audience"
+        },
+        {
+          "id": "cn:en:g10:mail#structure-an-email",
+          "name": "安排邮件结构",
+          "nameEn": "Structure an email"
+        },
+        {
+          "id": "cn:en:g10:mail#adjust-formality",
+          "name": "调整礼貌程度",
+          "nameEn": "Adjust formality"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:invitation",
+          "strength": "hard",
+          "reason": "邀请和回复已有交际目的与格式"
+        },
+        {
+          "id": "cn:en:g9:exam-writing",
+          "strength": "hard",
+          "reason": "按任务组织要点可防止遗漏"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:nondefining",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二上·选择性必修第一册·非限制性定语从句",
+      "name": "非限制性定语从句与整句指代",
+      "nameEn": "Non-Defining Relatives and Sentential Which",
+      "description": "用逗号标示补充信息，区分限定与补充说明，判断which指向名词还是前面整件事。",
+      "keywords": [
+        "非限制性定语从句",
+        "which",
+        "whose",
+        "逗号"
+      ],
+      "evidence": [
+        "解释一组句子加逗号前后的意义变化",
+        "用which从句评论前述事件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:nondefining#distinguish-supplementary-information",
+          "name": "辨别信息性质",
+          "nameEn": "Distinguish supplementary information"
+        },
+        {
+          "id": "cn:en:g11:nondefining#choose-relative-words",
+          "name": "选用关系词",
+          "nameEn": "Choose relative words"
+        },
+        {
+          "id": "cn:en:g11:nondefining#recognize-clause-reference",
+          "name": "判断整句指代",
+          "nameEn": "Recognize clause reference"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:relative-adv",
+          "strength": "hard",
+          "reason": "比较两种定语从句的关系词与功能"
+        },
+        {
+          "id": "cn:en:g8:context",
+          "strength": "soft",
+          "reason": "前文语意决定which的指向"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:nominal",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二上·选择性必修·主语、表语与宾语从句",
+      "name": "英语名词性从句的类型与引导词",
+      "nameEn": "Noun Clauses and Their Connectors",
+      "description": "识别主语、宾语、表语和同位语从句，依据句法空缺和语意选择that、what或whether等。",
+      "keywords": [
+        "名词性从句",
+        "主语从句",
+        "表语从句",
+        "同位语从句",
+        "what"
+      ],
+      "evidence": [
+        "比较that和what引导主语从句的条件",
+        "解释同位语从句与定语从句的差异",
+        "在含形式主语it的句子中找出真正的主语从句"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:nominal#classify-noun-clauses",
+          "name": "判断从句功能",
+          "nameEn": "Classify noun clauses"
+        },
+        {
+          "id": "cn:en:g11:nominal#distinguish-connectors",
+          "name": "辨析连接词",
+          "nameEn": "Distinguish connectors"
+        },
+        {
+          "id": "cn:en:g11:nominal#contrast-content-and-relative-clauses",
+          "name": "区分同位与修饰",
+          "nameEn": "Contrast content and relative clauses"
+        },
+        {
+          "id": "cn:en:g11:nominal#evaluate-formal-it",
+          "name": "辨认形式主语和形式宾语it",
+          "nameEn": "Recognize anticipatory it"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:object",
+          "strength": "hard",
+          "reason": "宾语从句是名词性从句的一类"
+        },
+        {
+          "id": "cn:en:g10:patterns",
+          "strength": "hard",
+          "reason": "主语和表语位置决定从句功能"
+        },
+        {
+          "id": "cn:en:g9:relative",
+          "strength": "hard",
+          "reason": "比较同位语从句要识别修饰关系"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:advanced-tense",
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二上·选择性必修第一、二册·时态",
+      "name": "将来进行时与现在完成进行时",
+      "nameEn": "Future Continuous and Present Perfect Continuous",
+      "description": "借时间轴区分将来某时正在进行的动作和持续到现在或刚结束的活动，比较关注过程与结果的区别。",
+      "keywords": [
+        "将来进行时",
+        "现在完成进行时",
+        "will be doing",
+        "have been doing"
+      ],
+      "evidence": [
+        "说明将来某一时刻正在做什么",
+        "比较完成时与完成进行时在同一情境下的侧重点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:advanced-tense#locate-time-intervals",
+          "name": "定位时间区间",
+          "nameEn": "Locate time intervals"
+        },
+        {
+          "id": "cn:en:g11:advanced-tense#combine-tense-and-aspect",
+          "name": "组合时态形式",
+          "nameEn": "Combine tense and aspect"
+        },
+        {
+          "id": "cn:en:g11:advanced-tense#contrast-process-and-result",
+          "name": "比较过程与结果",
+          "nameEn": "Contrast process and result"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:tense-review",
+          "strength": "hard",
+          "reason": "组合时态建立在参照点与动作状态的区分上"
+        },
+        {
+          "id": "cn:en:g10:passive-aspect",
+          "strength": "soft",
+          "reason": "排列多项助动词的经验可迁移"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:verbals",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二上·选择性必修·非谓语动词整合",
+      "name": "非谓语动词的时态、语态与句法功能",
+      "nameEn": "Form, Voice and Function of Non-Finite Verbs",
+      "description": "先辨谓语与非谓语，再据句法功能、逻辑主语和动作先后选择不定式、动名词或分词形式。",
+      "keywords": [
+        "非谓语动词",
+        "不定式",
+        "分词",
+        "动名词",
+        "完成式"
+      ],
+      "evidence": [
+        "在长句中区分谓语和非谓语",
+        "说明一处完成式分词表示的先后关系",
+        "改写逻辑主语与主句主语不一致的分词短语"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:verbals#locate-finite-verbs",
+          "name": "定位谓语",
+          "nameEn": "Locate finite verbs"
+        },
+        {
+          "id": "cn:en:g11:verbals#determine-syntactic-function",
+          "name": "判断功能",
+          "nameEn": "Determine syntactic function"
+        },
+        {
+          "id": "cn:en:g11:verbals#check-voice",
+          "name": "核对主动被动",
+          "nameEn": "Check voice"
+        },
+        {
+          "id": "cn:en:g11:verbals#compare-relative-time",
+          "name": "区分动作先后",
+          "nameEn": "Compare relative time"
+        },
+        {
+          "id": "cn:en:g11:verbals#revise-dangling-modifiers",
+          "name": "修正悬垂修饰语",
+          "nameEn": "Revise dangling modifiers"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:participles",
+          "strength": "hard",
+          "reason": "分词的逻辑主语决定语态"
+        },
+        {
+          "id": "cn:en:g9:gerund",
+          "strength": "hard",
+          "reason": "宾语搭配影响动名词和不定式的选择"
+        },
+        {
+          "id": "cn:en:g9:past-perfect",
+          "strength": "soft",
+          "reason": "相对时间有助于理解先行动作"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:inference",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二上·选择性必修·观点类语篇阅读",
+      "name": "高中英语阅读的观点、态度与推断",
+      "nameEn": "Stance, Tone and Inference in English Reading",
+      "description": "从评价词、引用和转折辨析不同声音，依据上下文判断作者态度与推断边界。",
+      "keywords": [
+        "阅读理解",
+        "作者态度",
+        "推断",
+        "观点",
+        "tone"
+      ],
+      "evidence": [
+        "标出属于被引者的观点",
+        "用两处语言证据排除过度推断"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:inference#separate-voices",
+          "name": "区分声音",
+          "nameEn": "Separate voices"
+        },
+        {
+          "id": "cn:en:g11:inference#identify-evaluative-language",
+          "name": "辨认态度词",
+          "nameEn": "Identify evaluative language"
+        },
+        {
+          "id": "cn:en:g11:inference#constrain-inferences",
+          "name": "限制推断",
+          "nameEn": "Constrain inferences"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g9:exam-reading",
+          "strength": "hard",
+          "reason": "从证据推断态度是区分立场的基础"
+        },
+        {
+          "id": "cn:en:g10:structure",
+          "strength": "hard",
+          "reason": "段落功能可提示作者是否赞同引文"
+        },
+        {
+          "id": "cn:en:g10:listening-inference-and-speaking",
+          "strength": "soft",
+          "reason": "把区分明示信息与推断的听力策略迁移到观点类阅读中"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:unreal",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "人教版高中英语·高二下·语法拓展·假设与愿望",
+      "name": "虚拟语气与非真实条件句",
+      "nameEn": "Unreal Conditionals and Wishes in English",
+      "description": "区分现实条件与假设，按现在或过去的相反事实搭配条件句和主句，理解wish后的形式。",
+      "keywords": [
+        "虚拟语气",
+        "非真实条件句",
+        "if",
+        "wish",
+        "would have done",
+        "subjunctive mood"
+      ],
+      "evidence": [
+        "把过去的遗憾改写成假设句",
+        "解释同一句中两个动词形式所指的时间"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:unreal#identify-counterfactuals",
+          "name": "辨别假设",
+          "nameEn": "Identify counterfactuals"
+        },
+        {
+          "id": "cn:en:g11:unreal#match-time-frames",
+          "name": "匹配时间",
+          "nameEn": "Match time frames"
+        },
+        {
+          "id": "cn:en:g11:unreal#express-unreal-wishes",
+          "name": "表达愿望",
+          "nameEn": "Express unreal wishes"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:conditions",
+          "strength": "hard",
+          "reason": "真实条件句提供语义对照"
+        },
+        {
+          "id": "cn:en:g9:past-perfect",
+          "strength": "hard",
+          "reason": "过去相反事实的条件从句常用过去完成时"
+        },
+        {
+          "id": "cn:en:g10:modal-perfect",
+          "strength": "hard",
+          "reason": "主句可用情态动词完成形式"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:focus",
+      "subject": "English",
+      "domain": "SyntaxAndClauses",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "人教版高中英语·高二下·语法拓展·信息焦点",
+      "name": "英语倒装句与强调句",
+      "nameEn": "Inversion and Cleft Sentences in English",
+      "description": "将带否定意义的副词置于句首构成部分倒装，用强调句突出特定成分，再还原为常规语序检验。",
+      "keywords": [
+        "倒装",
+        "部分倒装",
+        "强调句",
+        "not until",
+        "it is…that"
+      ],
+      "evidence": [
+        "把never置于句首并调整助动词",
+        "分别强调原句中的时间和宾语"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:focus#find-inversion-triggers",
+          "name": "识别触发词",
+          "nameEn": "Find inversion triggers"
+        },
+        {
+          "id": "cn:en:g11:focus#move-auxiliaries",
+          "name": "调整助动词",
+          "nameEn": "Move auxiliaries"
+        },
+        {
+          "id": "cn:en:g11:focus#build-cleft-sentences",
+          "name": "构造强调句",
+          "nameEn": "Build cleft sentences"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g7:questions",
+          "strength": "hard",
+          "reason": "部分倒装借用助动词前置的语序"
+        },
+        {
+          "id": "cn:en:g10:patterns",
+          "strength": "hard",
+          "reason": "强调前须找准被强调成分"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:long",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二下·选择性必修·复杂语篇精读",
+      "name": "英语长难句的主干与嵌套结构",
+      "nameEn": "Parsing Long English Sentences with Embedded Clauses",
+      "description": "从限定动词和连接词入手划出从句边界，分离插入语与非谓语结构，按层次复述句意。",
+      "keywords": [
+        "长难句",
+        "主干",
+        "嵌套从句",
+        "插入语",
+        "非谓语"
+      ],
+      "evidence": [
+        "给含两层从句的句子标出主干",
+        "还原省略后用简句转述主要信息"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:long#bracket-clauses",
+          "name": "划分从句",
+          "nameEn": "Bracket clauses"
+        },
+        {
+          "id": "cn:en:g11:long#isolate-modifiers",
+          "name": "剥离修饰语",
+          "nameEn": "Isolate modifiers"
+        },
+        {
+          "id": "cn:en:g11:long#recover-the-matrix-clause",
+          "name": "还原主干",
+          "nameEn": "Recover the matrix clause"
+        },
+        {
+          "id": "cn:en:g11:long#integrate-meaning",
+          "name": "整合句义",
+          "nameEn": "Integrate meaning"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g11:nominal",
+          "strength": "hard",
+          "reason": "名词性从句可以占据主干位置"
+        },
+        {
+          "id": "cn:en:g11:nondefining",
+          "strength": "hard",
+          "reason": "补充说明可与核心信息分离"
+        },
+        {
+          "id": "cn:en:g11:verbals",
+          "strength": "hard",
+          "reason": "非谓语不能误判为主句谓语"
+        },
+        {
+          "id": "cn:en:g10:ellipsis",
+          "strength": "soft",
+          "reason": "补足省略有助于理解简化结构"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g11:story-tools",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高二下·选择性必修·叙事写作",
+      "name": "英语叙事中的动作链与情绪描写",
+      "nameEn": "Action Sequences and Emotion in English Stories",
+      "description": "用具体动作、对话和环境细节呈现情绪转变，保持叙述人称和时间一致。",
+      "keywords": [
+        "英语叙事",
+        "动作链",
+        "情绪描写",
+        "对话"
+      ],
+      "evidence": [
+        "把一个概括性动作展开为三个连贯动作",
+        "用行为细节表现紧张而不直说情绪"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g11:story-tools#sequence-actions",
+          "name": "拆分动作",
+          "nameEn": "Sequence actions"
+        },
+        {
+          "id": "cn:en:g11:story-tools#show-reactions",
+          "name": "描写反应",
+          "nameEn": "Show reactions"
+        },
+        {
+          "id": "cn:en:g11:story-tools#integrate-dialogue",
+          "name": "衔接对话",
+          "nameEn": "Integrate dialogue"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:en:g6:trip",
+          "strength": "hard",
+          "reason": "按时间组织经历是叙事基础"
+        },
+        {
+          "id": "cn:en:g11:verbals",
+          "strength": "soft",
+          "reason": "分词结构可表现伴随动作"
+        },
+        {
+          "id": "cn:en:g10:families",
+          "strength": "soft",
+          "reason": "精确选词有助于区分情绪强度"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:lexis",
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三上·高考复习·词汇与语篇",
+      "name": "高考英语熟词生义与语块辨析",
+      "nameEn": "Less Familiar Word Senses and Lexical Chunks",
+      "description": "在真实语境中辨认熟词的新义和短语动词的整体意义，用句法位置与搭配验证判断。",
+      "keywords": [
+        "熟词生义",
+        "语块",
+        "短语动词",
+        "一词多义",
+        "搭配"
+      ],
+      "evidence": [
+        "依据宾语判断动词的非常用义",
+        "用近义表达替换一处短语动词并保持句意"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:lexis#identify-lexical-chunks",
+          "name": "识别语块",
+          "nameEn": "Identify lexical chunks"
+        },
+        {
+          "id": "cn:en:g12:lexis#infer-unfamiliar-senses",
+          "name": "推断新义",
+          "nameEn": "Infer unfamiliar senses"
+        },
+        {
+          "id": "cn:en:g12:lexis#confirm-by-paraphrasing",
+          "name": "替换验证",
+          "nameEn": "Confirm by paraphrasing"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:families",
+          "strength": "hard",
+          "reason": "辨析词性与搭配是判断新义的依据"
+        },
+        {
+          "id": "cn:en:g11:long",
+          "strength": "hard",
+          "reason": "分清修饰和支配关系能避免逐词误读"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:gaps",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三上·高考复习·阅读七选五",
+      "name": "英语阅读七选五的篇章衔接",
+      "nameEn": "Cohesion in Five-of-Seven Reading Tasks",
+      "description": "依据空格位置判断缺句功能，利用代词、词汇复现和逻辑关系匹配选项并核实上下文。",
+      "keywords": [
+        "七选五",
+        "衔接",
+        "指代",
+        "词汇复现",
+        "篇章结构"
+      ],
+      "evidence": [
+        "解释段首空需要哪类句子",
+        "用空前空后两处证据排除干扰项"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:gaps#predict-sentence-function",
+          "name": "判断缺句功能",
+          "nameEn": "Predict sentence function"
+        },
+        {
+          "id": "cn:en:g12:gaps#trace-cohesive-ties",
+          "name": "追踪衔接线索",
+          "nameEn": "Trace cohesive ties"
+        },
+        {
+          "id": "cn:en:g12:gaps#check-both-sides",
+          "name": "双向验证",
+          "nameEn": "Check both sides"
+        },
+        {
+          "id": "cn:en:g12:gaps#eliminate-distractors",
+          "name": "排除主题相同但逻辑不合的选项",
+          "nameEn": "Reject logically inconsistent options"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:structure",
+          "strength": "hard",
+          "reason": "段落功能决定缺句可能承担的任务"
+        },
+        {
+          "id": "cn:en:g8:context",
+          "strength": "hard",
+          "reason": "指代和复现能够连接相邻句子"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:grammar",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三上·高考复习·语法填空",
+      "name": "高考英语语法填空的句法与语境",
+      "nameEn": "Syntax and Context in Gaokao Grammar Gap-Filling",
+      "description": "区分有提示词和无提示词的空格，从句法成分、词形、时态语态和上下文逐项验证。",
+      "keywords": [
+        "语法填空",
+        "词性转换",
+        "谓语",
+        "非谓语",
+        "连接词"
+      ],
+      "evidence": [
+        "指出一个动词空为何需要非谓语",
+        "为无提示词空格解释连接词选择",
+        "跨过主语后的修饰语选对谓语动词的数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:grammar#determine-gap-function",
+          "name": "分析空格功能",
+          "nameEn": "Determine gap function"
+        },
+        {
+          "id": "cn:en:g12:grammar#derive-word-forms",
+          "name": "推导词形",
+          "nameEn": "Derive word forms"
+        },
+        {
+          "id": "cn:en:g12:grammar#verify-contextual-fit",
+          "name": "核验语境",
+          "nameEn": "Verify contextual fit"
+        },
+        {
+          "id": "cn:en:g12:grammar#check-agreement",
+          "name": "检查主谓一致与名词单复数",
+          "nameEn": "Check agreement and noun number"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g11:long",
+          "strength": "hard",
+          "reason": "先划分句子结构再判断空格功能"
+        },
+        {
+          "id": "cn:en:g10:families",
+          "strength": "hard",
+          "reason": "提示词可能需要派生变化"
+        },
+        {
+          "id": "cn:en:g9:tense-review",
+          "strength": "hard",
+          "reason": "谓语空须核对时态语态"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:continuation-plan",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三上·高考写作·读后续写审题",
+      "name": "英语读后续写的伏笔与情节设计",
+      "nameEn": "Finding Clues and Planning a Story Continuation",
+      "description": "从原文提取人物目标、矛盾和伏笔，结合两段首句倒推各段必须发生的事件。",
+      "keywords": [
+        "读后续写",
+        "伏笔",
+        "段首句",
+        "情节设计"
+      ],
+      "evidence": [
+        "列出原文中可回收的两处线索",
+        "根据第二段首句推断第一段应达到的情境"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:continuation-plan#trace-character-goals",
+          "name": "追踪人物目标",
+          "nameEn": "Trace character goals"
+        },
+        {
+          "id": "cn:en:g12:continuation-plan#interpret-paragraph-openings",
+          "name": "解读段首句",
+          "nameEn": "Interpret paragraph openings"
+        },
+        {
+          "id": "cn:en:g12:continuation-plan#plan-plot-transitions",
+          "name": "设计情节桥梁",
+          "nameEn": "Plan plot transitions"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g11:inference",
+          "strength": "hard",
+          "reason": "从细节推断人物动机能约束情节"
+        },
+        {
+          "id": "cn:en:g11:story-tools",
+          "strength": "soft",
+          "reason": "连续动作能把情节节点连接起来"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:advanced-cloze",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三下·高考复习·完形填空",
+      "name": "高考英语完形填空的叙事逻辑",
+      "nameEn": "Narrative Logic in Gaokao Cloze Tests",
+      "description": "追踪人物动机、态度变化和因果关系，比较近义选项的语义强度与搭配限制。",
+      "keywords": [
+        "高考完形填空",
+        "情感线",
+        "语义辨析",
+        "因果关系"
+      ],
+      "evidence": [
+        "找出决定前文选词的后文转折",
+        "比较两个近义动词与人物动机的契合度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:advanced-cloze#trace-emotional-shifts",
+          "name": "梳理情感线",
+          "nameEn": "Trace emotional shifts"
+        },
+        {
+          "id": "cn:en:g12:advanced-cloze#compare-semantic-intensity",
+          "name": "比较语义强度",
+          "nameEn": "Compare semantic intensity"
+        },
+        {
+          "id": "cn:en:g12:advanced-cloze#check-plot-consistency",
+          "name": "核查情节一致性",
+          "nameEn": "Check plot consistency"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g8:cloze",
+          "strength": "hard",
+          "reason": "基本搭配和复现线索缩小选项范围"
+        },
+        {
+          "id": "cn:en:g12:lexis",
+          "strength": "hard",
+          "reason": "语块和熟词新义决定语境适配度"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:exam-texts",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三下·高考复习·阅读理解",
+      "name": "高考英语多体裁阅读与证据定位",
+      "nameEn": "Reading across Genres on the Gaokao",
+      "description": "按应用文、记叙文、说明文和议论文的结构选择阅读方法，识别同义改写和范围变化。",
+      "keywords": [
+        "高考阅读理解",
+        "应用文",
+        "说明文",
+        "议论文",
+        "同义改写"
+      ],
+      "evidence": [
+        "从活动公告中核对两项报名条件",
+        "指出一项推断如何扩大原文范围"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:exam-texts#identify-genre",
+          "name": "识别体裁",
+          "nameEn": "Identify genre"
+        },
+        {
+          "id": "cn:en:g12:exam-texts#locate-evidence",
+          "name": "定位证据",
+          "nameEn": "Locate evidence"
+        },
+        {
+          "id": "cn:en:g12:exam-texts#compare-scope",
+          "name": "比对选项范围",
+          "nameEn": "Compare scope"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g11:inference",
+          "strength": "hard",
+          "reason": "推断不能超过文本证据"
+        },
+        {
+          "id": "cn:en:g11:long",
+          "strength": "hard",
+          "reason": "还原长句能准确比较选项与原文"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:applied",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三下·高考写作·应用文",
+      "name": "高考英语应用文的任务落实与修订",
+      "nameEn": "Writing and Revising Practical Texts for the Gaokao",
+      "description": "明确通知、投稿或邮件的对象与目的，按要点组织信息，在规定篇幅内校订格式和语气。",
+      "keywords": [
+        "高考应用文",
+        "通知",
+        "投稿",
+        "邮件",
+        "语体"
+      ],
+      "evidence": [
+        "将同一活动改写成通知和邀请邮件",
+        "按任务清单检查遗漏与语气"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:applied#analyze-the-writing-task",
+          "name": "拆解写作任务",
+          "nameEn": "Analyze the writing task"
+        },
+        {
+          "id": "cn:en:g12:applied#match-genre-conventions",
+          "name": "匹配文体",
+          "nameEn": "Match genre conventions"
+        },
+        {
+          "id": "cn:en:g12:applied#edit-for-concision",
+          "name": "精简措辞",
+          "nameEn": "Edit for concision"
+        },
+        {
+          "id": "cn:en:g12:applied#verify-required-details",
+          "name": "逐项核对交际要点",
+          "nameEn": "Verify required details"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g10:mail",
+          "strength": "hard",
+          "reason": "交际对象决定称呼和请求方式"
+        },
+        {
+          "id": "cn:en:g10:structure",
+          "strength": "hard",
+          "reason": "段落功能帮助安排信息顺序"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:continuation",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三下·高考写作·读后续写成篇",
+      "name": "英语读后续写的段间衔接与收束",
+      "nameEn": "Connecting and Concluding a Story Continuation",
+      "description": "承接给定段首句展开行动和反应，让第二段自然接续第一段并在结尾回应原文线索。",
+      "keywords": [
+        "读后续写",
+        "段间衔接",
+        "情节闭合",
+        "语言风格"
+      ],
+      "evidence": [
+        "写出能接上第二段首句的第一段结尾",
+        "检查结局是否呼应原文且符合人物性格",
+        "对照原文核对续写的人称、时态和人物称谓"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:continuation#continue-from-the-opening",
+          "name": "承接开头",
+          "nameEn": "Continue from the opening"
+        },
+        {
+          "id": "cn:en:g12:continuation#link-paragraphs",
+          "name": "衔接段落",
+          "nameEn": "Link paragraphs"
+        },
+        {
+          "id": "cn:en:g12:continuation#resolve-earlier-clues",
+          "name": "回收线索",
+          "nameEn": "Resolve earlier clues"
+        },
+        {
+          "id": "cn:en:g12:continuation#check-narrative-perspective",
+          "name": "校对叙述视角",
+          "nameEn": "Check narrative perspective"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g12:continuation-plan",
+          "strength": "hard",
+          "reason": "续写须落实两段之间的情节安排"
+        },
+        {
+          "id": "cn:en:g11:story-tools",
+          "strength": "hard",
+          "reason": "用动作和情绪反应推动故事"
+        }
+      ]
+    },
+    {
+      "id": "cn:en:g12:polish",
+      "subject": "English",
+      "domain": "ReadingAndWriting",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中英语·高三下·高考写作·综合修改",
+      "name": "英语写作的句式变化与自主校订",
+      "nameEn": "Sentence Variety and Self-Editing in English Writing",
+      "description": "按信息重点调整句式，检查修饰关系、人称、标点和连贯性，避免改写造成歧义。",
+      "keywords": [
+        "英语写作",
+        "句式变化",
+        "校订",
+        "连贯性",
+        "语法检查"
+      ],
+      "evidence": [
+        "合并两句重复表达并保留原意",
+        "标出一处指代不清和一处逻辑主语错误并修正"
+      ],
+      "subskills": [
+        {
+          "id": "cn:en:g12:polish#spot-repetition",
+          "name": "诊断重复",
+          "nameEn": "Spot repetition"
+        },
+        {
+          "id": "cn:en:g12:polish#shift-emphasis",
+          "name": "调整信息重点",
+          "nameEn": "Shift emphasis"
+        },
+        {
+          "id": "cn:en:g12:polish#check-grammar",
+          "name": "核对语法",
+          "nameEn": "Check grammar"
+        },
+        {
+          "id": "cn:en:g12:polish#review-coherence",
+          "name": "通读连贯性",
+          "nameEn": "Review coherence"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:en:g12:applied",
+          "strength": "soft",
+          "reason": "应用文任务为精简句子提供标准"
+        },
+        {
+          "id": "cn:en:g11:verbals",
+          "strength": "hard",
+          "reason": "改写分词短语时需核对逻辑主语"
+        },
+        {
+          "id": "cn:en:g11:focus",
+          "strength": "soft",
+          "reason": "倒装或强调可用于突出关键信息"
+        }
+      ]
+    }
+  ]
+}

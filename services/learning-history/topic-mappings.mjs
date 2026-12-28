@@ -1,20 +1,17 @@
+import { TOPIC_TAXONOMY } from "./topic-catalog.mjs";
+
 // Which knowledge-map topics each published course pack teaches, objective by
 // objective. Content references are pinned to the published archive (its
 // SHA-256 and entry file), not a mutable course name. Client requests cannot
 // change these entries.
-//
-// 2026-10-26: the user decided course packs are judged by the model, the
-// same way generated lessons are, instead of waiting for a human editorial
-// review; the agent read each pack's narration and tasks and chose the
-// topics, recorded in docs/COURSE_PACK_TOPIC_MAPPINGS.md. Packs whose content
-// has no topic in the catalog (unit-circle trigonometry, multivariable
-// surfaces) are left out until high-school topics are added.
-const TAXONOMY = { repository: "https://github.com/withmarbleapp/os-taxonomy", commit: "c7ed549758d9fb430c4af54886c658e78162a0b1", topics_sha256: "15806a0b74445c52651e84c882104f630eb96ea9195c0befe8469587a0180fc0" };
+const { repository, commit, catalog_sha256 } = TOPIC_TAXONOMY;
+const TAXONOMY = { repository, commit, catalog_sha256 };
+
 /** Beat ids of one pack: `beats(section, count)` → its first `count` moments. */
 const beatsOf = prefix => (section, count) => Array.from({ length: count },
   (_, i) => `${prefix}:step:section-${String(section).padStart(2, "0")}:beat:moment-${String(i + 1).padStart(2, "0")}`);
 
-const LINEAR_GRAPHS = "mt_WBdHkc2HTf", PLOTTING_LINEAR = "mt_-3udyo6VyB", PROPORTION_GRAPHS = "mt_FspV_imUGK", SIMULTANEOUS = "mt_mqgu72aCMz";
+const LINEAR_GRAPHS = "cn:math:g8:linear-functions", PLOTTING_LINEAR = "cn:math:g8:linear-functions", PROPORTION_GRAPHS = "cn:math:g8:proportional-functions", SIMULTANEOUS = "cn:math:g8:linear-function-and-systems";
 
 const slope = beatsOf("slope-and-intercept-0.1.8");
 const intro = beatsOf("linear-intro-and-slope-0.1.1");

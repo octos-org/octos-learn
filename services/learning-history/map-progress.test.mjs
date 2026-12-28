@@ -11,7 +11,7 @@ const at = (day, hour = 8) => `2026-10-${String(day).padStart(2, "0")}T${String(
 const beat = (id, index, { run = "run-1", day = 21 } = {}) => ({ version: 1, id, kind: "beat_completed", occurred_at: at(day), device_id: "tv",
   session_id: `board-${run}`, run_id: run, log_id: `log-${run}`, course: candidate.course,
   data: { step_id: candidate.required_beats[index].split(":beat:")[0], beat_id: candidate.required_beats[index], presentation: "text" } });
-// section-02-task-01 belongs to the gradient objective (mt_WBdHkc2HTf).
+// section-02-task-01 belongs to the gradient objective (cn:math:g8:linear-functions).
 const attempt = (id, { result = "failed", hints = 0, day = 21, run = "run-1" } = {}) => ({ ...beat(id, 2, { run, day }), kind: "task_attempt",
   data: { task_id: "section-02-task-01", operation_id: id, result, hints_used: hints, value: 1 } });
 
@@ -32,17 +32,16 @@ test("the map shows only topics with associated facts, from an approved mapping,
     assert.deepEqual(queryLearningMap(store, "alice", {}, pending).topics, []);
     const map = queryLearningMap(store, "alice", {}, approved);
     assert.equal(map.rules_version, "map-states-v1");
-    assert.equal(map.taxonomy.commit, "c7ed549758d9fb430c4af54886c658e78162a0b1");
-    const slope = map.topics.find(topic => topic.topic_id === "mt_WBdHkc2HTf");
+    assert.equal(map.taxonomy.commit, "cn-k12-v1");
+    const slope = map.topics.find(topic => topic.topic_id === "cn:math:g8:linear-functions");
     assert.equal(slope.state, "practising");
     assert.equal(slope.subject, "Mathematics");
     assert.deepEqual(slope.evidence, { played_beats: 2, runs: 2, task_attempts: 1, unassisted_successes: 0, assisted_successes: 1,
       worksheets: 0, worksheet_attempts: 0, worksheet_correct: 0,
       days: ["2026-10-21", "2026-10-23"], first_at: at(21), last_at: at(23) });
-    // mt_-3udyo6VyB has mapped beats in section 4 only; none were played.
-    assert.equal(map.topics.some(topic => topic.topic_id === "mt_-3udyo6VyB"), false);
+    assert.deepEqual(map.topics.map(topic => topic.topic_id), [slope.topic_id]);
     store.append("alice", [attempt("a2", { result: "succeeded", day: 24, run: "run-3" })]);
-    assert.equal(queryLearningMap(store, "alice", {}, approved).topics.find(topic => topic.topic_id === "mt_WBdHkc2HTf").state, "did-it");
+    assert.equal(queryLearningMap(store, "alice", {}, approved).topics.find(topic => topic.topic_id === "cn:math:g8:linear-functions").state, "did-it");
     assert.equal(queryLearningMap(store, "bob", {}, approved).topics[0].evidence.unassisted_successes, 1);
   } finally { store.close(); }
 });
@@ -54,11 +53,11 @@ test("days follow the learner's local calendar", () => {
 
 test("a saved taught lesson marks its star map topic as taught, without changing its state", () => {
   const store = new HistoryStore(":memory:");
-  const taught = (lesson, version, topic = "mt_WBdHkc2HTf") => ({ version: 1, id: `taught:${lesson}:${version}`, kind: "lesson_taught", occurred_at: at(22), device_id: "learner-lessons",
+  const taught = (lesson, version, topic = "cn:math:g8:linear-functions") => ({ version: 1, id: `taught:${lesson}:${version}`, kind: "lesson_taught", occurred_at: at(22), device_id: "learner-lessons",
     session_id: "learner-lessons", run_id: `taught:${lesson}`, data: { lesson_id: lesson, topic_id: topic, cards: 2, practice_tasks: 0, content_sha256: version.repeat(64) } });
   store.append("alice", [taught("rec-a", "a"), taught("rec-a", "b"), taught("rec-b", "c"), taught("rec-c", "d", "mt_not_in_catalog")]);
   const map = queryLearningMap(store, "alice", {}, approved);
-  assert.deepEqual(map.taught.map(({ topic_id, lessons }) => ({ topic_id, lessons })), [{ topic_id: "mt_WBdHkc2HTf", lessons: 2 }]);
+  assert.deepEqual(map.taught.map(({ topic_id, lessons }) => ({ topic_id, lessons })), [{ topic_id: "cn:math:g8:linear-functions", lessons: 2 }]);
   assert.deepEqual(map.topics, []);
   store.deleteRun("alice", "taught:rec-a");
   assert.equal(queryLearningMap(store, "alice", {}, approved).taught[0].lessons, 1);
@@ -67,7 +66,7 @@ test("a saved taught lesson marks its star map topic as taught, without changing
 
 test("worksheet stars are catalog-bound, owner-scoped and monotone across courses, sheets and corrections", () => {
   const store = new HistoryStore(":memory:");
-  const topic = "mt_WBdHkc2HTf";
+  const topic = "cn:math:g8:linear-functions";
   const sheet = (id, day, correct) => ({ version: 1, id: `worksheet:${id}:${correct * 50}`, kind: "worksheet_settled",
     occurred_at: at(day, 21), device_id: "worksheets", session_id: id, run_id: `worksheet:${id}`,
     data: { worksheet_id: id, mode: "regular", questions: 2, correct, percent: correct * 50,

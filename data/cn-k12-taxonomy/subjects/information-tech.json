@@ -1,0 +1,1725 @@
+{
+  "subject": "InformationTech",
+  "topics": [
+    {
+      "id": "cn:it:g3:digital-devices",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》三年级·在线学习与生活",
+      "name": "数字设备的输入输出与学习文件管理",
+      "nameEn": "Digital Device Input, Output and School File Management",
+      "description": "按照学习任务选择设备，将作品按用途命名、保存和查找。",
+      "keywords": [
+        "输入设备",
+        "输出设备",
+        "文件夹",
+        "文件类型",
+        "保存"
+      ],
+      "evidence": [
+        "为录制和回放声音分别选择设备",
+        "按文件夹路径找回保存的图画"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g3:digital-devices#select-input-devices",
+          "name": "选择输入设备",
+          "nameEn": "Select input devices"
+        },
+        {
+          "id": "cn:it:g3:digital-devices#recognize-output-formats",
+          "name": "辨认输出形式",
+          "nameEn": "Recognize output formats"
+        },
+        {
+          "id": "cn:it:g3:digital-devices#organize-and-retrieve-files",
+          "name": "分类存取文件",
+          "nameEn": "Organize and retrieve files"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:it:g3:safe-sharing",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》三年级·在线学习与生活",
+      "name": "在线学习中的信息安全与作品分享",
+      "nameEn": "Information Safety and Sharing Work in Online Classrooms",
+      "description": "发布学习作品前检查个人信息和素材授权，选择合适的可见范围。",
+      "keywords": [
+        "个人信息",
+        "分享范围",
+        "授权",
+        "网络礼仪"
+      ],
+      "evidence": [
+        "指出班级作品中应遮挡的个人信息",
+        "为小组作业选择共享范围并说明理由"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g3:safe-sharing#spot-private-information",
+          "name": "辨认隐私信息",
+          "nameEn": "Spot private information"
+        },
+        {
+          "id": "cn:it:g3:safe-sharing#choose-an-audience",
+          "name": "设置分享范围",
+          "nameEn": "Choose an audience"
+        },
+        {
+          "id": "cn:it:g3:safe-sharing#credit-digital-sources",
+          "name": "标注素材来源",
+          "nameEn": "Credit digital sources"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:digital-devices",
+          "strength": "hard",
+          "reason": "文件管理帮助确认分享对象和内容。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g3:local-networks",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》三年级·在线学习与生活",
+      "name": "身边的网络与数字设备互联",
+      "nameEn": "Everyday Networks and Connected Digital Devices",
+      "description": "从家庭和教室设备的连接图辨认本地资源和在线服务。",
+      "keywords": [
+        "局域网",
+        "无线连接",
+        "互联网",
+        "在线资源"
+      ],
+      "evidence": [
+        "在图中连接平板和无线接入点",
+        "判断断开互联网后哪些本地文件仍能打开"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g3:local-networks#identify-connected-devices",
+          "name": "辨认联网设备",
+          "nameEn": "Identify connected devices"
+        },
+        {
+          "id": "cn:it:g3:local-networks#draw-device-connections",
+          "name": "绘制连接关系",
+          "nameEn": "Draw device connections"
+        },
+        {
+          "id": "cn:it:g3:local-networks#distinguish-local-and-online-access",
+          "name": "区分本地与在线",
+          "nameEn": "Distinguish local and online access"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:digital-devices",
+          "strength": "hard",
+          "reason": "设备功能是认识互联的起点。"
+        },
+        {
+          "id": "cn:it:g3:safe-sharing",
+          "strength": "soft",
+          "reason": "联网使用涉及信息分享范围。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g4:everyday-codes",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》四年级·数据与编码",
+      "name": "数字化记录与生活中的编号规则",
+      "nameEn": "Digital Records and Everyday Coding Schemes",
+      "description": "把物品特征整理为数据表，设计便于查找且不重复的编号。",
+      "keywords": [
+        "数据采集",
+        "字段",
+        "编码",
+        "唯一性"
+      ],
+      "evidence": [
+        "为图书角设计分类号与顺序号",
+        "依据编码规则找出重复记录"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g4:everyday-codes#define-record-fields",
+          "name": "确定记录字段",
+          "nameEn": "Define record fields"
+        },
+        {
+          "id": "cn:it:g4:everyday-codes#design-item-codes",
+          "name": "设计编号规则",
+          "nameEn": "Design item codes"
+        },
+        {
+          "id": "cn:it:g4:everyday-codes#detect-duplicate-codes",
+          "name": "检查重号",
+          "nameEn": "Detect duplicate codes"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:digital-devices",
+          "strength": "soft",
+          "reason": "文件分类经验可用于组织数据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g4:binary-images",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》四年级·数据与编码",
+      "name": "二进制初步与黑白点阵图编码",
+      "nameEn": "Binary Representation of Black-and-White Pixel Grids",
+      "description": "用零和一表示两种状态，按约定顺序记录像素，并用二进制位表示简单数值。",
+      "keywords": [
+        "二进制",
+        "比特",
+        "点阵",
+        "像素",
+        "编码表"
+      ],
+      "evidence": [
+        "把四行四列图案写成十六位编码",
+        "说明缺少行宽信息时解码可能出现的差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g4:binary-images#assign-binary-states",
+          "name": "对应二值状态",
+          "nameEn": "Assign binary states"
+        },
+        {
+          "id": "cn:it:g4:binary-images#encode-rows-of-pixels",
+          "name": "按行编码",
+          "nameEn": "Encode rows of pixels"
+        },
+        {
+          "id": "cn:it:g4:binary-images#decode-pixel-grids",
+          "name": "还原点阵",
+          "nameEn": "Decode pixel grids"
+        },
+        {
+          "id": "cn:it:g4:binary-images#represent-small-integers-in-binary",
+          "name": "用二进制位表示小整数",
+          "nameEn": "Represent small integers in binary"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:it:g4:everyday-codes",
+          "strength": "hard",
+          "reason": "编码和解码双方需要遵守同一规则。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g5:decomposition",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》五年级·身边的算法",
+      "name": "算法任务分解与流程图表达",
+      "nameEn": "Decomposing Computing Tasks and Drawing Algorithm Flowcharts",
+      "description": "把校园任务拆成可执行步骤，用流程图表达先后顺序和条件。",
+      "keywords": [
+        "问题分解",
+        "输入",
+        "输出",
+        "流程图",
+        "判断框"
+      ],
+      "evidence": [
+        "将借书过程拆分为查询与登记等步骤",
+        "为判断框补齐两条有标记的出口"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g5:decomposition#specify-inputs-and-outputs",
+          "name": "界定输入输出",
+          "nameEn": "Specify inputs and outputs"
+        },
+        {
+          "id": "cn:it:g5:decomposition#break-down-tasks",
+          "name": "划分子任务",
+          "nameEn": "Break down tasks"
+        },
+        {
+          "id": "cn:it:g5:decomposition#link-flowchart-symbols",
+          "name": "连接流程图",
+          "nameEn": "Link flowchart symbols"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:it:g4:everyday-codes",
+          "strength": "soft",
+          "reason": "数据字段有助于界定算法输入。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g5:block-sequence",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》五年级·身边的算法",
+      "name": "图形化编程中的事件与顺序执行",
+      "nameEn": "Events and Sequential Execution in Block Programming",
+      "description": "用事件积木启动角色动作，按执行顺序预测屏幕结果。",
+      "keywords": [
+        "事件",
+        "积木",
+        "指令",
+        "顺序结构",
+        "角色"
+      ],
+      "evidence": [
+        "按指定路线拼接移动积木",
+        "交换转向与移动的顺序并预测终点"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g5:block-sequence#set-a-start-event",
+          "name": "设置启动事件",
+          "nameEn": "Set a start event"
+        },
+        {
+          "id": "cn:it:g5:block-sequence#arrange-motion-blocks",
+          "name": "排列动作积木",
+          "nameEn": "Arrange motion blocks"
+        },
+        {
+          "id": "cn:it:g5:block-sequence#trace-sprite-state",
+          "name": "跟踪角色状态",
+          "nameEn": "Trace sprite state"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:it:g5:decomposition",
+          "strength": "hard",
+          "reason": "流程图顺序可转成积木执行顺序。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g5:block-control",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "primary",
+      "grade": 5,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》五年级·身边的算法",
+      "name": "图形化程序的条件分支与循环控制",
+      "nameEn": "Branches and Loops in Block Programs",
+      "description": "用条件决定执行路径，用循环简化重复的积木指令。",
+      "keywords": [
+        "条件判断",
+        "分支结构",
+        "重复执行",
+        "循环次数"
+      ],
+      "evidence": [
+        "用循环替代四段相同动作",
+        "预测碰到边缘时角色将执行的分支"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g5:block-control#build-conditions",
+          "name": "构造判断条件",
+          "nameEn": "Build conditions"
+        },
+        {
+          "id": "cn:it:g5:block-control#choose-branching-blocks",
+          "name": "选择分支积木",
+          "nameEn": "Choose branching blocks"
+        },
+        {
+          "id": "cn:it:g5:block-control#set-loop-counts",
+          "name": "设定循环次数",
+          "nameEn": "Set loop counts"
+        },
+        {
+          "id": "cn:it:g5:block-control#trace-nested-blocks",
+          "name": "跟踪嵌套执行",
+          "nameEn": "Trace nested blocks"
+        }
+      ],
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
+      "prerequisites": [
+        {
+          "id": "cn:it:g5:block-sequence",
+          "strength": "hard",
+          "reason": "分支和循环由顺序指令组成。"
+        },
+        {
+          "id": "cn:it:g5:decomposition",
+          "strength": "hard",
+          "reason": "判断框对应条件分支。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g6:feedback-control",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》六年级·过程与控制",
+      "name": "数字控制系统的输入、处理与反馈",
+      "nameEn": "Inputs, Processing and Feedback in Digital Control Systems",
+      "description": "以自动照明为例，说明检测值如何经过判断转为控制动作。",
+      "keywords": [
+        "传感器",
+        "控制器",
+        "执行器",
+        "反馈",
+        "阈值"
+      ],
+      "evidence": [
+        "在框图中连接光照检测和灯光输出",
+        "给定阈值判断各次读数对应的灯光状态"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g6:feedback-control#identify-control-stages",
+          "name": "划分控制环节",
+          "nameEn": "Identify control stages"
+        },
+        {
+          "id": "cn:it:g6:feedback-control#formulate-control-rules",
+          "name": "编写控制规则",
+          "nameEn": "Formulate control rules"
+        },
+        {
+          "id": "cn:it:g6:feedback-control#trace-feedback-paths",
+          "name": "追踪反馈路径",
+          "nameEn": "Trace feedback paths"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:it:g5:block-control",
+          "strength": "hard",
+          "reason": "分支控制将判断结果转为动作。"
+        },
+        {
+          "id": "cn:it:g4:binary-images",
+          "strength": "soft",
+          "reason": "开关可用二值状态表示。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g6:connected-model",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "《义务教育信息科技教学指南》六年级·过程与控制（小型系统模拟与物联网拓展）",
+      "name": "联网控制模型与物联网初探",
+      "nameEn": "Introducing the Internet of Things Through Connected Control Models",
+      "description": "在模拟花房中区分本地自动控制与联网查看和调节。",
+      "keywords": [
+        "物联网",
+        "感知",
+        "网络传输",
+        "远程控制"
+      ],
+      "evidence": [
+        "画出温度数据从传感器到显示端的路线",
+        "解释网络中断时本地规则能否继续运行"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g6:connected-model#identify-sensing-devices",
+          "name": "辨认感知端",
+          "nameEn": "Identify sensing devices"
+        },
+        {
+          "id": "cn:it:g6:connected-model#trace-networked-readings",
+          "name": "追踪联网数据",
+          "nameEn": "Trace networked readings"
+        },
+        {
+          "id": "cn:it:g6:connected-model#compare-local-and-remote-control",
+          "name": "区分本地和远程控制",
+          "nameEn": "Compare local and remote control"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:local-networks",
+          "strength": "hard",
+          "reason": "设备互联使远程查看成为可能。"
+        },
+        {
+          "id": "cn:it:g6:feedback-control",
+          "strength": "hard",
+          "reason": "本地控制回路是联网系统的基础。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g7:protocols",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》七年级·互联网应用与创新",
+      "name": "互联网分层传输、域名与应用协议",
+      "nameEn": "Internet Layers, Domain Names and Application Protocols",
+      "description": "以访问公开网页为例，区分命名、寻址、分组传输与应用服务。",
+      "keywords": [
+        "IP地址",
+        "域名解析",
+        "数据包",
+        "TCP/IP",
+        "HTTP"
+      ],
+      "evidence": [
+        "在访问流程图中定位域名解析环节",
+        "说明网页请求与数据包转发的区别"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g7:protocols#distinguish-names-from-addresses",
+          "name": "区分域名和地址",
+          "nameEn": "Distinguish names from addresses"
+        },
+        {
+          "id": "cn:it:g7:protocols#describe-packet-delivery",
+          "name": "描述分组传输",
+          "nameEn": "Describe packet delivery"
+        },
+        {
+          "id": "cn:it:g7:protocols#match-protocol-roles",
+          "name": "匹配协议职责",
+          "nameEn": "Match protocol roles"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:local-networks",
+          "strength": "hard",
+          "reason": "互联网连接不同的网络和设备。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g7:web-research",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》七年级·互联网应用与创新",
+      "name": "网络信息检索、来源核验与数字引用",
+      "nameEn": "Web Search, Source Verification and Digital Citation",
+      "description": "把信息需求转为检索词，对照来源、时间和证据选取可引用材料。",
+      "keywords": [
+        "搜索引擎",
+        "关键词",
+        "信息时效",
+        "交叉核验",
+        "数字版权"
+      ],
+      "evidence": [
+        "对比两组检索词的相关结果",
+        "核对转载内容的原始发布机构和时间"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g7:web-research#refine-search-terms",
+          "name": "优化检索词",
+          "nameEn": "Refine search terms"
+        },
+        {
+          "id": "cn:it:g7:web-research#verify-online-sources",
+          "name": "核验来源",
+          "nameEn": "Verify online sources"
+        },
+        {
+          "id": "cn:it:g7:web-research#cite-digital-materials",
+          "name": "规范引用",
+          "nameEn": "Cite digital materials"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:safe-sharing",
+          "strength": "hard",
+          "reason": "在线分享需要尊重来源。"
+        },
+        {
+          "id": "cn:it:g7:protocols",
+          "strength": "soft",
+          "reason": "域名有助于识别信息发布平台。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g7:online-privacy",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》七年级·互联网应用与创新",
+      "name": "网络服务的隐私权限与安全使用",
+      "nameEn": "Privacy Permissions and Safe Use of Online Services",
+      "description": "结合应用用途审查权限需求，评估公开发布数据的影响。",
+      "keywords": [
+        "网络安全",
+        "隐私权限",
+        "最小必要原则",
+        "个人信息保护"
+      ],
+      "evidence": [
+        "指出离线绘图应用不需要的权限",
+        "解释公开照片中位置数据的隐私影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g7:online-privacy#classify-personal-data",
+          "name": "分类个人数据",
+          "nameEn": "Classify personal data"
+        },
+        {
+          "id": "cn:it:g7:online-privacy#assess-permission-needs",
+          "name": "判断必要权限",
+          "nameEn": "Assess permission needs"
+        },
+        {
+          "id": "cn:it:g7:online-privacy#review-visibility-settings",
+          "name": "调整可见范围",
+          "nameEn": "Review visibility settings"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:it:g3:safe-sharing",
+          "strength": "hard",
+          "reason": "分享范围决定信息暴露程度。"
+        },
+        {
+          "id": "cn:it:g7:protocols",
+          "strength": "soft",
+          "reason": "网络服务可能在不同设备间传递数据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g7:python-basics",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技课程标准（2022年版）》第四学段·算法与编程实践（以 Python 为例）",
+      "name": "Python变量、数据类型与输入输出",
+      "nameEn": "Python Variables, Data Types and I/O",
+      "description": "把输入文本转换为合适的数据类型，跟踪赋值和表达式结果。",
+      "keywords": [
+        "Python",
+        "变量",
+        "整数",
+        "浮点数",
+        "字符串",
+        "类型转换"
+      ],
+      "evidence": [
+        "解释两个数字字符串相加的结果",
+        "补全读取数量并计算总价的程序"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g7:python-basics#identify-basic-data-types",
+          "name": "辨认基本类型",
+          "nameEn": "Identify basic data types"
+        },
+        {
+          "id": "cn:it:g7:python-basics#convert-input-types",
+          "name": "转换输入类型",
+          "nameEn": "Convert input types"
+        },
+        {
+          "id": "cn:it:g7:python-basics#trace-assignments",
+          "name": "追踪变量赋值",
+          "nameEn": "Trace assignments"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:it:g5:decomposition",
+          "strength": "hard",
+          "reason": "程序需要清晰的输入输出约定。"
+        },
+        {
+          "id": "cn:it:g4:binary-images",
+          "strength": "soft",
+          "reason": "不同数据表示影响处理方式。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g8:python-control",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》八年级·物联网实践与探索（Python程序实现）",
+      "name": "Python条件循环与传感数据列表",
+      "nameEn": "Python Branches, Loops and Lists of Sensor Readings",
+      "description": "遍历传感数据列表，在循环中按条件统计满足要求的读数。",
+      "keywords": [
+        "Python列表",
+        "索引",
+        "if语句",
+        "for循环",
+        "累加器"
+      ],
+      "evidence": [
+        "指出列表首尾元素的索引",
+        "给定样例读数写出超过阈值的次数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g8:python-control#access-list-items",
+          "name": "按索引访问",
+          "nameEn": "Access list items"
+        },
+        {
+          "id": "cn:it:g8:python-control#apply-conditional-branches",
+          "name": "使用条件分支",
+          "nameEn": "Apply conditional branches"
+        },
+        {
+          "id": "cn:it:g8:python-control#accumulate-in-a-loop",
+          "name": "循环累计",
+          "nameEn": "Accumulate in a loop"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:it:g7:python-basics",
+          "strength": "hard",
+          "reason": "类型和变量决定比较与累加的行为。"
+        },
+        {
+          "id": "cn:it:g5:block-control",
+          "strength": "hard",
+          "reason": "积木分支循环可迁移到文本编程。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g8:sensor-network",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》八年级·物联网实践与探索（Python程序实现）",
+      "name": "物联网传感采集与数据传输链路",
+      "nameEn": "IoT Sensor Sampling and Data Transmission",
+      "description": "从传感器读数到平台显示，分析采样间隔、单位和传输环节的影响。",
+      "keywords": [
+        "物联网",
+        "感知层",
+        "网络层",
+        "应用层",
+        "采样周期"
+      ],
+      "evidence": [
+        "把校园监测设备对应到系统各层",
+        "根据相邻时间戳辨认采样间隔变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g8:sensor-network#label-iot-layers",
+          "name": "标注系统层次",
+          "nameEn": "Label IoT layers"
+        },
+        {
+          "id": "cn:it:g8:sensor-network#specify-sampling-intervals",
+          "name": "设置采样间隔",
+          "nameEn": "Specify sampling intervals"
+        },
+        {
+          "id": "cn:it:g8:sensor-network#check-measurement-units",
+          "name": "核对数据单位",
+          "nameEn": "Check measurement units"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:it:g7:protocols",
+          "strength": "hard",
+          "reason": "网络协议支持读数传递。"
+        },
+        {
+          "id": "cn:it:g6:feedback-control",
+          "strength": "hard",
+          "reason": "传感器提供控制输入。"
+        },
+        {
+          "id": "cn:it:g6:connected-model",
+          "strength": "soft",
+          "reason": "联网模型展示基本数据流向。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g8:iot-automation",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《义务教育信息科技教学指南》八年级·物联网实践与探索、互联智能设计",
+      "name": "物联网自动控制规则与系统测试",
+      "nameEn": "IoT Automation Rules and System Testing",
+      "description": "用模拟数据验证控制规则，追踪异常读数和阈值边界对输出的影响。",
+      "keywords": [
+        "传感控制",
+        "执行器",
+        "阈值",
+        "反馈",
+        "边界测试"
+      ],
+      "evidence": [
+        "为阈值上下和恰好相等三种情况列出预期输出",
+        "从记录中指出控制结果与规则不符的时刻"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g8:iot-automation#write-automation-rules",
+          "name": "编写联动规则",
+          "nameEn": "Write automation rules"
+        },
+        {
+          "id": "cn:it:g8:iot-automation#design-boundary-cases",
+          "name": "设计边界用例",
+          "nameEn": "Design boundary cases"
+        },
+        {
+          "id": "cn:it:g8:iot-automation#verify-feedback",
+          "name": "核验反馈结果",
+          "nameEn": "Verify feedback"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:it:g8:sensor-network",
+          "strength": "hard",
+          "reason": "采集和传输决定控制器收到的数据。"
+        },
+        {
+          "id": "cn:it:g8:python-control",
+          "strength": "hard",
+          "reason": "分支循环用于处理连续读数。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g8:enumeration",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "《义务教育信息科技课程标准（2022年版）》第四学段·互联智能设计（算法拓展）",
+      "name": "枚举算法与离散过程的程序模拟",
+      "nameEn": "Enumeration Algorithms and Program Simulation of Discrete Processes",
+      "description": "在有限范围内逐一检查候选方案，以状态变量模拟过程变化。",
+      "keywords": [
+        "枚举",
+        "搜索范围",
+        "模拟",
+        "状态更新",
+        "终止条件"
+      ],
+      "evidence": [
+        "列出满足给定预算的全部采购组合",
+        "用状态表核对逐时库存变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g8:enumeration#bound-the-search-space",
+          "name": "界定枚举范围",
+          "nameEn": "Bound the search space"
+        },
+        {
+          "id": "cn:it:g8:enumeration#filter-candidates",
+          "name": "筛选候选解",
+          "nameEn": "Filter candidates"
+        },
+        {
+          "id": "cn:it:g8:enumeration#simulate-state-transitions",
+          "name": "模拟状态转移",
+          "nameEn": "Simulate state transitions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:it:g8:python-control",
+          "strength": "hard",
+          "reason": "循环和条件判断实现逐项筛选。"
+        },
+        {
+          "id": "cn:it:g8:iot-automation",
+          "strength": "soft",
+          "reason": "系统测试需要可复现的模拟输入。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g9:recursion",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "《义务教育信息科技课程标准（2022年版）》第四学段·九年级跨学科融合（综合实践与升学衔接）·数学与编程·递归求和",
+      "name": "递归函数的子问题与调用返回",
+      "nameEn": "Recursive Subproblems, Function Calls and Returns",
+      "description": "把任务缩小为同类子问题，跟踪函数调用直到基本情形再逐层返回。",
+      "keywords": [
+        "函数",
+        "参数",
+        "递归",
+        "基本情形",
+        "调用返回"
+      ],
+      "evidence": [
+        "画出小规模列表求和的调用层次",
+        "解释每次调用如何接近终止条件"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g9:recursion#define-function-parameters",
+          "name": "定义函数参数",
+          "nameEn": "Define function parameters"
+        },
+        {
+          "id": "cn:it:g9:recursion#set-a-base-case",
+          "name": "确定递归出口",
+          "nameEn": "Set a base case"
+        },
+        {
+          "id": "cn:it:g9:recursion#trace-recursive-returns",
+          "name": "追踪调用返回",
+          "nameEn": "Trace recursive returns"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:it:g7:python-basics",
+          "strength": "hard",
+          "reason": "变量和数据类型是理解参数的基础。"
+        },
+        {
+          "id": "cn:it:g5:decomposition",
+          "strength": "hard",
+          "reason": "任务分解帮助识别同类子问题。"
+        },
+        {
+          "id": "cn:it:g8:enumeration",
+          "strength": "soft",
+          "reason": "迭代模拟可用于核对递归结果。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g9:ai-experience",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 9,
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "《义务教育信息科技课程标准（2022年版）》第四学段·九年级跨学科融合（综合实践与升学衔接）·人工智能与智慧社会·植物图像分类",
+      "name": "人工智能分类体验与误判分析",
+      "nameEn": "Exploring AI Classification and Misclassification",
+      "description": "用标注了植物种类的叶片照片体验图像分类，分析样本分布和拍摄背景对预测的影响。",
+      "keywords": [
+        "人工智能",
+        "图像分类",
+        "标签",
+        "样本",
+        "误判"
+      ],
+      "evidence": [
+        "在独立样例中统计正确分类数量",
+        "用更换背景的对照图检验模型是否依赖背景"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g9:ai-experience#organize-labeled-examples",
+          "name": "整理标注样本",
+          "nameEn": "Organize labeled examples"
+        },
+        {
+          "id": "cn:it:g9:ai-experience#compare-predictions",
+          "name": "比较预测结果",
+          "nameEn": "Compare predictions"
+        },
+        {
+          "id": "cn:it:g9:ai-experience#investigate-misclassification",
+          "name": "分析误判原因",
+          "nameEn": "Investigate misclassification"
+        }
+      ],
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "prerequisites": [
+        {
+          "id": "cn:it:g4:everyday-codes",
+          "strength": "hard",
+          "reason": "统一编码便于组织类别标签。"
+        },
+        {
+          "id": "cn:it:g7:online-privacy",
+          "strength": "soft",
+          "reason": "样本使用涉及隐私和授权。"
+        },
+        {
+          "id": "cn:it:g8:iot-automation",
+          "strength": "soft",
+          "reason": "测试用例帮助发现系统局限。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g10:digital-encoding",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》必修1 数据与计算",
+      "name": "多媒体信息编码与数字化存储量计算",
+      "nameEn": "Multimedia Encoding and Digital Storage Calculations",
+      "description": "联系文本、图像和音频的数字化过程，计算未压缩数据量并说明假设。",
+      "keywords": [
+        "字符编码",
+        "采样频率",
+        "量化位数",
+        "色深",
+        "存储容量"
+      ],
+      "evidence": [
+        "由分辨率与色深计算不含文件头的像素数据量",
+        "说明声道数翻倍对未压缩音频容量的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g10:digital-encoding#distinguish-encoding-units",
+          "name": "辨别编码单位",
+          "nameEn": "Distinguish encoding units"
+        },
+        {
+          "id": "cn:it:g10:digital-encoding#calculate-bitmap-payloads",
+          "name": "计算位图数据量",
+          "nameEn": "Calculate bitmap payloads"
+        },
+        {
+          "id": "cn:it:g10:digital-encoding#estimate-audio-storage",
+          "name": "估算音频容量",
+          "nameEn": "Estimate audio storage"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:it:g4:binary-images",
+          "strength": "hard",
+          "reason": "二进制位是数字存储的计量基础。"
+        },
+        {
+          "id": "cn:it:g8:sensor-network",
+          "strength": "soft",
+          "reason": "采样周期决定单位时间的读数数量。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g10:python-data",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》必修1 数据与计算",
+      "name": "Python函数封装与文件数据处理",
+      "nameEn": "Python Functions and File-Based Data Processing",
+      "description": "把读取、校验与汇总拆分为函数，利用字典对文件记录分组统计。",
+      "keywords": [
+        "Python函数",
+        "参数",
+        "返回值",
+        "文本文件",
+        "字典",
+        "异常处理"
+      ],
+      "evidence": [
+        "写出返回分类计数的函数",
+        "用空行和缺失字段检验程序结果"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g10:python-data#define-function-interfaces",
+          "name": "定义函数接口",
+          "nameEn": "Define function interfaces"
+        },
+        {
+          "id": "cn:it:g10:python-data#parse-text-records",
+          "name": "解析文本记录",
+          "nameEn": "Parse text records"
+        },
+        {
+          "id": "cn:it:g10:python-data#aggregate-by-key",
+          "name": "按键汇总",
+          "nameEn": "Aggregate by key"
+        },
+        {
+          "id": "cn:it:g10:python-data#handle-invalid-values",
+          "name": "处理异常值",
+          "nameEn": "Handle invalid values"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:it:g8:python-control",
+          "strength": "hard",
+          "reason": "遍历和分支用于逐条处理记录。"
+        },
+        {
+          "id": "cn:it:g7:python-basics",
+          "strength": "hard",
+          "reason": "文本数据参与计算前需要类型转换。"
+        },
+        {
+          "id": "cn:it:g9:recursion",
+          "strength": "soft",
+          "reason": "函数调用涉及参数与返回值。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g10:information-systems",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》必修2 信息系统与社会",
+      "name": "信息系统的组成、业务流程与数据责任",
+      "nameEn": "Information System Components, Workflows and Data Responsibility",
+      "description": "围绕图书借阅系统梳理人员与软硬件的协作，分析数据使用边界。",
+      "keywords": [
+        "信息系统",
+        "硬件",
+        "软件",
+        "数据流程",
+        "信息社会责任"
+      ],
+      "evidence": [
+        "画出从借阅登记到库存更新的数据路径",
+        "根据角色职责说明哪些字段需要限制展示"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g10:information-systems#identify-system-components",
+          "name": "识别系统组件",
+          "nameEn": "Identify system components"
+        },
+        {
+          "id": "cn:it:g10:information-systems#draw-data-flows",
+          "name": "绘制数据流图",
+          "nameEn": "Draw data flows"
+        },
+        {
+          "id": "cn:it:g10:information-systems#evaluate-data-use",
+          "name": "评价数据使用",
+          "nameEn": "Evaluate data use"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:it:g7:protocols",
+          "strength": "hard",
+          "reason": "网络服务连接系统组件。"
+        },
+        {
+          "id": "cn:it:g7:online-privacy",
+          "strength": "hard",
+          "reason": "隐私保护约束数据处理范围。"
+        },
+        {
+          "id": "cn:it:g8:sensor-network",
+          "strength": "soft",
+          "reason": "传感网络是信息系统实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g11:arrays-lists",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修1 数据与数据结构",
+      "name": "数组与链表的存储组织和操作代价",
+      "nameEn": "Array and Linked List Storage and Operation Costs",
+      "description": "通过存储示意图区分按下标访问和沿链接遍历，比较插入删除的代价。",
+      "keywords": [
+        "数组",
+        "链表",
+        "结点",
+        "索引",
+        "顺序存储",
+        "链式存储"
+      ],
+      "evidence": [
+        "在图中演示向单链表已知结点后插入元素",
+        "解释数组中间插入可能需要移动多个元素"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g11:arrays-lists#diagram-memory-layouts",
+          "name": "绘制存储结构",
+          "nameEn": "Diagram memory layouts"
+        },
+        {
+          "id": "cn:it:g11:arrays-lists#trace-node-links",
+          "name": "追踪结点链接",
+          "nameEn": "Trace node links"
+        },
+        {
+          "id": "cn:it:g11:arrays-lists#compare-operation-costs",
+          "name": "比较操作代价",
+          "nameEn": "Compare operation costs"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:it:g8:python-control",
+          "strength": "hard",
+          "reason": "列表索引和遍历提供线性结构经验。"
+        },
+        {
+          "id": "cn:it:g10:python-data",
+          "strength": "soft",
+          "reason": "处理记录需要选择合适的数据组织。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g11:stacks-queues",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修1 数据与数据结构",
+      "name": "栈与队列的出入顺序及程序应用",
+      "nameEn": "Stack and Queue Operations in Programs",
+      "description": "用操作序列模拟受限线性结构，选择适合撤销或排队的组织方式。",
+      "keywords": [
+        "栈",
+        "队列",
+        "后进先出",
+        "先进先出",
+        "入栈",
+        "出队"
+      ],
+      "evidence": [
+        "写出交错入栈出栈后的输出顺序",
+        "用到达次序说明打印任务为何适合队列"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g11:stacks-queues#simulate-stack-operations",
+          "name": "模拟栈操作",
+          "nameEn": "Simulate stack operations"
+        },
+        {
+          "id": "cn:it:g11:stacks-queues#trace-queue-changes",
+          "name": "跟踪队列变化",
+          "nameEn": "Trace queue changes"
+        },
+        {
+          "id": "cn:it:g11:stacks-queues#match-structures-to-tasks",
+          "name": "匹配应用场景",
+          "nameEn": "Match structures to tasks"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:it:g11:arrays-lists",
+          "strength": "hard",
+          "reason": "栈和队列可用数组或链表表示。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g11:binary-trees",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修1 数据与数据结构",
+      "name": "树的层次存储与二叉树遍历",
+      "nameEn": "Tree Hierarchies and Binary Tree Traversal",
+      "description": "用父子关系表达层次数据，按访问根结点的时机区分遍历顺序。",
+      "keywords": [
+        "树",
+        "根结点",
+        "叶子结点",
+        "二叉树",
+        "前序遍历",
+        "中序遍历"
+      ],
+      "evidence": [
+        "把嵌套目录画成树形结构",
+        "对同一二叉树分别写出前序、中序和后序序列"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g11:binary-trees#label-tree-levels",
+          "name": "标注树的层次",
+          "nameEn": "Label tree levels"
+        },
+        {
+          "id": "cn:it:g11:binary-trees#distinguish-left-and-right-subtrees",
+          "name": "区分左右子树",
+          "nameEn": "Distinguish left and right subtrees"
+        },
+        {
+          "id": "cn:it:g11:binary-trees#derive-traversal-orders",
+          "name": "推演遍历序列",
+          "nameEn": "Derive traversal orders"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:it:g11:arrays-lists",
+          "strength": "hard",
+          "reason": "结点链接可表达父子关系。"
+        },
+        {
+          "id": "cn:it:g9:recursion",
+          "strength": "soft",
+          "reason": "递归可表达左右子树的遍历。"
+        },
+        {
+          "id": "cn:it:g11:stacks-queues",
+          "strength": "soft",
+          "reason": "栈能记录待返回的结点。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g11:search-sort",
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修1 数据与数据结构、选修1 算法初步",
+      "name": "查找排序算法与时间复杂度分析",
+      "nameEn": "Searching, Sorting and Algorithmic Time Complexity",
+      "description": "追踪比较与移动次数，结合输入规模和有序条件分析算法效率。",
+      "keywords": [
+        "顺序查找",
+        "二分查找",
+        "插入排序",
+        "冒泡排序",
+        "时间复杂度"
+      ],
+      "evidence": [
+        "在有序数组上列出二分查找的区间变化",
+        "比较顺序查找与冒泡排序最坏情况下的增长阶"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g11:search-sort#narrow-a-search-interval",
+          "name": "缩小查找区间",
+          "nameEn": "Narrow a search interval"
+        },
+        {
+          "id": "cn:it:g11:search-sort#trace-sorting-passes",
+          "name": "推演排序轮次",
+          "nameEn": "Trace sorting passes"
+        },
+        {
+          "id": "cn:it:g11:search-sort#count-key-operations",
+          "name": "统计关键操作",
+          "nameEn": "Count key operations"
+        },
+        {
+          "id": "cn:it:g11:search-sort#compare-growth-rates-of-running-times",
+          "name": "比较时间复杂度的增长阶",
+          "nameEn": "Compare growth rates of running times"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:it:g11:arrays-lists",
+          "strength": "hard",
+          "reason": "数组提供按下标访问的条件。"
+        },
+        {
+          "id": "cn:it:g8:python-control",
+          "strength": "hard",
+          "reason": "循环结构决定操作重复次数。"
+        },
+        {
+          "id": "cn:it:g8:enumeration",
+          "strength": "soft",
+          "reason": "枚举可作为效率比较的基准。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g11:relational-sql",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修3 数据管理与分析",
+      "name": "关系数据库设计与SQL查询基础",
+      "nameEn": "Relational Database Design and SQL Queries",
+      "description": "把借阅记录组织成关联表，按查询需求选择字段、筛选和分组。",
+      "keywords": [
+        "关系表",
+        "主键",
+        "外键",
+        "SQL",
+        "SELECT",
+        "分组统计"
+      ],
+      "evidence": [
+        "为图书表和借阅表标明关联字段",
+        "写出按类别统计图书数量的SQL查询"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g11:relational-sql#identify-entities-and-keys",
+          "name": "识别实体与键",
+          "nameEn": "Identify entities and keys"
+        },
+        {
+          "id": "cn:it:g11:relational-sql#relate-tables",
+          "name": "建立表间关联",
+          "nameEn": "Relate tables"
+        },
+        {
+          "id": "cn:it:g11:relational-sql#write-filtered-queries",
+          "name": "编写条件查询",
+          "nameEn": "Write filtered queries"
+        },
+        {
+          "id": "cn:it:g11:relational-sql#aggregate-grouped-records",
+          "name": "分组聚合",
+          "nameEn": "Aggregate grouped records"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:it:g4:everyday-codes",
+          "strength": "hard",
+          "reason": "字段和唯一编号是设计主键的基础。"
+        },
+        {
+          "id": "cn:it:g10:information-systems",
+          "strength": "hard",
+          "reason": "业务流程决定数据关系。"
+        },
+        {
+          "id": "cn:it:g10:python-data",
+          "strength": "soft",
+          "reason": "字典汇总可与分组查询对照。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g12:big-data",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修3 数据管理与分析",
+      "name": "大数据采集、清洗与分布式处理",
+      "nameEn": "Big Data Collection, Cleaning and Distributed Processing",
+      "description": "以多来源记录为例统一口径，说明分块处理与汇总如何支撑大规模分析。",
+      "keywords": [
+        "大数据",
+        "数据清洗",
+        "缺失值",
+        "分布式计算",
+        "数据可视化"
+      ],
+      "evidence": [
+        "说明跨来源数据合并时如何辨认重复记录",
+        "用分组总量和记录数计算全体平均值"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g12:big-data#audit-data-sources",
+          "name": "核对数据来源",
+          "nameEn": "Audit data sources"
+        },
+        {
+          "id": "cn:it:g12:big-data#clean-duplicates-and-missing-values",
+          "name": "处理重复与缺失",
+          "nameEn": "Clean duplicates and missing values"
+        },
+        {
+          "id": "cn:it:g12:big-data#plan-partitioned-aggregation",
+          "name": "设计分块汇总",
+          "nameEn": "Plan partitioned aggregation"
+        },
+        {
+          "id": "cn:it:g12:big-data#choose-visual-encodings",
+          "name": "选择可视化方式",
+          "nameEn": "Choose visual encodings"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:it:g11:relational-sql",
+          "strength": "hard",
+          "reason": "分组和关联是多源统计的基础。"
+        },
+        {
+          "id": "cn:it:g10:python-data",
+          "strength": "hard",
+          "reason": "函数封装便于重复处理数据块。"
+        },
+        {
+          "id": "cn:it:g11:search-sort",
+          "strength": "soft",
+          "reason": "复杂度影响大规模处理成本。"
+        }
+      ]
+    },
+    {
+      "id": "cn:it:g12:machine-learning",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "《普通高中信息技术课程标准》选择性必修4 人工智能初步、必修2 信息系统与社会",
+      "name": "机器学习原理、模型评价与人工智能伦理",
+      "nameEn": "Machine Learning Principles, Model Evaluation and AI Ethics",
+      "description": "区分特征与标签、训练与测试，从误差分布讨论模型泛化和公平性。",
+      "keywords": [
+        "监督学习",
+        "特征",
+        "训练集",
+        "测试集",
+        "泛化",
+        "算法偏差"
+      ],
+      "evidence": [
+        "由混淆矩阵计算准确率并指出易混类别",
+        "比较不同群体误判率并提出数据改进建议"
+      ],
+      "subskills": [
+        {
+          "id": "cn:it:g12:machine-learning#separate-features-and-labels",
+          "name": "区分特征与标签",
+          "nameEn": "Separate features and labels"
+        },
+        {
+          "id": "cn:it:g12:machine-learning#split-training-and-test-data",
+          "name": "划分训练测试数据",
+          "nameEn": "Split training and test data"
+        },
+        {
+          "id": "cn:it:g12:machine-learning#compute-classification-metrics",
+          "name": "计算分类指标",
+          "nameEn": "Compute classification metrics"
+        },
+        {
+          "id": "cn:it:g12:machine-learning#evaluate-bias-and-accountability",
+          "name": "评估偏差与责任",
+          "nameEn": "Evaluate bias and accountability"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:it:g9:ai-experience",
+          "strength": "soft",
+          "reason": "可借助图像分类中的误判案例理解模型评价。"
+        },
+        {
+          "id": "cn:it:g12:big-data",
+          "strength": "hard",
+          "reason": "数据质量影响训练和评价。"
+        },
+        {
+          "id": "cn:it:g10:information-systems",
+          "strength": "hard",
+          "reason": "信息系统使用者承担数据治理责任。"
+        }
+      ]
+    }
+  ]
+}

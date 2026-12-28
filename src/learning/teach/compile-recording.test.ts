@@ -517,7 +517,7 @@ describe("compileRecording", () => {
 
   it("compiles Riley's unit circle with variables, back-and-forth drags and a Your turn task", () => {
     let recording = planCards(
-      createRecording({ id: "rec", now, topic: { text: "Unit circle and sine", type: "on_map_lit", starTopicId: "mt_x" }, goals: ["See sine on the circle"] }),
+      createRecording({ id: "rec", now, topic: { text: "Unit circle and sine", type: "on_map_lit", starTopicId: "cn:math:g10:trigonometric-functions" }, goals: ["See sine on the circle"] }),
       now,
       [{ title: "The arm" }, { title: "Height is sine" }, { title: "Your turn", kind: "your_turn" }],
     );

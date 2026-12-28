@@ -195,17 +195,17 @@ it('gives every teacher a line for each titled award and each rarity, in their o
 
 it('adds the learning map to learner context with the same states and no mastery claim', () => {
   const asOf = new Date('2026-10-23T00:00:00.000Z');
-  const topic = (name: string, state: 'explored' | 'practising' | 'did-it', last: string) => ({ topic_id: name, subject: 'Mathematics', domain: 'Algebra', name, state,
+  const topic = (name: string, state: 'explored' | 'practising' | 'did-it', last: string) => ({ topic_id: name, subject: 'Mathematics', domain: 'EquationsAndFunctions', name, state,
     evidence: { played_beats: 2, runs: 2, task_attempts: state === 'explored' ? 0 : 2, unassisted_successes: state === 'did-it' ? 1 : 0, assisted_successes: 0, days: ['2026-10-20', '2026-10-22'], first_at: null, last_at: last } });
-  const map = { rules_version: 'map-states-v1', through: 3, taxonomy: { commit: 'c7ed549' },
+  const map = { rules_version: 'map-states-v1', through: 3, taxonomy: { commit: 'cn-k12-v1' },
     topics: [topic('Old topic', 'explored', '2026-09-01T00:00:00.000Z'), ...Array.from({ length: 6 }, (_, i) => topic(`Topic ${i}`, 'did-it', `2026-10-2${i}T00:00:00.000Z`))] };
   const context = buildLearnerContext({ map }, asOf)!;
   expect(context).toContain('【学习地图】');
   expect(context).toContain('都不等于掌握');
   expect(context).toContain('不要说成总能做到');
-  expect(context).toContain('- Topic 5，数学·代数：做出来过；2 天学过，练习作答 2 次，其中不用提示达到要求 1 次');
-  // A topic with a draft Chinese name shows both names.
-  expect(buildLearnerContext({ map: { ...map, topics: [{ ...map.topics[1], topic_id: 'mt_WBdHkc2HTf', name: 'Linear Function Graphs' }] } }, asOf)).toContain('- 一次函数图像（Linear Function Graphs），数学·代数');
+  expect(context).toContain('- Topic 5，数学·方程与函数：做出来过；2 天学过，练习作答 2 次，其中不用提示达到要求 1 次');
+  // A cached English title is preserved next to the Chinese catalog label.
+  expect(buildLearnerContext({ map: { ...map, topics: [{ ...map.topics[1], topic_id: 'cn:math:g8:linear-functions', name: 'Linear Functions, Slope and Intercept' }] } }, asOf)).toContain('- 一次函数的图像与性质（Linear Functions, Slope and Intercept），数学·方程与函数');
   expect(context).not.toContain('Old topic'); // Only the six most recent topics.
   expect(buildLearnerContext({ map: { ...map, topics: [] } }, asOf)).toBeUndefined();
 });

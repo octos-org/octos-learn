@@ -10,6 +10,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createServer as createViteServer } from 'vite';
 import { HistoryStore } from '../services/learning-history/store.mjs';
 import { createHistoryHandler } from '../services/learning-history/server.mjs';
+import { isValidTopicId, topicCatalog } from '../services/learning-history/topic-catalog.mjs';
 import { buildAnalysisInput } from '../services/learning-history/topic-analysis.mjs';
 import { ANALYSIS_INSTRUCTIONS } from '../services/learning-history/topic-analysis-instructions.mjs';
 import { digest, TASK_V2_CASES_FILE, validateTopicTrial, validateUnadmittedResume, TopicTrialLedger, createTopicTrialGateway } from './lib/learning-topic-trial-control.mjs';
@@ -29,6 +30,10 @@ const taskV2 = plan.scope === 'task-v2-cases';
 assert.equal(isolated, execute && taskV2, 'Task-v2 cases run only on an isolated Octos; earlier fixed cases only on the reviewed routed Octos');
 const casesBytes = await readFile(taskV2 ? TASK_V2_CASES_FILE : 'docs/personalized-teachers-phase2/TOPIC_ACCURACY_CASES.json');
 const samples = validateTopicTrial(plan, casesBytes, { execute });
+// Preserve the pinned case files and compare their historical IDs in the current catalog.
+for (const sample of samples) for (const expected of Object.values(sample.expectations)) {
+  if (expected.acceptable_topics) expected.acceptable_topics = expected.acceptable_topics.map(topicCatalog().resolveId);
+}
 assert.ok(plan.code_sha256 && Object.keys(plan.code_sha256).length >= 7, 'Trial source fingerprints missing');
 for (const [path, expected] of Object.entries(plan.code_sha256)) {
   assert.ok(/^(src\/learning\/history|src\/runtime|services\/learning-history|scripts)\/[A-Za-z0-9_./-]+$/.test(path) && !path.includes('..'), 'Invalid pinned source path');
@@ -117,7 +122,7 @@ if (mode === '--check') {
         : [{ functionCall: { name: 'learning_topics_search', args: { query: 'linear gradient intercept triangle angle sum', limit: 12 } } }];
       if (fixtureScenario === 'three-lookups') {
         const replies = body.contents.flatMap(content => content.parts).filter(part => part.functionResponse).length;
-        if (replies < 3) parts = [{ functionCall: { name: 'learning_topics_search', args: replies === 2 ? { ids: ['mt_WBdHkc2HTf'] } : { query: replies === 0 ? 'unfindablesyntheticterm' : 'linear gradient intercept' } } }];
+        if (replies < 3) parts = [{ functionCall: { name: 'learning_topics_search', args: replies === 2 ? { ids: ['cn:math:g8:linear-functions'] } : { query: replies === 0 ? 'unfindablesyntheticterm' : 'linear gradient intercept' } } }];
       }
       if (hasTool && fixtureScenario === 'fenced-json') parts[0].text = '```json\n' + parts[0].text + '\n```';
       if (hasTool && fixtureScenario === 'invalid-json') parts[0].text = 'Synthetic invalid JSON answer; preserve this before cleanup.';
@@ -168,7 +173,7 @@ if (mode === '--check') {
           if (event.name === 'learning_topics.search' && event.session_id === registeredSession) {
             const args = event.args ?? {}, safe = {};
             if (typeof args.query === 'string' && args.query.length <= 256) safe.query = args.query;
-            if (Array.isArray(args.ids) && args.ids.length <= 12 && args.ids.every(id => typeof id === 'string' && /^mt_[A-Za-z0-9_-]+$/.test(id))) safe.ids = args.ids;
+            if (Array.isArray(args.ids) && args.ids.length <= 12 && args.ids.every(isValidTopicId)) safe.ids = args.ids;
             if (Number.isInteger(args.limit)) safe.limit = args.limit;
             (row.catalog_calls ??= []).push({ name: event.name, args: safe });
           }
@@ -192,7 +197,7 @@ if (mode === '--check') {
     }
     if (['course-supplement', 'course-version-a', 'course-version-b'].every(id => samples.some(sample => sample.id === id))) {
       stageObservedTrialPlayback(history, plan.owner);
-      report.playback_evidence = queryTopic(history, plan.owner, 'mt_WBdHkc2HTf').automatic;
+      report.playback_evidence = queryTopic(history, plan.owner, 'cn:math:g8:linear-functions').automatic;
       assert.equal(report.playback_evidence.counts.played_runs, 2); assert.equal(report.playback_evidence.counts.played_beats, 2);
       const revised = history.db.prepare('SELECT seq FROM topic_analysis_results WHERE owner=? AND source_event_id=?').get(plan.owner, 'course-version-b').seq;
       assert.ok(report.playback_evidence.events.every(row => row.associations.every(link => link.result_seq !== revised)), 'New material relabeled the old playback');

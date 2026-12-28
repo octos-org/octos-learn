@@ -7,7 +7,7 @@ import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 const candidate = TOPIC_MAPPINGS[0];
 const approved = [{ ...candidate, status: "approved" }]; // Test content only; no production activation.
-const GRAPHS = "mt_WBdHkc2HTf", PLOTTING = "mt_-3udyo6VyB";
+const GRAPHS = "cn:math:g8:linear-functions";
 const base = (id, run, when) => ({ version: 1, id, occurred_at: when, device_id: "tv", session_id: `board-${run}`, run_id: run, log_id: `log-${run}`, course: candidate.course });
 const attempt = (id, run, when, task, hints) => ({ ...base(id, run, when), kind: "task_attempt",
   data: { task_id: task, operation_id: id, result: "succeeded", hints_used: hints, value: 1 } });
@@ -27,7 +27,7 @@ test("a topic still being practised suggests another try and one unvisited hard 
     assert.deepEqual([suggestions[0].topic.topic_id, suggestions[0].resume], [GRAPHS, { session_id: "board-r1", run_id: "r1" }]);
     assert.ok(hardPrerequisites(GRAPHS).includes(suggestions[1].target.topic_id));
     assert.equal(suggestions[1].target.strength, "hard");
-    assert.match(suggestions[1].target.reason, /\w/);
+    assert.match(suggestions[1].target.reason, /\S/);
     assert.deepEqual(querySuggestions(store, "bob", {}, approved).suggestions, []);
   } finally { store.close(); }
 });
@@ -39,10 +39,10 @@ test("a topic done without hints points onward to an unvisited dependent, never 
     const suggestions = query(store);
     const next = suggestions.filter(item => item.type === "next");
     assert.equal(next.length, 1);
-    assert.equal(next[0].topic.topic_id, PLOTTING);
-    assert.ok(topicStructure().dependentsOf(PLOTTING).some(edge => edge.strength === "hard" && edge.topicId === next[0].target.topic_id));
-    assert.ok(suggestions.every(item => item.topic.topic_id !== PLOTTING || item.type !== "foundation"));
-    // The explored topic it rests on is recorded, so it is never a foundation target.
+    assert.equal(next[0].topic.topic_id, GRAPHS);
+    assert.ok(topicStructure().dependentsOf(GRAPHS).some(edge => edge.strength === "hard" && edge.topicId === next[0].target.topic_id));
+    assert.ok(suggestions.every(item => item.topic.topic_id !== GRAPHS || item.type !== "foundation"));
+    // The combined graph topic cannot point back to itself.
     assert.ok(suggestions.every(item => item.target?.topic_id !== GRAPHS));
     assert.ok(suggestions.length <= 3);
   } finally { store.close(); }

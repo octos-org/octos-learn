@@ -5,6 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
+import { TOPIC_TAXONOMY } from "./topic-catalog.mjs";
 import { HistoryStore } from "./store.mjs";
 import { createHistoryHandler } from "./server.mjs";
 let root, handler, server, base;
@@ -45,15 +46,15 @@ test("analysis HTTP operations require the authenticated owner and current task;
   assert.equal((await call(path, "POST", { lease_id: task.lease_id, control })).status, 200);
   const execution = { session_id: control.session, turn_id: control.turn };
   await call(`/analysis/jobs/${task.id}/execution`, "POST", { lease_id: task.lease_id, execution });
-  const result = { schema: 1, input_sha256: task.input.input_sha256, units: [{ unit_id: "question", status: "mapped", topics: [{ topic_id: "mt_WBdHkc2HTf", quote: "斜率" }], reason: "HTTP fixture" }] };
+  const result = { schema: 1, input_sha256: task.input.input_sha256, units: [{ unit_id: "question", status: "mapped", topics: [{ topic_id: "cn:math:g8:linear-functions", quote: "斜率" }], reason: "HTTP fixture" }] };
   assert.equal((await call(`/analysis/jobs/${task.id}/result`, "POST", { lease_id: task.lease_id, result: { ...result, mastered: true } })).status, 400);
   assert.equal((await call(`/analysis/jobs/${task.id}/result`, "POST", { lease_id: task.lease_id, result })).status, 200);
   assert.equal((await call("/analysis/results/1", "GET", undefined, { authorization: "Bearer bob" })).status, 404);
   assert.equal((await (await call("/analysis/results/1")).json()).result.units[0].status, "mapped");
   assert.deepEqual((await (await call("/analysis/controls", "GET", undefined, { authorization: "Bearer bob" })).json()).controls, []);
-  assert.equal((await call("/analysis/catalog?query=slope&ids=mt_WBdHkc2HTf")).status, 400);
+  assert.equal((await call("/analysis/catalog?query=slope&ids=cn:math:g8:linear-functions")).status, 400);
   assert.equal((await call("/analysis/catalog?query=slope&limit=100")).status, 400);
-  assert.equal((await (await call("/analysis/catalog?ids=mt_WBdHkc2HTf")).json()).topics[0].name, "Linear Function Graphs");
+  assert.equal((await (await call("/analysis/catalog?ids=cn:math:g8:linear-functions")).json()).topics[0].name, "一次函数的图像与性质");
   await call("/runs/run-one", "DELETE");
   assert.equal((await call(`/analysis/jobs/${task.id}`)).status, 404);
   assert.equal((await call("/analysis/results/1")).status, 404);
@@ -158,14 +159,14 @@ test("whiteboard deletion is durable, rejects unknown offline runs and separatel
 });
 
 test("topic queries use the approved course pack mappings and reject ambiguous time ranges", async () => {
-  const topic = await call('/topics/mt_WBdHkc2HTf');
+  const topic = await call('/topics/cn:math:g8:linear-functions');
   assert.equal(topic.status, 200);
   const body = await topic.json();
   assert.equal(body.status, 'available'); assert.ok(body.objectives.length >= 3 && body.objectives.every(item => item.counts));
-  assert.equal((await call('/topics/mt_WBdHkc2HTf?from=2026-10-21')).status, 400);
-  assert.equal((await call('/topics/mt_WBdHkc2HTf?from=2026-10-22T00:00:00.000Z&until=2026-10-21T00:00:00.000Z')).status, 400);
-  assert.equal((await call('/topics/mt_WBdHkc2HTf?limit=0')).status, 400);
-  assert.equal((await call('/topics/mt_WBdHkc2HTf?approved=true')).status, 400);
+  assert.equal((await call('/topics/cn:math:g8:linear-functions?from=2026-10-21')).status, 400);
+  assert.equal((await call('/topics/cn:math:g8:linear-functions?from=2026-10-22T00:00:00.000Z&until=2026-10-21T00:00:00.000Z')).status, 400);
+  assert.equal((await call('/topics/cn:math:g8:linear-functions?limit=0')).status, 400);
+  assert.equal((await call('/topics/cn:math:g8:linear-functions?approved=true')).status, 400);
   assert.equal((await (await call('/runs/nonexistent/coverage')).json()).status, 'unmapped');
 });
 
@@ -233,9 +234,9 @@ test("suggestions are per account, start empty, and validate dismissals", async 
   const empty = await (await call("/suggestions?utc_offset_minutes=480")).json();
   assert.deepEqual([empty.profile_id, empty.rules_version, empty.suggestions], ["alice", "suggestions-v1", []]);
   assert.equal((await call("/suggestions?owner=bob")).status, 400);
-  assert.equal((await (await call("/suggestions/dismiss", "POST", { id: "continue:mt_WBdHkc2HTf:" })).json()).dismissed, true);
+  assert.equal((await (await call("/suggestions/dismiss", "POST", { id: "continue:cn:math:g8:linear-functions:" })).json()).dismissed, true);
   assert.equal((await call("/suggestions/dismiss", "POST", { id: "anything" })).status, 400);
-  assert.equal((await call("/suggestions/dismiss", "POST", { id: "continue:mt_WBdHkc2HTf:", extra: 1 })).status, 400);
+  assert.equal((await call("/suggestions/dismiss", "POST", { id: "continue:cn:math:g8:linear-functions:", extra: 1 })).status, 400);
   assert.equal((await call("/suggestions", "POST", {})).status, 404);
 });
 
@@ -246,7 +247,7 @@ test("a background analysis reports back with its single-use capability and no l
   assert.equal(dispatched.recorded, true);
   const report = (body, authorization = `Bearer ${dispatched.capability}`, id = task.id) => fetch(`${base}/api/learn/history/analysis/callback/${id}`, {
     method: "POST", headers: { "content-type": "application/json", ...(authorization ? { authorization } : {}) }, body: JSON.stringify(body) });
-  const result = { schema: 1, input_sha256: task.input.input_sha256, units: [{ unit_id: "question", status: "mapped", topics: [{ topic_id: "mt_WBdHkc2HTf", quote: "斜率" }], reason: "Fixture" }] };
+  const result = { schema: 1, input_sha256: task.input.input_sha256, units: [{ unit_id: "question", status: "mapped", topics: [{ topic_id: "cn:math:g8:linear-functions", quote: "斜率" }], reason: "Fixture" }] };
   assert.equal((await report({ result }, null)).status, 401);
   assert.equal((await report({ result }, "Bearer alice")).status, 401, "a login is not a capability");
   assert.equal((await report({ result }, `Bearer ${"x".repeat(43)}`)).status, 403);
@@ -272,7 +273,7 @@ test("map and report HTTP snapshots expose settled worksheet facts only to the o
   const settled = correct => ({ version: 1, id: `worksheet:w:${correct * 100}`, kind: "worksheet_settled",
     session_id: "board", run_id: "worksheet:w", device_id: "worksheets", occurred_at: "2026-10-13T04:00:00.000Z",
     data: { worksheet_id: "w", mode: "regular", questions: 1, correct, percent: correct * 100,
-      topic_results: { mt_WBdHkc2HTf: { attempted: 1, correct } } } });
+      topic_results: { "cn:math:g8:linear-functions": { attempted: 1, correct } } } });
   const { through } = store.append("alice", [settled(0)]);
   store.append("alice", [settled(1)]);
   store.close();
@@ -301,7 +302,7 @@ test("map and report HTTP snapshots expose settled worksheet facts only to the o
     assert.equal((await call(`${path}&through=1&through=2`)).status, 400);
   }
   assert.equal((await call("/suggestions")).status, 200);
-  const evidence = async suffix => (await (await call("/topics/mt_WBdHkc2HTf" + suffix)).json()).events;
+  const evidence = async suffix => (await (await call("/topics/cn:math:g8:linear-functions" + suffix)).json()).events;
   assert.deepEqual((await evidence("")).map(row => row.event.id), ["worksheet:w:100"]);
   assert.deepEqual((await evidence("?through=" + through)).map(row => row.event.id), ["worksheet:w:0"]);
   assert.deepEqual(await evidence("?after=" + (through + 1)), []);
@@ -311,4 +312,29 @@ test("the mistake book requires authentication and the worksheet feature gate", 
   const path = "/worksheets/mistakes";
   assert.equal((await fetch(base + "/api/learn/history" + path)).status, 401);
   assert.equal((await call(path, "GET", undefined, { "x-learning-owner": "alice" })).status, 404);
+});
+
+test("catalog endpoints resolve and deduplicate legacy IDs and expose only enabled topics", async () => {
+  const native = "cn:math:g8:linear-functions";
+  for (const [path, key] of [["/topics", "q"], ["/analysis/catalog", "query"]]) {
+    const { taxonomy } = await (await call(path + "?" + key + "=斜率")).json();
+    assert.deepEqual(taxonomy.subjects, { Mathematics: 245 });
+    assert.equal(taxonomy.topic_count, 245);
+    assert.equal(taxonomy.commit, TOPIC_TAXONOMY.commit);
+    assert.equal(taxonomy.catalog_sha256, TOPIC_TAXONOMY.catalog_sha256);
+    const get = async query => (await (await call(path + "?" + query)).json()).topics;
+    assert.equal((await get(key + "=斜率"))[0].id, native);
+    assert.deepEqual(await get(key + "=光合作用"), []);
+    assert.deepEqual((await get(`ids=mt_WBdHkc2HTf,${native},cn:phys:g9:ohm`)).map(t => t.id), [native]);
+    assert.equal((await call(path + "?ids=cn:math:g0:bad")).status, 400);
+    assert.equal((await call(path + "?" + key + "=光合作用&includeDisabled=true")).status, 400);
+  }
+});
+
+test("dismissal accepts a pair of complete colon-delimited IDs and rejects extra segments", async () => {
+  const id = "foundation:cn:math:g8:linear-functions:cn:math:g8:proportional-functions";
+  const dismiss = id => call("/suggestions/dismiss", "POST", { id });
+  assert.equal((await dismiss(id)).status, 200);
+  assert.equal((await dismiss("foundation:mt_WBdHkc2HTf:mt_FspV_imUGK")).status, 200);
+  assert.equal((await dismiss(id + ":mt_extra")).status, 400);
 });

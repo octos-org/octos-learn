@@ -7,7 +7,7 @@ import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 const candidate = TOPIC_MAPPINGS[0];
 const approved = [{ ...candidate, status: "approved" }]; // Test content only; no production activation.
-const slope = "mt_WBdHkc2HTf";
+const slope = "cn:math:g8:linear-functions";
 const base = (id, run, when) => ({ version: 1, id, occurred_at: when, device_id: "tv", session_id: `board-${run}`, run_id: run, log_id: `log-${run}`, course: candidate.course });
 const beat = (id, run, when) => ({ ...base(id, run, when), kind: "beat_completed",
   data: { step_id: candidate.required_beats[2].split(":beat:")[0], beat_id: candidate.required_beats[2], presentation: "text" } });
@@ -95,7 +95,7 @@ const paper = (id, when, correct) => ({
   version: 1, id: `worksheet:${id}:${correct * 25}`, kind: "worksheet_settled", occurred_at: when,
   device_id: "worksheets", session_id: id, run_id: `worksheet:${id}`,
   data: { worksheet_id: id, mode: "regular", questions: 4, attempted: 3, correct, percent: correct * 25,
-    topic_results: { [slope]: { attempted: 2, correct }, mt_yTWxkzzoOZ: { attempted: 1, correct: 0 } } },
+    topic_results: { [slope]: { attempted: 2, correct }, "cn:math:g1:queue": { attempted: 1, correct: 0 } } },
 });
 
 test("worksheet-only weeks and months use local days, actual answers, and the first event to raise each topic", () => {
@@ -108,7 +108,7 @@ test("worksheet-only weeks and months use local days, actual answers, and the fi
     const priorWeek = week(), priorMonth = month();
     assert.equal(priorWeek.first_week, "2026-10-12");
     assert.equal(priorMonth.first_month, "2026-10");
-    assert.equal(priorWeek.topics[0].state_after, "practising");
+    assert.equal(priorWeek.topics.find(t => t.topic_id === slope).state_after, "practising");
     assert.equal(week(0).first_week, null);
     assert.equal(month(0).first_month, null);
     store.append("alice", [corrected, paper("p", "2026-10-14T12:00:00.000Z", 2),
@@ -121,12 +121,12 @@ test("worksheet-only weeks and months use local days, actual answers, and the fi
     assert.deepEqual(current.activity, { days: ["2026-10-12", "2026-10-15"], runs: 0, played_beats: 0, task_attempts: 0,
       questions: 0, unassisted_successes: 0, worksheets: 2, worksheet_items: 6, worksheet_correct: 2 });
     assert.deepEqual(current.topics.map(t => [t.topic_id, t.state_before, t.state_after, t.worksheet_attempts, t.worksheet_correct, t.change]),
-      [[slope, null, "did-it", 4, 2, { evidence_event_id: corrected.id, occurred_at: corrected.occurred_at, kind: "worksheet_settled" }],
-        ["mt_yTWxkzzoOZ", null, "practising", 2, 0, { evidence_event_id: original.id, occurred_at: original.occurred_at, kind: "worksheet_settled" }]]);
+      [["cn:math:g1:queue", null, "practising", 2, 0, { evidence_event_id: original.id, occurred_at: original.occurred_at, kind: "worksheet_settled" }],
+        [slope, null, "did-it", 4, 2, { evidence_event_id: corrected.id, occurred_at: corrected.occurred_at, kind: "worksheet_settled" }]]);
     const october = month();
     assert.deepEqual(october.weeks, [{ week_start: "2026-10-12", days: 2 }, { week_start: "2026-10-19", days: 1 }]);
     assert.deepEqual([october.activity.worksheets, october.activity.worksheet_items, october.activity.worksheet_correct], [3, 9, 3]);
-    assert.equal(october.topics[0].change.evidence_event_id, corrected.id);
+    assert.equal(october.topics.find(t => t.topic_id === slope).change.evidence_event_id, corrected.id);
   } finally { store.close(); }
 });
 
@@ -137,8 +137,8 @@ test("a correction across both boundaries raises the prior state without repeati
   try {
     store.append("alice", [beat("beat", "course", "2026-05-22T00:00:00.000Z"), paper("w", "2026-05-31T23:59:59.999Z", 0)]);
     const may = month("2026-05"), sunday = week("2026-05-25"), through = may.through;
-    assert.equal(sunday.topics[0].state_before, "explored");
-    assert.equal(sunday.topics[0].change.kind, "worksheet_settled");
+    assert.equal(sunday.topics.find(t => t.topic_id === slope).state_before, "explored");
+    assert.equal(sunday.topics.find(t => t.topic_id === slope).change.kind, "worksheet_settled");
     const correction = paper("w", "2026-06-01T00:00:00.000Z", 1);
     store.append("alice", [correction]);
     assert.equal(week("2026-05-25").report_sha256, sunday.report_sha256);

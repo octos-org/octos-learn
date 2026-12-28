@@ -89,7 +89,7 @@ test("question rules: kinds, an interruption within a minute, five on one board 
 });
 
 test("map rules: lit stars, constellations, schools, domains, rings, two teachers on one topic, three in a day", () => {
-  // mt_PgsHGYJMH- is the only hard prerequisite of mt_yJmvUCCym7 (both primary); mt_M1tnXqmYbn is middle; mt_Yw27nweoTj high.
+  // cn:math:g1:add-five is the only hard prerequisite of cn:math:g1:facts-to-ten (both primary); cn:math:g8:linear-functions is middle; cn:math:g11:line-equations high.
   const facts = new Map(), topics = [];
   const lit = (id, when, extra = []) => {
     const success = attempt(when, `t-${id}`, "succeeded", 0, `run-${id}`);
@@ -97,8 +97,8 @@ test("map rules: lit stars, constellations, schools, domains, rings, two teacher
     return success;
   };
   const days = ["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04"].map(d => beat(day(d), "run-ring"));
-  const a = lit("mt_PgsHGYJMH-", day("2026-10-05"), days), b = lit("mt_yJmvUCCym7", day("2026-10-05", 9)), c = lit("mt_M1tnXqmYbn", day("2026-10-05", 10)), d = lit("mt_Yw27nweoTj", day("2026-10-06"));
-  const result = accountAwards({ events: [], factsByTopic: facts, topics, teacherOfRun: id => ({ "run-ring": "alan", "run-mt_PgsHGYJMH-": "sufei" })[id] ?? null });
+  const a = lit("cn:math:g1:add-five", day("2026-10-05"), days), b = lit("cn:math:g1:facts-to-ten", day("2026-10-05", 9)), c = lit("cn:math:g8:linear-functions", day("2026-10-05", 10)), d = lit("cn:math:g11:line-equations", day("2026-10-06"));
+  const result = accountAwards({ events: [], factsByTopic: facts, topics, teacherOfRun: id => ({ "run-ring": "alan", "run-cn:math:g1:add-five": "sufei" })[id] ?? null });
   const got = earned(result);
   assert.equal(got.get("first-star"), a.id);
   assert.equal(got.get("first-constellation"), b.id);
@@ -115,7 +115,7 @@ test("seasonal awards repeat per year and follow the lunar table", () => {
   const circle = [beat(day("2027-03-14"), "pi")];
   const events = [beat(day("2026-09-02")), beat(day("2027-09-03")), beat(day("2026-09-27")), beat(day("2027-02-05")), attempt(day("2027-02-20"), "x", "succeeded", 0),
     beat(day("2028-02-29")), beat(day("2026-10-01")), beat(day("2026-10-03")), beat(day("2026-10-07")), ...circle];
-  const result = accountAwards({ events, factsByTopic: new Map([["mt_xq3YHZ2zeR", circle]]), topics: [{ topic_id: "mt_xq3YHZ2zeR", name: "Parts of a circle", state: "explored" }], teacherOfRun: () => null });
+  const result = accountAwards({ events, factsByTopic: new Map([["cn:math:g6:circle", circle]]), topics: [{ topic_id: "cn:math:g6:circle", name: "Parts of a circle", state: "explored" }], teacherOfRun: () => null });
   const got = earned(result);
   assert.equal(got.get("school-start@2026"), events[0].id);
   assert.equal(got.get("school-start@2027"), events[1].id);
@@ -130,10 +130,10 @@ test("seasonal awards repeat per year and follow the lunar table", () => {
 
 test("teaching awards count each saved lesson once and follow what the lesson holds", () => {
   const taught = (when, lesson, data = {}) => ev("lesson_taught", when, { lesson_id: lesson, cards: 2, practice_tasks: 0, content_sha256: "a".repeat(64), ...data }, { run: `taught:${lesson}`, session: "learner-lessons" });
-  const events = [taught(day("2026-11-01"), "one"), taught(day("2026-11-02"), "one"), taught(day("2026-11-03"), "two", { topic_id: "mt_slope" }),
-    taught(day("2026-11-04"), "three", { practice_tasks: 1, topic_id: "mt_lit" })];
-  const result = run(events, { factsByTopic: new Map([["mt_lit", [attempt(day("2026-11-03"), "lit", "succeeded")]]]),
-    topics: [{ topic_id: "mt_lit", state: "did-it", name: "x" }] });
+  const events = [taught(day("2026-11-01"), "one"), taught(day("2026-11-02"), "one"), taught(day("2026-11-03"), "two", { topic_id: "cn:math:g8:proportional-functions" }),
+    taught(day("2026-11-04"), "three", { practice_tasks: 1, topic_id: "cn:math:g8:linear-functions" })];
+  const result = run(events, { factsByTopic: new Map([["cn:math:g8:linear-functions", [attempt(day("2026-11-03"), "lit", "succeeded")]]]),
+    topics: [{ topic_id: "cn:math:g8:linear-functions", state: "did-it", name: "x" }] });
   const got = earned(result);
   assert.equal(got.get("first-lesson"), events[0].id);
   assert.equal(got.get("three-lessons"), events[3].id);
@@ -448,4 +448,43 @@ test("a sixth family and a later revision cannot expand the five-family evidence
   const zero = awards.find(a => a.achievement_id === "mistake-zero");
   assert.equal(zero.event.id, last.id);
   assert.deepEqual(zero.run_ids, [source.run_id, extra.run_id, last.run_id]);
+});
+
+test("each school completion requires every math topic of its own stage", async () => {
+  const { topicCatalog } = await import("./topic-catalog.mjs");
+  const schools = { primary: "qiming-full", middle: "xinghui-full", high: "xingqiong-full" };
+  for (const [stage, id] of Object.entries(schools)) {
+    const group = topicCatalog().list({ includeDisabled: false }).filter(topic => topic.stage === stage);
+    const topics = group.map(topic => ({ topic_id: topic.id, name: topic.name, state: "did-it" }));
+    const factsByTopic = new Map(group.map(topic => [topic.id, [attempt(day("2026-10-05"), topic.id, "succeeded")]]));
+    const full = list => [...earned(run([], { topics: list, factsByTopic })).keys()].filter(key => Object.values(schools).includes(key));
+    assert.deepEqual(full(topics.slice(1)), []);
+    assert.deepEqual(full(topics), [id]);
+  }
+});
+
+test("Pi Day uses catalog IDs and falls back to names only for unknown topics", () => {
+  const event = beat(day("2027-03-14"));
+  for (const [topic_id, name, expected] of [
+    ["cn:math:g1:solids", "长方体、正方体、圆柱和球", false],
+    ["cn:math:g1:solids", "圆的周长", false],
+    ["cn:math:g6:circle", "", true],
+    ["cn:math:g10:radian-and-trig-functions", "", true],
+    ["cn:math:g10:trigonometric-functions", "", true],
+    ["cn:math:g11:ellipse", "", false],
+    ["fixture", "圆的周长", true], ["fixture", "任意角、弧度制与三角函数", true],
+    ["fixture", "椭圆的定义与标准方程", false], ["fixture", "圆锥曲线", false],
+    ["fixture", "圆柱", false], ["fixture", "圆锥", false],
+  ]) {
+    const result = run([event], { topics: [{ topic_id, name, state: "explored" }], factsByTopic: new Map([[topic_id, [event]]]) });
+    assert.equal(earned(result).has("pi-day@2027"), expected, `${topic_id} ${name}`);
+  }
+});
+
+test("many-stars is reached on the 200th enabled star", async () => {
+  const { topicCatalog } = await import("./topic-catalog.mjs");
+  const topics = topicCatalog().list({ includeDisabled: false }).slice(0, 200).map(t => ({ topic_id: t.id, state: "did-it" }));
+  const factsByTopic = new Map(topics.map(t => [t.topic_id, [attempt(day("2027-03-15"), t.topic_id, "succeeded")]]));
+  assert.deepEqual(run([], { topics: topics.slice(0, 199), factsByTopic }).progress.get("many-stars"), { current: 199, target: 200 });
+  assert.ok(earned(run([], { topics, factsByTopic })).has("many-stars"));
 });

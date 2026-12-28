@@ -1,0 +1,351 @@
+{
+  "taxonomy_id": "cn-k12-v1",
+  "taxonomy_version": "cn-k12-v1",
+  "repository": "https://github.com/octos-org/octos-learn",
+  "enabled_subjects": [
+    "Mathematics"
+  ],
+  "stages": {
+    "primary": {
+      "grades": [1, 2, 3, 4, 5, 6],
+      "ring": 0,
+      "zh": "小学",
+      "en": "Primary",
+      "ringNameZh": "启明部",
+      "ringNameEn": "Dawn"
+    },
+    "middle": {
+      "grades": [7, 8, 9],
+      "ring": 1,
+      "zh": "初中",
+      "en": "Middle School",
+      "ringNameZh": "星辉部",
+      "ringNameEn": "Starlight"
+    },
+    "high": {
+      "grades": [10, 11, 12],
+      "ring": 2,
+      "zh": "高中",
+      "en": "High School",
+      "ringNameZh": "星穹部",
+      "ringNameEn": "Firmament"
+    }
+  },
+  "subjects": {
+    "Mathematics": {
+      "code": "math",
+      "nameZh": "数学",
+      "nameEn": "Mathematics",
+      "grades": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "NumbersAndOperations",
+          "nameZh": "数与运算",
+          "nameEn": "Numbers & Operations"
+        },
+        {
+          "key": "EquationsAndFunctions",
+          "nameZh": "方程与函数",
+          "nameEn": "Equations & Functions"
+        },
+        {
+          "key": "PlaneGeometry",
+          "nameZh": "平面几何",
+          "nameEn": "Plane Geometry"
+        },
+        {
+          "key": "SolidAndAnalyticGeometry",
+          "nameZh": "立体与解析几何",
+          "nameEn": "Solid & Analytic Geometry"
+        },
+        {
+          "key": "StatisticsAndProbability",
+          "nameZh": "统计与概率",
+          "nameEn": "Statistics & Probability"
+        },
+        {
+          "key": "MathThinking",
+          "nameZh": "思维专题",
+          "nameEn": "Mathematical Thinking"
+        }
+      ]
+    },
+    "Chinese": {
+      "code": "zh",
+      "nameZh": "语文",
+      "nameEn": "Chinese",
+      "grades": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "LiteracyAndLanguage",
+          "nameZh": "识字与语言基础",
+          "nameEn": "Literacy & Language Foundations"
+        },
+        {
+          "key": "ClassicalPoetryAndProse",
+          "nameZh": "古诗词与文言文",
+          "nameEn": "Classical Poetry & Prose"
+        },
+        {
+          "key": "ModernReading",
+          "nameZh": "现代文阅读",
+          "nameEn": "Modern Reading Comprehension"
+        },
+        {
+          "key": "WritingAndExpression",
+          "nameZh": "写作与表达",
+          "nameEn": "Writing & Expression"
+        },
+        {
+          "key": "ClassicsAndCriticalThinking",
+          "nameZh": "名著与思辨",
+          "nameEn": "Classics & Critical Thinking"
+        }
+      ]
+    },
+    "English": {
+      "code": "en",
+      "nameZh": "英语",
+      "nameEn": "English",
+      "grades": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "PhonicsAndPronunciation",
+          "nameZh": "语音与拼读",
+          "nameEn": "Phonics & Pronunciation"
+        },
+        {
+          "key": "VocabularyAndMorphology",
+          "nameZh": "核心词法",
+          "nameEn": "Vocabulary & Morphology"
+        },
+        {
+          "key": "TensesAndVoice",
+          "nameZh": "时态语态",
+          "nameEn": "Tenses & Voice"
+        },
+        {
+          "key": "SyntaxAndClauses",
+          "nameZh": "句法与从句",
+          "nameEn": "Syntax & Clauses"
+        },
+        {
+          "key": "ReadingAndWriting",
+          "nameZh": "阅读与写作",
+          "nameEn": "Reading & Writing"
+        }
+      ]
+    },
+    "Science": {
+      "code": "sci",
+      "nameZh": "小学科学",
+      "nameEn": "Primary Science",
+      "grades": [1, 2, 3, 4, 5, 6],
+      "domains": [
+        {
+          "key": "MatterScience",
+          "nameZh": "物质科学",
+          "nameEn": "Matter & Physical Science"
+        },
+        {
+          "key": "LifeScience",
+          "nameZh": "生命科学",
+          "nameEn": "Life Science"
+        },
+        {
+          "key": "EarthAndUniverse",
+          "nameZh": "地球与宇宙",
+          "nameEn": "Earth & Universe"
+        },
+        {
+          "key": "TechnologyAndEngineering",
+          "nameZh": "技术与工程",
+          "nameEn": "Technology & Engineering"
+        }
+      ]
+    },
+    "Physics": {
+      "code": "phys",
+      "nameZh": "物理",
+      "nameEn": "Physics",
+      "grades": [8, 9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "SoundLightHeat",
+          "nameZh": "声光热",
+          "nameEn": "Sound, Light & Heat"
+        },
+        {
+          "key": "MechanicsAndMotion",
+          "nameZh": "力学与运动",
+          "nameEn": "Mechanics & Motion"
+        },
+        {
+          "key": "ElectricityAndCircuits",
+          "nameZh": "电学与电路",
+          "nameEn": "Electricity & Circuits"
+        },
+        {
+          "key": "Electromagnetism",
+          "nameZh": "电磁场",
+          "nameEn": "Electromagnetism"
+        },
+        {
+          "key": "ThermodynamicsAndModernPhysics",
+          "nameZh": "热学与近代物理",
+          "nameEn": "Thermodynamics & Modern Physics"
+        }
+      ]
+    },
+    "Chemistry": {
+      "code": "chem",
+      "nameZh": "化学",
+      "nameEn": "Chemistry",
+      "grades": [9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "MatterAndValence",
+          "nameZh": "物质构成与化合价",
+          "nameEn": "Matter Structure & Valence"
+        },
+        {
+          "key": "ReactionsAndEquations",
+          "nameZh": "化学反应与方程式",
+          "nameEn": "Chemical Reactions & Equations"
+        },
+        {
+          "key": "AcidsBasesSalts",
+          "nameZh": "酸碱盐与溶液",
+          "nameEn": "Acids, Bases, Salts & Solutions"
+        },
+        {
+          "key": "ElementsAndCompounds",
+          "nameZh": "元素化合物",
+          "nameEn": "Elements & Compounds"
+        },
+        {
+          "key": "OrganicAndReactionPrinciples",
+          "nameZh": "有机化学与反应原理",
+          "nameEn": "Organic Chemistry & Reaction Principles"
+        }
+      ]
+    },
+    "Biology": {
+      "code": "bio",
+      "nameZh": "生物",
+      "nameEn": "Biology",
+      "grades": [7, 8, 10, 11, 12],
+      "domains": [
+        {
+          "key": "CellsAndLifeBasis",
+          "nameZh": "细胞与生命基础",
+          "nameEn": "Cells & Foundations of Life"
+        },
+        {
+          "key": "PlantAndHumanPhysiology",
+          "nameZh": "植物与人体生理",
+          "nameEn": "Plant & Human Physiology"
+        },
+        {
+          "key": "GeneticsAndEvolution",
+          "nameZh": "遗传与进化",
+          "nameEn": "Genetics & Evolution"
+        },
+        {
+          "key": "HomeostasisAndEcology",
+          "nameZh": "稳态与生态系统",
+          "nameEn": "Homeostasis & Ecosystems"
+        }
+      ]
+    },
+    "History": {
+      "code": "hist",
+      "nameZh": "历史",
+      "nameEn": "History",
+      "grades": [7, 8, 9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "AncientChineseHistory",
+          "nameZh": "中国古代史",
+          "nameEn": "Ancient Chinese History"
+        },
+        {
+          "key": "ModernChineseHistory",
+          "nameZh": "中国近现代史",
+          "nameEn": "Modern Chinese History"
+        },
+        {
+          "key": "AncientAndModernWorldHistory",
+          "nameZh": "世界古代与近代史",
+          "nameEn": "Ancient & Early Modern World History"
+        },
+        {
+          "key": "ContemporaryWorldHistory",
+          "nameZh": "世界现代史",
+          "nameEn": "Contemporary World History"
+        },
+        {
+          "key": "HistoricalEvidenceAndMethods",
+          "nameZh": "史料实证",
+          "nameEn": "Historical Evidence & Methods"
+        }
+      ]
+    },
+    "Geography": {
+      "code": "geo",
+      "nameZh": "地理",
+      "nameEn": "Geography",
+      "grades": [7, 8, 10, 11, 12],
+      "domains": [
+        {
+          "key": "EarthAndMaps",
+          "nameZh": "地球与地图",
+          "nameEn": "Earth & Maps"
+        },
+        {
+          "key": "ChineseGeography",
+          "nameZh": "中国地理",
+          "nameEn": "Chinese Geography"
+        },
+        {
+          "key": "WorldGeography",
+          "nameZh": "世界地理",
+          "nameEn": "World Geography"
+        },
+        {
+          "key": "PhysicalGeography",
+          "nameZh": "自然地理原理",
+          "nameEn": "Physical Geography Principles"
+        },
+        {
+          "key": "HumanAndRegionalGeography",
+          "nameZh": "人文与区域发展",
+          "nameEn": "Human & Regional Development"
+        }
+      ]
+    },
+    "InformationTech": {
+      "code": "it",
+      "nameZh": "信息科技",
+      "nameEn": "Information Technology",
+      "grades": [3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      "domains": [
+        {
+          "key": "DigitalLiteracyAndNetworks",
+          "nameZh": "数字素养与网络",
+          "nameEn": "Digital Literacy & Networks"
+        },
+        {
+          "key": "AlgorithmsAndProgramming",
+          "nameZh": "算法与编程思维",
+          "nameEn": "Algorithms & Programming"
+        },
+        {
+          "key": "DataAndAI",
+          "nameZh": "数据与人工智能",
+          "nameEn": "Data & Artificial Intelligence"
+        }
+      ]
+    }
+  }
+}

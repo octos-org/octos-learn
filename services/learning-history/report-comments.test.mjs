@@ -131,7 +131,7 @@ test("a worksheet-only week can receive a comment without exposing scores or ans
     store.append("alice", [{ version: 1, id: "worksheet:w:50", run_id: "worksheet:w", session_id: "board",
       device_id: "worksheets", occurred_at: "2026-10-12T01:00:00.000Z", kind: "worksheet_settled",
       data: { worksheet_id: "w", mode: "regular", correct: 1, questions: 2, percent: 50,
-        topic_results: { mt_WBdHkc2HTf: { attempted: 2, correct: 1 } } } }]);
+        topic_results: { "cn:math:g8:linear-functions": { attempted: 2, correct: 1 } } } }]);
     const comments = new ReportCommentStore(store);
     const [{ input }] = comments.claim("alice", 0).tasks;
     assert.deepEqual([input.activity.课数, input.activity.完成练习卷份数, input.topics[0].练习卷作答], [0, 1, true]);
@@ -157,7 +157,7 @@ const paper = (id, when, topic, correct) => ({
 test("reading reports before the ceremony keeps both digests and the completed comment stable", () => {
   const store = open();
   try {
-    const { through } = store.append("alice", [paper("first", "2026-10-13T01:00:00.000Z", "mt_WBdHkc2HTf", 1)]);
+    const { through } = store.append("alice", [paper("first", "2026-10-13T01:00:00.000Z", "cn:math:g8:linear-functions", 1)]);
     const cursor = { through, analysis_through: 0 };
     const week = () => queryWeeklyReport(store, "alice", { ...cursor, weekStart: "2026-10-12" });
     const month = () => queryMonthlyReport(store, "alice", { ...cursor, month: "2026-10" });
@@ -186,7 +186,7 @@ function omitMiddlePaper(store, task) {
 }
 
 const threePapers = ["2026-05-20", "2026-05-27", "2026-06-02"].map((day, i) =>
-  paper(String(i), `${day}T12:00:00.000Z`, "mt_WBdHkc2HTf", 1));
+  paper(String(i), `${day}T12:00:00.000Z`, "cn:math:g8:linear-functions", 1));
 
 test("claim refreshes pre-upgrade sources without replacing the job or its execution", () => {
   let now = "2026-06-08T12:00:00.000Z";
@@ -257,7 +257,7 @@ test("a replacement paper cannot hide a deleted dependency behind an unchanged d
     const digest = () => queryWeeklyReport(store, "alice", { weekStart: "2026-06-01" }).report_sha256;
     const before = digest();
     omitMiddlePaper(store, task);
-    store.append("alice", [paper("replacement", "2026-05-28T12:00:00.000Z", "mt_WBdHkc2HTf", 1)]);
+    store.append("alice", [paper("replacement", "2026-05-28T12:00:00.000Z", "cn:math:g8:linear-functions", 1)]);
     store.deleteRun("alice", threePapers[1].run_id);
     assert.equal(digest(), before);
     assert.equal(comments.job("alice", task.id), null);
@@ -301,12 +301,12 @@ test("deletion follows the worksheet behind state_before and skips an unrelated 
   const store = open();
   try {
     // Leave five earlier papers even after deletion, with perfect and comeback already earned.
-    store.append("alice", [paper("prior", "2026-10-07T10:00:00.000Z", "mt_WBdHkc2HTf", 0),
-      paper("perfect", "2026-10-08T10:00:00.000Z", "mt_yTWxkzzoOZ", 2),
-      ...[1, 2, 3].map(i => paper(`extra-${i}`, `2026-10-08T1${i}:00:00.000Z`, "mt_yTWxkzzoOZ", 1)),
-      paper("other", "2026-10-09T10:00:00.000Z", "mt_yTWxkzzoOZ", 1),
-      paper("current", "2026-10-12T10:00:00.000Z", "mt_WBdHkc2HTf", 1),
-      paper("other", "2026-10-13T10:00:00.000Z", "mt_yTWxkzzoOZ", 2)]);
+    store.append("alice", [paper("prior", "2026-10-07T10:00:00.000Z", "cn:math:g8:linear-functions", 0),
+      paper("perfect", "2026-10-08T10:00:00.000Z", "cn:math:g1:queue", 2),
+      ...[1, 2, 3].map(i => paper(`extra-${i}`, `2026-10-08T1${i}:00:00.000Z`, "cn:math:g1:queue", 1)),
+      paper("other", "2026-10-09T10:00:00.000Z", "cn:math:g1:queue", 1),
+      paper("current", "2026-10-12T10:00:00.000Z", "cn:math:g8:linear-functions", 1),
+      paper("other", "2026-10-13T10:00:00.000Z", "cn:math:g1:queue", 2)]);
     const comments = new ReportCommentStore(store);
     const [task] = comments.claim("alice", 0).tasks;
     assert.deepEqual(task.input.topics.map(t => [t.before, t.after]), [["正在练习", "做出来过"]]);

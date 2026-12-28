@@ -66,15 +66,25 @@ it("asks for the topic and the goal on one page, and the topic can be changed th
   expect(screen.getByRole("list", { name: "Lesson planning progress" }).textContent).toMatch(/Topic & goal.*Cards.*Character & voice/);
 });
 
+it("finds the localized linear functions star from the Chinese placeholder and intercept alias", async () => {
+  setLocale("zh-CN");
+  renderPage();
+  const input = screen.getByPlaceholderText("例如：斜率");
+  for (const value of ["斜率", "截距"]) {
+    fireEvent.change(input, { target: { value } });
+    expect(await screen.findByRole("button", { name: /一次函数的图像与性质/ })).toBeTruthy();
+  }
+});
+
 it("suggests stars from the star map and marks lit ones", async () => {
   api.learningMap.mockResolvedValue({ rules_version: "v1", through: 1, taxonomy: { commit: "c" }, topics: [
-    { topic_id: "mt_-3udyo6VyB", subject: "Mathematics", domain: "Algebra", name: "Plotting Linear Graphs", state: "explored",
+    { topic_id: "cn:math:g8:linear-functions", subject: "Mathematics", domain: "EquationsAndFunctions", name: "Linear Functions, Slope and Intercept", state: "explored",
       evidence: { played_beats: 1, runs: 1, task_attempts: 0, unassisted_successes: 0, assisted_successes: 0, days: [], first_at: null, last_at: null } },
   ] });
   renderPage();
   await waitFor(() => expect(api.learningMap).toHaveBeenCalled());
-  fireEvent.change(screen.getByRole("textbox", { name: "Topic" }), { target: { value: "Plotting Linear Graphs" } });
-  const star = await screen.findByRole("button", { name: /Plotting Linear Graphs\s*Lit/ });
+  fireEvent.change(screen.getByRole("textbox", { name: "Topic" }), { target: { value: "Linear Functions, Slope and Intercept" } });
+  const star = await screen.findByRole("button", { name: /Linear Functions, Slope and Intercept\s*Lit/ });
   fireEvent.click(star);
   expect(screen.getByRole("heading", { name: /Octo wants to know/ })).toBeTruthy();
 });

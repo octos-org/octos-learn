@@ -24,7 +24,7 @@ export function instances(family) {
 export function build(family, { params, instance_id }) {
   const made = family.make(params);
   return {
-    family_id: family.family_id, instance_id, params, topic: family.topic, level: family.level, taxonomy_topic_id: family.taxonomy_topic_id, rubric_version: RUBRIC_VERSION,
+    family_id: family.family_id, instance_id, params, topic: family.topic, level: family.level, taxonomy_topic_id: made.taxonomy_topic_id ?? family.taxonomy_topic_id, rubric_version: RUBRIC_VERSION,
     kind: made.options ? "choice" : family.kind, prompt: made.prompt, explanation: made.explanation, ...(made.unit ? { unit: made.unit } : {}),
     ...(made.diagram ? { diagram: made.diagram } : {}),
     ...(made.options ? { options: made.options, answer: made.answer }

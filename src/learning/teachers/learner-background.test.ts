@@ -91,7 +91,7 @@ describe("the learner's background", () => {
 
 it("distinguishes worksheet correctness from unassisted course work in the lesson language", () => {
   const map = { rules_version: "map-states-v1", through: 2, taxonomy: { commit: "test" },
-    topics: [{ topic_id: "mt_WBdHkc2HTf", subject: "Mathematics", domain: "Algebra", name: "Linear Function Graphs",
+    topics: [{ topic_id: "cn:math:g8:linear-functions", subject: "Mathematics", domain: "EquationsAndFunctions", name: "Linear Functions, Slope and Intercept",
       state: "did-it" as const, evidence: { played_beats: 0, runs: 0, task_attempts: 0, unassisted_successes: 0,
         assisted_successes: 0, worksheets: 1, worksheet_correct: 1, worksheet_attempts: 2, days: ["2026-05-01"], first_at: null, last_at: null } }] };
   const context = () => buildLearnerContext({ map }, new Date(0))!;

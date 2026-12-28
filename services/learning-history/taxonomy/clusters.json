@@ -1,1060 +1,828 @@
 {
   "clusters": [
     {
-      "subject": "English",
-      "domain": "Grammar & Punctuation",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning the building blocks of writing — how to make complete sentences, use capital letters and punctuation marks correctly, and understand basic word types like nouns and verbs."
-    },
-    {
-      "subject": "English",
-      "domain": "Grammar & Punctuation",
+      "subject": "Mathematics",
+      "domain": "NumbersAndOperations",
+      "stage": "primary",
       "ageRangeStart": 6,
-      "summary": "Your child is learning important grammar skills — understanding how to build more complex sentences, use punctuation correctly, and choose the right words to make their writing clearer and more interesting."
+      "ageRangeEnd": 12,
+      "summary": "小学数学的「数与运算」涵盖“5以内加减法的含义”、“倍的意义与画图比较”、“负数初步与相反意义的量”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Grammar & Punctuation",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning more sophisticated grammar — using irregular verbs and plurals correctly, punctuating speech, choosing the right pronouns and conjunctions, and understanding when to use different verb tenses."
+      "subject": "Mathematics",
+      "domain": "NumbersAndOperations",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 14,
+      "summary": "初中数学的「数与运算」涵盖“绝对值与数轴距离”、“无理数与实数估算”、“二次根式的性质与运算”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Grammar & Punctuation",
-      "ageRangeStart": 8,
-      "summary": "Your child is mastering more sophisticated grammar — learning to use different verb tenses correctly, understanding how adjectives and adverbs work, and using punctuation to make their writing clearer and more varied."
+      "subject": "Mathematics",
+      "domain": "NumbersAndOperations",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中数学的「数与运算」涵盖“复数的表示与四则运算”内容。"
     },
     {
-      "subject": "English",
-      "domain": "Grammar & Punctuation",
+      "subject": "Mathematics",
+      "domain": "EquationsAndFunctions",
+      "stage": "primary",
       "ageRangeStart": 9,
-      "summary": "Your child is mastering advanced grammar and punctuation — using complex sentence structures with relative clauses, understanding how to change word meanings with prefixes and suffixes, and creating cohesive, well-connected writing."
+      "ageRangeEnd": 12,
+      "summary": "小学数学的「方程与函数」涵盖“单价与总价、速度与路程的数量关系”、“用字母表示数与数量关系”、“比例的基本性质与解比例”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "EquationsAndFunctions",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中数学的「方程与函数」涵盖“一元一次方程的解法”、“一次函数的图像与性质”、“判别式与根和系数的关系”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "EquationsAndFunctions",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中数学的「方程与函数」涵盖“不等式性质与基本不等式”、“集合关系与集合运算”、“导数的几何意义与割线逼近切线”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "PlaneGeometry",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学数学的「平面几何」涵盖“平面图形的辨认与拼组”、“平行、垂直与四边形分类”、“比例尺与图形的放大缩小”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "PlaneGeometry",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中数学的「平面几何」涵盖“角的度量与余角补角”、“多边形内角和与平行四边形”、“相似三角形的判定与性质”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "PlaneGeometry",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中数学的「平面几何」涵盖“平面向量与数量积”、“正弦定理、余弦定理与解三角形”内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "SolidAndAnalyticGeometry",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学数学的「立体与解析几何」涵盖“上下前后与左右定位”、“长方体、正方体的展开图与表面积”、“圆柱的展开图、表面积与体积”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "SolidAndAnalyticGeometry",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中数学的「立体与解析几何」涵盖“平面直角坐标系”、“投影与三视图”内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "SolidAndAnalyticGeometry",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中数学的「立体与解析几何」涵盖“空间几何体的结构、表面积与体积”、“双曲线的定义与渐近线”、“空间向量与立体几何计算”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "StatisticsAndProbability",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学数学的「统计与概率」涵盖“按标准分类与整理数量”、“平均数与复式条形统计图”、“扇形统计图与统计图选择”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "StatisticsAndProbability",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中数学的「统计与概率」涵盖“数据收集与统计图表”、“随机事件与列举法求概率”、“用频率估计概率”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "StatisticsAndProbability",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中数学的「统计与概率」涵盖“古典概型、事件关系与独立性”、“条件概率与全概率公式”、“相关性、线性回归与独立性检验”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "MathThinking",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学数学的「思维专题」涵盖“排队问题与重复计数”、“容斥原理与韦恩图逆推”、“方格最短路线与枚举计数”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "MathThinking",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中数学的「思维专题」涵盖“绝对值的几何意义与奇点偶段”、“弦图拼割与勾股定理证明”、“胡不归模型与加权最短路径”等内容。"
+    },
+    {
+      "subject": "Mathematics",
+      "domain": "MathThinking",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 18,
+      "summary": "高中数学的「思维专题」涵盖“圆锥曲线离心率与统一演化”、“抽象函数的对称性与周期性”、“条件概率、期望与决策建模”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学语文的「识字与语言基础」涵盖“看图识字与象形字”、“部首查字法”、“排比、反复与分号”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中语文的「识字与语言基础」涵盖“汉语词类与短语结构”、“复句标点与引文规范”、“语境中的病句、标点与得体表达”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "LiteracyAndLanguage",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中语文的「识字与语言基础」涵盖“现代汉语的词义、语体与语境”、“概念、判断与逻辑推理”、“语段压缩、扩写与连贯衔接”内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学语文的「古诗词与文言文」涵盖“必背古诗的节奏与画面”、“田园诗的景物与情趣”、“送别诗与咏物诗的情志”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中语文的「古诗词与文言文」涵盖“文言实词与古今异义”、“文言判断句、省略句与倒装句”、“宋词的意境与抒情方式”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ClassicalPoetryAndProse",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中语文的「古诗词与文言文」涵盖“古诗词的意象组合与意境”、“古诗词炼字与诗眼”、“文言多文本断句与观点比较”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学语文的「现代文阅读」涵盖“读好句子与句末标点”、“科普短文中的问题与解释”、“观点与事例的联系”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中语文的「现代文阅读」涵盖“记叙文的线索与叙述顺序”、“游记散文的游踪与所感”、“多文本阅读与信息整合”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ModernReading",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中语文的「现代文阅读」涵盖“现代诗与散文的语言张力”、“小说的叙述视角与时间安排”、“信息类文本的推断与迁移”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "stage": "primary",
+      "ageRangeStart": 6,
+      "ageRangeEnd": 12,
+      "summary": "小学语文的「写作与表达」涵盖“听清要求与礼貌回应”、“书信格式与真情表达”、“围绕中心写事与真情实感”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中语文的「写作与表达」涵盖“记叙文选材与细节描写”、“即席讲话与有据讨论”、“中考记叙文的审题与构思”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "WritingAndExpression",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中语文的「写作与表达」涵盖“文学短评的切入点与细读”、“高考材料作文的审题立意”、“任务驱动型写作与考场修订”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "stage": "primary",
+      "ageRangeStart": 7,
+      "ageRangeEnd": 12,
+      "summary": "小学语文的「名著与思辨」涵盖“整本书阅读与故事分享”、“民间故事的复述与改编”、“外国名著的阅读笔记与交流”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中语文的「名著与思辨」涵盖“《朝花夕拾》的回忆视角”、“纪实作品的访谈与史料”、“《水浒传》的群像与叙事结构”等内容。"
+    },
+    {
+      "subject": "Chinese",
+      "domain": "ClassicsAndCriticalThinking",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中语文的「名著与思辨」涵盖“《乡土中国》的概念与论证”、“《红楼梦》的关系网络与多重解读”、“整本书专题研讨与证据互证”内容。"
     },
     {
       "subject": "English",
-      "domain": "Grammar & Punctuation",
+      "domain": "PhonicsAndPronunciation",
+      "stage": "primary",
+      "ageRangeStart": 8,
+      "ageRangeEnd": 12,
+      "summary": "小学英语的「语音与拼读」涵盖“英语字母的认读与书写”、“英语听指令与口头确认”、“英语音标入门与查词跟读”等内容。"
+    },
+    {
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中英语的「语音与拼读」涵盖“英语校园对话听辨与追问”、“英语音节、重音与问句语调”、“英语听力中的连读、弱读与信息记录”内容。"
+    },
+    {
+      "subject": "English",
+      "domain": "PhonicsAndPronunciation",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中英语的「语音与拼读」涵盖“英语意群、句子重音与口头展示”、“英语听力中的意图推断与讨论回应”内容。"
+    },
+    {
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "stage": "primary",
+      "ageRangeStart": 8,
+      "ageRangeEnd": 12,
+      "summary": "小学英语的「核心词法」涵盖“基数词与年龄数量问答”、“形容词性物主代词与物品归属”、“形容词比较级与身高变化”等内容。"
+    },
+    {
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 14,
+      "summary": "初中英语的「核心词法」涵盖“可数与不可数名词及冠词选择”、“形容词与副词的比较级和最高级”、“英语构词法与词性转换”等内容。"
+    },
+    {
+      "subject": "English",
+      "domain": "VocabularyAndMorphology",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中英语的「核心词法」涵盖“高中英语词族与语境选词”、“高考英语熟词生义与语块辨析”内容。"
+    },
+    {
+      "subject": "English",
+      "domain": "TensesAndVoice",
+      "stage": "primary",
       "ageRangeStart": 10,
-      "summary": "Your child is learning advanced grammar and punctuation skills — mastering complex sentence structures, sophisticated punctuation like colons and semi-colons, and formal writing techniques that will prepare them for secondary school and beyond."
+      "ageRangeEnd": 12,
+      "summary": "小学英语的「时态语态」涵盖“一般现在时与日常习惯”、“一般将来时入门与周末计划”、“一般过去时与周末经历”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Handwriting & Transcription",
-      "ageRangeStart": 5,
-      "summary": "Your child is mastering the physical skills of writing — learning to form letters and numbers correctly, hold a pencil properly, and develop neat, legible handwriting."
+      "domain": "TensesAndVoice",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中英语的「时态语态」涵盖“一般现在时的主谓一致与频率”、“现在完成时的经历、结果与持续”、“英语八大时态与语态综合辨析”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Handwriting & Transcription",
-      "ageRangeStart": 6,
-      "summary": "Your child is learning to join letters together when writing, developing smooth handwriting by connecting letters with diagonal and horizontal strokes while keeping letters the right size."
+      "domain": "TensesAndVoice",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中英语的「时态语态」涵盖“情态动词表推测与过去推断”、“进行时与完成时的被动语态”、“将来进行时与现在完成进行时”内容。"
     },
     {
       "subject": "English",
-      "domain": "Phonics & Word Reading",
-      "ageRangeStart": 5,
-      "summary": "Your child is building the foundation for reading — learning how letters and sounds work together, recognizing common words by sight, and developing the skills to sound out new words independently."
-    },
-    {
-      "subject": "English",
-      "domain": "Phonics & Word Reading",
-      "ageRangeStart": 6,
-      "summary": "Your child is learning to read more complex words by recognizing different letter patterns for the same sounds and breaking longer words into syllables, while also developing fluency and expression when reading aloud."
-    },
-    {
-      "subject": "English",
-      "domain": "Phonics & Word Reading",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning to read more complex words by understanding how prefixes, suffixes, and root words work together, helping them tackle unfamiliar words with confidence."
-    },
-    {
-      "subject": "English",
-      "domain": "Reading Comprehension",
-      "ageRangeStart": 5,
-      "summary": "Your child is building reading skills — understanding stories by identifying characters and events, asking questions about what they read, and connecting books to their own experiences."
-    },
-    {
-      "subject": "English",
-      "domain": "Reading Comprehension",
-      "ageRangeStart": 6,
-      "summary": "Your child is developing deeper reading skills — understanding how stories are structured, identifying main ideas in informational texts, comparing characters' perspectives, and recognising how different text features help organise information."
-    },
-    {
-      "subject": "English",
-      "domain": "Reading Comprehension",
-      "ageRangeStart": 7,
-      "summary": "Your child is developing deeper reading skills — identifying main ideas across multiple paragraphs, making inferences about characters and themes, and understanding how authors use language and text features to create meaning and effect."
-    },
-    {
-      "subject": "English",
-      "domain": "Reading Comprehension",
+      "domain": "SyntaxAndClauses",
+      "stage": "primary",
       "ageRangeStart": 8,
-      "summary": "Your child is learning to think deeply about texts — making connections between ideas, analysing characters' motivations, identifying central messages in stories, and distinguishing between their own viewpoint and that of authors or characters."
+      "ageRangeEnd": 12,
+      "summary": "小学英语的「句法与从句」涵盖“英语问候与自我介绍”、“英语时间表达与日程安排”、“英语问路、指路与出行方式”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Reading Comprehension",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing sophisticated reading skills — analysing how authors structure texts, comparing different perspectives, understanding themes and literary devices, and integrating information from multiple sources."
+      "domain": "SyntaxAndClauses",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中英语的「句法与从句」涵盖“英语基本句型与句子成分”、“原因、结果与让步状语从句”、“定语从句入门与关系代词”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Reading Comprehension",
-      "ageRangeStart": 10,
-      "summary": "Your child is developing sophisticated reading skills — comparing texts, analysing how authors use evidence and perspective, integrating information from multiple sources, and supporting their interpretations with quotes and reasoning."
+      "domain": "SyntaxAndClauses",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中英语的「句法与从句」涵盖“英语基本句型扩展与短语功能”、“英语名词性从句的类型与引导词”、“虚拟语气与非真实条件句”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Speaking & Listening",
-      "ageRangeStart": 5,
-      "summary": "Your child is developing essential communication skills — learning to listen carefully, speak clearly, participate in conversations, and express their thoughts and ideas confidently with others."
-    },
-    {
-      "subject": "English",
-      "domain": "Speaking & Listening",
-      "ageRangeStart": 6,
-      "summary": "Your child is building confidence in speaking aloud — memorising and performing poems with expression, and learning to speak clearly in complete sentences when presenting to others."
-    },
-    {
-      "subject": "English",
-      "domain": "Speaking & Listening",
-      "ageRangeStart": 7,
-      "summary": "Your child is developing confidence as a speaker and listener — learning to engage their audience, consider different viewpoints, and choose appropriate language for different situations."
-    },
-    {
-      "subject": "English",
-      "domain": "Speaking & Listening",
+      "domain": "ReadingAndWriting",
+      "stage": "primary",
       "ageRangeStart": 8,
-      "summary": "Your child is developing stronger discussion and presentation skills — learning to prepare for conversations, share ideas clearly, and present information in an organised way."
+      "ageRangeEnd": 12,
+      "summary": "小学英语的「阅读与写作」涵盖“英语绘本的图文配对与跟读”、“英语短文阅读与明信片仿写”、“英文旅行短文的顺序与写作”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Speaking & Listening",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing critical listening skills, learning to identify key ideas from what they hear and evaluate whether speakers provide good reasons and evidence for their points."
+      "domain": "ReadingAndWriting",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中英语的「阅读与写作」涵盖“英语短文的主旨与细节定位”、“英语完形填空的上下文与搭配”、“中考英语书面表达与修改”等内容。"
     },
     {
       "subject": "English",
-      "domain": "Speaking & Listening",
-      "ageRangeStart": 10,
-      "summary": "Your child is developing sophisticated communication skills — learning to adapt their speaking style for different audiences, participate thoughtfully in discussions, and create presentations that effectively combine spoken words with visual elements."
+      "domain": "ReadingAndWriting",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中英语的「阅读与写作」涵盖“英语语篇结构与段落功能”、“英语阅读七选五的篇章衔接”、“英语写作的句式变化与自主校订”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Spelling & Word Study",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning to spell by connecting sounds to letters — building simple words, adding common endings like -ing and -ed, and memorising important words that don't follow regular spelling patterns."
-    },
-    {
-      "subject": "English",
-      "domain": "Spelling & Word Study",
+      "subject": "Science",
+      "domain": "MatterScience",
+      "stage": "primary",
       "ageRangeStart": 6,
-      "summary": "Your child is learning more advanced spelling rules, including how to add suffixes that change the root word, use apostrophes correctly in contractions and possessives, and spell words with alternative letter patterns for familiar sounds."
+      "ageRangeEnd": 12,
+      "summary": "小学科学的「物质科学」涵盖“用纸带和小方块量长度”、“冰融化和水蒸发的观察”、“从冰融化和铁生锈寻找新物质的证据”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Spelling & Word Study",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning important spelling rules — using apostrophes correctly for possession, distinguishing between words that sound the same, and understanding how prefixes and suffixes work."
-    },
-    {
-      "subject": "English",
-      "domain": "Spelling & Word Study",
-      "ageRangeStart": 8,
-      "summary": "Your child is learning to spell words that come from other languages, understanding how Greek, French, and Latin origins affect the way English words are written."
-    },
-    {
-      "subject": "English",
-      "domain": "Spelling & Word Study",
-      "ageRangeStart": 9,
-      "summary": "Your child is tackling challenging spelling patterns — distinguishing between confusing word pairs, understanding Latin and French word endings, and mastering silent letters and complex suffixes."
-    },
-    {
-      "subject": "English",
-      "domain": "Vocabulary",
-      "ageRangeStart": 5,
-      "summary": "Your child is building their word knowledge — asking about unknown words, understanding opposites, recognising how word parts give clues to meaning, and using new vocabulary in their own speech and writing."
-    },
-    {
-      "subject": "English",
-      "domain": "Vocabulary",
+      "subject": "Science",
+      "domain": "LifeScience",
+      "stage": "primary",
       "ageRangeStart": 6,
-      "summary": "Your child is learning how words are built and connected — discovering how root words change with different endings (like look/looks/looked) and learning to define words by describing what category they belong to and their key features."
+      "ageRangeEnd": 12,
+      "summary": "小学科学的「生命科学」涵盖“树叶配对与植物变化记录”、“一口食物从口腔到肠道的旅行”、“校园生物调查与多样性保护”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Vocabulary",
+      "subject": "Science",
+      "domain": "EarthAndUniverse",
+      "stage": "primary",
       "ageRangeStart": 7,
-      "summary": "Your child is learning how language changes depending on who they're speaking to and the situation, while exploring how words are connected through shared roots and parts."
+      "ageRangeEnd": 12,
+      "summary": "小学科学的「地球与宇宙」涵盖“从一棵树看天气和四季”、“岩石标本、矿物条痕和土壤分层”、“太阳系行星排队与日食模拟”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Vocabulary",
-      "ageRangeStart": 8,
-      "summary": "Your child is learning to understand figurative language — recognising when words don't mean exactly what they say and interpreting common phrases and idioms in stories and conversation."
-    },
-    {
-      "subject": "English",
-      "domain": "Vocabulary",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing sophisticated language skills — understanding figurative language like metaphors and similes, learning word relationships through synonyms and antonyms, and using Greek and Latin word parts to figure out unfamiliar words."
-    },
-    {
-      "subject": "English",
-      "domain": "Vocabulary",
-      "ageRangeStart": 10,
-      "summary": "Your child is expanding their vocabulary skills by learning to choose the right words for different situations, understanding how language changes depending on whether they're speaking formally or informally."
-    },
-    {
-      "subject": "English",
-      "domain": "Writing Composition",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning to write their own stories and explanations — planning what to say, putting events in order, and sharing their writing with others for feedback."
-    },
-    {
-      "subject": "English",
-      "domain": "Writing Composition",
+      "subject": "Science",
+      "domain": "TechnologyAndEngineering",
+      "stage": "primary",
       "ageRangeStart": 6,
-      "summary": "Your child is learning to write for different purposes beyond stories — including opinions, explanations, and poetry — while developing planning skills, building writing stamina, and learning to revise and proofread their work."
+      "ageRangeEnd": 12,
+      "summary": "小学科学的「技术与工程」涵盖“给蜗牛搭建临时观察屋”、“给模型房间装一盏带开关的灯”、“校园塔台的设计、承重测试与改进”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Writing Composition",
-      "ageRangeStart": 7,
-      "summary": "Your child is developing as a writer — learning to organize their ideas into paragraphs, write engaging stories with developed characters, and edit their work to make it clearer and more effective."
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "stage": "middle",
+      "ageRangeStart": 13,
+      "ageRangeEnd": 15,
+      "summary": "初中物理的「声光热」涵盖“声速、回声与声音的三种特性”、“物态变化的吸放热与温度曲线”、“分子热运动与内能改变的途径”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Writing Composition",
-      "ageRangeStart": 8,
-      "summary": "Your child is developing more sophisticated writing skills — choosing precise and vivid words to create specific effects, and learning to research topics and organise information from various sources."
+      "subject": "Physics",
+      "domain": "SoundLightHeat",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "summary": "高中物理的「声光热」涵盖“双缝干涉测波长与单缝衍射辨析”、“折射定律、临界角与全反射光路”内容。"
     },
     {
-      "subject": "English",
-      "domain": "Writing Composition",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing sophisticated writing skills — crafting clear, well-organised pieces for different audiences and purposes, and supporting their ideas with evidence from texts they've read."
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "stage": "middle",
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "summary": "初中物理的「力学与运动」涵盖“质量体积关系与密度图像”、“力的示意图、弹力与重力测量”、“做功条件与机械功率计算”等内容。"
     },
     {
-      "subject": "English",
-      "domain": "Writing Composition",
-      "ageRangeStart": 10,
-      "summary": "Your child is developing advanced writing skills — planning stories with well-developed characters, organising information clearly with headings and layouts, and learning to research and summarise information from different sources."
+      "subject": "Physics",
+      "domain": "MechanicsAndMotion",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中物理的「力学与运动」涵盖“匀变速直线运动公式与图像互译”、“机械能守恒的系统选择与实验验证”、“机械波传播、波形图与振动图”等内容。"
+    },
+    {
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中物理的「电学与电路」涵盖“电荷定向移动与电路图识读”、“串联电路与并联电路的电流电压规律”、“家庭电路图与过载短路保护”等内容。"
+    },
+    {
+      "subject": "Physics",
+      "domain": "ElectricityAndCircuits",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 18,
+      "summary": "高中物理的「电学与电路」涵盖“电流表内外接法与电源参数测定”、“闭合电路欧姆定律与电源输出功率”、“电阻式传感器的信号转换与控制电路”等内容。"
+    },
+    {
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中物理的「电磁场」涵盖“电磁波与现代通信”、“电动机受力与发电机电磁感应原理”、“电流的磁效应与通电螺线管磁极”内容。"
+    },
+    {
+      "subject": "Physics",
+      "domain": "Electromagnetism",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 18,
+      "summary": "高中物理的「电磁场」涵盖“平行板电容器的充放电与动态变化”、“安培力方向、大小与导体棒平衡”、“理想变压器与远距离输电损耗”等内容。"
+    },
+    {
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中物理的「热学与近代物理」涵盖“能源分类、能量转化与可持续发展”内容。"
+    },
+    {
+      "subject": "Physics",
+      "domain": "ThermodynamicsAndModernPhysics",
+      "stage": "high",
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "summary": "高中物理的「热学与近代物理」涵盖“理想气体状态方程与等值过程图像”、“放射性衰变、核反应方程与核能”、“热力学第一定律的能量核算与第二定律”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中化学的「物质构成与化合价」涵盖“化合价规则、化学式书写与元素质量比”、“原子结构示意图、离子与元素周期表初读”、“用分子和原子的模型解释化学变化”内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "MatterAndValence",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中化学的「物质构成与化合价」涵盖“离子键、共价键与电子式表达”、“原子结构、元素位置与周期律推断”、“核外电子排布与电离能周期性”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中化学的「化学反应与方程式」涵盖“化学方程式书写与最小整数配平”、“化学实验室仪器识别与基本操作”、“根据化学方程式进行质量计算”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "ReactionsAndEquations",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中化学的「化学反应与方程式」涵盖“电解质电离与离子方程式正误判断”、“氧化还原反应的电子转移与配平”内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中化学的「酸碱盐与溶液」涵盖“常见酸碱的通性与指示剂变色”、“生活中常见盐的性质与复分解反应条件”、“化肥分类与常见离子检验中的干扰排除”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "AcidsBasesSalts",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中化学的「酸碱盐与溶液」涵盖“物质的量浓度与容量瓶配液误差”、“沉淀溶解平衡与溶度积判据”、“弱电解质电离平衡与电离常数”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中化学的「元素化合物」涵盖“空气组成与氧气体积分数测定”、“净水方法选择与电解水组成证据”、“金属、合金的性能与铁生锈条件”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "ElementsAndCompounds",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中化学的「元素化合物」涵盖“氯水成分、漂白作用与氯离子检验”、“钠及其氧化物、碳酸盐的性质比较”、“硫及其化合物的价态网络与性质辨析”等内容。"
+    },
+    {
+      "subject": "Chemistry",
+      "domain": "OrganicAndReactionPrinciples",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中化学的「有机化学与反应原理」涵盖“化学键能量变化与原电池初步”、“电解池放电顺序与电子守恒计算”、“加聚、缩聚与高分子材料的结构推断”等内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "summary": "初中生物的「细胞与生命基础」涵盖“动物类群的运动结构与行为适应”、“细菌、真菌与病毒的结构差异”、“藻类与主要植物类群的识别”等内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "CellsAndLifeBasis",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中生物的「细胞与生命基础」涵盖“细胞分化、衰老与程序性死亡”、“有丝分裂图像与细胞周期数量变化”、“发酵工程的代谢基础与产业应用”等内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 14,
+      "summary": "初中生物的「植物与人体生理」涵盖“被子植物从种子萌发到开花结果”、“植物呼吸作用与有机物消耗”、“人体感知、反射弧与骨骼肌运动”等内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "PlantAndHumanPhysiology",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "summary": "高中生物的「植物与人体生理」涵盖“植物激素调节与向性生长”内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 14,
+      "summary": "初中生物的「遗传与进化」涵盖“人的生殖过程与青春期发育”、“生物性状的遗传与变异”、“动植物的生殖方式与变态发育”等内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "GeneticsAndEvolution",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中生物的「遗传与进化」涵盖“两对性状的自由组合与遗传概率”、“减数分裂、配子形成与受精作用”、“基因工程的遗传学原理与生物伦理”等内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "stage": "middle",
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "summary": "初中生物的「稳态与生态系统」涵盖“生物圈中的人类活动与生态安全”、“生物间关系与生态系统食物网”、“传染病流行环节与人体免疫”内容。"
+    },
+    {
+      "subject": "Biology",
+      "domain": "HomeostasisAndEcology",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "summary": "高中生物的「稳态与生态系统」涵盖“体液免疫、细胞免疫与免疫记忆”、“生态工程原理与生物多样性价值”、“群落空间结构与初生、次生演替”等内容。"
     },
     {
       "subject": "History",
-      "domain": "Ancient Egypt",
-      "ageRangeStart": 5,
-      "summary": "Your child is exploring the fascinating world of ancient Egypt — discovering pyramids and pharaohs, learning about hieroglyphics and the River Nile, and understanding how archaeologists help us learn about the past."
+      "domain": "AncientChineseHistory",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "summary": "初中历史的「中国古代史」涵盖“史前聚落与中华文明起源的考古证据”、“汉代丝绸之路与西域交往”、“唐代民族交往与开放的中外文化交流”等内容。"
     },
     {
       "subject": "History",
-      "domain": "Ancient Egypt",
-      "ageRangeStart": 7,
-      "summary": "Your child is discovering the fascinating world of ancient Egypt — learning about pharaohs and pyramids, gods and mummification, hieroglyphs and daily life along the Nile River over 3,000 years of history."
+      "domain": "AncientChineseHistory",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中历史的「中国古代史」涵盖“中华文明多元一体与秦汉国家建构”、“辽宋夏金元的国家治理与社会经济变迁”、“中华优秀传统文化的传承与域外影响”等内容。"
     },
     {
       "subject": "History",
-      "domain": "Ancient Egypt",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning about ancient Egyptian civilization in depth — exploring how pharaohs ruled as god-kings, how the economy and society functioned, and examining Egypt's remarkable achievements in art, architecture, and science that influenced the world for thousands of years."
+      "domain": "ModernChineseHistory",
+      "stage": "middle",
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "summary": "初中历史的「中国近现代史」涵盖“解放战争的战略转折与民众支援”、“中国共产党诞生与新民主主义革命道路”、“民族团结、祖国统一与新时代发展”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Addition & Subtraction",
-      "ageRangeStart": 5,
-      "summary": "Your child is building a strong foundation in addition and subtraction, learning to combine and separate numbers up to 20 using objects, drawings, and mental strategies."
+      "subject": "History",
+      "domain": "ModernChineseHistory",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中历史的「中国近现代史」涵盖“新中国工业化道路与经济体制改革”、“晚清条约体系与近代转型的史实”、“近现代中国法治建设与基层社会治理”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Addition & Subtraction",
-      "ageRangeStart": 6,
-      "summary": "Your child is building strong foundations in addition and subtraction — learning to add and subtract numbers fluently within 20, understanding the relationship between these operations, and applying various mental strategies to solve problems."
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中历史的「世界古代与近代史」涵盖“英美法资产阶级革命与宪政文献”、“第一次工业革命、工人运动与科学社会主义”、“亚非拉民族解放运动与第二次工业革命时代”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Addition & Subtraction",
-      "ageRangeStart": 7,
-      "summary": "Your child is advancing their calculation skills — learning to add and subtract larger numbers up to 1000, mastering mental math strategies, and solving more complex word problems."
+      "subject": "History",
+      "domain": "AncientAndModernWorldHistory",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中历史的「世界古代与近代史」涵盖“古代帝国扩展与中古欧亚文明圈”、“近代欧洲思想解放与资产阶级制度确立”、“历史上的人口迁徙、商路与文化交融”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Addition & Subtraction",
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中历史的「世界现代史」涵盖“美苏冷战与两极格局的形成和瓦解”、“冷战后世界多极化趋势与经济全球化”、“经济大危机与世界反法西斯战争”等内容。"
+    },
+    {
+      "subject": "History",
+      "domain": "ContemporaryWorldHistory",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中历史的「世界现代史」涵盖“战后国际体系演变与全球治理”、“两次世界大战之间的国际秩序与社会变革”内容。"
+    },
+    {
+      "subject": "History",
+      "domain": "HistoricalEvidenceAndMethods",
+      "stage": "high",
+      "ageRangeStart": 16,
+      "ageRangeEnd": 18,
+      "summary": "高中历史的「史料实证」涵盖“中国赋役与货币制度变迁的史料互证”、“工业化与国际冲突的历史因果论证”、“近代报刊、回忆录与官方文书的史料辨析”等内容。"
+    },
+    {
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "summary": "初中地理的「地球与地图」涵盖“等高线地形图的判读与选线”、“地球仪上的经纬网定位”、“地图三要素与出行用图选择”等内容。"
+    },
+    {
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中地理的「地球与地图」涵盖“地球的宇宙环境、太阳影响与圈层结构”、“地方时、昼夜长短与正午太阳高度计算”内容。"
+    },
+    {
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "stage": "middle",
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "summary": "初中地理的「中国地理」涵盖“建设美丽中国与生态保护”、“中国土地水资源的时空错配与调配”、“西北绿洲与青藏高寒地区的生产生活”等内容。"
+    },
+    {
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "summary": "初中地理的「世界地理」涵盖“世界气候类型判别与分布成因”、“美洲典型国家与两极地区的地理比较”、“欧洲西部与俄罗斯的资源和产业布局”等内容。"
+    },
+    {
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中地理的「自然地理原理」涵盖“自然灾害风险的空间判读与地理信息技术”、“三圈环流、气压带风带与气候成因”、“自然地理环境整体性与地域分异规律”等内容。"
+    },
+    {
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中地理的「人文与区域发展」涵盖“农业区位选择与主导因素变化”、“城镇化进程与城乡内部空间结构”、“气候变化的区域风险、碳收支与碳中和”等内容。"
+    },
+    {
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "stage": "primary",
       "ageRangeStart": 8,
-      "summary": "Your child is mastering more complex addition and subtraction — working with larger numbers up to four digits, solving multi-step word problems, and using formal written methods alongside mental strategies."
+      "ageRangeEnd": 12,
+      "summary": "小学信息科技的「数字素养与网络」涵盖“数字设备的输入输出与学习文件管理”、“在线学习中的信息安全与作品分享”、“联网控制模型与物联网初探”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Addition & Subtraction",
-      "ageRangeStart": 9,
-      "summary": "Your child is mastering mental arithmetic with large numbers and using formal written methods for complex calculations, while learning to choose the most efficient method for different types of problems."
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 14,
+      "summary": "初中信息科技的「数字素养与网络」涵盖“互联网分层传输、域名与应用协议”、“网络服务的隐私权限与安全使用”、“物联网传感采集与数据传输链路”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Addition & Subtraction",
+      "subject": "InformationTech",
+      "domain": "DigitalLiteracyAndNetworks",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "summary": "高中信息科技的「数字素养与网络」涵盖“信息系统的组成、业务流程与数据责任”内容。"
+    },
+    {
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "stage": "primary",
       "ageRangeStart": 10,
-      "summary": "Your child is mastering complex addition and subtraction — solving multi-step problems with large numbers and decimals, and choosing the best strategies to work out challenging calculations."
+      "ageRangeEnd": 12,
+      "summary": "小学信息科技的「算法与编程思维」涵盖“图形化编程中的事件与顺序执行”、“图形化程序的条件分支与循环控制”、“数字控制系统的输入、处理与反馈”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Algebra",
-      "ageRangeStart": 10,
-      "summary": "Your child is beginning to work with algebra — using letters to represent unknown numbers, creating and following rules for number patterns, and translating word problems into mathematical equations."
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "stage": "middle",
+      "ageRangeStart": 12,
+      "ageRangeEnd": 15,
+      "summary": "初中信息科技的「算法与编程思维」涵盖“Python变量、数据类型与输入输出”、“枚举算法与离散过程的程序模拟”、“递归函数的子问题与调用返回”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Counting & Cardinality",
-      "ageRangeStart": 5,
-      "summary": "Your child is building essential counting skills — learning that numbers have meaning, that each number represents a specific quantity, and beginning to compare groups to see which has more or fewer objects."
+      "subject": "InformationTech",
+      "domain": "AlgorithmsAndProgramming",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 17,
+      "summary": "高中信息科技的「算法与编程思维」涵盖“Python函数封装与文件数据处理”、“树的层次存储与二叉树遍历”、“查找排序算法与时间复杂度分析”等内容。"
     },
     {
-      "subject": "Mathematics",
-      "domain": "Counting & Cardinality",
-      "ageRangeStart": 6,
-      "summary": "Your child is building counting confidence — learning to skip count by 3s and count forwards and backwards in tens from any starting number."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Counting & Cardinality",
-      "ageRangeStart": 7,
-      "summary": "Your child is developing counting confidence with larger numbers, practicing skip-counting patterns and counting up to 1000 by different amounts."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Counting & Cardinality",
-      "ageRangeStart": 8,
-      "summary": "Your child is practicing skip-counting in larger number patterns, building fluency with multiples of 6, 7, 9, 25, and 1000."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Data & Statistics",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning to organise and count information by sorting objects into groups and comparing which groups have more or fewer items."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Data & Statistics",
-      "ageRangeStart": 6,
-      "summary": "Your child is learning to work with data — creating and reading simple charts, graphs, and tables to organise information and answer questions about what the data shows."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Data & Statistics",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning to create and read simple graphs — making picture graphs and bar charts to show information, then using these graphs to solve mathematical problems."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Data & Statistics",
-      "ageRangeStart": 8,
-      "summary": "Your child is learning to collect information and present it visually using charts and graphs, then use these displays to solve problems and answer questions about the data."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Data & Statistics",
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "stage": "primary",
       "ageRangeStart": 9,
-      "summary": "Your child is learning to work with data — reading timetables and graphs, and solving problems by interpreting the information presented in charts and line graphs."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Data & Statistics",
-      "ageRangeStart": 10,
-      "summary": "Your child is learning to interpret and create different types of graphs and charts, and beginning to calculate averages to understand what data tells us about real-world situations."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Fractions",
-      "ageRangeStart": 5,
-      "summary": "Your child is discovering their first fractions — learning to recognise and name halves and quarters as equal parts of shapes, objects, and groups."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Fractions",
-      "ageRangeStart": 6,
-      "summary": "Your child is beginning to understand fractions by dividing shapes and objects into equal parts, learning to recognize and write simple fractions like halves, quarters, and thirds."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Fractions",
-      "ageRangeStart": 7,
-      "summary": "Your child is discovering fractions as parts of a whole — understanding halves, thirds, and quarters, placing fractions on number lines, and beginning to add and subtract simple fractions."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Fractions",
-      "ageRangeStart": 8,
-      "summary": "Your child is developing a deeper understanding of fractions and decimals — learning to add and subtract fractions, convert between fractions and decimals, and use them to solve practical problems involving measurements and money."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Fractions",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring fractions, decimals, and percentages — understanding how they relate to each other, adding and subtracting fractions, and solving real-world problems involving these concepts."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Fractions",
-      "ageRangeStart": 10,
-      "summary": "Your child is mastering advanced fraction operations — adding, subtracting, and multiplying fractions with different denominators, dividing with fractions, and solving real-world problems using visual models and mathematical reasoning."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Geometry",
-      "ageRangeStart": 5,
-      "summary": "Your child is exploring shapes and space — recognising circles, triangles, and squares, building with 3D shapes like cubes and spheres, and describing where things are using words like above, below, and beside."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Geometry",
-      "ageRangeStart": 6,
-      "summary": "Your child is discovering the world of shapes — identifying properties of 2D and 3D shapes, learning how to combine shapes to make new ones, and describing positions and movements using mathematical language."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Geometry",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning about shapes, angles, and lines — identifying different types of angles and lines, drawing 2D shapes and building 3D models, and understanding how angles work as turns and properties of shapes."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Geometry",
-      "ageRangeStart": 8,
-      "summary": "Your child is advancing their understanding of shapes and space — working with coordinates on grids, identifying different types of angles, exploring symmetry, and classifying shapes by their properties."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Geometry",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning to measure and work with angles using protractors, classify shapes by their properties, and understand transformations like reflections and translations while exploring how angles relate to each other."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Geometry",
-      "ageRangeStart": 10,
-      "summary": "Your child is developing advanced spatial skills — working with 3D shapes and nets, using coordinate grids with negative numbers, calculating angles, and understanding geometric transformations like reflection and translation."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Mathematical Thinking",
-      "ageRangeStart": 5,
-      "summary": "Your child is beginning to think like a mathematician — using objects and pictures to solve problems, explaining their reasoning, noticing patterns, and connecting maths to real-world situations."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Mathematical Thinking",
-      "ageRangeStart": 6,
-      "summary": "Your child is developing mathematical reasoning skills — learning to plan approaches to problems, explain their thinking clearly, spot patterns, and connect real-world situations to mathematical solutions."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Mathematical Thinking",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning to think like a mathematician — solving multi-step problems, explaining their reasoning, recognising patterns in numbers, and choosing the best tools and strategies for different mathematical challenges."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Mathematical Thinking",
-      "ageRangeStart": 8,
-      "summary": "Your child is developing strong mathematical reasoning skills — learning to explain their thinking clearly, spot patterns and connections, and choose the best strategies for solving complex problems."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Mathematical Thinking",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing advanced problem-solving skills, learning to choose the best mathematical tools and methods for complex problems, and communicating their mathematical reasoning clearly."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Mathematical Thinking",
-      "ageRangeStart": 10,
-      "summary": "Your child is developing advanced mathematical reasoning skills — learning to construct logical arguments, make connections between different mathematical concepts, and solve complex real-world problems involving fractions, algebra, and ratio."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Measurement",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning about measurement in everyday life — telling time to the hour and half-hour, comparing lengths and weights of objects, understanding money, and using time words like yesterday and tomorrow."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Measurement",
-      "ageRangeStart": 6,
-      "summary": "Your child is learning practical measurement skills — reading clocks to five-minute intervals, measuring length and capacity using standard units, and working with money including making change."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Measurement",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning practical measurement skills — using rulers and other tools to measure length, weight, and volume accurately, working with money, and telling time to the nearest minute."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Measurement",
-      "ageRangeStart": 8,
-      "summary": "Your child is learning to measure the world around them — calculating areas and perimeters, converting between different units like metres and kilometres, and solving time problems using both analogue and digital clocks."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Measurement",
-      "ageRangeStart": 9,
-      "summary": "Your child is mastering advanced measurement skills — calculating area and perimeter of shapes, working with fractions in measurements, converting between different units, and solving real-world problems involving distance, time, and volume."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Measurement",
-      "ageRangeStart": 10,
-      "summary": "Your child is mastering advanced measurement skills — calculating volume and area using formulas, converting between different units of measurement, and solving real-world problems involving length, mass, and capacity."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Multiplication & Division",
-      "ageRangeStart": 5,
-      "summary": "Your child is being introduced to multiplication and division as ways of working with equal groups — understanding multiplication as repeated addition and division as sharing equally."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Multiplication & Division",
-      "ageRangeStart": 6,
-      "summary": "Your child is building the foundations of multiplication and division — learning their 2, 5, and 10 times tables, understanding what these operations mean, and solving problems using arrays and repeated addition."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Multiplication & Division",
-      "ageRangeStart": 7,
-      "summary": "Your child is mastering multiplication and division — learning their times tables (especially 3, 4, and 8), understanding how multiplication connects to arrays and repeated addition, and solving word problems involving these operations."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Multiplication & Division",
-      "ageRangeStart": 8,
-      "summary": "Your child is building fluency with multiplication and division — memorizing times tables up to 12×12, understanding the relationship between multiplication and division, and solving word problems involving equal groups and arrays."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Multiplication & Division",
-      "ageRangeStart": 9,
-      "summary": "Your child is mastering more complex multiplication and division — working with larger numbers, understanding factors and multiples, solving multi-step problems, and beginning to use formal written methods."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Multiplication & Division",
-      "ageRangeStart": 10,
-      "summary": "Your child is advancing to sophisticated multiplication and division — using formal written methods for complex calculations, working with decimals, and applying the order of operations to solve multi-step problems."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Number Representation & Place Value",
-      "ageRangeStart": 5,
-      "summary": "Your child is building number foundations — learning to read and write numbers up to 100, understanding number words, and beginning to see how numbers are built from tens and ones."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Number Representation & Place Value",
-      "ageRangeStart": 6,
-      "summary": "Your child is learning how numbers work by understanding place value — discovering that in two-digit numbers, each digit has a different value depending on whether it represents tens or ones."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Number Representation & Place Value",
-      "ageRangeStart": 7,
-      "summary": "Your child is mastering larger numbers — learning to read, write, and work with numbers up to 1000 by understanding how hundreds, tens, and ones work together."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Number Representation & Place Value",
-      "ageRangeStart": 8,
-      "summary": "Your child is working with larger numbers up to 10,000 — understanding place value in four-digit numbers, learning to round numbers, and exploring negative numbers and Roman numerals."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Number Representation & Place Value",
-      "ageRangeStart": 9,
-      "summary": "Your child is working with larger numbers up to 1 million — understanding place value, rounding to different levels of accuracy, and beginning to work with negative numbers in everyday contexts."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Number Representation & Place Value",
-      "ageRangeStart": 10,
-      "summary": "Your child is mastering large numbers and decimals — reading, writing, and comparing numbers up to 10 million, understanding how decimal places work, and using negative numbers in real-world contexts like temperature and money."
-    },
-    {
-      "subject": "Mathematics",
-      "domain": "Ratio & Proportion",
-      "ageRangeStart": 10,
-      "summary": "Your child is learning to compare quantities and solve problems involving ratios, proportions, percentages, and scale — essential skills for understanding relationships between numbers in real-world contexts."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Emotional Literacy",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning about emotions — naming different feelings, understanding that everyone has emotions, expressing feelings with words instead of actions, and recognising what triggers their emotions."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Emotional Literacy",
-      "ageRangeStart": 7,
-      "summary": "Your child is developing a deeper understanding of emotions — learning more specific emotion words, recognising how feelings vary in intensity, and understanding the connection between emotions and physical sensations in their body."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Emotional Literacy",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing deeper emotional understanding — recognising complex and mixed feelings, understanding how emotions influence decisions, and reflecting on their own emotional patterns and growth over time."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Empathy & Social Awareness",
-      "ageRangeStart": 5,
-      "summary": "Your child is developing emotional intelligence and social skills — learning to show kindness to others, appreciating diversity in their community, and understanding that people have different thoughts and feelings."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Empathy & Social Awareness",
-      "ageRangeStart": 7,
-      "summary": "Your child is developing empathy and understanding of fairness — learning to see situations from others' perspectives, recognising that everyone has different experiences and challenges, and understanding that being fair sometimes means giving people what they need rather than everyone getting the same thing."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Empathy & Social Awareness",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing deeper understanding of fairness and diversity — learning to recognise stereotypes and bias, understanding how prejudice affects people, and appreciating the value of different cultures and perspectives."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Friendship & Cooperation",
-      "ageRangeStart": 5,
-      "summary": "Your child is developing essential friendship skills — learning to ask for help when needed, understanding what makes a good friend, listening to others properly, and sharing and taking turns in group activities."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Friendship & Cooperation",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning that friendships naturally change over time and developing skills to work well in groups, resolve disagreements peacefully, and understand different roles people play in teamwork."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Friendship & Cooperation",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing advanced social skills — learning to communicate assertively, help resolve conflicts between friends, reflect on their own behaviour in relationships, and give and receive helpful feedback."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Responsible Decision-Making",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning to make good choices — understanding right from wrong, keeping themselves safe, thinking about consequences, and following rules because they understand why they matter."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Responsible Decision-Making",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning to make thoughtful choices and stand up for what's right — understanding bullying and digital citizenship, developing the courage to be an upstander, and using a thinking process before making decisions."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Responsible Decision-Making",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning to navigate peer pressure and understand their rights and responsibilities in communities, while developing skills to think through ethical dilemmas from multiple perspectives."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Self-Regulation & Resilience",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning important life skills for managing emotions and challenges — using calming strategies when upset, practising patience, adapting to changes, and understanding that mistakes are a normal part of learning."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Self-Regulation & Resilience",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning that they can get better at things through practice and effort, while developing strategies to stay positive and break big challenges into smaller, manageable steps."
-    },
-    {
-      "subject": "Personal & Social Development",
-      "domain": "Self-Regulation & Resilience",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing important life skills — learning to manage their emotions and behavior, set and work toward goals, and build resilience to bounce back from challenges and setbacks."
-    },
-    {
-      "subject": "Science",
-      "domain": "Animals of the World",
-      "ageRangeStart": 5,
-      "summary": "Your child is discovering the amazing diversity of animals around the world — learning how they have babies, find shelter, use camouflage, and adapt to different environments from deserts to polar regions."
-    },
-    {
-      "subject": "Science",
-      "domain": "Animals of the World",
-      "ageRangeStart": 7,
-      "summary": "Your child is exploring the amazing diversity of animals around the world, learning how different creatures communicate, migrate, hunt and survive in various habitats from rainforests to deserts to polar regions."
-    },
-    {
-      "subject": "Science",
-      "domain": "Animals of the World",
-      "ageRangeStart": 9,
-      "summary": "Your child is discovering how animals have evolved amazing adaptations to survive in their environments, exploring complex animal behaviors and intelligence, and learning about conservation efforts to protect endangered species and biodiversity."
-    },
-    {
-      "subject": "Science",
-      "domain": "Dinosaurs & Paleontology",
-      "ageRangeStart": 5,
-      "summary": "Your child is exploring the fascinating world of dinosaurs — learning about different species, understanding what fossils tell us about these ancient creatures, and discovering how scientists study life from long ago."
-    },
-    {
-      "subject": "Science",
-      "domain": "Dinosaurs & Paleontology",
-      "ageRangeStart": 7,
-      "summary": "Your child is becoming a young paleontologist — learning how fossils form, what they tell us about ancient life, and discovering fascinating facts about dinosaurs and the scientists who study them."
-    },
-    {
-      "subject": "Science",
-      "domain": "Dinosaurs & Paleontology",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring how scientists study dinosaurs through fossils — learning about dinosaur classification, evolution into birds, extinction events, and how paleontologists uncover and interpret evidence from millions of years ago."
-    },
-    {
-      "subject": "Science",
-      "domain": "Earth's Systems",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning to observe and describe weather patterns and seasons, while exploring how plants and animals change their environment to meet their needs."
-    },
-    {
-      "subject": "Science",
-      "domain": "Earth's Systems",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning about Earth's structure — exploring different types of rocks and soil, understanding where water is found on our planet, and discovering how land shapes change over time."
-    },
-    {
-      "subject": "Science",
-      "domain": "Earth's Systems",
-      "ageRangeStart": 8,
-      "summary": "Your child is exploring weather and climate by collecting and displaying weather data, learning to distinguish between daily weather patterns and long-term climate conditions in different regions around the world."
-    },
-    {
-      "subject": "Science",
-      "domain": "Earth's Systems",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning how Earth's surface changes over time — studying how wind, water, and ice shape our landscape through weathering and erosion, and interpreting maps to understand geological patterns."
-    },
-    {
-      "subject": "Science",
-      "domain": "Earth's Systems",
-      "ageRangeStart": 10,
-      "summary": "Your child is learning about Earth as a connected system, exploring how water is distributed across our planet and how the land, water, air, and living things all interact with each other."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ecosystems & Habitats",
-      "ageRangeStart": 6,
-      "summary": "Your child is exploring how living things interact with their environment — learning about different habitats, simple food chains, and the difference between living, dead, and never-alive things."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ecosystems & Habitats",
-      "ageRangeStart": 8,
-      "summary": "Your child is exploring how living things interact with each other and their environments — understanding food chains, animal groupings, and how scientists classify and identify different species in nature."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ecosystems & Habitats",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning about how living things reproduce and grow — comparing different life cycles from mammals to insects, and understanding the various ways plants and animals create new generations."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ecosystems & Habitats",
-      "ageRangeStart": 10,
-      "summary": "Your child is learning how scientists classify living things into groups based on their characteristics and understanding how matter moves through ecosystems as plants, animals, and decomposers interact with their environment."
-    },
-    {
-      "subject": "Science",
-      "domain": "Energy",
-      "ageRangeStart": 5,
-      "summary": "Your child is beginning to understand energy — observing how sunlight warms objects and surfaces, and designing simple structures to create shade and reduce warming effects."
-    },
-    {
-      "subject": "Science",
-      "domain": "Energy",
-      "ageRangeStart": 8,
-      "summary": "Your child is discovering how electricity works — building simple circuits with batteries and bulbs, understanding how switches control electrical flow, and learning which materials conduct electricity and which don't."
-    },
-    {
-      "subject": "Science",
-      "domain": "Energy",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring how energy works — understanding how it moves between objects, changes from one form to another, and can be transferred through sound, light, heat, and electricity."
-    },
-    {
-      "subject": "Science",
-      "domain": "Energy",
-      "ageRangeStart": 10,
-      "summary": "Your child is learning how electricity works in circuits — understanding how batteries power different components like bulbs and buzzers, and how to draw circuit diagrams using proper symbols."
-    },
-    {
-      "subject": "Science",
-      "domain": "Forces & Motion",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning about forces — understanding how pushes and pulls can make objects move faster, slower, or change direction, and testing different ways to affect motion."
-    },
-    {
-      "subject": "Science",
-      "domain": "Forces & Motion",
-      "ageRangeStart": 7,
-      "summary": "Your child is exploring forces around them — discovering how magnets work, understanding that some forces need contact while others work at a distance, and investigating how different surfaces affect how things move."
-    },
-    {
-      "subject": "Science",
-      "domain": "Forces & Motion",
-      "ageRangeStart": 8,
-      "summary": "Your child is investigating how forces affect movement — observing patterns in how objects move and conducting experiments to understand how balanced and unbalanced forces change an object's motion."
-    },
-    {
-      "subject": "Science",
-      "domain": "Forces & Motion",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning about gravity and forces that resist motion like friction and air resistance, while discovering how simple machines like levers and pulleys can make tasks easier."
-    },
-    {
-      "subject": "Science",
-      "domain": "Matter & Materials",
-      "ageRangeStart": 5,
-      "summary": "Your child is exploring the materials around them — identifying different substances like wood, plastic, and metal, and discovering their properties such as whether they're hard or soft, rough or smooth."
-    },
-    {
-      "subject": "Science",
-      "domain": "Matter & Materials",
-      "ageRangeStart": 6,
-      "summary": "Your child is exploring how materials behave — investigating how solid objects can be changed by bending, twisting, or stretching, and learning why different materials are chosen for different jobs."
-    },
-    {
-      "subject": "Science",
-      "domain": "Matter & Materials",
-      "ageRangeStart": 7,
-      "summary": "Your child is investigating how materials behave — classifying substances by their properties, understanding why different materials are used for specific purposes, and exploring how heating and cooling can change materials."
-    },
-    {
-      "subject": "Science",
-      "domain": "Matter & Materials",
-      "ageRangeStart": 8,
-      "summary": "Your child is exploring states of matter — learning to identify solids, liquids, and gases, and discovering how water changes form through evaporation and condensation."
-    },
-    {
-      "subject": "Science",
-      "domain": "Matter & Materials",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring how materials behave and change — investigating which substances dissolve in water, learning to separate mixtures, and distinguishing between changes that can be reversed and those that create entirely new materials."
-    },
-    {
-      "subject": "Science",
-      "domain": "Matter & Materials",
-      "ageRangeStart": 10,
-      "summary": "Your child is exploring the fundamental nature of matter — learning that everything is made of tiny particles they can't see, and discovering that matter is conserved even when it changes form through heating, cooling, or mixing."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ocean Life",
-      "ageRangeStart": 5,
-      "summary": "Your child is discovering ocean life — learning about the amazing variety of sea creatures, how they depend on each other for food, and exploring special ocean habitats like rock pools and coral reefs."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ocean Life",
-      "ageRangeStart": 7,
-      "summary": "Your child is diving deeper into ocean science — learning how sea creatures are classified, understanding complex ocean food webs, and exploring the different zones and features of our vast oceans."
-    },
-    {
-      "subject": "Science",
-      "domain": "Ocean Life",
-      "ageRangeStart": 9,
-      "summary": "Your child is diving into ocean science — learning about marine ecosystems, animal migrations, how human activities affect the ocean, and the vital role oceans play in Earth's climate."
-    },
-    {
-      "subject": "Science",
-      "domain": "Organisms & Life Processes",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning about the amazing diversity of life — identifying different animals and plants, understanding how body parts help animals survive, and discovering what all living things need to stay alive."
-    },
-    {
-      "subject": "Science",
-      "domain": "Organisms & Life Processes",
-      "ageRangeStart": 6,
-      "summary": "Your child is discovering how living things grow — observing how seeds become plants, understanding what plants need to thrive, and exploring how animals develop from babies to adults."
-    },
-    {
-      "subject": "Science",
-      "domain": "Organisms & Life Processes",
-      "ageRangeStart": 7,
-      "summary": "Your child is diving deeper into how living things work — understanding plant life cycles from flower to seed, discovering how plants transport water, and learning about the important roles of skeletons, muscles, and proper nutrition."
-    },
-    {
-      "subject": "Science",
-      "domain": "Organisms & Life Processes",
-      "ageRangeStart": 8,
-      "summary": "Your child is discovering how the human body works — learning about the digestive system and how different types of teeth help us eat and break down food."
-    },
-    {
-      "subject": "Science",
-      "domain": "Organisms & Life Processes",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning how plant and animal body parts help them survive and grow, while exploring the human life cycle and how our senses help us understand and respond to the world."
-    },
-    {
-      "subject": "Science",
-      "domain": "Organisms & Life Processes",
-      "ageRangeStart": 10,
-      "summary": "Your child is exploring how living things get and use energy — from understanding how plants make food from sunlight and air, to learning about the human circulatory system and how lifestyle choices affect our bodies."
-    },
-    {
-      "subject": "Science",
-      "domain": "Scientific Inquiry",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning to be a young scientist — asking questions, making careful observations, recording what they see in simple charts and drawings, and testing ideas to find answers."
-    },
-    {
-      "subject": "Science",
-      "domain": "Scientific Inquiry",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning to think and work like a scientist by setting up fair tests, making careful observations and measurements, recording data in charts and tables, and drawing conclusions from their investigations."
-    },
-    {
-      "subject": "Science",
-      "domain": "Scientific Inquiry",
-      "ageRangeStart": 8,
-      "summary": "Your child is learning to think like an engineer — designing solutions to problems, planning fair tests, and improving their ideas based on what works best."
-    },
-    {
-      "subject": "Science",
-      "domain": "Scientific Inquiry",
-      "ageRangeStart": 9,
-      "summary": "Your child is developing advanced scientific investigation skills — planning fair tests, taking precise measurements, recording complex data, and evaluating evidence to draw reliable conclusions."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Exploration",
-      "ageRangeStart": 5,
-      "summary": "Your child is beginning their journey into space science — learning about astronauts and the Moon's phases, identifying objects in the sky, and discovering that we live in a solar system with other planets."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Exploration",
-      "ageRangeStart": 7,
-      "summary": "Your child is discovering how our solar system works — learning about Earth's movements that create day and night, exploring the eight planets and their features, and understanding how we use robots and telescopes to study space."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Exploration",
-      "ageRangeStart": 9,
-      "summary": "Your child is discovering the wonders of space — learning about stars, planets, and galaxies, understanding how our ideas about the solar system have changed over time, and exploring humanity's journey into space."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Systems & Earth's History",
-      "ageRangeStart": 5,
-      "summary": "Your child is discovering how daylight changes throughout the year by observing that days are longer in summer and shorter in winter."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Systems & Earth's History",
-      "ageRangeStart": 6,
-      "summary": "Your child is learning about predictable patterns in the sky — observing how the sun rises and sets daily, how the moon changes shape, and how stars appear at night."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Systems & Earth's History",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning that Earth changes over time — some changes happen quickly like earthquakes and volcanoes, while others like erosion and mountain building take millions of years."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Systems & Earth's History",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring our solar system and Earth's place in it — understanding how the Earth's rotation creates day and night, how planets orbit the sun, and how we can read Earth's history through rocks and fossils."
-    },
-    {
-      "subject": "Science",
-      "domain": "Space Systems & Earth's History",
-      "ageRangeStart": 10,
-      "summary": "Your child is exploring how Earth fits into the solar system — understanding why the sun appears brighter than distant stars and observing patterns in shadows, day and night cycles, and seasonal changes in the sky."
-    },
-    {
-      "subject": "Science",
-      "domain": "The Human Body",
-      "ageRangeStart": 5,
-      "summary": "Your child is discovering how their amazing body works — learning about the heart, lungs, brain, skeleton, and five senses, plus understanding what their body needs to stay healthy and strong."
-    },
-    {
-      "subject": "Science",
-      "domain": "The Human Body",
-      "ageRangeStart": 7,
-      "summary": "Your child is discovering how their body works — learning about different types of teeth, how food travels through the digestive system, how bones and muscles work together, and understanding the importance of a balanced diet."
-    },
-    {
-      "subject": "Science",
-      "domain": "The Human Body",
-      "ageRangeStart": 9,
-      "summary": "Your child is discovering how their body works — exploring the respiratory, circulatory, and nervous systems in detail, and understanding how lifestyle choices affect their health and development."
-    },
-    {
-      "subject": "Science",
-      "domain": "Volcanoes & Earthquakes",
-      "ageRangeStart": 5,
-      "summary": "Your child is learning about powerful forces that shape our Earth — understanding what volcanoes and earthquakes are, how they change the landscape, and important safety rules to follow during earthquakes."
-    },
-    {
-      "subject": "Science",
-      "domain": "Volcanoes & Earthquakes",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning about what's inside volcanoes and earthquakes, how Earth has different layers, and exploring dramatic geological events like the story of Pompeii and tsunamis."
-    },
-    {
-      "subject": "Science",
-      "domain": "Volcanoes & Earthquakes",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring how Earth's powerful forces work — understanding what causes volcanoes and earthquakes, how scientists monitor them, and how communities prepare for these natural events."
-    },
-    {
-      "subject": "Science",
-      "domain": "Waves, Light & Sound",
-      "ageRangeStart": 6,
-      "summary": "Your child is investigating light and sound — discovering how we see objects, experimenting with transparent and opaque materials, and learning how vibrations create sound."
-    },
-    {
-      "subject": "Science",
-      "domain": "Waves, Light & Sound",
-      "ageRangeStart": 7,
-      "summary": "Your child is discovering how light behaves — learning that sunlight can be dangerous to eyes, understanding how shadows form when light is blocked, and observing how different surfaces reflect light."
-    },
-    {
-      "subject": "Science",
-      "domain": "Waves, Light & Sound",
-      "ageRangeStart": 8,
-      "summary": "Your child is discovering how sound works — understanding that sounds are vibrations that travel through air, water, and solids, and exploring how pitch and volume relate to the strength of these vibrations."
-    },
-    {
-      "subject": "Science",
-      "domain": "Waves, Light & Sound",
-      "ageRangeStart": 9,
-      "summary": "Your child is learning how light allows us to see objects and how waves work, including exploring different ways to send information using patterns and codes."
-    },
-    {
-      "subject": "Science",
-      "domain": "Waves, Light & Sound",
-      "ageRangeStart": 10,
-      "summary": "Your child is learning how light travels in straight lines and using this understanding to explain everyday phenomena like how we see things and why shadows match the shape of objects that cast them."
-    },
-    {
-      "subject": "Science",
-      "domain": "Weather & Climate",
-      "ageRangeStart": 5,
-      "summary": "Your child is discovering how weather works — learning about different types of weather, how to stay safe during storms, and understanding how weather patterns change with the seasons."
-    },
-    {
-      "subject": "Science",
-      "domain": "Weather & Climate",
-      "ageRangeStart": 7,
-      "summary": "Your child is learning about weather science — how meteorologists forecast weather, what causes different weather patterns like wind and storms, and understanding the water cycle that brings us rain and snow."
-    },
-    {
-      "subject": "Science",
-      "domain": "Weather & Climate",
-      "ageRangeStart": 9,
-      "summary": "Your child is exploring how the Sun drives weather patterns and creates different climate zones around Earth, learning about extreme weather events, climate change, and how people design solutions to protect communities from weather hazards."
+      "ageRangeEnd": 10,
+      "summary": "小学信息科技的「数据与人工智能」涵盖“数字化记录与生活中的编号规则”、“二进制初步与黑白点阵图编码”内容。"
+    },
+    {
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "stage": "middle",
+      "ageRangeStart": 14,
+      "ageRangeEnd": 15,
+      "summary": "初中信息科技的「数据与人工智能」涵盖“人工智能分类体验与误判分析”内容。"
+    },
+    {
+      "subject": "InformationTech",
+      "domain": "DataAndAI",
+      "stage": "high",
+      "ageRangeStart": 15,
+      "ageRangeEnd": 18,
+      "summary": "高中信息科技的「数据与人工智能」涵盖“多媒体信息编码与数字化存储量计算”、“大数据采集、清洗与分布式处理”、“机器学习原理、模型评价与人工智能伦理”等内容。"
     }
   ]
 }

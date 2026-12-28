@@ -6,7 +6,7 @@ import { TOPIC_MAPPINGS } from "./topic-mappings.mjs";
 
 const candidate = TOPIC_MAPPINGS[0];
 const approved = [{ ...candidate, status: "approved" }]; // Test content only; no production activation.
-const slope = "mt_WBdHkc2HTf";
+const slope = "cn:math:g8:linear-functions";
 const at = (month, day) => `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T08:00:00.000Z`;
 const base = (id, run, when) => ({ version: 1, id, occurred_at: when, device_id: "tv", session_id: `board-${run}`, run_id: run, log_id: `log-${run}`, course: candidate.course });
 const beat = (id, run, when) => ({ ...base(id, run, when), kind: "beat_completed",
@@ -32,7 +32,7 @@ test("achievements follow the rules once each, name the presenting teacher, and 
     const second = evaluateAchievements(store, "alice", { now: clock }, approved);
     assert.deepEqual(ids(second), [`first-footprint::doudou:false`, `did-it-alone::alan:true`, `regular-guest:${slope}:doudou:true`]);
     const guest = second.achievements.find(item => item.achievement_id === "regular-guest");
-    assert.equal(guest.topic_name, "Linear Function Graphs");
+    assert.equal(guest.topic_name, "一次函数的图像与性质");
     assert.equal(guest.evidence_event_id, "b3");
     // Back after more than 14 days, in a course-pack run without a teacher.
     store.append("alice", [beat("b4", "r4", at(10, 25))]);
@@ -131,7 +131,7 @@ test("worksheet stars drive map ladders, hard prerequisites and rings, but never
   const store = new HistoryStore(":memory:");
   const read = () => evaluateAchievements(store, "alice", {}, []);
   try {
-    const ids = [...new Set(["mt_PgsHGYJMH-", "mt_yJmvUCCym7", ...topicCatalog().list().map(t => t.id)])].slice(0, 10);
+    const ids = [...new Set(["cn:math:g1:add-five", "cn:math:g1:facts-to-ten", ...topicCatalog().list({ includeDisabled: false }).map(t => t.id)])].slice(0, 10);
     const papers = ids.map((topic, i) => sheet(`p${i}`, at(5, i + 1), topic));
     store.append("alice", papers.slice(0, 5));
     const halfway = read();
@@ -163,7 +163,7 @@ test("a ring requires both five distinct days and a lit star, with one revision 
     assert.equal(ring(), undefined);
     store.append("alice", [sheet("5", at(5, 6), slope, 0)]);
     assert.equal(ring().earned_at, at(5, 6));
-    const other = "mt_PgsHGYJMH-";
+    const other = "cn:math:g1:add-five";
     store.append("bob", [1, 2, 3, 4, 5].map(n => sheet(String(n), at(5, n), other, 0)));
     const later = sheet("5", at(6, 1), other);
     store.append("bob", [later]);

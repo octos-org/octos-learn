@@ -15,7 +15,7 @@ import { grid, range } from "./questions.mjs";
 
 const INTERVALS = [
   {
-    family_id: "interval-path-length", level: 1, taxonomy_topic_id: "mt_Zdv-b-iW5K",
+    family_id: "interval-path-length", level: 1, taxonomy_topic_id: "cn:math:g3:tree-planting",
     domain: () => grid({ trees: range(4, 10), gap: range(2, 9) }),
     make({ trees, gap }) {
       const gaps = trees - 1, length = gaps * gap;
@@ -27,7 +27,7 @@ const INTERVALS = [
     },
   },
   {
-    family_id: "interval-flag-count", level: 2, taxonomy_topic_id: "mt_Zdv-b-iW5K",
+    family_id: "interval-flag-count", level: 2, taxonomy_topic_id: "cn:math:g3:tree-planting",
     domain: () => grid({ parts: range(3, 9), gap: range(2, 9) }),
     make({ parts, gap }) {
       const length = parts * gap, flags = parts + 1;
@@ -39,7 +39,7 @@ const INTERVALS = [
     },
   },
   {
-    family_id: "interval-circle", level: 2, taxonomy_topic_id: "mt_Zdv-b-iW5K",
+    family_id: "interval-circle", level: 2, taxonomy_topic_id: "cn:math:g5:loop-trees",
     domain: () => grid({ pots: range(4, 9), gap: range(2, 7) }),
     make({ pots, gap }) {
       const length = pots * gap;
@@ -51,7 +51,7 @@ const INTERVALS = [
     },
   },
   {
-    family_id: "interval-saw-time", level: 2, taxonomy_topic_id: "mt_EmR5n58jZt",
+    family_id: "interval-saw-time", level: 2, taxonomy_topic_id: "cn:math:g5:loop-trees",
     domain: () => grid({ pieces: range(3, 9), minutes: range(2, 9) }),
     make({ pieces, minutes }) {
       const cuts = pieces - 1, total = cuts * minutes;
@@ -63,7 +63,7 @@ const INTERVALS = [
     },
   },
   {
-    family_id: "interval-stairs", level: 3, taxonomy_topic_id: "mt_RKeheOL9uo",
+    family_id: "interval-stairs", level: 3, taxonomy_topic_id: "cn:math:g5:loop-trees",
     domain: () => grid({ low: range(3, 5), high: range(4, 9), seconds: range(3, 9) }, ({ low, high }) => high > low),
     make({ low, high, seconds }) {
       const first = (low - 1) * seconds, total = (high - 1) * seconds;
@@ -78,7 +78,7 @@ const INTERVALS = [
 
 const QUEUES = [
   {
-    family_id: "queue-total", level: 1, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "queue-total", level: 1, taxonomy_topic_id: "cn:math:g1:queue",
     domain: () => grid({ front: range(3, 15), back: range(3, 15) }),
     make({ front, back }) {
       const both = front + back, total = both - 1;
@@ -90,7 +90,7 @@ const QUEUES = [
     },
   },
   {
-    family_id: "queue-between", level: 2, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "queue-between", level: 2, taxonomy_topic_id: "cn:math:g1:queue",
     domain: () => grid({ first: range(2, 15), between: range(3, 15) }),
     make({ first, between }) {
       const last = first + between + 1, apart = last - first;
@@ -102,7 +102,7 @@ const QUEUES = [
     },
   },
   {
-    family_id: "queue-from-back", level: 2, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "queue-from-back", level: 2, taxonomy_topic_id: "cn:math:g1:queue",
     domain: () => grid({ total: range(10, 30), front: range(3, 28) }, ({ total, front }) => front <= total - 2 && total - front + 1 !== front),
     make({ total, front }) {
       const ahead = front - 1, back = total - ahead;
@@ -114,7 +114,7 @@ const QUEUES = [
     },
   },
   {
-    family_id: "overlap-either", level: 2, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "overlap-either", level: 2, taxonomy_topic_id: "cn:math:g3:sets",
     domain: () => grid({ paint: range(8, 18), sing: range(8, 18), both: range(2, 6) }, ({ paint, sing }) => paint !== sing),
     make({ paint, sing, both }) {
       const counted = paint + sing, total = counted - both;
@@ -126,7 +126,7 @@ const QUEUES = [
     },
   },
   {
-    family_id: "overlap-both", level: 3, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "overlap-both", level: 3, taxonomy_topic_id: "cn:math:g3:sets",
     domain: () => grid({ apples: range(12, 25), bananas: range(12, 25), both: range(3, 9) }, ({ apples, bananas }) => apples !== bananas),
     make({ apples, bananas, both }) {
       const counted = apples + bananas, total = counted - both;
@@ -141,7 +141,7 @@ const QUEUES = [
 
 const EQUALIZING = [
   {
-    family_id: "equal-give", level: 1, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "equal-give", level: 1, taxonomy_topic_id: "cn:math:g1:balance",
     domain: () => grid({ fewer: range(4, 30), given: range(2, 9) }),
     make({ fewer, given }) {
       const more = fewer + given * 2, apart = given * 2;
@@ -153,7 +153,7 @@ const EQUALIZING = [
     },
   },
   {
-    family_id: "equal-before", level: 2, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "equal-before", level: 2, taxonomy_topic_id: "cn:math:g1:balance",
     domain: () => grid({ first: range(14, 40), given: range(2, 9) }, ({ first, given }) => first - given * 2 >= 3),
     make({ first, given }) {
       const same = first - given, before = same - given;
@@ -165,7 +165,7 @@ const EQUALIZING = [
     },
   },
   {
-    family_id: "sum-and-difference", level: 2, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "sum-and-difference", level: 2, taxonomy_topic_id: "cn:math:g4:sum-difference",
     domain: () => grid({ blue: range(4, 15), more: range(2, 10) }),
     make({ blue, more }) {
       const red = blue + more, total = red + blue, twice = blue * 2;
@@ -177,7 +177,7 @@ const EQUALIZING = [
     },
   },
   {
-    family_id: "sum-and-times", level: 3, taxonomy_topic_id: "mt_EmR5n58jZt",
+    family_id: "sum-and-times", level: 3, taxonomy_topic_id: "cn:math:g4:sum-difference",
     domain: () => grid({ small: range(2, 9), times: range(2, 5) }),
     make({ small, times }) {
       const big = small * times, total = big + small, parts = times + 1;
@@ -189,7 +189,7 @@ const EQUALIZING = [
     },
   },
   {
-    family_id: "equal-three", level: 3, taxonomy_topic_id: "mt_Zdv-b-iW5K",
+    family_id: "equal-three", level: 3, taxonomy_topic_id: "cn:math:g4:mean-and-grouped-bars",
     domain: () => grid({ each: range(4, 9), first: range(2, 16), second: range(2, 16) }, ({ each, first, second }) => {
       const third = each * 3 - first - second;
       return third >= 2 && new Set([first, second, third, each]).size === 4;
@@ -209,7 +209,7 @@ const SHAPE_CYCLES = ["▲●■", "★●▲", "▲●●■", "●■■▲", 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 const PATTERNS = [
   {
-    family_id: "pattern-steps", level: 1, taxonomy_topic_id: "mt_uG2mjHFOlO",
+    family_id: "pattern-steps", level: 1, taxonomy_topic_id: "cn:math:g1:patterns",
     domain: () => [...grid({ start: range(1, 20), step: range(3, 9) }), ...grid({ start: range(60, 80), step: range(3, 9).map(step => -step) })],
     make({ start, step }) {
       const terms = range(0, 5).map(index => start + index * step), last = terms[4], next = terms[5], size = Math.abs(step);
@@ -221,7 +221,7 @@ const PATTERNS = [
     },
   },
   {
-    family_id: "pattern-growing-steps", level: 2, taxonomy_topic_id: "mt_fZTn0W_iZR",
+    family_id: "pattern-growing-steps", level: 2, taxonomy_topic_id: "cn:math:g1:patterns",
     domain: () => grid({ start: range(1, 10), first: range(1, 5), more: range(1, 2) }),
     make({ start, first, more }) {
       const steps = range(0, 4).map(index => first + index * more);
@@ -234,7 +234,7 @@ const PATTERNS = [
     },
   },
   {
-    family_id: "pattern-cycle-shape", level: 2, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "pattern-cycle-shape", level: 2, taxonomy_topic_id: "cn:math:g2:cycles",
     domain: () => grid({ cycle: SHAPE_CYCLES, place: range(13, 40) }, ({ cycle, place }) => place < cycle.length * 10),
     make({ cycle, place }) {
       const size = cycle.length, groups = Math.floor(place / size), left = place % size, shape = cycle[(place - 1) % size];
@@ -248,7 +248,7 @@ const PATTERNS = [
     },
   },
   {
-    family_id: "pattern-cycle-count", level: 3, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "pattern-cycle-count", level: 3, taxonomy_topic_id: "cn:math:g2:cycles",
     domain: () => grid({ reds: range(1, 3), lamps: range(11, 40) }, ({ reds, lamps }) => lamps < (reds + 2) * 10),
     make({ reds, lamps }) {
       const size = reds + 2, groups = Math.floor(lamps / size), left = lamps % size, inGroups = groups * reds, more = Math.min(left, reds), total = inGroups + more;
@@ -262,7 +262,7 @@ const PATTERNS = [
     },
   },
   {
-    family_id: "pattern-weekday", level: 2, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "pattern-weekday", level: 2, taxonomy_topic_id: "cn:math:g3:calendar",
     domain: () => grid({ today: range(0, 6), days: range(9, 60) }),
     make({ today, days }) {
       const weeks = Math.floor(days / 7), left = days % 7, name = index => `星期${WEEKDAYS[index % 7]}`, then = (today + left) % 7;
@@ -280,7 +280,7 @@ const PATTERNS = [
 
 const SUBSTITUTION = [
   {
-    family_id: "balance-times", level: 1, taxonomy_topic_id: "mt_gtTl3R5buH",
+    family_id: "balance-times", level: 1, taxonomy_topic_id: "cn:math:g3:multiplicative-comparison",
     domain: () => grid({ each: range(3, 9), count: range(2, 9) }),
     make({ each, count }) {
       const total = each * count;
@@ -292,7 +292,7 @@ const SUBSTITUTION = [
     },
   },
   {
-    family_id: "balance-chain", level: 2, taxonomy_topic_id: "mt_EmR5n58jZt",
+    family_id: "balance-chain", level: 2, taxonomy_topic_id: "cn:math:g3:multiplicative-comparison",
     domain: () => grid({ rabbits: range(2, 6), squirrels: range(2, 9) }),
     make({ rabbits, squirrels }) {
       const total = rabbits * squirrels;
@@ -304,7 +304,7 @@ const SUBSTITUTION = [
     },
   },
   {
-    family_id: "symbol-pair", level: 2, taxonomy_topic_id: "mt_XuHmIn2xje",
+    family_id: "symbol-pair", level: 2, taxonomy_topic_id: "cn:math:g5:equations",
     domain: () => grid({ triangle: range(4, 15), circle: range(2, 20) }, ({ triangle, circle }) => triangle !== circle),
     make({ triangle, circle }) {
       const pair = triangle * 2, mixed = triangle + circle;
@@ -316,7 +316,7 @@ const SUBSTITUTION = [
     },
   },
   {
-    family_id: "backwards-number", level: 2, taxonomy_topic_id: "mt_xZvDCYA5Ae",
+    family_id: "backwards-number", level: 2, taxonomy_topic_id: "cn:math:g3:working-backward",
     domain: () => grid({ number: range(3, 9), times: range(2, 9), added: range(3, 19) }),
     make({ number, times, added }) {
       const product = number * times, result = product + added;
@@ -328,7 +328,7 @@ const SUBSTITUTION = [
     },
   },
   {
-    family_id: "backwards-half", level: 3, taxonomy_topic_id: "mt_yTWxkzzoOZ",
+    family_id: "backwards-half", level: 3, taxonomy_topic_id: "cn:math:g3:working-backward",
     domain: () => grid({ more: range(1, 8), left: range(2, 12) }),
     make({ more, left }) {
       const half = left + more, total = half * 2;
@@ -343,7 +343,7 @@ const SUBSTITUTION = [
 
 const REASONING = [
   {
-    family_id: "make-a-hundred", level: 1, kind: "calculation", taxonomy_topic_id: "mt_oDU_8zMZjp",
+    family_id: "make-a-hundred", level: 1, kind: "calculation", taxonomy_topic_id: "cn:math:g2:round-sums",
     domain: () => grid({ first: range(21, 79), middle: range(12, 59) }, ({ first, middle }) => first % 10 !== 0 && middle % 10 !== 0 && (first + middle) % 10 !== 0 && (100 - first + middle) % 10 !== 0 && first !== 50),
     make({ first, middle }) {
       const last = 100 - first, total = 100 + middle;
@@ -355,7 +355,7 @@ const REASONING = [
     },
   },
   {
-    family_id: "almost-round", level: 1, kind: "calculation", taxonomy_topic_id: "mt_oDU_8zMZjp",
+    family_id: "almost-round", level: 1, kind: "calculation", taxonomy_topic_id: "cn:math:g2:round-sums",
     domain: () => grid({ first: range(13, 58), near: [19, 29, 39, 49] }, ({ first, near }) => first % 10 > 1 && first + near < 100),
     make({ first, near }) {
       const round = near + 1, over = first + round, total = over - 1;
@@ -367,7 +367,7 @@ const REASONING = [
     },
   },
   {
-    family_id: "divide-boats", level: 2, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "divide-boats", level: 2, taxonomy_topic_id: "cn:math:g2:remainder",
     domain: () => grid({ full: range(2, 8), seats: range(3, 9), left: range(1, 8) }, ({ seats, left }) => left < seats),
     make({ full, seats, left }) {
       const people = full * seats + left, boats = full + 1;
@@ -379,7 +379,7 @@ const REASONING = [
     },
   },
   {
-    family_id: "divide-share", level: 1, taxonomy_topic_id: "mt_p-nbe0w_lf",
+    family_id: "divide-share", level: 1, taxonomy_topic_id: "cn:math:g2:remainder",
     domain: () => grid({ children: range(3, 9), each: range(2, 9), left: range(1, 8) }, ({ children, left }) => left < children),
     make({ children, each, left }) {
       const sweets = children * each + left;
@@ -391,7 +391,7 @@ const REASONING = [
     },
   },
   {
-    family_id: "digit-riddle", level: 3, taxonomy_topic_id: "mt__sMrmOv3bx",
+    family_id: "digit-riddle", level: 3, taxonomy_topic_id: "cn:math:g6:number-shapes",
     domain: () => grid({ tens: range(2, 9), ones: range(1, 8) }, ({ tens, ones }) => tens > ones),
     make({ tens, ones }) {
       const sum = tens + ones, more = tens - ones, twice = ones * 2;

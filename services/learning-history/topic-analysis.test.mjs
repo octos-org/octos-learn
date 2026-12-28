@@ -7,7 +7,7 @@ import { topicCatalog, topicStructure, TOPIC_TAXONOMY } from "./topic-catalog.mj
 import { parseTopicAnalysisResponse } from "./topic-analysis-response.mjs";
 import { queryTopic } from "./topic-query.mjs";
 
-const slope = "mt_WBdHkc2HTf", plotting = "mt_-3udyo6VyB";
+const slope = "cn:math:g8:linear-functions", plotting = "cn:math:g8:proportional-functions";
 const question = (id, text = "斜率为什么会改变直线的方向？") => ({ version: 1, id, kind: "question_submitted", occurred_at: "2026-10-22T00:00:00.000Z", device_id: "fixture", session_id: "board", question_id: id, run_id: `run-${id}`, data: { text, modality: "text" } });
 const snapshot = text => JSON.stringify([{ event: "lesson.step", lesson_id: "test", step: { id: "step-one", beats: [{ id: "beat-one", narration: { text } }] } }]);
 const course = (id, q, json) => ({ ...q, id, kind: "course_delivered", course: { kind: "generated", id: q.question_id, version: q.question_id }, data: { artifact: "same.jsonl", status: "partial", snapshot_sha256: analysisHash(json), event_count: 1 } });
@@ -18,13 +18,13 @@ const finish = (analysis, task, result) => {
   assert.equal(analysis.complete("alice", task.id, task.lease_id, result).recorded, true);
 };
 
-test("pinned catalog provides scoped definitions, and lexical lookup never becomes a semantic or Chinese-keyword classifier", () => {
+test("pinned catalog provides scoped definitions and bilingual lexical lookup", () => {
   const catalog = topicCatalog();
-  assert.equal(TOPIC_TAXONOMY.topic_count, 1833);
-  assert.equal(TOPIC_TAXONOMY.commit, "c7ed549758d9fb430c4af54886c658e78162a0b1");
-  assert.equal(catalog.read([slope])[0].name, "Linear Function Graphs");
+  assert.equal(TOPIC_TAXONOMY.topic_count, 825);
+  assert.equal(TOPIC_TAXONOMY.commit, "cn-k12-v1");
+  assert.equal(catalog.read([slope])[0].name, "一次函数的图像与性质");
   assert.ok(catalog.search("linear gradient intercept", 12).some(item => item.id === slope));
-  assert.deepEqual(catalog.search("斜率"), []);
+  assert.equal(catalog.search("斜率")[0].id, slope);
   assert.deepEqual(catalog.read(["invented"]), []);
   assert.throws(() => catalog.search("linear", 100));
 });
@@ -226,14 +226,14 @@ test("response parsing accepts only bare JSON or a complete JSON block, retainin
 
 test("the pinned catalog keeps every subject and the topic ids used by earlier records", () => {
   const catalog = topicCatalog();
-  assert.deepEqual(Object.keys(TOPIC_TAXONOMY.subjects).sort(), ["Computing", "English", "Geography", "History", "Learning to Learn", "Life Skills", "Mathematics", "Personal & Social Development", "Science"]);
-  // Ids referenced by the course mapping and earlier analysis fixtures are unchanged.
-  for (const id of ["mt_WBdHkc2HTf", "mt_-3udyo6VyB"]) assert.equal(catalog.read([id]).length, 1);
-  assert.ok(catalog.search("photosynthesis plants", 12).some(topic => topic.subject === "Science"));
+  assert.deepEqual(Object.keys(TOPIC_TAXONOMY.subjects).sort(), ["Biology", "Chemistry", "Chinese", "English", "Geography", "History", "InformationTech", "Mathematics", "Physics", "Science"]);
+  for (const id of [slope, plotting]) assert.equal(catalog.read([id]).length, 1);
+  // Coach searches curriculum text, not ID suffixes.
+  assert.equal(catalog.search("photosynthetic", 1, { includeDisabled: true })[0].id, "cn:bio:g10:photosynthesis");
   const structure = topicStructure();
-  assert.ok(structure.prerequisitesOf("mt_WBdHkc2HTf").length > 0);
-  for (const edge of structure.prerequisitesOf("mt_WBdHkc2HTf")) assert.equal(catalog.read([edge.prerequisiteId]).length, 1);
-  assert.ok(structure.clustersOf("Mathematics", "Algebra").length > 0);
+  assert.ok(structure.prerequisitesOf("cn:math:g8:linear-functions").length > 0);
+  for (const edge of structure.prerequisitesOf("cn:math:g8:linear-functions")) assert.equal(catalog.read([edge.prerequisiteId]).length, 1);
+  assert.ok(structure.clustersOf("Mathematics", "EquationsAndFunctions").length > 0);
 });
 
 

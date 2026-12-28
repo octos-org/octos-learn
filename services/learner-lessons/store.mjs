@@ -1,3 +1,4 @@
+import { topicCatalog } from "../learning-history/topic-catalog.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { createHash } from "node:crypto";
 import { mkdirSync, chmodSync } from "node:fs";
@@ -43,12 +44,15 @@ export function taughtEvent(lesson, occurredAt) {
 /** The OLL authoring schema's pattern for an ink snapshot id. */
 const INK_SNAPSHOT_ID = /^ink-snap:[A-Za-z0-9_.:@-]{1,96}$/;
 
+function checkStar(star) {
+  if (star !== undefined && !topicCatalog().isEnabled(star)) throw new LessonError(400, "Invalid star map topic");
+}
+
 function checkDraft(lessonId, recording, ink) {
   if (!object(recording) || recording.schema !== RECORDING_SCHEMA) throw new LessonError(400, "Unknown recording schema");
   if (recording.id !== lessonId) throw new LessonError(400, "The recording belongs to a different lesson");
   if (!object(recording.topic) || typeof recording.topic.text !== "string" || !recording.topic.text.trim() || recording.topic.text.length > 200) throw new LessonError(400, "Invalid lesson topic");
-  const star = recording.topic.starTopicId;
-  if (star !== undefined && (typeof star !== "string" || !/^mt_[A-Za-z0-9_-]{1,64}$/.test(star))) throw new LessonError(400, "Invalid star map topic");
+  checkStar(recording.topic.starTopicId);
   if (!Array.isArray(recording.cards) || recording.cards.length > 40) throw new LessonError(400, "Invalid lesson cards");
   // Handwriting is keyed by its OLL snapshot id (e.g. "ink-snap:rec-…-card-1-t1@v1").
   if (!object(ink) || Object.entries(ink).some(([key, value]) => !INK_SNAPSHOT_ID.test(key) || !object(value) || typeof value.svg !== "string")) {
@@ -168,7 +172,8 @@ export class LearnerLessonStore {
 
   /** Saves the checked package as the lesson's saved version. */
   save(owner, lessonId, archive) {
-    this.require(owner, lessonId);
+    // An older draft may predate enabled-subject validation.
+    checkStar(this.require(owner, lessonId).star_topic_id ?? undefined);
     const checked = checkLearnerPackage(archive, lessonId);
     return this.transition(owner, lessonId, "save", "owner", (row, now) => ({ saved_draft_sha256: row.draft_sha256,
       package: archive, content_sha256: checked.content_sha256, package_bytes: checked.bytes, language: checked.language,

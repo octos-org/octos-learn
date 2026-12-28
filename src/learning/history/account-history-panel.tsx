@@ -65,13 +65,13 @@ export function TopicEvidence({ api, topicId, through }: { api: HistoryApi; topi
   return <section aria-label={tr("知识点原始依据")}>
     <p>{tr("这里仅统计有来源依据的部分内容，不代表整个知识点已掌握。人工确认的课程对应与模型分析分别列出。")}</p>
     {topic.objectives.map(objective => <p key={`${objective.mapping_id}:${objective.objective_key}`}>{objective.title}：{objective.counts ? tr("在 {{v0}} 遍学习中播放过，作答 {{v1}} 次", { v0: objective.counts.played_runs, v1: objective.counts.task_attempts }) : tr("对应表待审核")}</p>)}
-    {topic.events.map(row => <EventDetail key={row.seq} topicId={topicId} event={row.event} />)}
+    {topic.events.map(row => <EventDetail key={row.seq} topicId={topic.topic_id} event={row.event} />)}
     {topic.next_after != null && <button disabled={busy} onClick={() => void inspect(topic.next_after!)}>{tr("继续查看知识点依据")}</button>}
     {topic.automatic && <section aria-label={tr("自动归属的学习记录")}>
       <p>{tr("在已对应的记录中：提问") + " "}{topic.automatic.counts.question_count ?? tr("尚不能确定")} {tr("次 · 在") + " "}{topic.automatic.counts.played_runs ?? tr("尚不能确定")} {tr("遍学习中播放过 · 播放") + " "}{topic.automatic.counts.played_beats ?? tr("尚不能确定")} {tr("个不同内容片段。")}</p>
       <p>{tr("有知识点依据的作答") + " "}{topic.automatic.counts.task_attempts ?? tr("尚不能确定")} {tr("次 · 达到本题程序条件") + " "}{topic.automatic.counts.task_successes ?? tr("尚不能确定")} {tr("次 · 查看提示") + " "}{topic.automatic.counts.task_hints ?? tr("尚不能确定")} {tr("次；不代表独立掌握。")}</p>
       <p>{tr("查询范围内另有") + " "}{topic.automatic.coverage.unprocessed_questions} {tr("条提问未分析、")}{topic.automatic.coverage.unknown_questions} {tr("条提问无法确定、")}{topic.automatic.coverage.outside_catalog_questions ?? 0} {tr("条提问超出当前目录、")}{topic.automatic.coverage.unassociated_played_beats} {tr("个播放片段尚无可靠对应。另有") + " "}{topic.automatic.coverage.unassociated_task_attempts ?? 0} {tr("次作答、")}{topic.automatic.coverage.unassociated_task_hints ?? 0} {tr("次查看提示尚无可靠知识点对应。这些没有当成零次或已掌握。")}</p>
-      {topic.automatic.events.map(row => <div key={row.seq}><EventDetail event={row.event} />{row.associations.map(item => <blockquote key={`${item.result_seq}:${item.unit_id}`}>{tr("分析依据：")}{item.quote}{tr("（结果") + " "}{item.result_seq}）</blockquote>)}</div>)}
+      {topic.automatic.events.map(row => <div key={row.seq}><EventDetail event={row.event} />{row.associations.map(item => <blockquote key={`${item.result_seq}:${item.unit_id}:${item.quote}`}>{tr("分析依据：")}{item.quote}{tr("（结果") + " "}{item.result_seq}）</blockquote>)}</div>)}
       {topic.automatic.next_after != null && <button disabled={busy} onClick={() => void inspect(topic.automatic!.next_after!, true)}>{tr("继续查看自动分析依据")}</button>}
     </section>}
     <details><summary>{tr("查看统计口径")}</summary><p>{topic.counting_rule} {tr("· 统计截至接收顺序") + " "}{topic.through}</p>{topic.objectives.map(objective => <p key={`${objective.mapping_id}:${objective.objective_key}`}>{objective.mapping_id} · {objective.objective_key}</p>)}</details>
@@ -105,7 +105,7 @@ function CourseCoverage({ api, run, through }: { api: HistoryApi; run: LearningR
     </article>)}
     {!!coverage?.automatic_topics?.length && <section aria-label={tr("自动分析发现的知识点")}>
       <p>{tr("以下知识点来自对原问题或课程材料的分析。材料涉及某知识点，不表示学生已播放或掌握；点击查看实际记录。")}</p>
-      {coverage.automatic_topics.map(item => <button key={item.topic_id} onClick={() => setTopicId(item.topic_id)}>{tr("查看") + " "}{item.title} {tr("的记录")}</button>)}
+      {coverage.automatic_topics.map(item => <button key={item.topic_id} onClick={() => setTopicId(item.topic_id)}>{tr("查看") + " "}{topicLabel(item.topic_id, item.title)} {tr("的记录")}</button>)}
     </section>}
     {topicId && <TopicEvidence key={topicId} api={api} topicId={topicId} through={through} />}
   </section>;

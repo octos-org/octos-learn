@@ -89,25 +89,29 @@ it('shows unreviewed course mappings as pending rather than zero progress', asyn
 it('shows automatic evidence separately and pins its pagination without turning unknown records into zero', async () => {
   let topicReads = 0;
   stubFetch(url => {
-    if (url.includes('/coverage?')) return Response.json({ status: 'unmapped', through: 8, course_playback: null, objectives: [], automatic_topics: [{ topic_id: 'mt_WBdHkc2HTf', title: 'Linear Function Graphs' }] });
+    if (url.includes('/coverage?')) return Response.json({ status: 'unmapped', through: 8, course_playback: null, objectives: [], automatic_topics: [{ topic_id: 'cn:math:g8:linear-functions', title: 'Linear Functions, Slope and Intercept' }] });
     if (url.includes('/topics/')) {
       topicReads++;
       if (topicReads === 2) { expect(url).toContain('analysis_through=12'); expect(url).toContain('after=1'); }
-      return Response.json({ topic_id: 'mt_WBdHkc2HTf', through: 8, events: [], next_after: null, objectives: [], counting_rule: 'test', status: 'unmapped',
+      return Response.json({ topic_id: 'cn:math:g8:linear-functions', through: 8, events: [], next_after: null, objectives: [], counting_rule: 'test', status: 'unmapped',
         automatic: { status: 'partial', analysis_through: 12, counts: { question_count: 1, played_runs: null, played_beats: null },
           coverage: { unprocessed_questions: 2, unknown_questions: 1, outside_catalog_questions: 4, unassociated_played_beats: 3 },
-          events: [{ seq: topicReads, event: { ...event, id: `evidence-${topicReads}` }, associations: [{ result_seq: 12, unit_id: 'question', quote: `原问题依据 ${topicReads}` }] }], next_after: topicReads === 1 ? 1 : null } });
+          events: [{ seq: topicReads, event: { ...event, id: `evidence-${topicReads}` }, associations: [
+            { result_seq: 12, unit_id: 'question', quote: `原问题依据 ${topicReads}` },
+            { result_seq: 12, unit_id: 'question', quote: `另一条依据 ${topicReads}` },
+          ] }], next_after: topicReads === 1 ? 1 : null } });
     }
   });
   render(<AccountHistoryPanel onSelect={vi.fn()} />);
   fireEvent.click(await screen.findByRole('button', { name: /为什么直线会变陡/ }));
-  fireEvent.click(await screen.findByRole('button', { name: '查看 Linear Function Graphs 的记录' }));
+  fireEvent.click(await screen.findByRole('button', { name: '查看 一次函数的图像与性质 的记录' }));
   expect(await screen.findByText(/2 条提问未分析、1 条提问无法确定/)).toBeTruthy();
   expect(screen.getByText(/4 条提问超出当前目录/)).toBeTruthy();
   expect(screen.getByText(/提问 1 次 · 在 尚不能确定 遍/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: tr("继续查看自动分析依据") }));
   expect(await screen.findByText(/原问题依据 2/)).toBeTruthy();
   expect(screen.getByText(/原问题依据 1/)).toBeTruthy();
+  expect(screen.getByText(/另一条依据 1/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: tr("继续查看自动分析依据") })).toBeNull();
 });
 
@@ -151,14 +155,14 @@ it('keeps generated whole-course playback unknown when a final source is unavail
 });
 
 it('shows only answers on the selected star when inspecting a worksheet from the atlas', async () => {
-  const topic = { id: 'mt_WBdHkc2HTf', name: 'Linear Function Graphs' };
+  const topic = { id: 'cn:math:g8:linear-functions', name: 'Linear Functions, Slope and Intercept' };
   stubFetch(url => {
-    if (url.includes('/topics/')) return Response.json({ objectives: [], through: 8, events: [{ seq: 2, event: {
+    if (url.includes('/topics/')) return Response.json({ topic_id: topic.id, objectives: [], through: 8, events: [{ seq: 2, event: {
       ...event, id: 'worksheet:w:50', kind: 'worksheet_settled', run_id: 'worksheet:w',
       data: { questions: 8, correct: 4, percent: 50, topic_results: { [topic.id]: { attempted: 3, correct: 1 } } },
     } }] });
   });
-  render(<AccountHistoryPanel onSelect={vi.fn()} topic={topic} />);
+  render(<AccountHistoryPanel onSelect={vi.fn()} topic={{ ...topic, id: "mt_WBdHkc2HTf" }} />);
   expect(await screen.findByText('做过 3 题（对 1 题）')).toBeTruthy();
   expect(screen.getByText('练习卷批改完成')).toBeTruthy();
   expect(screen.queryByText(/50 分/)).toBeNull();

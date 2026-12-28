@@ -1,0 +1,2657 @@
+{
+  "subject": "Geography",
+  "topics": [
+    {
+      "id": "cn:geo:g7:graticule",
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第一章 地球",
+      "name": "地球仪上的经纬网定位",
+      "nameEn": "Locating Places on a Globe with Latitude and Longitude",
+      "description": "依据经纬度的递变方向确定地点坐标、半球和相对方位。",
+      "keywords": [
+        "经线",
+        "纬线",
+        "经度",
+        "纬度",
+        "半球"
+      ],
+      "evidence": [
+        "在经纬网中标出指定地点",
+        "说明东经点为何也可能位于西半球"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:graticule#identify-meridians-and-parallels",
+          "name": "辨认经纬线",
+          "nameEn": "Identify meridians and parallels"
+        },
+        {
+          "id": "cn:geo:g7:graticule#read-geographic-coordinates",
+          "name": "读写地理坐标",
+          "nameEn": "Read geographic coordinates"
+        },
+        {
+          "id": "cn:geo:g7:graticule#determine-hemispheres",
+          "name": "判定半球",
+          "nameEn": "Determine hemispheres"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": []
+    },
+    {
+      "id": "cn:geo:g7:earth-motion",
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第一章 地球",
+      "name": "地球自转公转的地理现象",
+      "nameEn": "Geographic Effects of Earth’s Rotation and Revolution",
+      "description": "结合地球仪和光照图解释昼夜更替、季节变化与五带划分。",
+      "keywords": [
+        "自转",
+        "公转",
+        "昼夜更替",
+        "四季",
+        "五带"
+      ],
+      "evidence": [
+        "解释同一时刻不同地点昼夜有别",
+        "指出南北半球季节相反的实例"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:earth-motion#identify-rotation-and-revolution-directions",
+          "name": "辨认运动方向",
+          "nameEn": "Identify rotation and revolution directions"
+        },
+        {
+          "id": "cn:geo:g7:earth-motion#identify-day-and-night-hemispheres",
+          "name": "判读昼夜半球",
+          "nameEn": "Identify day and night hemispheres"
+        },
+        {
+          "id": "cn:geo:g7:earth-motion#match-solstices-and-seasons",
+          "name": "对应节气与季节",
+          "nameEn": "Match solstices and seasons"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:graticule",
+          "strength": "hard",
+          "reason": "经纬位置决定光照图上地点的判读。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:map-elements",
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第二章 地图",
+      "name": "地图三要素与出行用图选择",
+      "nameEn": "Map Scale, Direction and Symbols for Route Planning",
+      "description": "按用途选择地图，利用比例尺、方向和图例描述出行路线。",
+      "keywords": [
+        "比例尺",
+        "方向",
+        "图例",
+        "指向标"
+      ],
+      "evidence": [
+        "从图上距离估算两地直线距离",
+        "为城区步行选择合适比例尺并说明理由"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:map-elements#convert-map-distances",
+          "name": "换算实地距离",
+          "nameEn": "Convert map distances"
+        },
+        {
+          "id": "cn:geo:g7:map-elements#use-a-north-arrow-to-determine-map-directions",
+          "name": "依指向标判定地图方向",
+          "nameEn": "Use a north arrow to determine map directions"
+        },
+        {
+          "id": "cn:geo:g7:map-elements#read-map-symbols",
+          "name": "识读地图符号",
+          "nameEn": "Read map symbols"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:graticule",
+          "strength": "soft",
+          "reason": "经纬网提供判定方向的方法。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:contours",
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第二章 地图",
+      "name": "等高线地形图的判读与选线",
+      "nameEn": "Reading Contour Maps and Choosing Routes",
+      "description": "根据等高线数值、弯曲和疏密还原地表起伏。",
+      "keywords": [
+        "等高线",
+        "等高距",
+        "山脊",
+        "山谷",
+        "相对高度"
+      ],
+      "evidence": [
+        "标出山谷中可能出现的河流",
+        "在同一幅图选择较缓的登山路线"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:contours#calculate-local-relief",
+          "name": "计算相对高度",
+          "nameEn": "Calculate local relief"
+        },
+        {
+          "id": "cn:geo:g7:contours#distinguish-ridges-from-valleys",
+          "name": "区分山脊山谷",
+          "nameEn": "Distinguish ridges from valleys"
+        },
+        {
+          "id": "cn:geo:g7:contours#compare-gradients",
+          "name": "比较坡度",
+          "nameEn": "Compare gradients"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:map-elements",
+          "strength": "hard",
+          "reason": "比例尺决定相同图距代表的实地距离。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:continents",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "CONCEPTUAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第三章 陆地和海洋",
+      "name": "大洲大洋格局与板块边界的海陆变迁",
+      "nameEn": "Continents, Oceans and Land–Sea Changes at Plate Boundaries",
+      "description": "对照海陆分布与板块图，解释山脉和火山地震带的分布。",
+      "keywords": [
+        "七大洲",
+        "四大洋",
+        "海陆变迁",
+        "板块构造",
+        "火山地震带"
+      ],
+      "evidence": [
+        "在图中指出连接两洋的海峡",
+        "叠加板块图解释环太平洋地震带"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:continents#locate-continents-and-oceans",
+          "name": "定位大洲大洋",
+          "nameEn": "Locate continents and oceans"
+        },
+        {
+          "id": "cn:geo:g7:continents#identify-continental-boundaries",
+          "name": "辨认洲界",
+          "nameEn": "Identify continental boundaries"
+        },
+        {
+          "id": "cn:geo:g7:continents#relate-landforms-to-plate-motion",
+          "name": "联系板块运动",
+          "nameEn": "Relate landforms to plate motion"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:graticule",
+          "strength": "hard",
+          "reason": "经纬位置用于确定海陆位置。"
+        },
+        {
+          "id": "cn:geo:g7:contours",
+          "strength": "soft",
+          "reason": "地形起伏可用于辨认山脉。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:weather-maps",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第四章 天气与气候",
+      "name": "天气图与世界气温降水分布",
+      "nameEn": "Weather Maps and Global Patterns of Temperature and Rainfall",
+      "description": "区分短时天气和多年气候特征，读取气温与降水图表。",
+      "keywords": [
+        "天气符号",
+        "等温线",
+        "气温年较差",
+        "降水量"
+      ],
+      "evidence": [
+        "根据等温线描述由低纬到高纬的气温变化",
+        "用逐月数据指出雨季起止月份"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:weather-maps#decode-weather-symbols",
+          "name": "判读天气符号",
+          "nameEn": "Decode weather symbols"
+        },
+        {
+          "id": "cn:geo:g7:weather-maps#calculate-annual-temperature-range",
+          "name": "计算年较差",
+          "nameEn": "Calculate annual temperature range"
+        },
+        {
+          "id": "cn:geo:g7:weather-maps#describe-rainfall-patterns",
+          "name": "概括降水分布",
+          "nameEn": "Describe rainfall patterns"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:map-elements",
+          "strength": "hard",
+          "reason": "图例决定天气符号和色阶含义。"
+        },
+        {
+          "id": "cn:geo:g7:earth-motion",
+          "strength": "soft",
+          "reason": "气温具有季节变化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:climate-regions",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第四章 天气与气候",
+      "name": "世界气候类型判别与分布成因",
+      "nameEn": "Identifying World Climate Regions and Their Geographic Controls",
+      "description": "从气温和降水季节组合判别气候类型，结合位置分析成因。",
+      "keywords": [
+        "气温曲线",
+        "降水柱状图",
+        "纬度位置",
+        "海陆位置",
+        "地形"
+      ],
+      "evidence": [
+        "区分热带雨林气候与热带草原气候",
+        "比较同纬度沿海和内陆的气候差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:climate-regions#identify-thermal-seasons",
+          "name": "判断冷热季节",
+          "nameEn": "Identify thermal seasons"
+        },
+        {
+          "id": "cn:geo:g7:climate-regions#classify-rainfall-seasonality",
+          "name": "辨别降水季节类型",
+          "nameEn": "Classify rainfall seasonality"
+        },
+        {
+          "id": "cn:geo:g7:climate-regions#explain-climate-distribution",
+          "name": "解释气候分布",
+          "nameEn": "Explain climate distribution"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:weather-maps",
+          "strength": "hard",
+          "reason": "气温降水图表是判别依据。"
+        },
+        {
+          "id": "cn:geo:g7:continents",
+          "strength": "hard",
+          "reason": "海陆位置影响水汽来源。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:world-population",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理七上·第五、六章 居民与文化、发展与合作",
+      "name": "世界人口、聚落分布与区域发展差异",
+      "nameEn": "World Population, Settlement Patterns and Regional Disparities",
+      "description": "叠加人口与地形、气候图，分析聚落选址与不同区域间的联系。",
+      "keywords": [
+        "人口密度",
+        "聚落",
+        "城乡差异",
+        "国际合作"
+      ],
+      "evidence": [
+        "归纳世界人口稠密区的共同条件",
+        "用一种商品的产销地说明地区合作"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:world-population#read-population-density",
+          "name": "读取人口密度",
+          "nameEn": "Read population density"
+        },
+        {
+          "id": "cn:geo:g7:world-population#analyze-settlement-sites",
+          "name": "分析聚落选址",
+          "nameEn": "Analyze settlement sites"
+        },
+        {
+          "id": "cn:geo:g7:world-population#compare-development-indicators",
+          "name": "比较发展指标",
+          "nameEn": "Compare development indicators"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "hard",
+          "reason": "气候影响聚落分布。"
+        },
+        {
+          "id": "cn:geo:g7:contours",
+          "strength": "soft",
+          "reason": "地形影响居住和交通条件。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:asia",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理七下·第七、八章 亚洲及邻近地区和国家",
+      "name": "亚洲地势、季风与东亚南亚的区域差异",
+      "nameEn": "Asian Relief, Monsoons and Regional Contrasts in East and South Asia",
+      "description": "从位置、地形和季风入手比较亚洲不同地区的农业与人口分布。",
+      "keywords": [
+        "亚洲",
+        "放射状水系",
+        "季风",
+        "日本",
+        "印度",
+        "东南亚"
+      ],
+      "evidence": [
+        "由河流流向推断亚洲中部地势",
+        "解释印度夏季风变化对水稻生产的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:asia#describe-asian-relief",
+          "name": "概括亚洲地势",
+          "nameEn": "Describe Asian relief"
+        },
+        {
+          "id": "cn:geo:g7:asia#trace-monsoon-winds",
+          "name": "追踪季风风向",
+          "nameEn": "Trace monsoon winds"
+        },
+        {
+          "id": "cn:geo:g7:asia#compare-regional-agriculture",
+          "name": "比较区域农业",
+          "nameEn": "Compare regional agriculture"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "hard",
+          "reason": "季风气候具有显著雨季。"
+        },
+        {
+          "id": "cn:geo:g7:continents",
+          "strength": "hard",
+          "reason": "亚洲海陆轮廓决定区域位置。"
+        },
+        {
+          "id": "cn:geo:g7:world-population",
+          "strength": "soft",
+          "reason": "人口分布可用于对照农业区。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:europe-russia",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理七下·第八、九章 俄罗斯与欧洲西部",
+      "name": "欧洲西部与俄罗斯的资源和产业布局",
+      "nameEn": "Resources and Industry in Western Europe and Russia",
+      "description": "对照气候、资源和交通条件解释两地产业分布。",
+      "keywords": [
+        "欧洲西部",
+        "俄罗斯",
+        "温带海洋性气候",
+        "畜牧业",
+        "矿产"
+      ],
+      "evidence": [
+        "联系湿润气候说明牧草生长条件",
+        "从矿产图解释俄罗斯重工业区位"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:europe-russia#locate-industrial-areas",
+          "name": "定位主要工业区",
+          "nameEn": "Locate industrial areas"
+        },
+        {
+          "id": "cn:geo:g7:europe-russia#assess-livestock-conditions",
+          "name": "分析牧业条件",
+          "nameEn": "Assess livestock conditions"
+        },
+        {
+          "id": "cn:geo:g7:europe-russia#explain-railway-patterns",
+          "name": "解释铁路分布",
+          "nameEn": "Explain railway patterns"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "hard",
+          "reason": "海洋性与大陆性气候影响生产。"
+        },
+        {
+          "id": "cn:geo:g7:asia",
+          "strength": "soft",
+          "reason": "亚洲自然地理有助于理解俄罗斯东部。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:arid-regions",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理七下·第九章 东半球其他的地区和国家",
+      "name": "中东、撒哈拉以南非洲与澳大利亚的资源利用",
+      "nameEn": "Resource Use in the Middle East, Sub-Saharan Africa and Australia",
+      "description": "比较水源、草场和矿产分布对区域经济的作用。",
+      "keywords": [
+        "中东",
+        "石油",
+        "非洲",
+        "热带草原",
+        "澳大利亚",
+        "牧羊带"
+      ],
+      "evidence": [
+        "指出中东石油外运的重要海峡",
+        "比较澳大利亚牧羊带与降水带的分布"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:arid-regions#trace-oil-routes",
+          "name": "追踪石油运输",
+          "nameEn": "Trace oil routes"
+        },
+        {
+          "id": "cn:geo:g7:arid-regions#analyze-savanna-seasons",
+          "name": "分析草原季节性",
+          "nameEn": "Analyze savanna seasons"
+        },
+        {
+          "id": "cn:geo:g7:arid-regions#explain-grazing-zones",
+          "name": "解释牧业分带",
+          "nameEn": "Explain grazing zones"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:continents",
+          "strength": "hard",
+          "reason": "洲际位置决定部分运输路线。"
+        },
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "hard",
+          "reason": "干湿状况影响资源利用。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g7:americas-poles",
+      "subject": "Geography",
+      "domain": "WorldGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 7,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理七下·第十、十一章 西半球的国家与极地地区",
+      "name": "美洲典型国家与两极地区的地理比较",
+      "nameEn": "Geography of the United States, Brazil and the Polar Regions",
+      "description": "由美洲向高纬地区延伸，比较自然环境对生产和保护的限制。",
+      "keywords": [
+        "美国",
+        "农业带",
+        "巴西",
+        "热带雨林",
+        "南极",
+        "北极"
+      ],
+      "evidence": [
+        "说明美国农业带与水热条件的对应",
+        "从海陆分布和海拔解释南北极气温差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g7:americas-poles#read-agricultural-belts",
+          "name": "判读农业带",
+          "nameEn": "Read agricultural belts"
+        },
+        {
+          "id": "cn:geo:g7:americas-poles#evaluate-rainforest-use",
+          "name": "分析雨林开发",
+          "nameEn": "Evaluate rainforest use"
+        },
+        {
+          "id": "cn:geo:g7:americas-poles#contrast-polar-environments",
+          "name": "比较两极环境",
+          "nameEn": "Contrast polar environments"
+        }
+      ],
+      "ageRangeStart": 12,
+      "ageRangeEnd": 13,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "hard",
+          "reason": "气候差异影响区域生产。"
+        },
+        {
+          "id": "cn:geo:g7:world-population",
+          "strength": "soft",
+          "reason": "人口和发展资料有助于评价开发影响。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:territory",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第一章 从世界看中国",
+      "name": "中国疆域、行政区与人口民族分布",
+      "nameEn": "China’s Territory, Administrative Divisions and Population Distribution",
+      "description": "在中国政区图和人口图上描述位置、邻国与人口民族分布特点。",
+      "keywords": [
+        "疆域",
+        "省级行政区",
+        "人口分界线",
+        "民族分布"
+      ],
+      "evidence": [
+        "据图辨认沿海与沿边省区",
+        "用黑河至腾冲一线概括人口密度差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:territory#describe-maritime-and-continental-position",
+          "name": "描述海陆位置",
+          "nameEn": "Describe maritime and continental position"
+        },
+        {
+          "id": "cn:geo:g8:territory#identify-provincial-divisions",
+          "name": "辨认省级行政区",
+          "nameEn": "Identify provincial divisions"
+        },
+        {
+          "id": "cn:geo:g8:territory#summarize-population-patterns",
+          "name": "概括人口分布",
+          "nameEn": "Summarize population patterns"
+        },
+        {
+          "id": "cn:geo:g8:territory#read-ethnic-distribution-maps",
+          "name": "解读民族分布",
+          "nameEn": "Read ethnic distribution maps"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:graticule",
+          "strength": "hard",
+          "reason": "经纬网用于描述中国位置。"
+        },
+        {
+          "id": "cn:geo:g7:world-population",
+          "strength": "soft",
+          "reason": "人口密度能反映分布差异。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:china-relief",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第二章 中国的自然环境",
+      "name": "中国主要山脉、地形区与地势阶梯",
+      "nameEn": "China’s Mountain Ranges, Landform Regions and Three Terrain Levels",
+      "description": "结合分层设色图和剖面辨认地势变化与主要地形区。",
+      "keywords": [
+        "三级阶梯",
+        "山脉走向",
+        "高原",
+        "盆地",
+        "平原"
+      ],
+      "evidence": [
+        "指出两条阶梯分界山脉",
+        "根据剖面说明地势对河流流向的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:china-relief#identify-mountain-alignments",
+          "name": "识别山脉走向",
+          "nameEn": "Identify mountain alignments"
+        },
+        {
+          "id": "cn:geo:g8:china-relief#map-topographic-steps",
+          "name": "划分地势阶梯",
+          "nameEn": "Map topographic steps"
+        },
+        {
+          "id": "cn:geo:g8:china-relief#read-relief-profiles",
+          "name": "判读地形剖面",
+          "nameEn": "Read relief profiles"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:contours",
+          "strength": "hard",
+          "reason": "海拔和起伏是剖面判读基础。"
+        },
+        {
+          "id": "cn:geo:g8:territory",
+          "strength": "hard",
+          "reason": "省区位置可辅助定位山脉。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:china-climate",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第二章 中国的自然环境",
+      "name": "中国季风气候、温度带与干湿地区",
+      "nameEn": "China’s Monsoons, Thermal Zones and Moisture Regions",
+      "description": "用冬夏等温线和年降水量图解释我国水热条件的区域差异。",
+      "keywords": [
+        "冬夏季风",
+        "温度带",
+        "干湿地区",
+        "降水空间分布"
+      ],
+      "evidence": [
+        "说明冬季南北温差大的原因",
+        "解释年降水量由东南向西北递减的趋势"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:china-climate#compare-seasonal-temperatures",
+          "name": "比较冬夏气温",
+          "nameEn": "Compare seasonal temperatures"
+        },
+        {
+          "id": "cn:geo:g8:china-climate#trace-summer-monsoon-influence",
+          "name": "追踪夏季风影响",
+          "nameEn": "Trace summer monsoon influence"
+        },
+        {
+          "id": "cn:geo:g8:china-climate#distinguish-moisture-regions",
+          "name": "区分干湿地区",
+          "nameEn": "Distinguish moisture regions"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:asia",
+          "strength": "hard",
+          "reason": "亚洲季风影响中国降水。"
+        },
+        {
+          "id": "cn:geo:g8:china-relief",
+          "strength": "hard",
+          "reason": "山地和高原改变气温及水汽输送。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:china-rivers",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第二章 中国的自然环境",
+      "name": "长江黄河的水文特征、开发与治理",
+      "nameEn": "Hydrology and Management of the Yangtze and Yellow Rivers",
+      "description": "联系流域地形、降水和植被比较两河各段的水文与治理重点。",
+      "keywords": [
+        "流域",
+        "汛期",
+        "水能",
+        "含沙量",
+        "地上河"
+      ],
+      "evidence": [
+        "解释长江上游水能丰富的原因",
+        "联系中游侵蚀与下游淤积说明黄河治理思路"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:china-rivers#identify-river-reaches",
+          "name": "划分河段",
+          "nameEn": "Identify river reaches"
+        },
+        {
+          "id": "cn:geo:g8:china-rivers#analyze-runoff-variations",
+          "name": "分析径流变化",
+          "nameEn": "Analyze runoff variations"
+        },
+        {
+          "id": "cn:geo:g8:china-rivers#match-river-management-measures",
+          "name": "匹配治理措施",
+          "nameEn": "Match river management measures"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-relief",
+          "strength": "hard",
+          "reason": "落差影响河流流速和水能。"
+        },
+        {
+          "id": "cn:geo:g8:china-climate",
+          "strength": "hard",
+          "reason": "季风降水决定汛期特点。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:china-resources",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第三章 中国的自然资源",
+      "name": "中国土地水资源的时空错配与调配",
+      "nameEn": "Spatial and Seasonal Imbalances in China’s Land and Water Resources",
+      "description": "比较南北方耕地与水资源占比，区分季节调节与跨流域调水。",
+      "keywords": [
+        "耕地",
+        "水资源",
+        "南水北调",
+        "节水",
+        "土地利用"
+      ],
+      "evidence": [
+        "根据图表指出北方农业用水压力",
+        "说明水库和调水工程分别缓解哪种差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:china-resources#read-resource-shares",
+          "name": "读取资源占比",
+          "nameEn": "Read resource shares"
+        },
+        {
+          "id": "cn:geo:g8:china-resources#identify-land-water-mismatches",
+          "name": "辨认水土错配",
+          "nameEn": "Identify land–water mismatches"
+        },
+        {
+          "id": "cn:geo:g8:china-resources#compare-water-allocation-strategies",
+          "name": "比较调配方式",
+          "nameEn": "Compare water allocation strategies"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-climate",
+          "strength": "hard",
+          "reason": "降水分布影响水资源供给。"
+        },
+        {
+          "id": "cn:geo:g8:china-rivers",
+          "strength": "hard",
+          "reason": "流域位置决定调水联系。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:china-agriculture",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第四章 中国的经济发展",
+      "name": "中国种植业、畜牧业与因地制宜布局",
+      "nameEn": "Crop Farming and Livestock Regions in China",
+      "description": "根据地形、水热和用地类型判断农业部门及主要作物分布。",
+      "keywords": [
+        "种植业",
+        "畜牧业",
+        "秦岭淮河",
+        "熟制",
+        "牧区"
+      ],
+      "evidence": [
+        "解释东部南稻北麦分布",
+        "说明西北灌溉农业对水源的依赖"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:china-agriculture#distinguish-farming-and-grazing-regions",
+          "name": "区分农牧区",
+          "nameEn": "Distinguish farming and grazing regions"
+        },
+        {
+          "id": "cn:geo:g8:china-agriculture#determine-cropping-frequency",
+          "name": "判断作物熟制",
+          "nameEn": "Determine cropping frequency"
+        },
+        {
+          "id": "cn:geo:g8:china-agriculture#select-suitable-agricultural-activities",
+          "name": "选择农业部门",
+          "nameEn": "Select suitable agricultural activities"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-climate",
+          "strength": "hard",
+          "reason": "积温和降水限制作物生长。"
+        },
+        {
+          "id": "cn:geo:g8:china-resources",
+          "strength": "hard",
+          "reason": "耕地与水源影响农业选择。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:china-industry",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "PROCEDURAL",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第四章 中国的经济发展",
+      "name": "中国工业基地与综合交通运输网络",
+      "nameEn": "China’s Industrial Bases and Multimodal Transport Network",
+      "description": "在工业和交通图上识别沿海沿江布局，按货物特点选择运输方式。",
+      "keywords": [
+        "工业基地",
+        "铁路干线",
+        "港口",
+        "交通枢纽",
+        "高新技术产业"
+      ],
+      "evidence": [
+        "辨认长江沿线工业城市与港口的关系",
+        "为大宗货物设计水陆联运路线"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:china-industry#locate-industrial-bases",
+          "name": "定位工业基地",
+          "nameEn": "Locate industrial bases"
+        },
+        {
+          "id": "cn:geo:g8:china-industry#trace-railway-trunk-lines",
+          "name": "追踪铁路干线",
+          "nameEn": "Trace railway trunk lines"
+        },
+        {
+          "id": "cn:geo:g8:china-industry#compare-freight-modes",
+          "name": "比较货运方式",
+          "nameEn": "Compare freight modes"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:territory",
+          "strength": "hard",
+          "reason": "省区和城市是识读交通网络的节点。"
+        },
+        {
+          "id": "cn:geo:g8:china-rivers",
+          "strength": "soft",
+          "reason": "长江航运连接沿江工业区。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:beautiful-china",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版地理八上·第五章 建设美丽中国",
+      "name": "建设美丽中国与生态保护",
+      "nameEn": "Building a Beautiful China through Ecological Conservation",
+      "description": "叠加降水、地形和土地利用图识别洪涝风险，结合湿地面积与蓄水量的变化，评价生态保护与防灾减灾措施。",
+      "keywords": [
+        "建设美丽中国",
+        "生态保护",
+        "防灾减灾",
+        "洪涝",
+        "湿地恢复",
+        "环境保护与发展"
+      ],
+      "evidence": [
+        "在流域图上找出暴雨后易积水的低洼地，说明判断依据",
+        "比较退田还湖前后的湖泊面积和蓄水量，解释湿地如何调蓄洪水",
+        "根据土地利用图提出兼顾耕地和湿地保护的方案，说明取舍"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:beautiful-china#map-disaster-risk",
+          "name": "判读自然灾害风险",
+          "nameEn": "Map natural hazard risks"
+        },
+        {
+          "id": "cn:geo:g8:beautiful-china#explain-wetland-functions",
+          "name": "解释湿地调蓄作用",
+          "nameEn": "Explain flood storage in wetlands"
+        },
+        {
+          "id": "cn:geo:g8:beautiful-china#evaluate-restoration",
+          "name": "用数据评价修复效果",
+          "nameEn": "Evaluate restoration using data"
+        },
+        {
+          "id": "cn:geo:g8:beautiful-china#balance-land-uses",
+          "name": "权衡保护与开发需求",
+          "nameEn": "Weigh conservation and development needs"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-rivers",
+          "strength": "hard",
+          "reason": "河流水文特征是判断洪涝风险的依据。"
+        },
+        {
+          "id": "cn:geo:g8:china-resources",
+          "strength": "hard",
+          "reason": "土地和水资源的分布影响保护措施的选择。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:four-regions",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理八下·第六至八章 中国的地理差异、北方地区与南方地区",
+      "name": "中国四大地理区域划分与南北差异",
+      "nameEn": "China’s Four Geographic Regions and North–South Contrasts",
+      "description": "在地形和气候图上划分北方、南方、西北和青藏地区，解释分界依据与过渡性，比较秦岭—淮河两侧的耕地和作物。",
+      "keywords": [
+        "北方地区",
+        "南方地区",
+        "西北地区",
+        "青藏地区",
+        "秦岭淮河"
+      ],
+      "evidence": [
+        "在空白图上标出四大地理区域，为三条主要分界线各选一个主导因素",
+        "比较华北平原与长江中下游平原的气温和降水，解释旱地小麦与水田水稻的分布差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:four-regions#locate-regional-boundaries",
+          "name": "定位区域界线",
+          "nameEn": "Locate regional boundaries"
+        },
+        {
+          "id": "cn:geo:g8:four-regions#compare-northern-and-southern-landscapes",
+          "name": "比较南北景观",
+          "nameEn": "Compare northern and southern landscapes"
+        },
+        {
+          "id": "cn:geo:g8:four-regions#explain-transition-zones",
+          "name": "解释过渡特征",
+          "nameEn": "Explain transition zones"
+        },
+        {
+          "id": "cn:geo:g8:four-regions#compare-cropping-patterns",
+          "name": "比较南北方耕作方式",
+          "nameEn": "Compare farming in northern and southern China"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-relief",
+          "strength": "hard",
+          "reason": "高原地势是青藏地区划分依据。"
+        },
+        {
+          "id": "cn:geo:g8:china-climate",
+          "strength": "hard",
+          "reason": "季风和气温形成区域差异。"
+        },
+        {
+          "id": "cn:geo:g8:china-agriculture",
+          "strength": "soft",
+          "reason": "农作物分布反映水热差别。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:loess-delta",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理八下·第七章 黄土高原、第八章 长江三角洲地区",
+      "name": "黄土高原水土保持与长江三角洲城市联系",
+      "nameEn": "Soil Conservation on the Loess Plateau and Urban Links in the Yangtze Delta",
+      "description": "在北方地区的黄土高原分析坡面侵蚀与水土保持，在南方地区的长江三角洲分析交通如何加强城市联系。",
+      "keywords": [
+        "黄土高原",
+        "水土流失",
+        "长江三角洲",
+        "城市群",
+        "同城效应"
+      ],
+      "evidence": [
+        "按坡度选择黄土高原保土措施",
+        "用列车时刻说明通勤范围的变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:loess-delta#explain-gully-formation",
+          "name": "分析沟壑成因",
+          "nameEn": "Explain gully formation"
+        },
+        {
+          "id": "cn:geo:g8:loess-delta#assess-soil-conservation",
+          "name": "评价保土措施",
+          "nameEn": "Assess soil conservation"
+        },
+        {
+          "id": "cn:geo:g8:loess-delta#read-intercity-connections",
+          "name": "判读城际交通",
+          "nameEn": "Read intercity connections"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:four-regions",
+          "strength": "hard",
+          "reason": "南北差异提供区域背景。"
+        },
+        {
+          "id": "cn:geo:g8:china-rivers",
+          "strength": "hard",
+          "reason": "流域侵蚀影响泥沙输送。"
+        },
+        {
+          "id": "cn:geo:g8:china-industry",
+          "strength": "soft",
+          "reason": "交通网络支撑城市群。"
+        },
+        {
+          "id": "cn:geo:g8:beautiful-china",
+          "strength": "soft",
+          "reason": "把因地制宜选择生态保护措施的方法用于黄土高原。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g8:west-china",
+      "subject": "Geography",
+      "domain": "ChineseGeography",
+      "type": "STRATEGIC",
+      "stage": "middle",
+      "grade": 8,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版地理八下·第九、十章 西北地区和青藏地区",
+      "name": "西北绿洲与青藏高寒地区的生产生活",
+      "nameEn": "Oasis Livelihoods in Northwest China and Alpine Life on the Tibetan Plateau",
+      "description": "比较西北地区的干旱与青藏地区的高寒如何影响农业和聚落，结合绿洲用水与三江源保护讨论生态问题。",
+      "keywords": [
+        "干旱",
+        "绿洲",
+        "高寒",
+        "河谷农业",
+        "三江源"
+      ],
+      "evidence": [
+        "结合山地与河流分布，解释塔里木盆地边缘的绿洲和城镇为何呈带状分布",
+        "比较西北绿洲农业与青藏河谷农业，分别指出主要限制条件",
+        "对照三江源草地覆盖率和土壤蓄水量的变化，说明保护植被对水源涵养的作用"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g8:west-china#explain-oasis-locations",
+          "name": "解释绿洲分布",
+          "nameEn": "Explain oasis locations"
+        },
+        {
+          "id": "cn:geo:g8:west-china#assess-valley-farming-advantages",
+          "name": "分析河谷优势",
+          "nameEn": "Assess valley farming advantages"
+        },
+        {
+          "id": "cn:geo:g8:west-china#evaluate-headwater-conservation",
+          "name": "评价水源保护",
+          "nameEn": "Evaluate headwater conservation"
+        }
+      ],
+      "ageRangeStart": 13,
+      "ageRangeEnd": 14,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:four-regions",
+          "strength": "hard",
+          "reason": "西北和青藏地区的主导因素不同。"
+        },
+        {
+          "id": "cn:geo:g8:china-resources",
+          "strength": "hard",
+          "reason": "水资源条件限制聚落和生产。"
+        },
+        {
+          "id": "cn:geo:g8:china-agriculture",
+          "strength": "soft",
+          "reason": "农牧业布局反映区域适应。"
+        },
+        {
+          "id": "cn:geo:g8:beautiful-china",
+          "strength": "soft",
+          "reason": "用生态修复前后的数据评价三江源保护成效。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:cosmic-setting",
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第一册·第一章 宇宙中的地球",
+      "name": "地球的宇宙环境、太阳影响与圈层结构",
+      "nameEn": "Earth’s Cosmic Setting, Solar Influences and Planetary Spheres",
+      "description": "由天体系统定位地球，分析太阳能量输入与地球各圈层的关系。",
+      "keywords": [
+        "天体系统",
+        "太阳辐射",
+        "太阳活动",
+        "地球圈层"
+      ],
+      "evidence": [
+        "画出地月系所处的天体系统层级",
+        "从地震波速度变化推断地球内部界面"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:cosmic-setting#identify-celestial-hierarchies",
+          "name": "判定天体层级",
+          "nameEn": "Identify celestial hierarchies"
+        },
+        {
+          "id": "cn:geo:g10:cosmic-setting#distinguish-solar-influences",
+          "name": "区分太阳影响",
+          "nameEn": "Distinguish solar influences"
+        },
+        {
+          "id": "cn:geo:g10:cosmic-setting#identify-sphere-boundaries",
+          "name": "识别圈层界面",
+          "nameEn": "Identify sphere boundaries"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:earth-motion",
+          "strength": "soft",
+          "reason": "地球运动为理解日地关系提供基础。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:thermal-circulation",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第一册·第二章 地球上的大气",
+      "name": "大气受热过程与近地面热力环流",
+      "nameEn": "Atmospheric Heating and Local Thermal Circulation",
+      "description": "从地表冷热差异推导空气垂直运动和同高度气压差异。",
+      "keywords": [
+        "地面辐射",
+        "大气逆辐射",
+        "热力环流",
+        "等压面",
+        "海陆风"
+      ],
+      "evidence": [
+        "解释晴夜近地面降温较快的原因",
+        "分别画出昼夜海陆风的方向"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:thermal-circulation#trace-radiation-exchanges",
+          "name": "追踪辐射收支",
+          "nameEn": "Trace radiation exchanges"
+        },
+        {
+          "id": "cn:geo:g10:thermal-circulation#read-isobaric-surfaces",
+          "name": "判读等压面",
+          "nameEn": "Read isobaric surfaces"
+        },
+        {
+          "id": "cn:geo:g10:thermal-circulation#draw-thermal-circulation-cells",
+          "name": "绘制热力环流",
+          "nameEn": "Draw thermal circulation cells"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:cosmic-setting",
+          "strength": "hard",
+          "reason": "太阳辐射是地表受热的主要来源。"
+        },
+        {
+          "id": "cn:geo:g7:weather-maps",
+          "strength": "soft",
+          "reason": "气温差异提供环流分析起点。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:water-cycle",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第一册·第三章 地球上的水",
+      "name": "水循环环节与流域水量平衡",
+      "nameEn": "Hydrologic Processes and Basin Water Balance",
+      "description": "按流域边界追踪水的输入、输出和储量变化，解释下垫面影响。",
+      "keywords": [
+        "蒸发",
+        "水汽输送",
+        "下渗",
+        "径流",
+        "水量平衡"
+      ],
+      "evidence": [
+        "给定降水蒸散和净流出量求蓄水变化",
+        "解释城市硬化地面如何影响洪峰"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:water-cycle#diagram-hydrologic-pathways",
+          "name": "绘制循环路径",
+          "nameEn": "Diagram hydrologic pathways"
+        },
+        {
+          "id": "cn:geo:g10:water-cycle#calculate-storage-changes",
+          "name": "计算储量变化",
+          "nameEn": "Calculate storage changes"
+        },
+        {
+          "id": "cn:geo:g10:water-cycle#assess-infiltration-changes",
+          "name": "分析下渗影响",
+          "nameEn": "Assess infiltration changes"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-rivers",
+          "strength": "hard",
+          "reason": "河流汇水范围决定核算边界。"
+        },
+        {
+          "id": "cn:geo:g10:thermal-circulation",
+          "strength": "soft",
+          "reason": "地表受热影响蒸发。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:landscape",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第一册·第四、五章 地貌、植被与土壤",
+      "name": "地貌野外观察与植被土壤剖面调查",
+      "nameEn": "Field Observation of Landforms, Vegetation and Soil Profiles",
+      "description": "从区域地貌到样点剖面分尺度记录坡面、植被和土层差异。",
+      "keywords": [
+        "地貌观察",
+        "坡向",
+        "植被",
+        "土壤剖面",
+        "野外调查"
+      ],
+      "evidence": [
+        "在等高线图上设计跨坡向观察路线",
+        "依据剖面照片比较腐殖质层厚度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:landscape#select-observation-sites",
+          "name": "选择观察点",
+          "nameEn": "Select observation sites"
+        },
+        {
+          "id": "cn:geo:g10:landscape#describe-landform-features",
+          "name": "描述地貌形态",
+          "nameEn": "Describe landform features"
+        },
+        {
+          "id": "cn:geo:g10:landscape#record-soil-horizons",
+          "name": "记录土层特征",
+          "nameEn": "Record soil horizons"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:contours",
+          "strength": "hard",
+          "reason": "等高线可用于规划坡面路线。"
+        },
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "soft",
+          "reason": "气候为比较植被分布提供背景。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:hazard-mapping",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第一册·第六章 自然灾害",
+      "name": "自然灾害风险的空间判读与地理信息技术",
+      "nameEn": "Mapping Natural Hazard Risk with Geospatial Technologies",
+      "description": "叠加灾害范围、人口和地形资料，区分致灾条件与暴露程度。",
+      "keywords": [
+        "洪涝",
+        "滑坡",
+        "遥感",
+        "卫星导航",
+        "地理信息系统"
+      ],
+      "evidence": [
+        "用两期影像标出淹没范围",
+        "说明同等洪水强度下不同地区受影响程度不同的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:hazard-mapping#detect-image-changes",
+          "name": "辨识遥感变化",
+          "nameEn": "Detect image changes"
+        },
+        {
+          "id": "cn:geo:g10:hazard-mapping#overlay-risk-layers",
+          "name": "叠加风险图层",
+          "nameEn": "Overlay risk layers"
+        },
+        {
+          "id": "cn:geo:g10:hazard-mapping#compare-hazard-exposure",
+          "name": "比较灾害暴露",
+          "nameEn": "Compare hazard exposure"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:water-cycle",
+          "strength": "hard",
+          "reason": "径流形成影响洪涝范围。"
+        },
+        {
+          "id": "cn:geo:g10:landscape",
+          "strength": "hard",
+          "reason": "坡面形态影响地质灾害分布。"
+        },
+        {
+          "id": "cn:geo:g7:world-population",
+          "strength": "soft",
+          "reason": "人口分布影响暴露程度。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:migration",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第二册·第一章 人口",
+      "name": "人口迁移的推拉因素与区域承载力",
+      "nameEn": "Migration Drivers and Regional Carrying Capacity",
+      "description": "利用迁移流向和资源数据解释人口重新分布的原因及区域影响。",
+      "keywords": [
+        "人口迁移",
+        "推力",
+        "拉力",
+        "资源环境承载力",
+        "人口合理容量"
+      ],
+      "evidence": [
+        "从迁入迁出量求净迁移量",
+        "分别说明迁移对迁出地和迁入地的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:migration#read-migration-flows",
+          "name": "判读迁移流量",
+          "nameEn": "Read migration flows"
+        },
+        {
+          "id": "cn:geo:g10:migration#analyze-migration-drivers",
+          "name": "分析迁移因素",
+          "nameEn": "Analyze migration drivers"
+        },
+        {
+          "id": "cn:geo:g10:migration#distinguish-population-capacity-concepts",
+          "name": "区分容量概念",
+          "nameEn": "Distinguish population capacity concepts"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:world-population",
+          "strength": "hard",
+          "reason": "人口分布是分析迁移结果的基础。"
+        },
+        {
+          "id": "cn:geo:g8:china-resources",
+          "strength": "soft",
+          "reason": "资源条件约束人口容量。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:urbanization",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第二册·第二章 乡村和城镇",
+      "name": "城镇化进程与城乡内部空间结构",
+      "nameEn": "Urbanization and the Spatial Structure of Towns and Villages",
+      "description": "用人口比重和土地利用变化辨认城镇化阶段及功能分区。",
+      "keywords": [
+        "城镇化率",
+        "功能区",
+        "地租",
+        "城乡空间结构"
+      ],
+      "evidence": [
+        "由两期用地数据说明城市扩展方向",
+        "分析交通通达度与商业用地的关系"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:urbanization#calculate-urban-population-shares",
+          "name": "计算城镇化率",
+          "nameEn": "Calculate urban population shares"
+        },
+        {
+          "id": "cn:geo:g10:urbanization#identify-urban-land-uses",
+          "name": "识别功能区",
+          "nameEn": "Identify urban land uses"
+        },
+        {
+          "id": "cn:geo:g10:urbanization#explain-spatial-differentiation",
+          "name": "解释空间分化",
+          "nameEn": "Explain spatial differentiation"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:migration",
+          "strength": "hard",
+          "reason": "人口迁移影响城乡人口构成。"
+        },
+        {
+          "id": "cn:geo:g8:loess-delta",
+          "strength": "soft",
+          "reason": "城市群提供空间变化的实例。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:agricultural-location",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第二册·第三章 产业区位因素",
+      "name": "农业区位选择与主导因素变化",
+      "nameEn": "Agricultural Location Decisions and Shifting Constraints",
+      "description": "比较自然和社会经济因素，解释同一作物种植区随市场与技术变化的原因。",
+      "keywords": [
+        "农业区位",
+        "主导因素",
+        "限制因素",
+        "市场",
+        "冷链"
+      ],
+      "evidence": [
+        "为温室蔬菜选择产地并说明水热条件",
+        "解释冷链扩大生鲜产品销售半径的机制"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:agricultural-location#identify-binding-constraints",
+          "name": "筛选限制因素",
+          "nameEn": "Identify binding constraints"
+        },
+        {
+          "id": "cn:geo:g10:agricultural-location#compare-farming-sites",
+          "name": "比较区位条件",
+          "nameEn": "Compare farming sites"
+        },
+        {
+          "id": "cn:geo:g10:agricultural-location#explain-shifting-production-zones",
+          "name": "解释区位变化",
+          "nameEn": "Explain shifting production zones"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-agriculture",
+          "strength": "hard",
+          "reason": "农业地域差异提供区位比较案例。"
+        },
+        {
+          "id": "cn:geo:g10:urbanization",
+          "strength": "soft",
+          "reason": "城市消费需求影响近郊农业。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:industrial-location",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第二册·第三章 产业区位因素",
+      "name": "工业集聚、分散与服务业区位",
+      "nameEn": "Industrial Clustering, Dispersion and Service Location",
+      "description": "依据投入产出、协作关系和客源分布比较厂址与服务网点。",
+      "keywords": [
+        "工业区位",
+        "集聚效应",
+        "产业链",
+        "服务半径",
+        "交通成本"
+      ],
+      "evidence": [
+        "按原料和产品运输量比较候选厂址",
+        "依据客源和竞争网点调整门店布局"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:industrial-location#identify-industrial-location-drivers",
+          "name": "判别工业导向",
+          "nameEn": "Identify industrial location drivers"
+        },
+        {
+          "id": "cn:geo:g10:industrial-location#analyze-clustering-effects",
+          "name": "分析集聚效应",
+          "nameEn": "Analyze clustering effects"
+        },
+        {
+          "id": "cn:geo:g10:industrial-location#evaluate-service-locations",
+          "name": "评价服务选址",
+          "nameEn": "Evaluate service locations"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g8:china-industry",
+          "strength": "hard",
+          "reason": "工业基地展示空间集聚现象。"
+        },
+        {
+          "id": "cn:geo:g10:urbanization",
+          "strength": "hard",
+          "reason": "城市功能分区影响客流与地价。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:transport",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第二册·第四章 交通运输布局与区域发展",
+      "name": "交通运输线网布局与区域可达性",
+      "nameEn": "Transport Network Design and Regional Accessibility",
+      "description": "权衡地形、运输需求和工程成本，评估线路变化对沿线城镇的影响。",
+      "keywords": [
+        "交通布局",
+        "可达性",
+        "枢纽",
+        "运输需求",
+        "区域发展"
+      ],
+      "evidence": [
+        "从两条备选路线说明绕行的理由",
+        "用通车前后等时圈分析服务范围变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:transport#identify-route-constraints",
+          "name": "识别线路约束",
+          "nameEn": "Identify route constraints"
+        },
+        {
+          "id": "cn:geo:g10:transport#compare-travel-times-across-transport-routes",
+          "name": "比较线路通达时间",
+          "nameEn": "Compare travel times across transport routes"
+        },
+        {
+          "id": "cn:geo:g10:transport#assess-hub-effects",
+          "name": "评估枢纽效应",
+          "nameEn": "Assess hub effects"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:contours",
+          "strength": "hard",
+          "reason": "坡度和河谷影响交通选线。"
+        },
+        {
+          "id": "cn:geo:g10:industrial-location",
+          "strength": "hard",
+          "reason": "产业分布决定部分货运需求。"
+        },
+        {
+          "id": "cn:geo:g8:china-industry",
+          "strength": "soft",
+          "reason": "既有网络决定线路衔接条件。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g10:sustainability",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 10,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理必修第二册·第五章 环境与发展",
+      "name": "人地关系演变与区域可持续发展评价",
+      "nameEn": "Human–Environment Relations and Regional Sustainability Assessment",
+      "description": "从资源消耗、就业和生态影响比较区域发展方案。",
+      "keywords": [
+        "人地协调观",
+        "可持续发展",
+        "环境问题",
+        "资源利用"
+      ],
+      "evidence": [
+        "说明总耗水量和单位产值耗水量的区别",
+        "用三类指标评价产业园扩建方案"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g10:sustainability#identify-environmental-pressures",
+          "name": "识别环境压力",
+          "nameEn": "Identify environmental pressures"
+        },
+        {
+          "id": "cn:geo:g10:sustainability#select-sustainability-indicators",
+          "name": "选取评价指标",
+          "nameEn": "Select sustainability indicators"
+        },
+        {
+          "id": "cn:geo:g10:sustainability#weigh-development-alternatives",
+          "name": "权衡发展方案",
+          "nameEn": "Weigh development alternatives"
+        }
+      ],
+      "ageRangeStart": 15,
+      "ageRangeEnd": 16,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:migration",
+          "strength": "hard",
+          "reason": "承载力约束区域开发。"
+        },
+        {
+          "id": "cn:geo:g10:agricultural-location",
+          "strength": "soft",
+          "reason": "农业生产需要权衡投入与环境影响。"
+        },
+        {
+          "id": "cn:geo:g10:industrial-location",
+          "strength": "soft",
+          "reason": "产业布局改变资源需求。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:solar-geometry",
+      "subject": "Geography",
+      "domain": "EarthAndMaps",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第一章 地球的运动",
+      "name": "地方时、昼夜长短与正午太阳高度计算",
+      "nameEn": "Local Time, Day Length and Noon Solar Altitude",
+      "description": "结合光照图和太阳直射纬度换算地方时、昼长与正午太阳高度。",
+      "keywords": [
+        "地方时",
+        "晨昏线",
+        "太阳直射点",
+        "昼长",
+        "正午太阳高度"
+      ],
+      "evidence": [
+        "由某纬线上的昼弧跨越的经度计算昼长",
+        "用当地纬度与太阳直射纬度之差的绝对值计算正午太阳高度"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:solar-geometry#convert-local-solar-time",
+          "name": "换算地方时",
+          "nameEn": "Convert local solar time"
+        },
+        {
+          "id": "cn:geo:g11:solar-geometry#identify-the-terminator",
+          "name": "判别晨昏线",
+          "nameEn": "Identify the terminator"
+        },
+        {
+          "id": "cn:geo:g11:solar-geometry#calculate-daylight-duration",
+          "name": "计算昼长",
+          "nameEn": "Calculate daylight duration"
+        },
+        {
+          "id": "cn:geo:g11:solar-geometry#calculate-noon-solar-altitude",
+          "name": "计算正午太阳高度",
+          "nameEn": "Calculate noon solar altitude"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:graticule",
+          "strength": "hard",
+          "reason": "经纬度是时间和角度计算的依据。"
+        },
+        {
+          "id": "cn:geo:g7:earth-motion",
+          "strength": "hard",
+          "reason": "地球自转和公转决定日照变化。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:rock-cycle",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第二章 地表形态的塑造",
+      "name": "岩石圈物质循环与地质构造判读",
+      "nameEn": "Rock Cycle Processes and Structural Geology in Cross Section",
+      "description": "根据岩石形成条件、岩层产状和切穿关系还原地质过程。",
+      "keywords": [
+        "岩浆岩",
+        "沉积岩",
+        "变质岩",
+        "褶皱",
+        "断层"
+      ],
+      "evidence": [
+        "为沉积岩转化为变质岩标注作用条件",
+        "利用岩层新老关系识别背斜与向斜"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:rock-cycle#complete-a-rock-cycle",
+          "name": "补全岩石循环",
+          "nameEn": "Complete a rock cycle"
+        },
+        {
+          "id": "cn:geo:g11:rock-cycle#identify-folds-and-faults",
+          "name": "识别褶皱断层",
+          "nameEn": "Identify folds and faults"
+        },
+        {
+          "id": "cn:geo:g11:rock-cycle#infer-geological-sequences",
+          "name": "推断地质顺序",
+          "nameEn": "Infer geological sequences"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g7:continents",
+          "strength": "hard",
+          "reason": "板块运动提供构造背景。"
+        },
+        {
+          "id": "cn:geo:g10:cosmic-setting",
+          "strength": "soft",
+          "reason": "地球内部圈层与岩浆活动相关。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:geomorphic-change",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第二章 地表形态的塑造",
+      "name": "内外力共同作用与河流地貌演化",
+      "nameEn": "Tectonic and Surface Processes in River Landscape Evolution",
+      "description": "根据河谷剖面和沉积物分布推演抬升、下切与堆积过程。",
+      "keywords": [
+        "地壳抬升",
+        "风化",
+        "侵蚀",
+        "堆积",
+        "河流阶地"
+      ],
+      "evidence": [
+        "在弯道图上标出侵蚀岸和堆积岸",
+        "用抬升与下切解释多级河流阶地"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:geomorphic-change#distinguish-surface-processes",
+          "name": "辨别外力作用",
+          "nameEn": "Distinguish surface processes"
+        },
+        {
+          "id": "cn:geo:g11:geomorphic-change#explain-meander-migration",
+          "name": "分析河曲变化",
+          "nameEn": "Explain meander migration"
+        },
+        {
+          "id": "cn:geo:g11:geomorphic-change#reconstruct-terrace-formation",
+          "name": "复原阶地形成",
+          "nameEn": "Reconstruct terrace formation"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g11:rock-cycle",
+          "strength": "hard",
+          "reason": "岩层构造记录内力作用。"
+        },
+        {
+          "id": "cn:geo:g10:water-cycle",
+          "strength": "hard",
+          "reason": "径流是流水侵蚀和搬运的动力。"
+        },
+        {
+          "id": "cn:geo:g10:landscape",
+          "strength": "soft",
+          "reason": "地貌观察提供形态证据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:global-circulation",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "CONCEPTUAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第三章 大气的运动",
+      "name": "三圈环流、气压带风带与气候成因",
+      "nameEn": "Three-Cell Circulation, Pressure Belts and Climatic Controls",
+      "description": "联系纬度间受热差异与地转偏向，解释气压带风带移动及气候效应。",
+      "keywords": [
+        "三圈环流",
+        "气压带",
+        "风带",
+        "季节移动",
+        "海陆热力差异"
+      ],
+      "evidence": [
+        "标出北半球低纬环流的上升支",
+        "用风带交替控制解释地中海气候"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:global-circulation#sketch-three-circulation-cells",
+          "name": "绘制三圈环流",
+          "nameEn": "Sketch three circulation cells"
+        },
+        {
+          "id": "cn:geo:g11:global-circulation#infer-prevailing-winds",
+          "name": "判断盛行风向",
+          "nameEn": "Infer prevailing winds"
+        },
+        {
+          "id": "cn:geo:g11:global-circulation#explain-seasonal-moisture-patterns",
+          "name": "解释干湿季节",
+          "nameEn": "Explain seasonal moisture patterns"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:thermal-circulation",
+          "strength": "hard",
+          "reason": "冷热差异驱动大气环流。"
+        },
+        {
+          "id": "cn:geo:g11:solar-geometry",
+          "strength": "hard",
+          "reason": "直射点移动影响气压带风带位置。"
+        },
+        {
+          "id": "cn:geo:g7:climate-regions",
+          "strength": "soft",
+          "reason": "气候分布是检验成因的依据。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:synoptic-systems",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "PROCEDURAL",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第三章 大气的运动",
+      "name": "锋面、气旋与等压线天气图判读",
+      "nameEn": "Fronts, Cyclones and Synoptic Pressure Maps",
+      "description": "结合等压线弯曲、气流方向和气团性质推断天气变化。",
+      "keywords": [
+        "冷锋",
+        "暖锋",
+        "气旋",
+        "反气旋",
+        "等压线"
+      ],
+      "evidence": [
+        "在北半球低压图上画出近地面风向",
+        "描述冷锋过境前后的气温气压变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:synoptic-systems#locate-pressure-centers",
+          "name": "识别气压中心",
+          "nameEn": "Locate pressure centers"
+        },
+        {
+          "id": "cn:geo:g11:synoptic-systems#identify-front-types",
+          "name": "判断锋面类型",
+          "nameEn": "Identify front types"
+        },
+        {
+          "id": "cn:geo:g11:synoptic-systems#predict-frontal-weather",
+          "name": "推测过境天气",
+          "nameEn": "Predict frontal weather"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:thermal-circulation",
+          "strength": "hard",
+          "reason": "气压差异驱动水平气流。"
+        },
+        {
+          "id": "cn:geo:g11:global-circulation",
+          "strength": "hard",
+          "reason": "地转偏向影响近地面气流方向。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:ocean-atmosphere",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第四章 水的运动",
+      "name": "陆地水体补给、洋流与海气相互作用",
+      "nameEn": "Inland Water Recharge, Ocean Currents and Air–Sea Interaction",
+      "description": "从水位、海温和风场资料判断水体交换方向及其气候影响。",
+      "keywords": [
+        "河湖补给",
+        "洋流",
+        "寒暖流",
+        "海气相互作用",
+        "厄尔尼诺"
+      ],
+      "evidence": [
+        "根据洪枯期水位判断河湖补给方向",
+        "用赤道太平洋海温和风向异常解释降水带变化"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:ocean-atmosphere#determine-river-lake-exchange",
+          "name": "判定河湖补给",
+          "nameEn": "Determine river–lake exchange"
+        },
+        {
+          "id": "cn:geo:g11:ocean-atmosphere#trace-ocean-currents",
+          "name": "追踪洋流",
+          "nameEn": "Trace ocean currents"
+        },
+        {
+          "id": "cn:geo:g11:ocean-atmosphere#interpret-sea-temperature-anomalies",
+          "name": "分析海温异常",
+          "nameEn": "Interpret sea temperature anomalies"
+        },
+        {
+          "id": "cn:geo:g11:ocean-atmosphere#explain-ocean-atmosphere-feedback",
+          "name": "解释海气反馈",
+          "nameEn": "Explain ocean–atmosphere feedback"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:water-cycle",
+          "strength": "hard",
+          "reason": "水量收支有助于理解水体交换。"
+        },
+        {
+          "id": "cn:geo:g11:global-circulation",
+          "strength": "hard",
+          "reason": "盛行风是表层洋流的重要驱动力。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:zonality",
+      "subject": "Geography",
+      "domain": "PhysicalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修1《自然地理基础》·第五章 自然环境的整体性与差异性",
+      "name": "自然地理环境整体性与地域分异规律",
+      "nameEn": "Environmental Interdependence and Geographic Zonation",
+      "description": "根据自然带分布和山地垂直带谱分析水热变化及地理要素的相互作用。",
+      "keywords": [
+        "整体性",
+        "纬度地带性",
+        "干湿度地带性",
+        "垂直地域分异",
+        "非地带性"
+      ],
+      "evidence": [
+        "解释同一山地不同坡向雪线高度的差异",
+        "从洋流和地形说明局部自然带偏离纬向分布的原因"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:zonality#identify-horizontal-zonation",
+          "name": "识别水平分异",
+          "nameEn": "Identify horizontal zonation"
+        },
+        {
+          "id": "cn:geo:g11:zonality#compare-altitudinal-belts",
+          "name": "比较垂直带谱",
+          "nameEn": "Compare altitudinal belts"
+        },
+        {
+          "id": "cn:geo:g11:zonality#analyze-environmental-interactions",
+          "name": "分析要素联动",
+          "nameEn": "Analyze environmental interactions"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g11:global-circulation",
+          "strength": "hard",
+          "reason": "大气环流影响水热组合。"
+        },
+        {
+          "id": "cn:geo:g11:ocean-atmosphere",
+          "strength": "hard",
+          "reason": "洋流改变沿岸气候。"
+        },
+        {
+          "id": "cn:geo:g10:landscape",
+          "strength": "soft",
+          "reason": "植被土壤特征反映自然环境差异。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:fragile-zones",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修2《区域发展》·第二章 资源、环境与区域发展",
+      "name": "生态脆弱区退化机制与综合治理",
+      "nameEn": "Degradation and Restoration of Ecologically Fragile Regions",
+      "description": "结合降水波动和土地利用变化区分退化诱因，评估分区治理成效。",
+      "keywords": [
+        "生态脆弱区",
+        "农牧交错带",
+        "土地退化",
+        "荒漠化",
+        "水土保持"
+      ],
+      "evidence": [
+        "用降水与载畜量资料说明草地退化原因",
+        "比较封育前后的覆盖度并控制降水差异"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:fragile-zones#identify-vulnerable-zones",
+          "name": "识别敏感区域",
+          "nameEn": "Identify vulnerable zones"
+        },
+        {
+          "id": "cn:geo:g11:fragile-zones#separate-natural-and-human-drivers",
+          "name": "区分自然与人为因素",
+          "nameEn": "Separate natural and human drivers"
+        },
+        {
+          "id": "cn:geo:g11:fragile-zones#compare-restoration-outcomes",
+          "name": "比较修复效果",
+          "nameEn": "Compare restoration outcomes"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g11:zonality",
+          "strength": "hard",
+          "reason": "环境要素相互作用可能放大扰动。"
+        },
+        {
+          "id": "cn:geo:g10:sustainability",
+          "strength": "hard",
+          "reason": "治理需要兼顾生计与生态。"
+        },
+        {
+          "id": "cn:geo:g8:west-china",
+          "strength": "soft",
+          "reason": "西北干旱环境具有典型性。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:regional-industry",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修2《区域发展》·第二章第三节 资源枯竭型城市的转型发展、第四章第三节 产业转移",
+      "name": "产业转移、资源型城市转型与区域协作",
+      "nameEn": "Industrial Relocation, Resource City Transition and Regional Cooperation",
+      "description": "比较转出地和承接地的区位变化，分析资源型城市发展替代产业的条件。",
+      "keywords": [
+        "产业转移",
+        "资源枯竭型城市",
+        "产业升级",
+        "区域协作"
+      ],
+      "evidence": [
+        "依据成本变化解释产业外迁",
+        "为矿业城市比较两种替代产业的就业效果"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:regional-industry#explain-relocation-drivers",
+          "name": "分析转移动因",
+          "nameEn": "Explain relocation drivers"
+        },
+        {
+          "id": "cn:geo:g11:regional-industry#compare-regional-impacts",
+          "name": "比较两地影响",
+          "nameEn": "Compare regional impacts"
+        },
+        {
+          "id": "cn:geo:g11:regional-industry#evaluate-transition-strategies",
+          "name": "评价转型方案",
+          "nameEn": "Evaluate transition strategies"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:industrial-location",
+          "strength": "hard",
+          "reason": "产业区位因素变化促成转移。"
+        },
+        {
+          "id": "cn:geo:g10:transport",
+          "strength": "hard",
+          "reason": "交通条件影响区域分工。"
+        },
+        {
+          "id": "cn:geo:g10:urbanization",
+          "strength": "soft",
+          "reason": "城市结构影响产业转型。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g11:basin-planning",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 11,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修2《区域发展》·第四章 区际联系与区域协调发展",
+      "name": "流域综合开发、跨区域调水与上下游协调",
+      "nameEn": "Integrated River Basin Planning and Interregional Water Transfers",
+      "description": "围绕防洪、供水、发电与生态需水分析上下游利益和季节性冲突。",
+      "keywords": [
+        "流域协作",
+        "梯级开发",
+        "生态流量",
+        "跨区域调水",
+        "上下游"
+      ],
+      "evidence": [
+        "用丰枯季数据比较两种水库调度方案",
+        "解释上游取水变化对河口湿地的影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g11:basin-planning#estimate-water-deficits",
+          "name": "核算供需差额",
+          "nameEn": "Estimate water deficits"
+        },
+        {
+          "id": "cn:geo:g11:basin-planning#analyze-project-impacts",
+          "name": "分析工程影响",
+          "nameEn": "Analyze project impacts"
+        },
+        {
+          "id": "cn:geo:g11:basin-planning#reconcile-upstream-and-downstream-needs",
+          "name": "协调上下游需求",
+          "nameEn": "Reconcile upstream and downstream needs"
+        }
+      ],
+      "ageRangeStart": 16,
+      "ageRangeEnd": 17,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:water-cycle",
+          "strength": "hard",
+          "reason": "水量平衡约束可调水量。"
+        },
+        {
+          "id": "cn:geo:g11:geomorphic-change",
+          "strength": "hard",
+          "reason": "侵蚀与堆积影响工程下游。"
+        },
+        {
+          "id": "cn:geo:g8:china-resources",
+          "strength": "soft",
+          "reason": "调水案例展示区域供需差异。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g12:resource-security",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修3《资源、环境与国家安全》·第一、二章",
+      "name": "耕地、粮食与能源供应的地理安全格局",
+      "nameEn": "Geographic Patterns of Farmland, Food and Energy Security",
+      "description": "结合资源分布、供需平衡和运输通道识别供应风险并比较保障途径。",
+      "keywords": [
+        "耕地保护",
+        "粮食安全",
+        "能源安全",
+        "进口依存度",
+        "运输通道"
+      ],
+      "evidence": [
+        "根据耕地变化和单产解释粮食产量波动",
+        "从来源与通道两方面分析能源供应风险"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g12:resource-security#map-supply-and-demand",
+          "name": "判读供需格局",
+          "nameEn": "Map supply and demand"
+        },
+        {
+          "id": "cn:geo:g12:resource-security#calculate-import-dependence",
+          "name": "计算进口依存度",
+          "nameEn": "Calculate import dependence"
+        },
+        {
+          "id": "cn:geo:g12:resource-security#compare-supply-safeguards",
+          "name": "比较保障措施",
+          "nameEn": "Compare supply safeguards"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g10:agricultural-location",
+          "strength": "hard",
+          "reason": "农业区位影响粮食生产。"
+        },
+        {
+          "id": "cn:geo:g10:transport",
+          "strength": "hard",
+          "reason": "运输网络影响资源可达性。"
+        },
+        {
+          "id": "cn:geo:g11:basin-planning",
+          "strength": "soft",
+          "reason": "水资源是耕地利用的重要约束。"
+        }
+      ]
+    },
+    {
+      "id": "cn:geo:g12:carbon-neutrality",
+      "subject": "Geography",
+      "domain": "HumanAndRegionalGeography",
+      "type": "STRATEGIC",
+      "stage": "high",
+      "grade": 12,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版高中地理选择性必修3《资源、环境与国家安全》·第三、四章",
+      "name": "气候变化的区域风险、碳收支与碳中和",
+      "nameEn": "Regional Climate Risks, Carbon Budgets and Carbon Neutrality",
+      "description": "在明确区域和时间边界下比较排放与吸收，区分减缓气候变化和适应影响的策略。",
+      "keywords": [
+        "全球气候变化",
+        "碳排放",
+        "碳汇",
+        "碳中和",
+        "适应与减缓"
+      ],
+      "evidence": [
+        "按统一口径计算区域年度净碳排放",
+        "比较沿海防护与能源结构调整的作用机制"
+      ],
+      "subskills": [
+        {
+          "id": "cn:geo:g12:carbon-neutrality#identify-regional-climate-risks",
+          "name": "识别区域风险",
+          "nameEn": "Identify regional climate risks"
+        },
+        {
+          "id": "cn:geo:g12:carbon-neutrality#calculate-net-emissions",
+          "name": "核算净排放",
+          "nameEn": "Calculate net emissions"
+        },
+        {
+          "id": "cn:geo:g12:carbon-neutrality#distinguish-adaptation-from-mitigation",
+          "name": "区分适应与减缓",
+          "nameEn": "Distinguish adaptation from mitigation"
+        }
+      ],
+      "ageRangeStart": 17,
+      "ageRangeEnd": 18,
+      "prerequisites": [
+        {
+          "id": "cn:geo:g12:resource-security",
+          "strength": "hard",
+          "reason": "能源结构影响排放规模。"
+        },
+        {
+          "id": "cn:geo:g11:fragile-zones",
+          "strength": "hard",
+          "reason": "植被恢复涉及生态碳汇。"
+        },
+        {
+          "id": "cn:geo:g10:hazard-mapping",
+          "strength": "soft",
+          "reason": "风险评估需结合暴露程度。"
+        }
+      ]
+    }
+  ]
+}

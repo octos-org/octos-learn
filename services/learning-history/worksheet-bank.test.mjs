@@ -607,8 +607,8 @@ test("every geometry instance has bounded public JSON, taxonomy evidence and a c
   const all = everyInstance(families);
   assert.equal(all.length, 1059);
   assert.ok(!all.some(q => q.family_id === "geo-count-squares-grid" && q.params.rows === 3 && q.params.cols === 3));
-  for (const id of ["geo-count-triangles-fan", "geo-count-rectangles-grid", "geo-count-squares-grid"]) {
-    assert.equal(families.find(f => f.family_id === id).taxonomy_topic_id, "mt_gu0NPDvlhY");
+  for (const [id, topic] of [["geo-count-triangles-fan", "cn:math:g4:triangles"], ["geo-count-rectangles-grid", "cn:math:g3:rect-area"], ["geo-count-squares-grid", "cn:math:g6:number-shapes"]]) {
+    assert.equal(families.find(f => f.family_id === id).taxonomy_topic_id, topic);
   }
   for (let start = 0; start < all.length; start += 20) {
     const sheet = { questions: all.slice(start, start + 20), cards: true }, keys = answerKeys(sheet);
@@ -1057,5 +1057,29 @@ test("each fixed original has fresh review versions with independently checked a
     const open = [{ family_id: id, last_missed_instance_id: all[0].instance_id }];
     const picked = pickReview({ open, size: 4, now: NOW, history: remember(all, NOW), random: chance(1) });
     assert.equal(new Set([all[0], ...picked].map(q => q.instance_id)).size, 3);
+  }
+});
+
+test("all worksheet families reference enabled native math topics and preserve their problem types", () => {
+  const catalog = topicCatalog();
+  const families = new Map([...QUESTIONS, ...WARM_UPS].map(f => [f.family_id, f]));
+  for (const [id, family] of families) {
+    assert.match(family.taxonomy_topic_id, /^cn:math:/, id);
+    assert.ok(catalog.hasEnabled(family.taxonomy_topic_id), id);
+  }
+  for (const [id, suffix] of Object.entries({
+    "heads-and-legs": "g4:chicken-rabbit", "chickens-and-rabbits": "g4:chicken-rabbit",
+    "interval-path-length": "g3:tree-planting", "interval-circle": "g5:loop-trees",
+    "queue-total": "g1:queue", "overlap-both": "g3:sets", "equal-give": "g1:balance",
+    "sum-and-difference": "g4:sum-difference", "reasoning-pigeonhole-socks": "g6:pigeon",
+    "light-coin": "g5:balance-puzzles", "backwards-number": "g3:working-backward",
+    "geo-perimeter-joined-squares": "g3:perimeter", "geo-perimeter-stair": "g3:perimeter-translation",
+    "geo-grid-area-composite": "g5:trapezoid", "warm-up-add": "g2:column-sums",
+    "warm-up-divide": "g2:quotient", "warm-up-divide-then-add": "g2:mixed-operations",
+  })) assert.equal(families.get(id).taxonomy_topic_id, "cn:math:" + suffix, id);
+  const times = families.get("warm-up-times");
+  for (const item of instances(times)) {
+    const { a, b } = item.params;
+    assert.equal(build(times, item).taxonomy_topic_id, Math.max(a, b) <= 6 ? "cn:math:g2:tables-six" : "cn:math:g2:tables-seven-to-nine");
   }
 });
