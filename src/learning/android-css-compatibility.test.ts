@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -48,8 +49,20 @@ describe("Android legacy CSS colors", () => {
   });
 });
 
-describe("container queries", () => {
-  it("are not used on the learning and settings pages: the TV's WebView 101 ignores them", () => {
+describe("WebView 101 layout", () => {
+  it("keeps the outline's vh fallback when dynamic viewport units are unsupported", () => {
+    const css = postcss.parse(readFileSync("src/learning/learning-workspace.css", "utf8"));
+    const panel = css.nodes.find(node => node.type === "rule" && node.selector === ".oll-course-outline-panel");
+    expect(panel?.toString()).toContain("max-height: calc(100vh - var(--outline-top) - var(--panel-bottom))");
+    css.walkDecls(decl => {
+      if (!decl.value.includes("dvh") || !decl.value.includes("var(")) return;
+      expect(decl.parent?.parent, decl.toString()).toMatchObject({
+        type: "atrule", name: "supports", params: "(height: 100dvh)",
+      });
+    });
+  });
+
+  it("avoids container queries on the learning and settings pages", () => {
     const files = globSync("src/{learning,settings}/**/*.{css,tsx}").filter((file) => !file.includes(".test."));
     expect(files.length).toBeGreaterThan(20);
     expect(files.filter((file) => /@container\b|container-type:/.test(readFileSync(file, "utf8")))).toEqual([]);
@@ -81,9 +94,11 @@ describe("Android board scope", () => {
     expect(css).toContain(`${stage} .board-node { border-color: transparent; background: transparent;`);
     expect(css).toContain(`${stage} .board-continued { border-color: transparent; background: transparent;`);
     expect(css).toContain(`${stage} .board-node:is(.active, .focused)${unmarked}`);
-    expect(css).toContain(`${stage} .board-node.kind-note${unmarked} { background: transparent;`);
-    expect(css).toContain(`${stage} .board-node.spot-lit${unmarked} { box-shadow: -9px 0 0 -6px #168398;`);
-    expect(css).toContain(`${stage} .board-node.kind-note.spot-lit${unmarked}`);
+    expect(css).toContain(`${stage} .board-node.spot-lit:not(.kind-note)${unmarked}::before { left: -8px; top: 12px; bottom: 12px; background: #168398;`);
+    expect(css).toContain(`${stage} .board-node.kind-note${unmarked} { background-color: rgba(252, 245, 224, 0.5);`);
+    expect(css).toContain(`${stage} .board-node.kind-note${unmarked}::before { left: 0; top: 10px; bottom: 10px; background: #dfb952;`);
+    expect(css).toContain(`${stage} .board-node.kind-note.spot-lit${unmarked} { background-color: rgba(254, 248, 228, 0.88);`);
+    expect(css).toContain(`${stage} .board-node.kind-note.spot-lit${unmarked}::before { width: 3.5px; background: #168398;`);
     expect(css).toContain(`${stage} .spot-dimmed { opacity: .38;`);
     expect(css).toContain(`${stage} .spot-receded { opacity: .2;`);
     expect(css).toContain(`${stage} .board-node.takeaway${unmarked} { background-image: linear-gradient(#916700`);

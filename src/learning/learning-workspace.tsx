@@ -4249,7 +4249,7 @@ export function LearningWorkspace({
       />
 
       {controlledOllLesson && !atWorksheetPage
-        ? <OllCourseOutline runtime={controlledOllLesson} />
+        ? <OllCourseOutline runtime={controlledOllLesson} coursePortrait={packLesson} />
         : null}
 
       {!coursePreview && !worksheetHoldsBoard && !atWorksheetPage ? <StudentInputDock
