@@ -524,9 +524,14 @@
 }
 
 [data-runtime-platform="android"] .octos-teacher-caption {
-  width: min(230px, calc(100vw - 170px));
-  margin-bottom: 13px;
-  padding: 7px 9px;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: min(360px, calc(100vw - 170px));
+  max-height: 44px;
+  margin-bottom: 0;
+  overflow-y: auto;
+  padding: 5px 9px;
   border-radius: 12px 12px 4px 12px;
   font-size: 11px;
   line-height: 1.4;
@@ -550,63 +555,31 @@
 }
 
 [data-runtime-platform="android"] .oll-course-outline {
+  --outline-bottom: 116px;
+  --outline-trigger-size: 34px;
+  --outline-top: 48px;
+  --outline-action-size: 24px;
   right: 17px;
-  bottom: 116px;
 }
 
 [data-runtime-platform="android"] .oll-course-outline[data-portrait="true"] {
+  --outline-bottom: 152px;
+  --outline-trigger-size: 32px;
   right: 10px;
-  bottom: 152px;
 }
 
 [data-runtime-platform="android"] .oll-course-outline-trigger {
-  width: 34px;
-  height: 34px;
   border-radius: 10px;
 }
 
-[data-runtime-platform="android"] .oll-course-outline[data-portrait="true"] .oll-course-outline-trigger {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
 [data-runtime-platform="android"] .oll-course-outline-panel {
-  right: -8px;
-  bottom: calc(100% + 8px);
-  width: min(260px, calc(100vw - 28px));
-  max-height: min(460px, calc(100vh - 154px));
+  right: 10px;
+  width: min(320px, calc(100vw - 20px));
   border-radius: 14px;
-}
-
-/* Keep the list independent of the trigger and the teacher's portrait on short TVs. */
-@media (orientation: landscape) and (min-width: 641px) {
-  [data-runtime-platform="android"] .oll-course-outline .oll-course-outline-panel,
-  [data-runtime-platform="android"] .oll-course-outline[data-portrait="true"] .oll-course-outline-panel {
-    position: fixed;
-    top: 56px;
-    right: 16px;
-    bottom: auto;
-    width: min(300px, calc(100vw - 32px));
-    max-height: calc(100vh - 128px);
-  }
 }
 
 [data-runtime-platform="android"] .oll-course-outline-heading {
   padding: 11px 13px 8px;
-}
-
-[data-runtime-platform="android"] .oll-course-outline-heading small {
-  font-size: 7px;
-}
-
-[data-runtime-platform="android"] .oll-course-outline-heading h2 {
-  margin-top: 1px;
-  font-size: 15px;
-}
-
-[data-runtime-platform="android"] .oll-course-outline-heading > span {
-  font-size: 8px;
 }
 
 [data-runtime-platform="android"] .oll-course-outline-scroll {
@@ -617,29 +590,7 @@
   padding: 6px 3px 3px;
 }
 
-[data-runtime-platform="android"] .oll-course-topic + .oll-course-topic {
-  margin-top: 3px;
-}
-
-[data-runtime-platform="android"] .oll-course-topic > header {
-  gap: 6px;
-  padding: 0 5px 4px;
-}
-
-[data-runtime-platform="android"] .oll-course-topic > header > span {
-  font-size: 8px;
-}
-
-[data-runtime-platform="android"] .oll-course-topic h3 {
-  font-size: 10px;
-}
-
-[data-runtime-platform="android"] .oll-course-step {
-  border-radius: 9px;
-}
-
 [data-runtime-platform="android"] .oll-course-step-row {
-  grid-template-columns: minmax(0, 1fr) 24px 24px;
   min-height: 34px;
   padding: 2px 3px;
 }
@@ -650,38 +601,17 @@
 }
 
 [data-runtime-platform="android"] .oll-course-step-main > span:last-child {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 [data-runtime-platform="android"] .oll-course-step-status {
   width: 17px;
   height: 17px;
-  font-size: 8px;
+  font-size: 9px;
 }
 
-[data-runtime-platform="android"] .oll-course-beats {
-  margin: 0 5px 5px 31px !important;
-  padding: 1px 0 2px 8px !important;
-}
-
-[data-runtime-platform="android"] .oll-course-beats li {
-  grid-template-columns: minmax(0, 1fr) 22px;
-}
-
-[data-runtime-platform="android"] .oll-course-beat-main {
-  grid-template-columns: 14px minmax(0, 1fr);
-  gap: 4px;
-  padding: 4px 3px;
-}
-
-[data-runtime-platform="android"] .oll-course-beat-main > span,
 [data-runtime-platform="android"] .oll-course-beat-main b {
-  font-size: 8px;
-}
-
-[data-runtime-platform="android"] .oll-course-outline-help {
-  padding: 7px 12px 8px;
-  font-size: 8px;
+  font-size: 11.5px;
 }
 
 .learning-trace-inspector {
@@ -1022,16 +952,20 @@
 }
 
 .oll-course-outline {
+  --outline-bottom: 204px;
+  --outline-trigger-size: 48px;
+  --outline-action-size: 28px;
+  --outline-top: 80px;
   position: absolute;
-  right: 48px;
-  bottom: 204px;
+  right: 24px;
+  bottom: var(--outline-bottom);
   z-index: 16;
 }
 
 .oll-course-outline-trigger {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: var(--outline-trigger-size);
+  height: var(--outline-trigger-size);
   place-items: center;
   align-items: center;
   padding: 0;
@@ -1081,57 +1015,91 @@
   display: none;
 }
 
+/* Grow from the trigger to the top bar. Keep the vh fallback for older TV WebViews. */
 .oll-course-outline-panel {
-  position: absolute;
-  right: -24px;
-  bottom: calc(100% + 12px);
+  --panel-bottom: calc(var(--outline-bottom) + var(--outline-trigger-size) + 8px);
+  position: fixed;
+  right: 24px;
+  bottom: var(--panel-bottom);
   z-index: 30;
   display: flex;
-  width: min(344px, calc(100vw - 48px));
-  max-height: min(680px, calc(100vh - 292px));
+  width: min(392px, calc(100vw - 40px));
+  max-height: calc(100vh - var(--outline-top) - var(--panel-bottom));
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(69, 61, 50, 0.13);
-  border-radius: 20px;
-  background: rgba(255, 253, 248, 0.97);
-  box-shadow: 0 24px 70px rgba(51, 45, 36, 0.2);
-  backdrop-filter: blur(22px);
+  border: 1px solid rgba(35, 92, 108, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 253, 248, 0.96);
+  box-shadow: 0 18px 48px rgba(32, 42, 44, 0.14);
+  backdrop-filter: blur(18px);
+}
+
+/* With var(), WebView 101 would discard the vh fallback before rejecting dvh. */
+@supports (height: 100dvh) {
+  .oll-course-outline-panel {
+    max-height: calc(100dvh - var(--outline-top) - var(--panel-bottom));
+  }
 }
 
 .oll-course-outline-heading {
+  position: relative;
   display: flex;
-  align-items: end;
-  justify-content: space-between;
-  padding: 20px 20px 14px;
-  border-bottom: 1px solid rgba(67, 60, 51, 0.09);
-}
-
-.oll-course-outline-heading small {
-  color: #8d8275;
-  font-family: var(--font-label);
-  font-size: 10px;
-  letter-spacing: 0.13em;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px 11px;
 }
 
 .oll-course-outline-heading h2 {
-  margin: 2px 0 0;
+  margin: 0;
   color: #2e2a25;
   font-family: var(--font-body);
-  font-size: 21px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .oll-course-outline-heading > span {
-  color: #877c6e;
-  font-size: 9px;
-  letter-spacing: 0;
-  text-transform: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(22, 131, 152, 0.09);
+  color: #356975;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.oll-course-outline-close {
+  margin-left: auto;
+}
+
+.oll-course-outline-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: rgba(22, 131, 152, 0.1);
+}
+
+.oll-course-outline-progress > div {
+  height: 100%;
+  background: #168398;
 }
 
 .oll-course-outline-scroll {
-  overflow: auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 8px 10px 12px;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 105, 76, 0.36) transparent;
+}
+
+.oll-course-outline-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.oll-course-outline-scroll::-webkit-scrollbar-thumb {
+  background: rgba(128, 105, 76, 0.36);
+  border-radius: 999px;
 }
 
 .oll-course-topic {
@@ -1159,6 +1127,7 @@
 }
 
 .oll-course-topic h3 {
+  min-width: 0;
   overflow: hidden;
   margin: 0;
   color: #6d6255;
@@ -1175,7 +1144,7 @@
 }
 
 .oll-course-step {
-  position: relative;
+  display: flow-root;
   border-radius: 13px;
 }
 
@@ -1184,43 +1153,58 @@
 }
 
 .oll-course-step.is-current {
-  background: rgba(224, 242, 241, 0.83);
+  background: rgba(22, 131, 152, 0.085);
   box-shadow: inset 3px 0 #17829a;
 }
 
-.oll-course-step-row {
+.oll-course-step-row,
+.oll-course-beats li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px 28px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 4px;
+}
+
+.oll-course-step-row {
   min-height: 43px;
-  padding: 3px 5px;
+  padding: 5px 6px;
 }
 
-.oll-course-step-row button,
-.oll-course-beats button {
-  width: auto;
-  height: auto;
-  color: inherit;
-}
-
-.oll-course-step-main {
+.oll-course-step-main,
+.oll-course-beat-main {
   display: flex;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
-  align-items: center;
-  gap: 10px;
+  overflow: hidden;
+  gap: 9px;
   padding: 6px;
   text-align: left;
 }
 
-.oll-course-step-main > span:last-child {
+.oll-course-step-main > span:last-child,
+.oll-course-beat-main b {
+  display: -webkit-box;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: #3f3932;
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.45;
   letter-spacing: 0;
-  text-overflow: ellipsis;
   text-transform: none;
-  white-space: nowrap;
+}
+
+/* Leave room for fractions and superscripts inside the two-line clamp. */
+.oll-course-step-main > span:last-child:has(.katex),
+.oll-course-beat-main b:has(.katex) {
+  line-height: 1.8;
 }
 
 .oll-course-step-status {
@@ -1249,83 +1233,83 @@
   background: #17829a;
 }
 
+.oll-course-outline-close,
 .oll-course-expand,
 .oll-course-play,
 .oll-course-beat-play {
   display: grid;
+  width: var(--outline-action-size);
+  height: var(--outline-action-size);
   place-items: center;
-  border-radius: 8px;
-  color: #948a7e;
+  padding: 0;
+  border-radius: 50%;
+  color: #637875;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
+.oll-course-expand,
+.oll-course-play,
+.oll-course-beat-play {
+  margin-top: 2px;
+}
+
+.oll-course-play {
+  grid-column: 3;
+}
+
+.oll-course-outline-close:hover,
 .oll-course-expand:hover,
 .oll-course-play:hover,
 .oll-course-beat-play:hover {
   color: #0f6d85;
-  background: rgba(19, 112, 137, 0.09);
+  background: rgba(22, 131, 152, 0.1);
 }
 
-.oll-course-beats {
-  margin: 0 7px 7px 39px !important;
-  padding: 2px 0 3px 12px !important;
-  border-left: 1px solid rgba(64, 112, 120, 0.18);
+.oll-course-topic .oll-course-beats {
+  margin: 4px 8px 8px 34px;
+  padding-left: 12px;
+  border-left: 1.5px solid rgba(22, 131, 152, 0.18);
 }
 
 .oll-course-beats li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 25px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
   border-radius: 9px;
 }
 
 .oll-course-beats li.is-current {
-  background: rgba(255, 255, 255, 0.68);
+  background: #fff;
+  box-shadow: inset 2px 0 #168398;
 }
 
 .oll-course-beat-main {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  min-width: 0;
-  align-items: start;
   gap: 5px;
-  padding: 6px 4px;
-  text-align: left;
+  padding: 7px 4px;
 }
 
 .oll-course-beat-main > span {
-  color: #a49a8d;
-  font-size: 10px;
-  letter-spacing: 0;
+  flex: 0 0 18px;
+  color: #85796b;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 
 .oll-course-beat-main b {
-  display: -webkit-box;
-  overflow: hidden;
-  color: #71685d;
-  font-size: 10px;
+  color: #665e54;
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
-/* A beat title stays clamped to two lines, so it must hide overflow; with a formula its lines are
-   tall enough for a fraction or an exponent. Titles without math keep their spacing. */
-.oll-course-beat-main b:has(.katex) {
-  line-height: 1.9;
+.oll-course-beats li.is-current b {
+  color: #166a79;
 }
 
-/* With a teacher's bust (taller than the round tile) the outline sits above
-   the bust's shoulder instead of over the face, dressed in the bust's navy
-   and gold. */
 .oll-course-outline[data-portrait="true"] {
-  right: 24px;
-  bottom: 276px;
+  --outline-bottom: 276px;
+  --outline-trigger-size: 42px;
 }
 
 .oll-course-outline[data-portrait="true"] .oll-course-outline-trigger {
-  width: 42px;
-  height: 42px;
   border: 1px solid rgba(226, 189, 102, 0.8);
   border-radius: 50%;
   color: #f3d68c;
@@ -1338,21 +1322,6 @@
   color: #fff3c4;
   border-color: #f6dfa0;
   background: #1d2657;
-}
-
-.oll-course-outline[data-portrait="true"] .oll-course-outline-panel {
-  right: 0;
-  max-height: min(680px, calc(100vh - 360px));
-  border-top: 2px solid rgba(226, 189, 102, 0.75);
-}
-
-.oll-course-outline-help {
-  margin: 0;
-  padding: 10px 18px 12px;
-  border-top: 1px solid rgba(67, 60, 51, 0.08);
-  color: #948a7d;
-  font-size: 9px;
-  text-align: center;
 }
 
 .learning-workspace-actions {
@@ -3777,6 +3746,16 @@
   display: flex;
   align-items: flex-end;
   gap: 12px;
+  /* Leave the empty space above the bubble available to the board. */
+  pointer-events: none;
+}
+
+.octos-teacher > * {
+  pointer-events: auto;
+}
+
+.octos-teacher-halo {
+  pointer-events: none;
 }
 
 .octos-teacher-caption {
@@ -3793,6 +3772,11 @@
   line-height: 1.55;
   animation: learning-caption-in 300ms ease-out both;
   backdrop-filter: blur(16px);
+}
+
+.octos-teacher-caption-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .octos-teacher-avatar {
@@ -4202,23 +4186,16 @@
   }
 
   .oll-course-outline {
-    right: 30px;
-    bottom: 174px;
+    --outline-bottom: 174px;
+    right: 16px;
   }
 
   .oll-course-outline-panel {
-    right: -14px;
-    max-height: min(620px, calc(100vh - 262px));
+    right: 16px;
   }
 
   .oll-course-outline[data-portrait="true"] {
-    right: 16px;
-    bottom: 268px;
-  }
-
-  .oll-course-outline[data-portrait="true"] .oll-course-outline-panel {
-    right: 0;
-    max-height: min(620px, calc(100vh - 340px));
+    --outline-bottom: 268px;
   }
 
   .learning-input-dock {
@@ -4287,6 +4264,25 @@
   .octos-teacher-avatar-art {
     width: 54px;
     height: 54px;
+  }
+}
+
+/* A portrait can leave no room above the trigger, even in a dockless preview.
+   Use the left side below the top bar and reserve space for any bottom controls. */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root:not([data-runtime-platform="android"]) .oll-course-outline-panel {
+    --panel-bottom: 14px;
+    right: auto;
+    left: 16px;
+    width: min(360px, calc(100vw - 176px));
+  }
+
+  :root:not([data-runtime-platform="android"]) .learning-workspace:has(.learning-input-dock) .oll-course-outline-panel {
+    --panel-bottom: 90px;
+  }
+
+  [data-guest-course] .learning-workspace:has(.octos-teacher-caption) .oll-course-outline-panel {
+    --panel-bottom: var(--guest-caption-clearance, 116px);
   }
 }
 
@@ -4374,24 +4370,9 @@
     min-height: 40px;
   }
 
-  .oll-course-outline {
-    right: 18px;
-  }
-
-  .oll-course-outline[data-portrait="true"] {
-    right: 16px;
-  }
-
   .oll-course-outline-panel {
-    position: fixed;
-    top: auto;
     right: 12px;
-    bottom: 12px;
-    left: 12px;
-    width: auto;
-    max-height: min(72vh, 620px);
-    border-radius: 22px;
-    transform: none;
+    width: calc(100vw - 24px);
   }
 
   .learning-input-button:nth-of-type(2) {
@@ -4453,6 +4434,7 @@
 /* A course pack narrates in its own recorded voice; the caption says so. */
 .octos-teacher-voice-note {
   display: inline-block;
+  flex: none;
   margin: 0 0 4px;
   padding: 1px 8px;
   border: 1px solid rgba(181, 138, 44, 0.45);
@@ -4468,8 +4450,7 @@
 @supports (overflow: clip) {
   .learning-workspace-topbar strong,
   .learning-degraded-visual > div > span,
-  .oll-course-topic h3,
-  .oll-course-step-main > span:last-child {
+  .oll-course-topic h3 {
     overflow-x: clip;
     overflow-y: visible;
   }
@@ -4691,26 +4672,53 @@
   height: 44px;
   cursor: pointer;
 }
-/* Long recorded captions must leave the widget's bottom controls reachable.
-   Use the guest board's existing bottom inset without changing camera framing. */
+/* Guest playback has no input dock. Signed-in widgets keep their usual
+   avatar position above the dock and use a shallower caption beside it. */
 @media (min-width: 901px) {
-  [data-guest-course]:has(.sandbox-widget-stage) .octos-teacher-caption {
-    position: fixed;
-    bottom: 10px;
-    left: max(24px, (100vw - 940px) / 2);
-    width: min(940px, 100vw - 200px);
-    max-height: min(104px, 15vh);
-    margin: 0;
-    overflow-y: auto;
+  [data-guest-course] .octos-teacher:not(.is-docked) {
+    bottom: 18px;
+  }
+
+  [data-guest-course] .oll-course-outline { --outline-bottom: 124px; }
+  [data-guest-course] .oll-course-outline[data-portrait="true"] { --outline-bottom: 188px; }
+
+  :where([data-guest-course], :root:not([data-runtime-platform="android"]) .learning-workspace:has(.sandbox-widget-stage))
+    .octos-teacher:not(.is-docked) .octos-teacher-caption {
     display: flex;
     align-items: flex-start;
     gap: 10px;
+    width: min(680px, calc(100vw - 230px));
+    max-height: min(70px, 12vh);
+    margin-bottom: 8px;
+    overflow-y: auto;
     padding: 10px 16px;
-    font-size: 16px;
+    border-radius: 18px 18px 4px 18px;
+    font-size: 15.5px;
+    line-height: 1.5;
   }
-  [data-guest-course] .octos-teacher-voice-note { flex: none; }
+
+  [data-guest-course] .octos-teacher:not(.is-docked) .octos-teacher-caption {
+    max-height: min(96px, 14vh);
+    margin-bottom: 16px;
+  }
+
+  :is([data-guest-course], [data-runtime-platform="android"], .learning-workspace:has(.sandbox-widget-stage)) .octos-teacher-caption-content p {
+    line-height: inherit;
+  }
+}
+
+/* Short boards can place a separate row of course sliders below the visual.
+   Keep the bubble at shoulder height so the whole row remains usable. */
+@media (min-width: 901px) and (max-height: 640px) {
+  [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)) {
+    --guest-caption-clearance: calc(124px + 14vh);
+  }
+  [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)) .octos-teacher-caption {
+    margin-bottom: 98px;
+  }
 }
 @media (max-width: 900px) {
+  [data-guest-course] { --guest-caption-clearance: 64px; }
   [data-guest-course] .learning-top-action-group { left: 6px; top: 8px; }
   [data-guest-course] .learning-workspace-topbar {
     display: flex;
@@ -4726,20 +4734,28 @@
   [data-guest-course] .learning-demo-controls { gap: 0; }
   [data-guest-course] .learning-demo-controls > button { display: grid; width: 44px; height: 44px; }
   [data-guest-course] .trial-trigger { font-size: 13px; padding: 0 9px; white-space: nowrap; }
-  [data-guest-course] .oll-course-outline { right: 10px; bottom: max(8px, env(safe-area-inset-bottom)); }
-  [data-guest-course] .oll-course-outline .oll-course-outline-panel {
-    right: 0; max-height: calc(100dvh - 128px); width: min(360px, calc(100vw - 20px));
+  [data-guest-course] .oll-course-outline {
+    --outline-bottom: max(8px, env(safe-area-inset-bottom));
+    --outline-top: 64px;
+    right: 10px;
   }
-  [data-guest-course] .oll-course-outline-help { display: none; }
+  [data-guest-course] .oll-course-outline-panel {
+    right: 10px;
+    width: min(360px, calc(100vw - 20px));
+  }
   [data-guest-course] .octos-teacher-avatar { display: none; }
   [data-guest-course] .octos-teacher { left: 10px; right: 66px; bottom: 8px; width: auto; }
   [data-guest-course] .octos-teacher-caption {
-    position: static; width: auto; max-width: 100%; max-height: 48px; overflow-y: auto;
+    margin: 0; width: auto; max-width: 100%; max-height: 48px; overflow-y: auto;
     padding: 5px 10px; font-size: 13px; line-height: 18px;
   }
   [data-guest-course] .octos-teacher-voice-note { display: none; }
 }
 @media (max-width: 640px) and (orientation: portrait) {
+  [data-guest-course] { --guest-caption-height: 109px; }
+  [data-guest-course] .octos-teacher:has(.octos-teacher-caption) + .oll-course-outline .oll-course-outline-panel {
+    --panel-bottom: calc(var(--outline-bottom) + var(--guest-caption-height) + 8px);
+  }
   /* The guest avatar is hidden but still matches the portrait bust selector.
      Size the caption from the space between the edge and the outline button. */
   [data-guest-course] .octos-teacher {
@@ -4754,7 +4770,7 @@
     padding: 8px 12px;
     font-size: 14px;
     line-height: 1.6;
-    max-height: calc(6.5em + 18px);
+    max-height: var(--guest-caption-height);
   }
 }
 @media (max-width: 410px) {

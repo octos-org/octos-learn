@@ -4,11 +4,12 @@
   <body>
     <div id="root" class="learning-workspace"></div>
     <script type="module">
-      import { createElement } from "react";
+      import { createElement, Fragment } from "react";
       import { createRoot } from "react-dom/client";
       import "/src/index.css";
       import "/src/learning/learning-workspace.css";
       import "/src/learning/academy/academy.css";
+      import { OctosTeacher } from "/src/learning/octos-teacher";
       import { OllCourseOutline } from "/src/learning/oll/oll-course-outline";
       import { ACHIEVEMENTS } from "/src/learning/academy/achievement-catalog";
       import { muteAwardVoice } from "/src/learning/academy/award-events";
@@ -23,11 +24,25 @@
           .map(({ id }) => ({ achievement_id: id, scope: "", new: true }));
         root.render(createElement(AwardCeremony, { items, onDone() {} }));
       } else {
+        if (params.has("web")) {
+          delete document.documentElement.dataset.runtimePlatform;
+          if (!params.has("dock") && !params.has("signedIn")) document.body.dataset.guestCourse = "";
+        }
         localStorage.setItem("octos-teacher-skin-portrait-introduced", "true");
         localStorage.setItem("octos-teacher-skin", params.get("skin"));
-        const steps = Array.from({ length: 20 }, (_, i) => ({ id: String(i), title: "第" + (i + 1) + "步", beats: [] }));
+        const title = "比较 $\\frac{1}{2}$ 与 $x^2$ 的大小，观察分数和幂的变化规律，" + "veryLongUnbrokenTitle".repeat(4);
+        const steps = Array.from({ length: 20 }, (_, i) => ({
+          id: String(i), end_cursor: i + 1, title: i === 1 ? title : "第" + (i + 1) + "步",
+          beats: i === 1 ? [{ id: "beat", title, end_cursor: 2 }] : [],
+        }));
         const outline = [{ id: "math", title: "数学", steps }];
-        root.render(createElement(OllCourseOutline, { runtime: { outline, cursor: 0 } }));
+        const runtime = { outline, cursor: 1, currentStepId: "1", currentBeatId: "beat" };
+        root.render(createElement(Fragment, null,
+          createElement("header", { className: "learning-workspace-topbar" }, "数学"),
+          createElement(OctosTeacher, { state: "speaking", speech: "观察分数和幂的变化规律。", onClick() {} }),
+          createElement(OllCourseOutline, { runtime }),
+          params.has("dock") && createElement("div", { className: "learning-input-dock" }),
+        ));
       }
     </script>
   </body>

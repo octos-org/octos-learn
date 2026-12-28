@@ -154,6 +154,67 @@ test("unavailable shared versions stay public while blank boards require sign-in
   await expect(page).toHaveURL(/login\?redirect=%2Fboard/);
 });
 
+for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 800], [1024, 768], [901, 540], [900, 540], [390, 844]]) {
+  test(`guest widget narration stays clear of controls at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      localStorage.setItem("octos-teacher-skin-portrait-introduced", "true");
+      localStorage.setItem("octos-teacher-skin", "ocean");
+    });
+    await page.goto("/tests/fixtures/widget.html?guest");
+    const widget = page.locator(".sandbox-widget-frame");
+    await expect(widget).toBeVisible();
+    const caption = (await page.locator(".octos-teacher-caption").boundingBox())!;
+    const trigger = (await page.locator(".oll-course-outline-trigger").boundingBox())!;
+    const avatar = await page.locator(".octos-teacher-avatar").boundingBox();
+    const frame = (await widget.boundingBox())!;
+    expect(caption.x).toBeGreaterThan(0);
+    expect(caption.x + caption.width).toBeLessThan(trigger.x);
+    expect(frame.y + frame.height).toBeLessThan(caption.y);
+    if (width > 900) {
+      expect(avatar!.x - caption.x - caption.width).toBeCloseTo(12);
+      expect(avatar!.y + avatar!.height).toBe(height - 18);
+      expect(trigger.y + trigger.height).toBeLessThan(avatar!.y);
+      expect(caption.width).toBe(Math.min(680, width - 230));
+      expect(caption.height).toBeLessThanOrEqual(96);
+      const bottom = { x: frame.x + frame.width / 2, y: frame.y + frame.height - 4 };
+      expect(await page.evaluate(({ x, y }) =>
+        document.elementFromPoint(x, y)?.matches(".sandbox-widget-frame"), bottom,
+      )).toBe(true);
+    } else {
+      expect(avatar).toBeNull();
+    }
+    await page.locator(".oll-course-outline-trigger").click();
+    const panel = (await page.locator(".oll-course-outline-panel").boundingBox())!;
+    expect(panel.y + panel.height < trigger.y || panel.x + panel.width < trigger.x).toBe(true);
+    expect(panel.y + panel.height).toBeLessThanOrEqual(caption.y);
+  });
+}
+
+for (const [width, height, android] of [[1280, 800, false], [960, 540, true]] as const) {
+  test(`signed-in four-line caption clears the widget and controls at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/tests/fixtures/widget.html?signedIn${android ? "&android" : ""}`);
+    // The Android host presents the widget's text card instead of running an iframe.
+    const widget = page.locator(android ? '[data-widget-status="text"]' : ".sandbox-widget-frame");
+    await expect(widget).toBeVisible();
+    const caption = page.locator(".octos-teacher-caption");
+    const box = (await caption.boundingBox())!;
+    const frame = (await widget.boundingBox())!;
+    const trigger = (await page.locator(".oll-course-outline-trigger").boundingBox())!;
+    await expect(caption.locator("br")).toHaveCount(3);
+    expect(box.height).toBeLessThanOrEqual(android ? 44 : 96);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(frame.y + frame.height).toBeLessThan(box.y);
+    expect(box.x + box.width).toBeLessThan(trigger.x);
+    await expect(caption).toHaveCSS("overflow-y", "auto");
+    expect(await caption.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+    await expect(page.locator(".octos-teacher-halo")).toHaveCSS("pointer-events", "none");
+  });
+}
+
 test("sandboxed widget receives board state and responds to touch without CSP violations", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
