@@ -1,6 +1,6 @@
 import type { SemanticBoardState } from "octos-lesson-language";
 import type { PlaybackOperation } from "octos-lesson-language/player";
-import { resolveShownNodes } from "octos-lesson-language/web-runtime";
+import { resolveShownNodes, type BoardLayout, type CameraState, type Rect } from "octos-lesson-language/web-runtime";
 
 /**
  * The cards a stage board spotlights now (North Star M1a): OLL's `spotlightTargets`, settled for Learn's classroom.
@@ -70,4 +70,33 @@ export function beatSpeechActionsPlayed(operations: readonly PlaybackOperation[]
     if (operation.type === "narration.begin" && operation.narration?.text.trim()) return phaseEnded;
   }
   return false;
+}
+
+export interface StageCameraView {
+  getFramedStageVisuals?: () => string[];
+  layout?: BoardLayout;
+  wholeWidgetFrame?: (rects: Rect[], camera: CameraState) => boolean;
+}
+
+/** OLL checks the entire request. A long marked formula can miss the safe frame while its widget fits. */
+export function framedStageVisuals(view: StageCameraView, camera: CameraState, lit: readonly string[]): string[] {
+  const framed = view.getFramedStageVisuals?.() ?? [];
+  const { layout } = view;
+  const stages = layout?.teachingStages;
+  if (framed.length || !layout || !stages || !lit.length) return framed;
+  const stage = stages.stageOfNode[lit[0]!];
+  if (!stage || !lit.every(id => stages.stageOfNode[id] === stage)) return framed;
+  return (stages.stageVisuals[stage] ?? []).filter(id =>
+    layout.nodes[id] && view.wholeWidgetFrame?.([layout.nodes[id]], camera));
+}
+
+/** Camera support is additive. An empty spotlight must still leave the entire lesson lit. */
+export function withFramedStageWidgets(
+  lit: string[], framed: readonly string[], board: SemanticBoardState | null | undefined,
+  ownerOf?: (id: string) => string | undefined, topicId?: string,
+): string[] {
+  if (!lit.length || !framed.length) return lit;
+  const widgets = framed.filter(id => board?.nodes[id]?.kind === "sandbox_widget"
+    && (!topicId || !ownerOf || ownerOf(id) === topicId));
+  return [...new Set([...lit, ...widgets])];
 }

@@ -1,4 +1,5 @@
 import { isAndroidRuntime } from "../oll/board-chrome-insets";
+import { getTeacher, type TeacherDefinition } from "../teachers/teachers";
 import { tr } from "@/i18n";
 import {
   coursePackFileBlob,
@@ -8,11 +9,14 @@ import {
 import type { AuthoringLesson, CanonicalEvent } from "octos-lesson-language";
 import { assertOllMaterializationParity } from "../oll/oll-materialization";
 import {
+  type CoursePackCatalogEntry,
+  type VoiceTrack,
   EMBEDDED_COURSE_PACK_ROOT,
   embeddedCoursePackArchiveUrl,
   fetchCoursePackCatalog,
   getEmbeddedCoursePackCatalog,
   isCoursePackIdentity,
+  isVoiceDigest,
   supportsCoursePackPlayer,
 } from "./course-pack-catalog";
 import {
@@ -33,7 +37,7 @@ const BUILTIN_COURSE_PACKS: Record<BuiltinCoursePackId, {
   },
 };
 
-export interface CoursePackPlaybackSource {
+export interface CoursePackPlaybackSource extends Pick<CoursePackCatalogEntry, "defaultTeacher" | "voiceTracks"> {
   id: string;
   pack: LoadedCoursePack;
   /** Present for packs that carry their reviewed Authoring source. These
@@ -127,6 +131,10 @@ function validatePackIdentity(
   }
 }
 
+function withTracks(source: CoursePackPlaybackSource, entry?: CoursePackCatalogEntry) {
+  return { ...source, defaultTeacher: entry?.defaultTeacher, voiceTracks: entry?.voiceTracks };
+}
+
 async function loadInstalledCoursePack(
   id: string,
   version: string,
@@ -141,7 +149,7 @@ async function loadInstalledCoursePack(
     const pack = await loadCoursePackArchive(stored.archive);
     throwIfAborted(signal);
     validatePackIdentity(pack, id, version, expectedDigest ?? stored.archiveSha256);
-    return playbackSource(id, pack);
+    return withTracks(playbackSource(id, pack), stored.catalogEntry);
   } catch (error) {
     throwIfAborted(signal);
     if (!readOnly) await deleteStoredCoursePack(id, version);
@@ -191,7 +199,7 @@ export async function loadPublishedCoursePack(
   const installable = !packaged && !guestPreview;
   if (installable) {
     const installed = await loadInstalledCoursePack(id, version, signal, embedded?.archiveSha256 ?? expectedDigest);
-    if (installed) return embedded ? { ...installed, isEmbedded: true } : installed;
+    if (installed) return embedded ? withTracks({ ...installed, isEmbedded: true }, embedded) : installed;
   }
 
   throwIfAborted(signal);
@@ -215,7 +223,7 @@ export async function loadPublishedCoursePack(
     // Guest access still requires a reviewed catalog pin. Never install or evict on a preview.
     if (guestPreview && embedded && !packaged) {
       const installed = await loadInstalledCoursePack(id, version, signal, embedded.archiveSha256, true);
-      if (installed) return { ...installed, isEmbedded: true };
+      if (installed) return withTracks({ ...installed, isEmbedded: true }, embedded);
     }
     throw error;
   }
@@ -226,7 +234,7 @@ export async function loadPublishedCoursePack(
   throwIfAborted(signal);
   validatePackIdentity(pack, id, version, release.archiveSha256);
 
-  const source = playbackSource(id, pack);
+  const source = withTracks(playbackSource(id, pack), release);
   if (embedded) source.isEmbedded = true;
   if (!installable) return source;
 
@@ -267,6 +275,17 @@ export function loadCoursePack(
   return loadPublishedCoursePack(id, version, signal, expectedDigest, guestPreview);
 }
 
+/** Controls speed selection and signed-in TTS fallback. Guests resolve each beat independently. */
+export function hasCompleteCoursePackNarration(source: CoursePackPlaybackSource): boolean {
+  const { pack, playbackEvents = pack.events } = source;
+  const { segments } = pack.manifest.narration;
+  if (!pack.manifest.capabilities?.offlineNarration || !segments.length) return false;
+  const recordings = new Set(segments.filter(segment => pack.files.get(segment.file)?.byteLength)
+    .map(segment => segment.beatId));
+  return playbackEvents.every(event => event.step?.beats.every(beat =>
+    !beat.narration?.text.trim() || recordings.has(beat.id)) ?? true);
+}
+
 export function coursePackNarrationBlob(
   source: CoursePackPlaybackSource,
   beatId: string,
@@ -274,7 +293,8 @@ export function coursePackNarrationBlob(
   const segment = source.pack.manifest.narration.segments.find(
     (candidate) => candidate.beatId === beatId,
   );
-  return segment ? coursePackFileBlob(source.pack, segment.file) : null;
+  const audio = segment && coursePackFileBlob(source.pack, segment.file);
+  return audio?.size ? audio : null;
 }
 
 export function parseBuiltinCoursePackId(
@@ -287,4 +307,98 @@ export function parseCoursePackId(value: string | null): string | undefined {
   return value && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u.test(value)
     ? value
     : undefined;
+}
+
+type TeacherId = TeacherDefinition["id"];
+interface VoiceSegment {
+  beatId: string;
+  textSha256: string;
+  file: string;
+  durationMs: number;
+  bytes: number;
+  sha256: string;
+}
+
+const voiceManifests = new Map<string, Map<string, VoiceSegment>>();
+
+async function verifiedBytes(url: string, signal: AbortSignal, digest: string, size?: number) {
+  const response = await fetch(url, { signal, redirect: "error" });
+  if (!response.ok) throw new Error("Recording unavailable");
+  const bytes = await response.arrayBuffer();
+  if (!bytes.byteLength || (size !== undefined && bytes.byteLength !== size)) throw new Error("Invalid recording size");
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  if (Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("") !== digest) {
+    throw new Error("Recording digest mismatch");
+  }
+  throwIfAborted(signal);
+  return bytes;
+}
+
+async function voiceManifest(pack: LoadedCoursePack, teacherId: TeacherId, track: VoiceTrack,
+  url: string, signal: AbortSignal) {
+  const key = [pack.archiveSha256, teacherId, url, track.manifestSha256].join(":");
+  const cached = voiceManifests.get(key);
+  if (cached) return cached;
+  const data = await verifiedBytes(url, signal, track.manifestSha256);
+  const manifest = JSON.parse(new TextDecoder().decode(data));
+  const expected = pack.manifest.narration.segments;
+  if (manifest.schemaVersion !== 1 || manifest.teacherId !== teacherId
+    || manifest.voiceId !== getTeacher(teacherId).voices["seed-tts-2.0"]?.id
+    || !Array.isArray(manifest.segments) || manifest.segments.length !== expected.length) {
+    throw new Error("Unexpected voice manifest");
+  }
+  const segments = new Map<string, VoiceSegment>();
+  for (const [index, beat] of expected.entries()) {
+    const segment: VoiceSegment = manifest.segments[index];
+    if (segment.beatId !== beat.beatId || segment.textSha256 !== beat.textSha256
+      || !isVoiceDigest(segment.sha256)
+      || segment.file !== `segments/${index + 1}.mp3`
+      || !Number.isSafeInteger(segment.durationMs) || segment.durationMs <= 0
+      || !Number.isSafeInteger(segment.bytes) || segment.bytes <= 0) {
+      throw new Error("Unexpected voice segment");
+    }
+    segments.set(segment.beatId, segment);
+  }
+  // Only successful lookups are shared. A cancelled caller cannot poison a later replay.
+  throwIfAborted(signal);
+  voiceManifests.set(key, segments);
+  return segments;
+}
+
+export function alternateVoice(source: CoursePackPlaybackSource, teacherId: TeacherId) {
+  const track = teacherId === "alan" ? undefined : source.voiceTracks?.[teacherId];
+  return track && isVoiceDigest(track.manifestSha256) ? track : undefined;
+}
+
+/** Resolve the bytes and timing together, including when an offline device falls
+ * back to its archive. No sidecar audio is retained in the installed pack. */
+export async function coursePackRecording(source: CoursePackPlaybackSource, teacherId: TeacherId,
+  beatId: string, signal: AbortSignal) {
+  throwIfAborted(signal);
+  const beat = source.pack.manifest.narration.segments.find(segment => segment.beatId === beatId);
+  if (!beat) return null;
+  const track = alternateVoice(source, teacherId);
+  if (track) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(abort, 6000);
+    try {
+      const url = track.manifestUrl.replace(/^\/course-packs\/embedded\//u, EMBEDDED_COURSE_PACK_ROOT + "/");
+      const manifest = await voiceManifest(source.pack, teacherId, track, url, controller.signal);
+      const segment = manifest.get(beatId);
+      if (segment) {
+        const bytes = await verifiedBytes(url.replace(/manifest\.json$/u, segment.file), controller.signal,
+          segment.sha256, segment.bytes);
+        throwIfAborted(signal);
+        return { audio: new Blob([bytes], { type: "audio/mpeg" }), durationMs: segment.durationMs, teacherId };
+      }
+    } catch {
+      throwIfAborted(signal);
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", abort);
+    }
+  }
+  return { audio: coursePackNarrationBlob(source, beatId), durationMs: beat.durationMs, teacherId: source.defaultTeacher };
 }

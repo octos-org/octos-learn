@@ -1,6 +1,10 @@
 import { tr } from "@/i18n";
-import { useEffect, useState } from "react";
+import type { TeacherDefinition } from "../teachers/teachers";
+import { useCallback, useEffect, useState } from "react";
 import {
+  alternateVoice,
+  coursePackNarrationBlob,
+  coursePackRecording,
   loadCoursePack,
   type CoursePackPlaybackSource,
 } from "./course-pack-loader";
@@ -50,4 +54,41 @@ export function useCoursePack(
   return result?.key === key
     ? result.state
     : { source: null, loading: true, error: null };
+}
+
+// Keep the archive and lesson session alive across a teacher change. Retain at
+// most the current alternate beat and never start it with the archive's timing.
+export function useCoursePackNarration(source: CoursePackPlaybackSource | undefined,
+  teacherId: TeacherDefinition["id"], beatId: string | undefined, active: boolean) {
+  const [loaded, setLoaded] = useState<{
+    source: CoursePackPlaybackSource;
+    teacherId: TeacherDefinition["id"];
+    beatId: string;
+    clip: Awaited<ReturnType<typeof coursePackRecording>>;
+  }>();
+  const segment = source?.pack.manifest.narration.segments.find(beat => beat.beatId === beatId);
+  const alternate = source && segment && alternateVoice(source, teacherId);
+  const match = loaded && loaded.source === source && loaded.teacherId === teacherId && loaded.beatId === beatId;
+  useEffect(() => {
+    if (!active || !source || !alternate || !beatId || match) return;
+    const request = new AbortController();
+    void coursePackRecording(source, teacherId, beatId, request.signal).then(clip => {
+      if (!request.signal.aborted) setLoaded({ source, teacherId, beatId, clip });
+    }).catch(() => {
+      if (!request.signal.aborted) setLoaded({ source, teacherId, beatId, clip: null });
+    });
+    return () => request.abort();
+  }, [active, source, alternate, teacherId, beatId, match]);
+
+  const clip = match ? loaded.clip : null;
+  const resolveAudio = useCallback((id: string) => {
+    if (clip && id === beatId) return clip.audio;
+    return source ? coursePackNarrationBlob(source, id) : null;
+  }, [source, clip, beatId]);
+  return {
+    resolveAudio,
+    pending: Boolean(alternate && !match),
+    recordingDurationMs: clip?.durationMs ?? segment?.durationMs,
+    recordedTeacher: clip?.teacherId ?? source?.defaultTeacher,
+  };
 }

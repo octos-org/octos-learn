@@ -28,6 +28,7 @@ export function OctosTeacher({
   disabled = false,
   teacherId,
   recordedVoice = false,
+  coursePortrait = false,
   docked = false,
 }: {
   state: VoiceState;
@@ -40,11 +41,13 @@ export function OctosTeacher({
   /** A course pack plays its own recorded narration, not the teacher's
    * voice; the caption says so instead of implying the teacher is speaking. */
   recordedVoice?: boolean;
+  coursePortrait?: boolean;
   /** At a worksheet: a small round portrait in the strip under the page, which nothing makes room for. */
   docked?: boolean;
 }) {
   useLocale();
-  const { skin } = useTeacherSkin();
+  const { skin: preferredSkin } = useTeacherSkin();
+  const skin = coursePortrait ? "portrait" : preferredSkin;
   const taskApproved = useTeacherApproval();
   // A tap has no decoration of its own: the pose and caption already answer
   // it. The 3D companion skins still play their model's reaction clip.

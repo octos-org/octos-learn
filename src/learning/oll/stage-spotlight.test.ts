@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CanonicalEvent, SemanticBoardState } from "octos-lesson-language";
-import { BrowserLessonSession, parseCanonicalJsonl, type PlaybackStore } from "octos-lesson-language/web-runtime";
+import type { PlaybackOperation } from "octos-lesson-language/player";
+import { BrowserLessonSession, InfiniteBoardView, parseCanonicalJsonl, spotlightTargets, type PlaybackStore } from "octos-lesson-language/web-runtime";
 import geometryLessonSource from "./fixtures/geometry-auxiliary-line-v2.canonical.jsonl?raw";
 import { lessonOwnerOf } from "./lesson-zones";
-import { beatSpeechActionsPlayed, stageSpotlight } from "./stage-spotlight";
+import { beatSpeechActionsPlayed, framedStageVisuals, stageSpotlight, withFramedStageWidgets } from "./stage-spotlight";
 
 const memoryStore = {
   load: () => undefined,
@@ -115,7 +116,8 @@ describe("the stage spotlight in Learn's classroom", () => {
       .find((candidate) => candidate.id.endsWith(":beat:conclude-sss"))!;
     const focus = structuredClone(beat.stage.after_speech[0]!);
     focus.action_id = `${focus.action_id}:early`;
-    if (focus.op === "board.focus") focus.focus.targets = ["lesson-geometry-v2-001:node:sss-table"];
+    if (focus.op !== "board.focus" || !focus.focus) throw new Error("Expected a board focus in the SSS fixture");
+    focus.focus.targets = ["lesson-geometry-v2-001:node:sss-table"];
     // After the speech's first action (which spotlights the diagram), before the rest.
     beat.stage.during_speech = [beat.stage.during_speech[0]!, focus, ...beat.stage.during_speech.slice(1)];
     const lesson = session(events);
@@ -178,4 +180,49 @@ describe("the stage spotlight in Learn's classroom", () => {
     const unlisted = lessonOwnerOf({ nodes: board.nodes, lessons: lessons.map(({ id, regionId }) => ({ id, regionId })) });
     expect(stageSpotlight({ ...base, ownerOf: unlisted, spotlight: ["b1"], teachingTopicId: "two" })).toEqual([]);
   });
+});
+
+it("lights only the current row's framed widgets during later derivations", () => {
+  const board = { nodes: { a: { kind: "sandbox_widget" }, b: { kind: "sandbox_widget" },
+    other: { kind: "sandbox_widget" }, plot: { kind: "plot" } } } as unknown as SemanticBoardState;
+  const owner = (id: string) => id === "other" ? "previous" : "lesson";
+  expect(withFramedStageWidgets(["proof"], ["a", "plot", "other"], board, owner, "lesson")).toEqual(["proof", "a"]);
+  expect(withFramedStageWidgets(["proof"], ["b"], board)).toEqual(["proof", "b"]);
+  expect(withFramedStageWidgets(["proof", "a"], ["a", "b"], board)).toEqual(["proof", "a", "b"]);
+  expect(withFramedStageWidgets([], ["b"], board)).toEqual([]);
+});
+
+it("keeps the sine widget lit through math.mark and the after_speech note when only the formula overflows", () => {
+  // g10-sine-transform, beat 6. Both targets belong to the widget's row.
+  const board = { nodes: { sine: { kind: "sandbox_widget" }, formula: { kind: "math" }, note: { kind: "note" } },
+    groups: {}, connections: {} } as unknown as SemanticBoardState;
+  const camera = { panX: 13.6, panY: 160.55, scale: 0.9 };
+  const view = Object.assign(Object.create(InfiniteBoardView.prototype), {
+    ...camera, board, regionLayouts: {}, readViewport: () => ({ width: 1280, height: 800 }),
+    viewportInsets: { left: 28, right: 28, top: 92, bottom: 120 },
+    layout: {
+      nodes: {
+        sine: { x: 20, y: 20, width: 520, height: 430 },
+        formula: { x: 1021, y: 241, width: 377, height: 72 },
+        note: { x: 568, y: 325, width: 270, height: 156 },
+      },
+      teachingStages: { stageOfNode: { sine: "a", formula: "a", note: "a" }, stageVisuals: { a: ["sine"] } },
+    },
+  });
+  const operations = [
+    { phase: "during_speech", action: { op: "board.create", node: { id: "formula", kind: "math" } } },
+    { phase: "during_speech", action: { op: "math.mark", mark: { target: { node_id: "formula" }, style: "underline" } } },
+    { phase: "after_speech", action: { op: "board.create", node: { id: "note", kind: "note" } } },
+  ] as PlaybackOperation[];
+  const beat = { id: "six", title: "", event_index: 0, start_cursor: 0, end_cursor: 3, focus_targets: [] };
+  const outline = [{ ...beat, id: "step", beats: [beat] }];
+  for (const cursor of [2, 3]) {
+    const lit = spotlightTargets({ board, operations, outline, cursor });
+    expect(lit).toEqual(cursor === 2 ? ["formula"] : ["formula", "note"]);
+    view.lastAttentionTargets = lit;
+    expect(view.getFramedStageVisuals()).toEqual([]);
+    const framed = framedStageVisuals(view, camera, lit);
+    expect(withFramedStageWidgets(lit, framed, board)).toEqual([...lit, "sine"]);
+    expect(framedStageVisuals(view, { ...camera, panX: -100 }, lit)).toEqual([]);
+  }
 });

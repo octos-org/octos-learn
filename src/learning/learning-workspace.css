@@ -4685,11 +4685,30 @@
 .guest-orientation { display: none; }
 [data-guest-course] { height: 100dvh; }
 [data-guest-course] .learning-workspace-topbar { left: 62px; }
-[data-guest-course] .learning-demo-controls select {
+.learning-demo-controls select {
   font: 600 14px var(--font-body);
   color: #215f6c;
   height: 44px;
   cursor: pointer;
+}
+/* Long recorded captions must leave the widget's bottom controls reachable.
+   Use the guest board's existing bottom inset without changing camera framing. */
+@media (min-width: 901px) {
+  [data-guest-course]:has(.sandbox-widget-stage) .octos-teacher-caption {
+    position: fixed;
+    bottom: 10px;
+    left: max(24px, (100vw - 940px) / 2);
+    width: min(940px, 100vw - 200px);
+    max-height: min(104px, 15vh);
+    margin: 0;
+    overflow-y: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 16px;
+    font-size: 16px;
+  }
+  [data-guest-course] .octos-teacher-voice-note { flex: none; }
 }
 @media (max-width: 900px) {
   [data-guest-course] .learning-top-action-group { left: 6px; top: 8px; }

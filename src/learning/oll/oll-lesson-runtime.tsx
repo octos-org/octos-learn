@@ -83,7 +83,7 @@ import { dockAnchor } from "./result-dock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
 import { compositionTargetsRendered, courseOverviewSource, planHostTeachingFocus } from "./host-camera-policy";
-import { stageSpotlight } from "./stage-spotlight";
+import { framedStageVisuals, stageSpotlight, withFramedStageWidgets, type StageCameraView } from "./stage-spotlight";
 import { lessonOwnerOf, lessonZonePath, lessonZones, unionRect, zoneItemsByLesson, type LessonZone, type ZoneItem } from "./lesson-zones";
 import {
   BOARD_OCCLUSION_SELECTOR,
@@ -337,6 +337,7 @@ const courseVisualNodeKinds = withPluginVisualKinds([
   "image",
   "plot",
   "scene3d",
+  "sandbox_widget",
 ]);
 const PENDING_QUESTION_FOOTPRINT_WIDTH = COURSE_PENDING_FOOTPRINT_WIDTH;
 const PENDING_QUESTION_FOOTPRINT_HEIGHT = COURSE_PENDING_FOOTPRINT_HEIGHT;
@@ -358,7 +359,7 @@ interface InternalInfiniteBoardView {
   panY?: number;
   viewport?: HTMLElement;
   viewportInsets?: { left?: number; top?: number; right?: number; bottom?: number };
-  focusRects?: (targetIds: string[], rects: WhiteboardRect[], board: unknown) => void;
+  focusRects?: (targetIds: string[], rects: WhiteboardRect[], board: unknown, ownTargets?: string[]) => void;
   transform?: () => void;
 }
 
@@ -3185,7 +3186,7 @@ export function LearningWhiteboard({
     // single diagram is never magnified until the rest of its row is cut off.
     mounted.view.setAutomaticCameraMaximumScale(teachingCameraCeiling());
     const originalFocusRects = internalView.focusRects?.bind(mounted.view);
-    internalView.focusRects = (targetIds: string[], rects: WhiteboardRect[], board: unknown) => {
+    internalView.focusRects = (targetIds: string[], rects: WhiteboardRect[], board: unknown, ownTargets?: string[]) => {
       let resolvedRects = rects;
       const currentStepId = runtimeRef.current?.currentStepId;
       const currentTopic = currentStepId
@@ -3210,7 +3211,7 @@ export function LearningWhiteboard({
           }
         }
       }
-      originalFocusRects?.(targetIds, resolvedRects, board);
+      originalFocusRects?.(targetIds, resolvedRects, board, ownTargets);
     };
     // A board mounted again keeps the session's speed (see the effect below).
     mounted.view.setPlaybackSpeed(runtimeRef.current?.playbackSpeed ?? 1);
@@ -3938,6 +3939,18 @@ export function LearningWhiteboard({
     onCourseRendered,
     runtimeRegionIdForTopic,
   ]);
+
+  // Read after both OLL and the host have framed this projection. A resize or a
+  // learner pan can change which stage visuals fit without advancing playback.
+  useEffect(() => {
+    const view = mountedRef.current?.view;
+    if (!view || !spotlightBoard || !Object.values(spotlightBoard.nodes).some(node => node.kind === "sandbox_widget")) return;
+    const topicId = spotlightOutline?.find(topic => topic.steps.some(step => step.id === spotlightStepId))?.id;
+    const stageView = view as unknown as StageCameraView;
+    return view.subscribeCamera(camera => view.setSpotlight?.(withFramedStageWidgets(
+      stageSpotlightIds, framedStageVisuals(stageView, camera, stageSpotlightIds), spotlightBoard, zoneOwnerOf, topicId,
+    )));
+  }, [stageSpotlightIds, spotlightBoard, spotlightOutline, spotlightStepId, zoneOwnerOf]);
 
   // Other lessons' docked cards recede with their lessons while the spotlight dims something (North Star M1b,
   // docked-dimming.ts). Read after the board effects above have set the spotlight in this commit.

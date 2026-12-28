@@ -12,7 +12,7 @@ import {
 } from "./oll-materialization";
 import { withPluginVisualKinds } from "./visual-node-kinds";
 
-const artifactVisualKinds = withPluginVisualKinds(["geometry", "scene3d", "plot", "image", "diagram"]);
+const artifactVisualKinds = withPluginVisualKinds(["geometry", "scene3d", "plot", "image", "diagram", "sandbox_widget"]);
 
 export { removeRedundantStandaloneMath } from "./oll-materialization";
 

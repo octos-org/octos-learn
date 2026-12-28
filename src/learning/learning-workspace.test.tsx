@@ -43,7 +43,7 @@ import * as admissionFastGate from "./admission-fast-gate";
 import { LearnTraceRecorder } from "./learn-trace";
 import type { CanonicalEvent } from "octos-lesson-language";
 import { compilePlaybackOperations } from "octos-lesson-language/player";
-import { parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
+import { BrowserLessonSession, parseCanonicalJsonl } from "octos-lesson-language/web-runtime";
 import mathTwoPointsSource from "./oll/fixtures/math-two-points.canonical.jsonl?raw";
 
 const historyRecordingMock = vi.hoisted(() => {
@@ -536,6 +536,100 @@ describe("LearningWorkspace", () => {
     expect(screen.queryByText(/API Key|TTS|ASR/u)).toBeNull();
     expect(document.querySelector(".learning-runtime-warning")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it.each([
+    ["web", true, true],
+    ["android", true, false],
+    ["native bridge", true, false],
+    ["legacy", false, false],
+    ["missing recording", false, false],
+    ["guest missing recording", true, false],
+    ["missing beat", false, false],
+  ] as const)("uses compatible narration and speed controls for %s CoursePacks", async (mode, recordedOnly, adjustable) => {
+    const events = parseCanonicalJsonl(mathTwoPointsSource);
+    const segments = events.flatMap(event => event.step?.beats ?? []).filter(beat => beat.narration?.text)
+      .map(beat => ({ beatId: beat.id, file: beat.id + ".mp3", durationMs: 1100 }));
+    if (mode === "legacy") segments.length = 0;
+    if (mode === "missing beat") segments.pop();
+    const files = new Map(segments.map(segment => [segment.file, new Uint8Array([1])]));
+    if (mode.endsWith("missing recording")) files.clear();
+    if (mode === "native bridge") vi.stubGlobal("OctosNativeTts", { playAudio: vi.fn() });
+    if (mode === "android") document.documentElement.dataset.runtimePlatform = "android";
+    try {
+      await renderLearning(<LearningWorkspace sessionId="pack-speed" courseAccessMode="preview" onBack={vi.fn()}
+        coursePack={{ isEmbedded: mode === "guest missing recording", id: "math-two-points", pack: {
+          archiveSha256: "a".repeat(64), events, files,
+          manifest: { packId: "math-two-points", version: "1.0.0", narration: { segments },
+            capabilities: { offlineNarration: mode !== "legacy" } },
+        } } as never} />);
+      fireEvent.click(await screen.findByRole("button", { name: tr("重新播放 OLL 课程") }));
+      const selector = screen.queryByLabelText(tr("播放速度"));
+      expect(Boolean(selector)).toBe(adjustable);
+      if (selector) fireEvent.change(selector, { target: { value: "2" } });
+      await waitFor(() => expect(narrationTtsMock.useOllNarrationTts).toHaveBeenLastCalledWith(
+        expect.objectContaining({ enabled: true, recordedOnly, playbackRate: adjustable ? 2 : 1, resolveAudio: expect.any(Function) }),
+      ));
+    } finally {
+      if (mode === "android") delete document.documentElement.dataset.runtimePlatform;
+    }
+  });
+
+  it("fast-starts a follow-up and keeps spoken playback at 2× → 1× → 2×", async () => {
+    setToken("signed-in");
+    const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+    const clock = vi.spyOn(BrowserLessonSession.prototype, "setSpeed");
+    const runtime = () => board.mock.calls.at(-1)![0].runtime!;
+    const audio = () => narrationTtsMock.useOllNarrationTts.mock.calls.at(-1)![0]!;
+    const events = parseCanonicalJsonl(mathTwoPointsSource);
+    const beatId = events[1].step!.beats[0].id;
+    sessionFilesMock.getSessionFiles.mockResolvedValue([{
+      filename: "follow.octos-lesson.json", path: "study/oll/follow.octos-lesson.json",
+      size_bytes: 100, modified_at: "2026-10-09T10:00:00Z",
+    }]);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      dsl: "octos.lesson", version: "0.1", profile: "authoring",
+      lesson: { mode: "explain", language: "zh-CN", title: "追问", goals: ["观察"] },
+      steps: [{ key: "more", purpose: "解释", beats: [{ key: "first", say: "再看一次。", actions: [{
+        do: "write", as: "note", kind: "text", role: "concept",
+        content: { text: "追问" }, place: { relation: "new_region" },
+      }] }] }],
+      close: { summary: "总结", focus: ["note"] },
+    })));
+    await renderLearning(<LearningWorkspace sessionId="pack-follow-speed" onBack={vi.fn()}
+      coursePack={{ id: "math-two-points", pack: {
+        archiveSha256: "a".repeat(64), events, files: new Map([["one.mp3", new Uint8Array([1])]]),
+        manifest: { packId: "math-two-points", version: "1.0.0", capabilities: { offlineNarration: true },
+          narration: { segments: [{ beatId, file: "one.mp3", durationMs: 1100 }] } },
+      } } as never} />);
+    await waitFor(() => expect(runtime()?.outline).toHaveLength(2));
+    const [pack, follow] = runtime().outline;
+    expect(follow.questionId).toBeTruthy();
+    vi.useFakeTimers();
+    act(() => runtime().playStep(pack.steps[0].id));
+    fireEvent.change(screen.getByLabelText(tr("播放速度")), { target: { value: "2" } });
+    const check = (speed: number) => {
+      expect(clock).toHaveBeenLastCalledWith(speed);
+      expect(runtime().playbackSpeed).toBe(speed);
+      expect(audio()).toMatchObject({ playbackRate: speed, recordedOnly: speed === 2 });
+    };
+    check(2);
+    act(() => runtime().playStep(follow.steps[0].id));
+    expect(clock).toHaveBeenLastCalledWith(6);
+    expect(runtime().playbackSpeed).toBe(6);
+    expect(audio()).toMatchObject({ playbackRate: 1, recordedOnly: false });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(audio().text).toBe("再看一次。");
+    check(1);
+    act(() => audio().onPlaybackStart(audio().narrationId));
+    check(1);
+    act(() => audio().onPlaybackComplete(audio().narrationId, audio().playbackKey));
+    check(1);
+    act(() => runtime().playStep(pack.steps[0].id));
+    check(2);
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(audio().narrationId).toBe(beatId);
+    check(2);
   });
 
   it("keeps a CoursePack preview read-only until the learner opts in", async () => {

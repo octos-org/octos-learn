@@ -14,7 +14,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: false,
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "build/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "build/**/*.test.ts", "scripts/k12-flagship/poster-svg.test.mjs"],
     setupFiles: ["./src/test/setup.ts"],
     css: false,
   },

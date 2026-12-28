@@ -110,10 +110,9 @@ import {
   ollPlaybackStorageKey,
   type OllFixture,
 } from "./oll/oll-playback-storage";
-import {
-  coursePackNarrationBlob,
-  type CoursePackPlaybackSource,
-} from "./course-pack/course-pack-loader";
+import { nativePackagedAudioAvailable } from "@/home/voice/native-tts";
+import { hasCompleteCoursePackNarration, type CoursePackPlaybackSource } from "./course-pack/course-pack-loader";
+import { useCoursePackNarration } from "./course-pack/use-course-pack";
 import { useOllLessonRuntime, type OllLessonTopicDefinition } from "./oll/use-oll-lesson-runtime";
 import {
   addSelectionSource,
@@ -505,7 +504,11 @@ export function LearningWorkspace({
   const coursePreview = guestCourse || Boolean(coursePack && courseAccessMode === "preview");
   const [trialOpen, setTrialOpen] = useState(false);
   const [showHint, setShowHint] = useState(true);
-  const [courseSpeed, setCourseSpeed] = useState(1);
+  const [selectedSpeed, setCourseSpeed] = useState(1);
+  const fullyRecorded = useMemo(() => Boolean(coursePack && hasCompleteCoursePackNarration(coursePack)), [coursePack]);
+  // Only the recorded Web Audio clock can follow changes to the board speed.
+  const canChangeSpeed = fullyRecorded && !isAndroidRuntime() && !nativePackagedAudioAvailable();
+  const courseSpeed = canChangeSpeed ? selectedSpeed : 1;
   const history = useLearningHistoryRecorder(sessionId, !coursePreview && !ollFixture);
   const historyRecorder = history.recorder;
   const recordedQuestions = useRef(new Set<string>());
@@ -1155,7 +1158,7 @@ export function LearningWorkspace({
     narrationTiming: "external",
     transient: guestCourse,
     startupSpeed: guestCourse ? 1 : 6,
-    courseSpeed: guestCourse ? courseSpeed : undefined,
+    courseSpeed: coursePack ? courseSpeed : undefined,
     startupNarrationId: startupNarration?.beatId,
     startAtEnd: Boolean(activeOllEvents) && playbackMode === "review",
     topics: activeOllTopics,
@@ -1202,12 +1205,8 @@ export function LearningWorkspace({
       ollArtifactsLoading
     ),
   );
-  const activeStepId = ollLesson?.currentStepId;
-  const currentActiveTopic = (activeStepId
-    ? activeOllTopics.find((t) => t.stepIds.includes(activeStepId))
-    : undefined) ?? activeOllTopics.find((t) =>
-        ollLesson?.outline.find((o) => o.id === t.id)?.steps.at(-1)?.end_cursor === ollLesson?.cursor
-      ) ?? activeOllTopics.at(-1);
+  const currentActiveTopic = ollLesson?.activeTopic ?? activeOllTopics.at(-1);
+  const packLesson = Boolean(coursePack && currentActiveTopic === activeOllTopics[0]);
   // The lesson on screen and the teacher who taught it; a course pack's or
   // fixture's own lesson has no question id.
   const lessonOnScreen = currentActiveTopic
@@ -2757,9 +2756,8 @@ export function LearningWorkspace({
     }
     completeOllNarration(narrationId, playbackKey);
   }, [completeOllNarration]);
-  const resolvePackagedNarration = useCallback((narrationId: string) =>
-    coursePack ? coursePackNarrationBlob(coursePack, narrationId) : null,
-  [coursePack]);
+  const packNarration = useCoursePackNarration(coursePack, teacher.id, ollLesson?.currentBeatId,
+    packLesson && lessonOwnsNarration && ollNarrationActive && narrationAudioEnabled);
   // Award ceremonies wait while the teacher is busy: a lesson from generation
   // until it has played to the end (also while paused, not once it failed), a
   // spoken question being answered, or a reply that is still being read. They stay quiet while the learner
@@ -2788,21 +2786,21 @@ export function LearningWorkspace({
     settled: lessonTeachersSettled,
   });
   const ollNarrationTts = useOllNarrationTts({
-    recordedOnly: guestCourse,
-    playbackRate: guestCourse ? courseSpeed : 1,
-    recordingDurationMs: guestCourse
-      ? coursePack?.pack.manifest.narration.segments.find(segment => segment.beatId === ollLesson?.currentBeatId)?.durationMs
-      : undefined,
+    // A missing guest clip uses the caption clock for this beat only. Never
+    // allow synthesis or prefetch, even while narration ownership changes.
+    recordedOnly: guestCourse || (fullyRecorded && packLesson && lessonOwnsNarration),
+    playbackRate: packLesson && lessonOwnsNarration ? ollLesson.playbackSpeed : 1,
+    recordingDurationMs: packLesson ? packNarration.recordingDurationMs : undefined,
     language: lessonOwnsNarration ? ollLesson?.language : undefined,
     upcomingLanguage: ollLesson?.nextNarration?.language,
     prewarmLanguage: startupNarration?.language,
-    enabled: (coursePack && lessonOwnsNarration ? true : runtime.ttsReady)
+    enabled: (coursePack && lessonOwnsNarration || runtime.ttsReady)
       && narrationAudioEnabled
       && (Boolean(ollLesson) || Boolean(plainReply)),
     playing: lessonOwnsNarration
       ? ollNarrationActive
       : Boolean(plainReplyNarrationId),
-    voicePending: lessonOwnsNarration && narrationVoice.current.pending,
+    voicePending: lessonOwnsNarration && (packLesson ? packNarration.pending : narrationVoice.current.pending),
     text: lessonOwnsNarration
       ? ollLesson?.activeSpeech ?? ""
       : plainReply?.text ?? "",
@@ -2821,8 +2819,8 @@ export function LearningWorkspace({
       : undefined,
     voices: lessonOwnsNarration ? narrationVoice.current.voices : pendingLessonTeacher?.voices ?? null,
     upcomingVoices: lessonOwnsNarration ? narrationVoice.upcoming.voices : undefined,
-    resolveAudio: coursePack && lessonOwnsNarration
-      ? resolvePackagedNarration
+    resolveAudio: packLesson && lessonOwnsNarration
+      ? packNarration.resolveAudio
       : undefined,
     onSpeakingChange: setNarrationSpeechActive,
     onPlaybackStart: handleNarrationStart,
@@ -4032,7 +4030,7 @@ export function LearningWorkspace({
                 ? <Volume2 size={16} />
                 : <VolumeX size={16} />}
             </button>
-            {guestCourse && <select aria-label={tr("播放速度")} value={courseSpeed}
+            {packLesson && canChangeSpeed && <select aria-label={tr("播放速度")} value={courseSpeed}
               onChange={event => setCourseSpeed(Number(event.target.value))}>
               {[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
             </select>}
@@ -4244,8 +4242,9 @@ export function LearningWorkspace({
         stateLabel={teacherStateLabel}
         onClick={handleTeacherClick}
         disabled={coursePreview}
-        teacherId={classroom.portrait.id}
-        recordedVoice={Boolean(coursePack) && !lessonOnScreen?.questionId}
+        teacherId={packLesson ? teacher.id : classroom.portrait.id}
+        coursePortrait={packLesson}
+        recordedVoice={packLesson && !packNarration.pending && packNarration.recordedTeacher !== teacher.id}
         docked={atWorksheet}
       />
 

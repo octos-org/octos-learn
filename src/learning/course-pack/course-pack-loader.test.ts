@@ -1,9 +1,13 @@
+import { createHash, webcrypto } from "node:crypto";
+import { renderHook, waitFor } from "@testing-library/react";
+import { useCoursePackNarration } from "./use-course-pack";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LoadedCoursePack } from "octos-course-library/browser";
 import type { AuthoringLesson } from "octos-lesson-language";
 import { materializeOllLesson } from "../oll/oll-materialization";
 import {
   coursePackNarrationBlob,
+  coursePackRecording,
   loadBuiltinCoursePack,
   loadPublishedCoursePack,
   parseCoursePackId,
@@ -431,5 +435,96 @@ describe("CoursePack loader", () => {
   it("accepts only normalized catalog pack IDs", () => {
     expect(parseCoursePackId("grade-3-math")).toBe("grade-3-math");
     expect(parseCoursePackId("../elsewhere")).toBeUndefined();
+  });
+});
+
+describe("CoursePack voice tracks", () => {
+  const sha = (data: string) => createHash("sha256").update(data).digest("hex");
+  const original = new Blob(["default"]);
+  const audio = "alternate";
+  const manifest = {
+    schemaVersion: 1, teacherId: "doudou", voiceId: "zh_female_xiaohe_uranus_bigtts",
+    segments: [{ beatId: "beat-1", textSha256: "0".repeat(64), file: "segments/1.mp3",
+      durationMs: 1837, bytes: audio.length, sha256: sha(audio) }],
+  };
+  function setup(id: string, track = manifest, data = audio) {
+    const base = `/course-packs/embedded/${id}/1.0.0/voices/doudou/`;
+    const manifestUrl = base + "manifest.json";
+    const body = JSON.stringify(track);
+    const source = { id, pack: pack(), defaultTeacher: "alan" as const,
+      voiceTracks: { doudou: { manifestUrl, manifestSha256: sha(body) } } };
+    const request = vi.fn(async (url: string) => new Response(url === manifestUrl ? body : data));
+    vi.stubGlobal("fetch", request);
+    vi.stubGlobal("crypto", webcrypto);
+    library.blob.mockReturnValue(original);
+    const play = (signal = new AbortController().signal) => coursePackRecording(source, "doudou", "beat-1", signal);
+    return { request, play, source, base };
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    library.blob.mockReset();
+  });
+
+  it("reuses the verified manifest while requesting individual MP3s with their exact durations", async () => {
+    const { request, play, base } = setup("verified");
+    const first = await play();
+    expect(first).toMatchObject({ teacherId: "doudou", durationMs: 1837 });
+    expect(first?.audio?.size).toBe(audio.length);
+    expect(first?.audio?.type).toBe("audio/mpeg");
+    await play();
+    expect(request.mock.calls.map(([url]) => url)).toEqual(["manifest.json", "segments/1.mp3", "segments/1.mp3"].map(file => base + file));
+    expect(library.blob).not.toHaveBeenCalled();
+  });
+
+  it("passes the correct clip and timing through the hook when switching teachers", async () => {
+    const { source, request } = setup("switch");
+    const view = renderHook(({ id, active }: { id: "doudou" | "alan"; active: boolean }) =>
+      useCoursePackNarration(source, id, "beat-1", active), { initialProps: { id: "doudou" as const, active: false } });
+    expect(request).not.toHaveBeenCalled();
+    view.rerender({ id: "doudou", active: true });
+    expect(view.result.current.pending).toBe(true);
+    await waitFor(() => expect(view.result.current.pending).toBe(false));
+    expect(view.result.current.recordingDurationMs).toBe(1837);
+    expect(view.result.current.resolveAudio("beat-1")?.size).toBe(audio.length);
+    view.rerender({ id: "alan", active: true });
+    expect(view.result.current.recordingDurationMs).toBe(1000);
+    expect(view.result.current.resolveAudio("beat-1")).toBe(original);
+    view.unmount();
+  });
+
+  it("never requests a default, missing or legacy track", async () => {
+    const { request, source } = setup("absent");
+    const signal = new AbortController().signal;
+    for (const teacher of ["alan", "sufei"] as const) {
+      expect(await coursePackRecording(source, teacher, "beat-1", signal)).toMatchObject({ audio: original, durationMs: 1000 });
+    }
+    expect((await coursePackRecording({ id: "legacy", pack: pack() }, "doudou", "beat-1", signal))?.audio).toBe(original);
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it.each(["offline", "manifest", "missing manifest digest", "missing segment digest", "beat", "digest", "bytes", "path"])("falls back with archive timing on %s failure", async problem => {
+    const track = structuredClone(manifest);
+    if (problem === "missing segment digest") Reflect.deleteProperty(track.segments[0], "sha256");
+    if (problem === "beat") track.segments[0].textSha256 = "a".repeat(64);
+    if (problem === "path") track.segments[0].file = "../segments/1.mp3";
+    if (problem === "bytes") track.segments[0].bytes++;
+    const { play, request, source } = setup(problem, track, problem === "digest" ? "corrupted" : audio);
+    if (problem === "missing manifest digest") Reflect.deleteProperty(source.voiceTracks.doudou, "manifestSha256");
+    if (problem === "manifest") source.voiceTracks.doudou.manifestSha256 = "b".repeat(64);
+    if (problem === "offline") request.mockRejectedValueOnce(new Error("offline"));
+    expect(await play()).toEqual({ teacherId: "alan", durationMs: 1000, audio: original });
+    if (problem === "missing manifest digest") expect(request).not.toHaveBeenCalled();
+    if (["manifest", "missing segment digest", "beat", "path"].includes(problem)) expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("cancels a stale request without playing fallback or caching a failed lookup", async () => {
+    const { play, request } = setup("aborted");
+    const controller = new AbortController();
+    const cancelled = play(controller.signal);
+    controller.abort();
+    await expect(cancelled).rejects.toMatchObject({ name: "AbortError" });
+    expect(library.blob).not.toHaveBeenCalled();
+    expect((await play())?.durationMs).toBe(1837);
+    expect(request).toHaveBeenCalledTimes(3);
   });
 });

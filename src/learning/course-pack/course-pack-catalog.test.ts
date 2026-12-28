@@ -204,3 +204,25 @@ describe("CoursePack public catalog", () => {
     expect(selected[0]?.description).toBe("embedded");
   });
 });
+
+it("accepts only same-pack voice manifests for the declared teacher", () => {
+  const catalog = sampleCatalog();
+  const url = "/course-packs/embedded/grade-3-math/1.0.0/voices/sufei/manifest.json";
+  const parse = (manifestUrl: string) => parseCoursePackCatalog({
+    ...catalog, packs: [{ ...catalog.packs[0], defaultTeacher: "alan", voiceTracks: { sufei: { manifestUrl, manifestSha256: "a".repeat(64) } } }],
+  });
+  expect(parse(url).packs[0].voiceTracks?.sufei?.manifestUrl).toBe(url);
+  for (const invalid of ["https://example.test" + url, url.replace("sufei", "doudou"), url.replace("1.0.0", "1.0.1")]) {
+    expect(() => parse(invalid)).toThrow();
+  }
+});
+
+it.each([undefined, "invalid"])("discards an alternate without a valid manifest digest (%s) and keeps the archive", manifestSha256 => {
+  const catalog = sampleCatalog();
+  const manifestUrl = "/course-packs/embedded/grade-3-math/1.0.0/voices/sufei/manifest.json";
+  const [entry] = parseCoursePackCatalog({
+    ...catalog, packs: [{ ...catalog.packs[0], voiceTracks: { sufei: { manifestUrl, manifestSha256 } } }],
+  }).packs;
+  expect(entry.voiceTracks?.sufei).toBeUndefined();
+  expect(entry.archiveSha256).toBe(catalog.packs[0].archiveSha256);
+});

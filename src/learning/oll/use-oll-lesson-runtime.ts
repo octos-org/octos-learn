@@ -91,6 +91,7 @@ export interface OllLessonRuntimeController {
   beatIndex: number;
   beatCount: number;
   outline: OllLessonOutlineTopic[];
+  activeTopic?: OllLessonTopicDefinition;
   currentStepId?: string;
   currentBeatId?: string;
   attentionTargets: string[];
@@ -119,7 +120,7 @@ export interface OllLessonRuntimeController {
   scene3dViews: Record<string, Scene3dViewState>;
   currentOperation?: PlaybackOperation;
   /**
-   * The session's playback speed, as last set (1, or the fast start's speed). The board's view takes the same value
+   * The session's playback speed, including course playback and fast start. The board's view takes the same value
    * (`InfiniteBoardView.setPlaybackSpeed`, OLL #129): a tap card's demonstration step animates as long as the
    * session gives it.
    */
@@ -388,7 +389,8 @@ export function useOllLessonRuntime({
   }, [autoPlay, session, startAtEnd, capture, setSessionSpeed]);
 
   useEffect(() => {
-    if (!session || !startupNarrationId || startupSpeed <= 1 || startAtEnd) {
+    // Composed CoursePacks select their clock by topic and cursor below.
+    if (courseSpeed !== undefined || !session || !startupNarrationId || startupSpeed <= 1 || startAtEnd) {
       return;
     }
     if (
@@ -408,7 +410,7 @@ export function useOllLessonRuntime({
       acceleratedStartupRef.current = null;
       setSessionSpeed(session, 1);
     };
-  }, [session, startAtEnd, startupNarrationId, startupSpeed, setSessionSpeed]);
+  }, [session, courseSpeed, startAtEnd, startupNarrationId, startupSpeed, setSessionSpeed]);
 
   const activeNarrationBeatId = session?.projection.current_narration
     ? session.projection.current_beat_id
@@ -423,10 +425,6 @@ export function useOllLessonRuntime({
     acceleratedStartupRef.current = null;
     setSessionSpeed(session, 1);
   }, [activeNarrationBeatId, session, setSessionSpeed]);
-
-  useEffect(() => {
-    if (session && courseSpeed !== undefined) setSessionSpeed(session, courseSpeed);
-  }, [session, courseSpeed, setSessionSpeed]);
 
   const stopCursorRef = useRef<number | null>(null);
   const outlineRef = useRef<OllLessonOutlineTopic[]>([]);
@@ -824,6 +822,27 @@ export function useOllLessonRuntime({
 
   useLayoutEffect(() => { outlineRef.current = outline; }, [outline]);
 
+  const currentStepId =
+    snapshot?.projection.current_step_id ??
+    session?.currentOperation?.step_id ??
+    (snapshot?.projection.cursor === 0 ? steps?.[0]?.id : steps?.at(-1)?.id);
+  const activeTopic = (currentStepId ? topics.find(topic => topic.stepIds.includes(currentStepId)) : undefined)
+    ?? topics.find(topic => outline.find(entry => entry.id === topic.id)?.steps.at(-1)?.end_cursor === snapshot?.projection.cursor)
+    ?? topics.at(-1);
+  // Only accelerate the lead-in belonging to the pending follow-up. The
+  // cursor moves past narration.begin before the audio starts playing.
+  let activeCourseSpeed = courseSpeed;
+  if (courseSpeed !== undefined && activeTopic && activeTopic !== topics[0]) {
+    const startupIndex = session && startupNarrationId && !startAtEnd
+      ? session.operations.findIndex(op => op.type === "narration.begin" && op.beat_id === startupNarrationId
+        && op.step_id && activeTopic.stepIds.includes(op.step_id))
+      : -1;
+    activeCourseSpeed = snapshot && snapshot.projection.cursor <= startupIndex ? startupSpeed : 1;
+  }
+  useLayoutEffect(() => {
+    if (session && activeCourseSpeed !== undefined) setSessionSpeed(session, activeCourseSpeed);
+  }, [session, activeCourseSpeed, setSessionSpeed]);
+
   if (!events || !session || !snapshot) return null;
   const projection: PlaybackProjection = snapshot.projection;
   const beats = beatIds(session.operations);
@@ -845,10 +864,6 @@ export function useOllLessonRuntime({
           language: outline.find(topic => topic.steps.some(step => step.beats.some(beat => beat.id === nextNarrationOperation.beat_id)))?.language ?? events[0]?.lesson?.language,
         }
       : undefined;
-  const currentStepId =
-    projection.current_step_id ??
-    session.currentOperation?.step_id ??
-    (projection.cursor === 0 ? snapshot.steps[0]?.id : snapshot.steps.at(-1)?.id);
 
   return {
     title: events[0]?.lesson?.title ?? events[0]?.lesson_id ?? tr("OLL 课程"),
@@ -861,6 +876,7 @@ export function useOllLessonRuntime({
     beatIndex: currentBeatIndex,
     beatCount: beats.length,
     outline,
+    activeTopic,
     currentStepId,
     currentBeatId,
     attentionTargets: snapshot.attentionTargets,
@@ -887,7 +903,7 @@ export function useOllLessonRuntime({
     studentTaskDefinitions: events[0]?.lesson?.tasks ?? [],
     scene3dViews: snapshot.scene3dViews,
     currentOperation: session.currentOperation,
-    playbackSpeed,
+    playbackSpeed: activeCourseSpeed ?? playbackSpeed,
     play,
     pause,
     restart,
