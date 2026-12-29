@@ -1451,6 +1451,12 @@
   position: relative;
 }
 
+/* The board is light in every theme: selected text keeps its own ink, not the theme's (nearly white in the dark one). */
+.learning-oll-board ::selection {
+  background: rgba(32, 111, 104, 0.24);
+  color: currentColor;
+}
+
 .learning-whiteboard-empty {
   position: absolute;
   z-index: 3;
@@ -4715,6 +4721,25 @@
   }
   [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)) .octos-teacher-caption {
     margin-bottom: 98px;
+  }
+}
+/* A meeting display's caption is at most 44px high. Keep its band fixed while speaking
+   and silent. Guest playback has no dock, so the bubble can stay by the bottom edge
+   even when a separate row of variable controls is shown. */
+@media (min-width: 901px) {
+  [data-runtime-platform="android"] .learning-oll-board[data-step-planning] {
+    --oll-caption-clearance: 100px; /* teacher bottom 54 + caption 44 + gap 2 */
+  }
+  [data-runtime-platform="android"] [data-guest-course] .learning-oll-board[data-step-planning] {
+    --oll-caption-clearance: 64px; /* teacher bottom 18 + caption 44 + gap 2 */
+  }
+  [data-runtime-platform="android"] [data-guest-course]:has([data-step-planning])
+    .octos-teacher:not(.is-docked) .octos-teacher-caption {
+    margin-bottom: 0;
+    max-height: 44px;
+    padding-block: 5px;
+    font-size: 13px;
+    line-height: 1.3;
   }
 }
 @media (max-width: 900px) {
