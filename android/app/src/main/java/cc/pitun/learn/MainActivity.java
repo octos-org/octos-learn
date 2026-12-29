@@ -23,13 +23,17 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public final class MainActivity extends Activity {
     private static final String TRUSTED_HOST = "learn.pitun.cc";
-    private static final String START_URL = "https://" + TRUSTED_HOST + "/";
+    private static final String TRUSTED_ORIGIN = "https://" + TRUSTED_HOST;
+    private static final String START_URL = TRUSTED_ORIGIN + "/";
     private static final int MEDIA_PERMISSION_REQUEST = 1001;
     private static final int MICROPHONE_PERMISSION_REQUEST = 1002;
     private static final int CAMERA_PERMISSION_REQUEST = 1003;
@@ -96,20 +100,31 @@ public final class MainActivity extends Activity {
         settings.setTextZoom(100);
 
         nativeInkBridge = new NativeInkBridge(webView, nativeInkOverlay);
-        webView.addJavascriptInterface(nativeInkBridge, "OctosNativeInk");
         nativeAudioBridge = new NativeAudioBridge(this, webView);
-        webView.addJavascriptInterface(nativeAudioBridge, "OctosNativeAudio");
         nativeByokBridge = new NativeByokBridge(webView);
-        webView.addJavascriptInterface(nativeByokBridge, "OctosNativeByok");
         nativeTtsBridge = new NativeTtsBridge(webView);
-        webView.addJavascriptInterface(nativeTtsBridge, "OctosNativeTts");
         nativeAsrBridge = new NativeAsrBridge(webView, nativeTtsBridge);
-        webView.addJavascriptInterface(nativeAsrBridge, "OctosNativeAsr");
         // The Arcade's body controls and sound run natively (plan §7.6, §5.9).
         nativePoseBridge = new NativePoseBridge(this, webView);
-        webView.addJavascriptInterface(nativePoseBridge, "OctosNativePose");
         nativeSoundBridge = new NativeSoundBridge(this, webView);
-        webView.addJavascriptInterface(nativeSoundBridge, "OctosNativeSound");
+
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            NativeBridgeHost host = new NativeBridgeHost(nativeInkBridge, nativeAudioBridge,
+                    nativeByokBridge, nativeTtsBridge, nativeAsrBridge, nativePoseBridge, nativeSoundBridge);
+            webView.addJavascriptInterface(host, NativeBridgeHost.NAME);
+            // Collections.singleton also works on Android 8 (minSdk 26).
+            WebViewCompat.addDocumentStartJavaScript(webView, host.bootstrap(TRUSTED_ORIGIN),
+                    Collections.singleton(TRUSTED_ORIGIN));
+        } else {
+            // No origin-scoped injection. The Web policy keeps sandbox widgets disabled.
+            webView.addJavascriptInterface(nativeInkBridge, "OctosNativeInk");
+            webView.addJavascriptInterface(nativeAudioBridge, "OctosNativeAudio");
+            webView.addJavascriptInterface(nativeByokBridge, "OctosNativeByok");
+            webView.addJavascriptInterface(nativeTtsBridge, "OctosNativeTts");
+            webView.addJavascriptInterface(nativeAsrBridge, "OctosNativeAsr");
+            webView.addJavascriptInterface(nativePoseBridge, "OctosNativePose");
+            webView.addJavascriptInterface(nativeSoundBridge, "OctosNativeSound");
+        }
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -195,6 +210,9 @@ public final class MainActivity extends Activity {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             if (isTrustedHttps(request.getUrl())) return false;
+            // Some WebViews report the inline frame navigation here. No network
+            // resource is involved and postMessage stays inside the renderer.
+            if (!request.isForMainFrame() && "about:srcdoc".equals(request.getUrl().toString())) return false;
             Toast.makeText(
                     MainActivity.this,
                     "为安全起见，Octos Learn 只允许打开 learn.pitun.cc",
@@ -366,7 +384,8 @@ public final class MainActivity extends Activity {
 
     private static boolean isTrustedHttps(Uri uri) {
         return "https".equalsIgnoreCase(uri.getScheme())
-                && TRUSTED_HOST.equalsIgnoreCase(uri.getHost());
+                && TRUSTED_HOST.equalsIgnoreCase(uri.getHost())
+                && (uri.getPort() == -1 || uri.getPort() == 443);
     }
 
     private static boolean isRemoteServicePath(String path) {

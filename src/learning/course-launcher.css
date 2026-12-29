@@ -146,6 +146,16 @@
 .course-launcher-card { display: flex; flex-direction: column; overflow: visible; }
 .course-launcher-cover { border-radius: 18px 18px 0 0; height: auto; aspect-ratio: 16 / 9; }
 .course-launcher-cover img { object-fit: contain; }
+.course-launcher-progress {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #105664;
+  color: white;
+  font-size: 12px;
+}
 .course-launcher-card-body { padding: 22px; display: flex; flex: 1; flex-direction: column; }
 .course-launcher-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; }
 .course-launcher-grade { padding: 4px 8px; border-radius: 6px; color: #285c60; background: #eaf2ee; }
@@ -260,6 +270,23 @@
 .showcase-kicker { display: block; color: var(--teal); margin-bottom: 14px; }
 .showcase { margin: 28px 0 80px; }
 .showcase h2 { font-size: 26px; font-weight: 650; margin-bottom: 16px; }
+.academy-wide .showcase { --teal: #126977; margin-bottom: 44px; }
+.academy-wide .showcase h2 {
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(181, 138, 44, .2);
+  color: #1b2457;
+  font: 400 clamp(26px, 2.6vw, 32px)/1.2 "ZCOOL XiaoWei", "Songti SC", "STSong", serif;
+  letter-spacing: .06em;
+}
+.academy-wide .showcase-options { display: grid; gap: 2px; }
+.academy-wide .showcase-filters { flex-wrap: wrap; overflow: visible; }
+.academy-wide .showcase-filters strong { min-width: 4em; }
+.academy-wide .showcase-filters button { cursor: pointer; }
+.academy-wide .showcase .course-launcher-grid {
+  margin-top: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.academy-wide .showcase .course-launcher-actions { flex-wrap: wrap; }
 .course-teachers {
   display: grid;
   grid-template-columns: auto repeat(3, minmax(0, 1fr));

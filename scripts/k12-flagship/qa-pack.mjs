@@ -1,8 +1,10 @@
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { SANDBOX_WIDGET_LIMITS, readSandboxWidgetMessage, sandboxWidgetStateMessage } from "octos-lesson-language";
 import { prepareSandboxWidget } from "octos-lesson-language/core/sandbox-widget-check";
-import { save, saveJson } from "./lesson.mjs";
+import { HeadlessLessonPlayer } from "octos-lesson-language/player";
+import { save, saveJson, visualScenarios } from "./lesson.mjs";
 
 export function launchReviewBrowser() {
   // The build process may also hold generation and narration credentials.
@@ -11,8 +13,7 @@ export function launchReviewBrowser() {
   return chromium.launch({ env });
 }
 
-export function monitor(page) {
-  const errors = [];
+export function monitor(page, errors = []) {
   page.on("pageerror", e => errors.push(e.name));
   page.on("console", m => {
     if (m.type() === "error" || /content[- ]security[- ]policy/iu.test(m.text())) errors.push(m.text().slice(0, 180));
@@ -68,23 +69,58 @@ export async function drag(page, frame) {
   return { from: value, to: after };
 }
 
-function widgetScenarios(events) {
-  const scenarios = new Map();
-  for (const event of events) {
-    for (const beat of event.step?.beats ?? []) {
-      for (const action of Object.values(beat.stage).flat()) {
-        if (action.node?.kind === "sandbox_widget") {
-          const widget = action.node.content;
-          scenarios.set(action.node.id, { widget, states: new Set([widget.state]) });
-        }
-        if (action.op === "lesson.parameter.set" && action.parameter.path === "state") {
-          scenarios.get(action.target.node_id)?.states.add(action.parameter.value);
+// Bundle once per batch, in memory, with fonts inlined and no dev server or app env.
+let nativeBundle;
+async function bundleNativeReview() {
+  const { build } = await import("vite");
+  const [{ output }] = await build({
+    configFile: false, envFile: false, publicDir: false, logLevel: "error",
+    build: {
+      write: false, minify: false, target: "esnext",
+      lib: { entry: fileURLToPath(new URL("./native-review.mjs", import.meta.url)), name: "nativeReview", formats: ["iife"] },
+    },
+  });
+  return {
+    code: output.find(file => file.type === "chunk").code,
+    css: output.find(file => file.fileName.endsWith(".css")).source,
+  };
+}
+
+async function reviewNative(browser, events, { nativeComponents, errors }, screenshot) {
+  const entries = new Map(nativeComponents.map(entry => [entry.id, entry]));
+  const { code, css } = await (nativeBundle ??= bundleNativeReview());
+  const page = await browser.newPage();
+  monitor(page, errors);
+  try {
+    await page.route("**/*", route => route.abort());
+    await page.setContent('<!DOCTYPE html><main style="position:fixed;inset:0"></main>');
+    await page.addStyleTag({ content: css + "\n* { transition:none!important; animation:none!important }" });
+    await page.addScriptTag({ content: code });
+    // Inspect each visual change before a later beat can hide or replace it.
+    const player = new HeadlessLessonPlayer(events);
+    for (let frame; (frame = player.advance());) {
+      const action = frame.operation.action;
+      if (!action?.node && action?.op !== "lesson.parameter.set" && action?.op !== "board.revise") continue;
+      const id = action.node?.id ?? action.target.node_id;
+      const entry = entries.get(id);
+      if (!entry) continue;
+      for (const [width, height] of [[960, 600], [480, 362]]) {
+        await page.setViewportSize({ width, height });
+        const render = await page.evaluate(input => window.nativeReview.inspectCard(input), { board: frame.projection.board, id });
+        entry.renders.push(render);
+        if (errors.length) throw new Error("Browser errors during native review of " + id);
+        if (screenshot) {
+          save(screenshot, await page.screenshot());
+          screenshot = undefined;
         }
       }
     }
+    for (const entry of nativeComponents) {
+      if (!entry.renders.length) throw new Error("Unreviewed native card " + entry.id);
+    }
+  } finally {
+    await page.close();
   }
-  if (!scenarios.size) throw new Error("Missing widget creation in lesson");
-  return [...scenarios.values()];
 }
 
 async function sendState(page, message) {
@@ -211,39 +247,54 @@ async function geometry(frame) {
   });
 }
 
-export async function reviewWidgets(lesson, review, id) {
-  const browser = await launchReviewBrowser();
-  const report = { widgets: [], errors: [] };
-  try {
-    const page = await browser.newPage({ viewport: { width: 480, height: 362 }, deviceScaleFactor: 2 });
-    report.errors = monitor(page);
-    await page.route("**/*", route => route.abort());
-    for (const [index, { widget, states }] of widgetScenarios(lesson.events).entries()) {
-      const { srcdoc, reason } = await prepareSandboxWidget(widget);
-      if (!srcdoc) throw new Error(reason);
-      for (const height of [362, 313]) {
-        await page.setViewportSize({ width: 480, height });
-        const { frame, send } = await startWidget(page, srcdoc, widget, report.errors);
-        const initial = await geometry(frame);
-        const movement = await drag(page, frame);
-        const moved = await geometry(frame);
-        const entry = { index, initial, movement, moved };
-        report.widgets.push(entry);
-        if (index === 0 && height === 313) {
-          const png = await page.screenshot();
-          save(join(review, id + ".png"), png);
-        }
-        if ([initial, moved].some(state => state.width !== 480 || state.height !== height
-          || state.clipped || state.artifacts.length)) throw new Error("Widget layout or number formatting failed");
-        entry.reachableStates = [...states];
-        await probePlay(page, frame);
-        entry.progressAnimatedStates = await probeProgress(frame, states, send);
-        if (report.errors.length) throw new Error("Browser errors during widget review");
-        if (!entry.progressAnimatedStates.length) {
-          throw new Error("Widget ignored host progress (0 -> 0.5 -> 1): no reachable SVG animation at the midpoint");
-        }
+async function reviewSandboxWidgets(browser, widgets, report, screenshot) {
+  const page = await browser.newPage({ viewport: { width: 480, height: 362 }, deviceScaleFactor: 2 });
+  monitor(page, report.errors);
+  await page.route("**/*", route => route.abort());
+  for (const [index, { widget, states }] of widgets.entries()) {
+    const { srcdoc, reason } = await prepareSandboxWidget(widget);
+    if (!srcdoc) throw new Error(reason);
+    for (const height of [362, 313]) {
+      await page.setViewportSize({ width: 480, height });
+      const { frame, send } = await startWidget(page, srcdoc, widget, report.errors);
+      const initial = await geometry(frame);
+      const movement = await drag(page, frame);
+      const moved = await geometry(frame);
+      const entry = { index, initial, movement, moved };
+      report.widgets.push(entry);
+      if (index === 0 && height === 313) {
+        const png = await page.screenshot();
+        save(screenshot, png);
+      }
+      if ([initial, moved].some(state => state.width !== 480 || state.height !== height
+        || state.clipped || state.artifacts.length)) throw new Error("Widget layout or number formatting failed");
+      entry.reachableStates = [...states];
+      await probePlay(page, frame);
+      entry.progressAnimatedStates = await probeProgress(frame, states, send);
+      if (report.errors.length) throw new Error("Browser errors during widget review");
+      if (!entry.progressAnimatedStates.length) {
+        throw new Error("Widget ignored host progress (0 -> 0.5 -> 1): no reachable SVG animation at the midpoint");
       }
     }
+  }
+  await page.close();
+}
+
+export async function reviewWidgets(lesson, review, id) {
+  const { widgets, native } = visualScenarios(lesson.events);
+  const nativeComponents = native.map(({ id, kind, content }) => ({
+    id, kind, component: content.component, renders: [],
+  }));
+  const browser = await launchReviewBrowser();
+  const report = { widgets: [], nativeComponents, errors: [] };
+  try {
+    const screenshot = join(review, id + ".png");
+    if (widgets.length) await reviewSandboxWidgets(browser, widgets, report, screenshot);
+    if (native.length) await reviewNative(browser, lesson.events, report, widgets.length ? undefined : screenshot);
+    if (report.errors.length) throw new Error("Browser errors during lesson review");
+  } catch (error) {
+    if (!report.errors.length) report.errors.push(error.message);
+    throw error;
   } finally {
     await browser.close();
     saveJson(join(review, id + ".json"), report);

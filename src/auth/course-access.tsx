@@ -6,18 +6,21 @@ import {
   findEmbeddedCoursePackEntry,
   isKnownEmbeddedCourse,
   resetEmbeddedCoursePackCatalogCache,
+  supportsGuestPreview,
 } from "@/learning/course-pack/course-pack-catalog";
+import { isAndroidRuntime } from "@/learning/oll/board-chrome-insets";
 import { useAuth } from "./auth-context";
 
-type Access = "embedded" | "login" | "unavailable";
+type Access = "preview" | "login" | "unavailable";
 
 async function guestAccess(packId: string, version: string | undefined, signal: AbortSignal): Promise<Access> {
-  if (await findEmbeddedCoursePackEntry(packId, version, signal)) return "embedded";
+  if (await findEmbeddedCoursePackEntry(packId, version, signal)) return "preview";
   // Versionless legacy board links retain the ordinary sign-in boundary.
   if (!version) return "login";
   const catalog = await fetchCoursePackCatalog(signal);
-  return catalog.packs.some(pack => pack.packId === packId && pack.version === version)
-    ? "login" : "unavailable";
+  const release = catalog.packs.find(pack => pack.packId === packId && pack.version === version);
+  if (!release) return "unavailable";
+  return !isAndroidRuntime() && supportsGuestPreview(release) ? "preview" : "login";
 }
 
 export function CourseAccess({ packId, version, children }: {
@@ -45,7 +48,7 @@ export function CourseAccess({ packId, version, children }: {
 
   // A reviewed lesson can open while account validation is pending offline.
   const access = checked?.key === key ? checked.access : undefined;
-  if (authenticated || embedded || access === "embedded") return children;
+  if (authenticated || embedded || access === "preview") return children;
   if (loading || !access) {
     return <main className="workbench-shell grid h-full place-items-center" role="status">{tr("Loading…")}</main>;
   }

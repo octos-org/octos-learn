@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer } from "vite";
-import { readJson, saveJson, sha256 } from "./lesson.mjs";
+import { readJson, saveJson, sha256, visualScenarios } from "./lesson.mjs";
 import { verifyArchive } from "./pack-ocpack.mjs";
 import { drag, launchReviewBrowser, monitor } from "./qa-pack.mjs";
 
@@ -33,9 +33,19 @@ function observeAudio() {
   };
 }
 
+async function replay(button) {
+  // Opening a pack can already start the first clip. Measure only this replay.
+  await button.evaluate(el => el.addEventListener("click", () => {
+    window.clips = [];
+    window.playedSeconds = 0;
+  }, { capture: true, once: true }));
+  await button.click();
+  await button.page().waitForFunction(() => window.playedSeconds > 0.1);
+}
+
 // Exercise one whole lesson with a missing second MP3. Inspect what actually
 // reached Web Audio, including the recovery to the chosen teacher on beat 3.
-async function checkCompletion(page, pack, voice, iframe) {
+async function checkCompletion(page, pack, voice, visual) {
   const { segments } = voice;
   const timeout = 30_000 + segments.reduce((sum, segment) => sum + segment.durationMs, 0);
   const opacities = [];
@@ -45,8 +55,8 @@ async function checkCompletion(page, pack, voice, iframe) {
     assert.ok(marks.length);
     for (const { mark } of marks) {
       await page.locator(`[data-nodes="${mark.target.node_id}"] .math-mark`).first().waitFor({ timeout });
-      // Spotlight transitions affect a parent card, not the iframe itself.
-      const opacity = await iframe.evaluate(frame => {
+      // Include spotlight transitions on the parent card.
+      const opacity = await visual.evaluate(frame => {
         let opacity = 1;
         for (let el = frame; el; el = el.parentElement) opacity *= Number(getComputedStyle(el).opacity);
         return opacity;
@@ -194,20 +204,30 @@ try {
         await page.waitForURL(url => url.pathname === "/board" && url.searchParams.get("course-pack") === packId);
         if (width === 390) await page.getByText(/横屏观看.*互动控件/u).click();
         const controls = page.getByTestId("oll-controls");
-        await controls.getByRole("button", { name: "重新播放 OLL 课程" }).click();
-        await page.waitForFunction(() => window.playedSeconds > 0);
-        const iframe = page.locator("iframe.sandbox-widget-frame:visible").first();
-        await iframe.waitFor();
+        await replay(controls.getByRole("button", { name: "重新播放 OLL 课程" }));
+        // This check observes the opening clip. A mixed lesson may introduce
+        // its first widget much later, after the clip and its caption are gone.
+        const { firstVisual } = visualScenarios(pack.events);
+        const widget = firstVisual.kind === "sandbox_widget";
+        const cardArt = page.locator(`.board-node[data-id="${firstVisual.id}"]`);
+        const visual = cardArt.locator(widget ? "iframe.sandbox-widget-frame:visible" : "svg:visible").first();
+        await visual.waitFor();
         const caption = page.locator(".octos-teacher-caption");
         await caption.waitFor();
-        const slider = iframe.contentFrame().locator('input[type="range"]:visible').first();
-        await slider.waitFor();
-        const bounds = await slider.boundingBox();
-        const panel = await caption.boundingBox();
-        assert.ok(bounds.y + bounds.height <= panel.y || bounds.x + bounds.width <= panel.x,
-          "Narration covers widget slider: " + JSON.stringify({ bounds, panel }));
-        const movement = await drag(page, iframe.contentFrame());
-        const figureDrag = await dragFigure(page, iframe.contentFrame(), packId);
+        let movement, figureDrag;
+        if (widget) {
+          const frame = visual.contentFrame();
+          const slider = frame.locator('input[type="range"]:visible').first();
+          await slider.waitFor();
+          const bounds = await slider.boundingBox();
+          const panel = await caption.boundingBox();
+          assert.ok(bounds.y + bounds.height <= panel.y || bounds.x + bounds.width <= panel.x,
+            "Narration covers widget slider: " + JSON.stringify({ bounds, panel }));
+          movement = await drag(page, frame);
+          figureDrag = await dragFigure(page, frame, packId);
+        } else {
+          assert.ok(await visual.locator("path,rect,line,circle,polygon,polyline,ellipse,use,text").count(), "Empty native picture");
+        }
         assert.equal(await page.getByText(/API Key|未配置|配置语音|登录账号/u).count(), 0);
         assert.equal(await page.locator(".learning-error,.learning-runtime-warning").count(), 0);
         const seconds = await page.evaluate(() => window.playedSeconds);
@@ -234,7 +254,7 @@ try {
         await page.getByLabel("播放速度").selectOption("2");
         await page.waitForFunction(() => window.playedClip.playbackRate.value === 2);
         const fullPlayback = width === 1280 && course === fullCourse && teacherId === "doudou"
-          ? await checkCompletion(page, pack, voice, iframe) : undefined;
+          ? await checkCompletion(page, pack, voice, visual) : undefined;
         if (fullPlayback && voice.segments.length > 1) {
           assert.ok(requests.some(([path, status]) => path === missingClip && status === 204));
         }
@@ -324,8 +344,7 @@ async function checkSignedIn(browser, origin, teachers) {
       if (id === "doudou") await card.getByRole("button", { name: "开始互动", exact: true }).click();
       else await card.getByRole("link", { name: "预览", exact: true }).click();
       await page.waitForURL(url => url.pathname === "/board");
-      await page.getByRole("button", { name: "重新播放 OLL 课程" }).click();
-      await page.waitForFunction(() => window.playedSeconds > 0.1);
+      await replay(page.getByRole("button", { name: "重新播放 OLL 课程" }));
       const voice = id === "alan" ? pack.manifest.narration : readJson(join(root, "voices", id, "manifest.json"));
       const durationMs = voice.segments[0].durationMs;
       assert.equal(await page.locator(".octos-teacher-avatar .teacher-portrait").getAttribute("data-teacher"), id);

@@ -160,6 +160,7 @@ for (const pinned of lock.packs) {
     recursive: true,
   });
   writeFileSync(join(releaseDirectory, "archive.ocpack"), archive);
+  if (web) writeFileSync(join(releaseDirectory, "manifest.json"), pack.files.get("manifest.json"));
   writeFileSync(
     join(releaseDirectory, "files", pack.manifest.thumbnail),
     pack.files.get(pack.manifest.thumbnail),

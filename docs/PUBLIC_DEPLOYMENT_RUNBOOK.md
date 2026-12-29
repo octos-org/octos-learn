@@ -166,6 +166,19 @@ directory or an Octos learner session into this public location. The
 publication procedure is documented in the library's
 `docs/SERVER_PUBLISHING.md`.
 
+For hosting through the product service, set
+`OCTOS_LEARN_COURSE_PACKS_DIR=/opt/octos-learn/course-packs` in
+`/etc/octos-learn/byok.env` (0600). Use a dedicated reviewed directory with
+`catalog.json` and versioned assets under `releases/<packId>/<version>/` or
+`<packId>/<version>/` for a prepared embedded tree. The product service omits
+missing archives and fills missing topic and grade labels from matching
+`embedded-course-packs.json` pins in that directory or the reviewed K–12
+syllabus installed with the service. Replace both CoursePack
+aliases in the nginx example with proxies to `http://127.0.0.1:50081`,
+preserving the request URI and range headers. The default aliases bypass
+the product service and its catalog URL rewriting. An unset directory leaves
+the product routes disabled and lets the app fall back to embedded packs.
+
 ## 3. Install configuration
 
 1. Copy `deploy/octos/config.json.example` to
@@ -379,8 +392,8 @@ status are tracked in [the phase-two implementation record](personalized-teacher
    ```bash
    RELEASE=/opt/octos-learn
    tar -cf - --exclude '*.test.mjs' --exclude '*.fixture.sql' --exclude '*.d.mts' \
-     services/product-server.mjs services/byok services/learning-history services/learner-lessons scripts/trial-codes.mjs \
-     src/learning/map/topic-names-zh.json src/learning/map/topic-names-en.json src/i18n/messages/en.json \
+     services/product-server.mjs services/course-packs services/byok services/learning-history services/learner-lessons scripts/trial-codes.mjs \
+     scripts/k12-flagship/syllabus.json src/learning/map/topic-names-zh.json src/learning/map/topic-names-en.json src/i18n/messages/en.json \
      | tar -xf - -C "$RELEASE"
    ```
 

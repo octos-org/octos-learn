@@ -3,6 +3,14 @@ import { useLocale } from "@/i18n/use-locale";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
+import {
+  courseLink, embeddedCoursePackArchiveUrl, fetchCoursePackCatalog, getEmbeddedCoursePackCatalog,
+  mergePublishedCoursePacks, selectLatestCoursePacks, supportsCoursePackPlayer,
+  type CoursePackCatalog, type CoursePackCatalogEntry,
+} from "../../course-pack/course-pack-catalog";
+import { listInstalledCoursePacks } from "../../course-pack/course-pack-store";
+import { isAndroidRuntime } from "../../oll/board-chrome-insets";
+import topicCourses from "../topic-course-packs.json";
 import type { LearningMapTaught, LearningMapTopic } from "../../history/history-api";
 import { releaseCanvas } from "../../release-canvas";
 import { domainLabel, topicLabel } from "../taxonomy-labels";
@@ -12,6 +20,78 @@ import { igniteDuration, paintAtlas, RING_NAMES, toScreen, toWorld } from "./pai
 import "./star-atlas.css";
 
 const atlas = buildAtlas();
+const linkedPacks: Readonly<Record<string, string>> = topicCourses.packs;
+
+async function archiveAvailable(entry: CoursePackCatalogEntry, embedded: boolean, signal: AbortSignal) {
+  // The player always uses the packaged asset for embedded lessons on Android.
+  if (!embedded || !(import.meta.env.MODE === "android" || isAndroidRuntime())) {
+    const installed = await listInstalledCoursePacks();
+    if (installed.some(pack => pack.identity === `${entry.packId}@${entry.version}`
+      && pack.archiveSha256 === entry.archiveSha256)) return true;
+  }
+  if (signal.aborted) return false;
+  // Android intercepts GET only. Cancel the body if the asset loader ignores Range.
+  const response = embedded
+    ? await fetch(embeddedCoursePackArchiveUrl(entry.packId, entry.version), {
+      method: "GET", headers: { Range: "bytes=0-0" }, signal, cache: "no-store",
+    })
+    : await fetch(entry.archiveUrl, { method: "HEAD", signal, cache: "no-store" });
+  void response.body?.cancel().catch(() => {});
+  return (response.status === 200 || response.status === 206)
+    && response.headers.get("content-length") !== "0"
+    && !response.headers.get("content-type")?.includes("text/html");
+}
+
+// Share successful lookups only for this atlas visit. Failed catalogs and probes
+// get another chance the next time the learner selects a linked star.
+function createStarCourseLookup() {
+  let published: CoursePackCatalog | null = null;
+  const verified = new Set<string>();
+  return async (packId: string, signal: AbortSignal) => {
+    const [embedded, catalog] = await Promise.all([
+      getEmbeddedCoursePackCatalog(signal),
+      published ?? fetchCoursePackCatalog(signal).catch(() => null),
+    ]);
+    if (signal.aborted) return;
+    published = catalog;
+    const local = embedded?.packs ?? [];
+    const available = catalog ? mergePublishedCoursePacks(catalog.packs, local).packs
+      : selectLatestCoursePacks(local);
+    const entry = available.find(pack => pack.packId === packId);
+    if (!entry?.recommended || !supportsCoursePackPlayer(entry.minimumPlayerVersion)) return;
+    const bundled = local.includes(entry);
+    const key = `${bundled}:${entry.archiveUrl}:${entry.archiveSha256}`;
+    if (!verified.has(key)) {
+      const ready = await archiveAvailable(entry, bundled, signal).catch(() => false);
+      if (signal.aborted) return;
+      if (!ready) {
+        published = null;
+        return;
+      }
+      verified.add(key);
+    }
+    return entry;
+  };
+}
+
+function StarCourse({ packId, lookup }: { packId: string; lookup: ReturnType<typeof createStarCourseLookup> }) {
+  const [course, setCourse] = useState<CoursePackCatalogEntry>();
+  useEffect(() => {
+    const controller = new AbortController();
+    void lookup(packId, controller.signal).then(entry => {
+      if (!controller.signal.aborted) setCourse(entry);
+    });
+    return () => controller.abort();
+  }, [lookup, packId]);
+  if (!course) return null;
+  return <>
+    <span className="star-atlas-state star-atlas-ready">{tr("精品课就绪")}</span>
+    <Link className="star-atlas-course" to={`${courseLink(course)}&title=${encodeURIComponent(tr(course.title))}`}>
+      {tr("观看互动精品课 →")}
+    </Link>
+  </>;
+}
+
 const noTaughtTopics: LearningMapTaught[] = [];
 const STATE_TEXT = localizedCatalog({ explored: "已探索", practising: "正在破印", "did-it": "做出来过" } as const);
 const FRAME_TEXT = localizedCatalog(["", "练过两天，多了一圈星环", "练过三天以上，星环开始转动", "练过五天以上，星环长出花框"]);
@@ -191,6 +271,8 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: 
   for (const topic of placed.lit.values()) counts[topic.state === "did-it" ? "lit" : topic.state === "practising" ? "sealed" : "seen"]++;
 
   const star = selected === null ? null : atlas.stars[selected];
+  const [lookupCourse] = useState(createStarCourseLookup);
+  const packId = star && linkedPacks[star.id];
   const topic = selected === null ? undefined : placed.lit.get(selected);
   const taughtHere = selected === null ? undefined : placed.taught.get(selected);
   const name = star ? topicLabel(star.id, topic?.name ?? star.id) : "";
@@ -222,6 +304,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk }: { topics: 
       <h3>{name}</h3>
       {topic && topic.name !== name && <p className="star-atlas-en">{topic.name}</p>}
       <span className={`star-atlas-state is-${topic?.state ?? "mist"}`}>{topic ? STATE_TEXT[topic.state] : tr("迷雾中")}</span>
+      {packId && <StarCourse key={star.id} packId={packId} lookup={lookupCourse} />}
       <dl>
         <dt>{tr("星域")}</dt><dd>{domainLabel(atlas.domains[star.domain])}</dd>
         <dt>{tr("学部")}</dt><dd>{RING_NAMES[star.ring].name}（{RING_NAMES[star.ring].note}）</dd>

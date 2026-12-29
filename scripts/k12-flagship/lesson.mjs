@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { assertExecutionSupported, reduceCanonicalEvents } from "octos-lesson-language";
+import { assertExecutionSupported, COMPONENT_KIND, OLL_PLUGIN_NODE_KINDS, reduceCanonicalEvents } from "octos-lesson-language";
 import { checkSandboxWidget } from "octos-lesson-language/core/sandbox-widget-check";
 import { runPlaybackConformance } from "octos-lesson-language/player";
 
@@ -22,6 +22,34 @@ export function save(path, bytes, validate) {
 }
 export const saveJson = (path, value) => save(path, JSON.stringify(value, null, 2) + "\n");
 
+const nativeKinds = new Set([COMPONENT_KIND, ...OLL_PLUGIN_NODE_KINDS, "plot", "geometry", "scene3d"]);
+
+export function visualScenarios(events) {
+  const scenarios = new Map();
+  const native = [];
+  let firstVisual;
+  for (const event of events) {
+    for (const beat of event.step?.beats ?? []) {
+      for (const action of Object.values(beat.stage).flat()) {
+        if (nativeKinds.has(action.node?.kind)) {
+          firstVisual ??= action.node;
+          native.push(action.node);
+        }
+        if (action.node?.kind === "sandbox_widget") {
+          firstVisual ??= action.node;
+          const widget = action.node.content;
+          scenarios.set(action.node.id, { widget, states: new Set([widget.state]) });
+        }
+        if (action.op === "lesson.parameter.set" && action.parameter.path === "state") {
+          scenarios.get(action.target.node_id)?.states.add(action.parameter.value);
+        }
+      }
+    }
+  }
+  if (!firstVisual) throw new Error("Missing visual teaching node");
+  return { firstVisual, widgets: [...scenarios.values()], native };
+}
+
 export function inspectLesson(bytes) {
   const events = new TextDecoder("utf8", { fatal: true }).decode(bytes)
     .split(/\r?\n/u).filter(line => line.trim()).map(line => JSON.parse(line));
@@ -35,22 +63,20 @@ export function inspectLesson(bytes) {
   reduceCanonicalEvents(events);
   const requirements = assertExecutionSupported(events);
   const conformance = runPlaybackConformance(events);
-  const widgets = [];
+  const widgets = visualScenarios(events).widgets.map(({ widget }) => {
+    const issues = checkSandboxWidget(widget);
+    if (issues.length) throw new Error("Widget rejected: " + issues.map(issue => issue.rule).join(", "));
+    return widget;
+  });
   const beats = [];
   for (const event of events) {
     for (const beat of event.step?.beats ?? []) {
       const text = beat.narration?.text?.trim();
       if (text) beats.push({ beatId: beat.id, text, textSha256: sha256(text) });
-      for (const action of Object.values(beat.stage).flat()) {
-        if (action.node?.kind !== "sandbox_widget") continue;
-        const issues = checkSandboxWidget(action.node.content);
-        if (issues.length) throw new Error("Widget rejected: " + issues.map(issue => issue.rule).join(", "));
-        widgets.push(action.node.content);
-      }
     }
   }
-  if (!widgets.length || !requirements.requiredCapabilities.includes("node:sandbox_widget")) {
-    throw new Error("Missing interactive sandbox widget");
+  if (widgets.length && !requirements.requiredCapabilities.includes("node:sandbox_widget")) {
+    throw new Error("Missing sandbox widget capability");
   }
   if (!beats.length || new Set(beats.map(b => b.beatId)).size !== beats.length) {
     throw new Error("Expected unique narrated beats");

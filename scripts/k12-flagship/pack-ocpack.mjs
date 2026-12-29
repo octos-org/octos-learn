@@ -51,9 +51,12 @@ export async function buildArchive(course, directory, output = directory) {
     add(segment.file, "narration", "audio/mpeg", readFileSync(join(directory, segment.file)));
   }
   const durationSeconds = Math.ceil(narration.segments.reduce((sum, s) => sum + s.durationMs, 0) / 1000);
+  // CoursePack v1 declares plugin features through requiredCapabilities.
+  // OLL derives and checks installed plugin versions from the canonical events.
+  const { minimumPlayerVersion, requiredCapabilities } = requirements;
   const manifest = {
     schemaVersion: 1, packId, version, title, description, locale, subject, grade,
-    durationSeconds, ...requirements, entry, board, thumbnail,
+    durationSeconds, minimumPlayerVersion, requiredCapabilities, entry, board, thumbnail,
     capabilities: { offlinePlayback: true, offlineNarration: true, interactiveWhiteboard: true, liveAi: "none" },
     narration, files,
     licenses: [{ name: "Local review only", attribution: "Octos Learn. Distribution rights pending review.",

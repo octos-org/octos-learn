@@ -4,6 +4,12 @@ import { suggestionParts } from "./topic-ids.mjs";
 
 export const TOPIC_RULES_VERSION = "separate-question-beat-and-task-units-v3";
 export const TOPIC_TAXONOMY = Object.freeze(JSON.parse(readFileSync(new URL("./taxonomy/metadata.json", import.meta.url), "utf8")));
+// Removing Learn's coursePackId changed the file digest but no CN-K12 v1
+// topic or subskill. Only new jobs and catalog integrity checks use the current pin.
+export const CN_K12_CATALOG_HASHES = Object.freeze([
+  TOPIC_TAXONOMY.catalog_sha256,
+  "1ff60d445425bf60ab0e5b4cafaef499b596bf1ca010168c25034ff864a4cd5e",
+]);
 export const LEGACY_MARBLE_CATALOG_SHA256 = "2c4803c89d0601978503e14b05bc51e278f3b846cf85efe91f69f3a875c1f270";
 export { TOPIC_ID_SOURCE, isValidTopicId, isValidSuggestionId } from "./topic-ids.mjs";
 

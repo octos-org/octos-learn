@@ -1,12 +1,17 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { withLocale } from "@/i18n";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { setLocale, withLocale } from "@/i18n";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { showcaseEntry } from "@/test/showcase-catalog";
+import { resetEmbeddedCoursePackCatalogCache } from "../../course-pack/course-pack-catalog";
 import type { LearningMapTopic } from "../../history/history-api";
 import { buildAtlas } from "./atlas-model";
 import { igniteDuration, paintAtlas } from "./paint-atlas";
 import { StarAtlas } from "./star-atlas";
+
+const installed = vi.hoisted(() => vi.fn(async () => [] as { identity: string; archiveSha256: string }[]));
+vi.mock("../../course-pack/course-pack-store", () => ({ listInstalledCoursePacks: installed }));
 
 vi.mock("./paint-atlas", async (original) => ({
   ...await original<typeof import("./paint-atlas")>(),
@@ -36,6 +41,7 @@ function tick(time = now + 16) {
 }
 
 beforeEach(() => {
+  resetEmbeddedCoursePackCatalogCache();
   document.documentElement.dataset.runtimePlatform = "android";
   now = 0;
   let id = 0;
@@ -59,11 +65,128 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  setLocale("zh-CN", false);
+  resetEmbeddedCoursePackCatalogCache();
   frames.clear();
   delete document.documentElement.dataset.runtimePlatform;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+function openStar(id: string) {
+  const { container } = render(atlas([{ ...topics[0], topic_id: id, name: id }]));
+  const canvas = container.querySelector("canvas")!;
+  canvas.setPointerCapture = vi.fn();
+  tick(2400);
+  selectCenter();
+}
+
+function selectCenter() {
+  const canvas = screen.getByRole("img");
+  for (const type of ["pointerdown", "pointerup"]) {
+    fireEvent(canvas, Object.assign(new MouseEvent(type, { clientX: 480, clientY: 270 }), { pointerId: 1 }));
+  }
+  expect(screen.getByRole("dialog")).toBeTruthy();
+}
+
+function reopenStar() {
+  fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+  selectCenter();
+}
+
+const tree = { ...showcaseEntry("g3-tree-planting", "1.0.0"), title: "植树问题三大情形：为什么棵数有时加 1、有时减 1？" };
+const treeStar = "cn:math:g3:tree-planting";
+const embeddedUrl = tree.archiveUrl.replace("/api/learn/course-packs", "/course-packs/embedded");
+const catalogResponse = (packs: unknown[]) => Response.json({ schemaVersion: 1, generatedAt: "local", packs });
+
+it.each(["published", "embedded"])("opens the latest available %s lesson from the selected star", async source => {
+  const fetcher = vi.fn(async (url: string) => {
+    if (url.endsWith(".ocpack")) return new Response(null, { status: source === "embedded" ? 206 : 200 });
+    const local = url.includes("/embedded/");
+    if (!local && source === "embedded") return new Response(null, { status: 404 });
+    return catalogResponse(local === (source === "embedded") ? [tree, showcaseEntry(tree.packId)] : []);
+  });
+  vi.stubGlobal("fetch", fetcher);
+  openStar(treeStar);
+  const link = await screen.findByRole("link", { name: "观看互动精品课 →" });
+  expect(link.getAttribute("href")).toBe("/course/g3-tree-planting?version=1.0.0&title=" + encodeURIComponent(tree.title));
+  if (source === "embedded") {
+    expect(fetcher).toHaveBeenCalledWith(embeddedUrl, expect.objectContaining({ method: "GET", headers: { Range: "bytes=0-0" } }));
+  } else {
+    expect(fetcher).toHaveBeenCalledWith(tree.archiveUrl, expect.objectContaining({ method: "HEAD" }));
+  }
+  expect(screen.getByText("精品课就绪")).toBeTruthy();
+  expect(tick().selected).not.toBeNull();
+  expect(frames.size).toBe(0);
+  reopenStar();
+  await screen.findByText("精品课就绪");
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith(".ocpack"))).toHaveLength(1);
+  act(() => setLocale("en-US", false));
+  expect(screen.getByRole("link", { name: "Watch interactive lesson →" }).getAttribute("href")).toBe(
+    "/course/g3-tree-planting?version=1.0.0&title=" + encodeURIComponent("How many trees fit along a path?"));
+});
+
+it.each([tree.archiveUrl, embeddedUrl])("hides a missing archive at %s and retries on reselection", async archive => {
+  let missing = true;
+  const fetcher = vi.fn(async (url: string) => {
+    if (url === archive) return new Response(null, { status: missing ? 404 : 200 });
+    if (url.endsWith(".ocpack")) throw new Error("Wrong archive path");
+    return catalogResponse(url.includes("/embedded/") && archive !== embeddedUrl ? [] : [tree]);
+  });
+  vi.stubGlobal("fetch", fetcher);
+  openStar(treeStar);
+  await waitFor(() => expect(fetcher).toHaveBeenCalledWith(archive, expect.anything()));
+  expect(screen.queryByRole("link", { name: "观看互动精品课 →" })).toBeNull();
+  expect(screen.queryByText("精品课就绪")).toBeNull();
+  missing = false;
+  reopenStar();
+  await screen.findByRole("link", { name: "观看互动精品课 →" });
+  expect(screen.getByText("精品课就绪")).toBeTruthy();
+});
+
+it("retries a transient live catalog error without remounting the atlas", async () => {
+  let attempts = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.includes("/embedded/")) return catalogResponse([]);
+    if (url === tree.archiveUrl) return new Response(null);
+    if (++attempts === 1) return new Response(null, { status: 503 });
+    return catalogResponse([tree]);
+  }));
+  openStar(treeStar);
+  await waitFor(() => expect(attempts).toBe(1));
+  expect(screen.queryByText("精品课就绪")).toBeNull();
+  reopenStar();
+  await screen.findByText("精品课就绪");
+  expect(attempts).toBe(2);
+});
+
+it("accepts an installed release with the pinned digest without an archive request", async () => {
+  installed.mockResolvedValueOnce([{ identity: tree.packId + "@" + tree.version, archiveSha256: tree.archiveSha256 }]);
+  const fetcher = vi.fn(async (url: string) => catalogResponse(url.includes("/embedded/") ? [] : [tree]));
+  vi.stubGlobal("fetch", fetcher);
+  openStar(treeStar);
+  await screen.findByText("精品课就绪");
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("skips the catalog and link for a star with no course mapping", () => {
+  const fetch = vi.fn(async () => catalogResponse([tree]));
+  vi.stubGlobal("fetch", fetch);
+  openStar(topics[0].topic_id);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(screen.queryByRole("link", { name: "观看互动精品课 →" })).toBeNull();
+  expect(screen.queryByText("精品课就绪")).toBeNull();
+});
+
+it("does not advertise a mapped embedded lesson withdrawn from the live catalog", async () => {
+  let publish!: (response: Response) => void;
+  const pending = new Promise<Response>(resolve => { publish = resolve; });
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.includes("/embedded/") ? catalogResponse([tree]) : pending));
+  openStar("cn:math:g3:tree-planting");
+  await act(async () => publish(catalogResponse([])));
+  expect(screen.queryByRole("link", { name: "观看互动精品课 →" })).toBeNull();
+  expect(screen.queryByText("精品课就绪")).toBeNull();
 });
 
 it("caps Android at DPR 1, waits for ignition after flight, and releases a pending frame and canvas", () => {

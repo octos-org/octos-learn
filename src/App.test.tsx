@@ -1,5 +1,6 @@
 import { showcaseCatalog, showcaseEntry } from "./test/showcase-catalog";
 import { resetEmbeddedCoursePackCatalogCache } from "./learning/course-pack/course-pack-catalog";
+import { getMyProfile } from "./settings/settings-api";
 import { tr } from "./i18n";
 import { fireEvent, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -128,6 +129,20 @@ describe("Octos Learn routes", () => {
     vi.stubGlobal("fetch", lookup);
     return lookup;
   }
+
+  it("opens a hosted offline guest lesson through both route guards without account setup", async () => {
+    auth.token = null;
+    vi.mocked(getMyProfile).mockClear();
+    const pack = showcaseEntry("g3-seconds", "1.0.0");
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+      ? Response.json({ schemaVersion: 1, generatedAt: "fixture",
+          packs: [{ ...pack, capabilities: { ...pack.capabilities, liveAi: "none" } }] })
+      : new Response(null, { status: 404 })));
+    renderRoute("/course/g3-seconds?version=1.0.0");
+    expect(await screen.findByText("learning-page")).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toBe("/board?course-pack=g3-seconds&course-version=1.0.0&course-mode=preview");
+    expect(getMyProfile).not.toHaveBeenCalled();
+  });
 
   it("opens a reviewed guest version without waiting for the public catalog", async () => {
     const lookup = mockCatalogs();

@@ -1,23 +1,23 @@
-import { LEGACY_MARBLE_CATALOG_SHA256, topicCatalog, TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
+import { CN_K12_CATALOG_HASHES, LEGACY_MARBLE_CATALOG_SHA256, topicCatalog, TOPIC_RULES_VERSION } from "./topic-catalog.mjs";
 
 // Playback and tasks identify a delivery by snapshot, not event ID. Apply
 // both cursors before ranking, and include native results without links.
 const activeResults = `WITH eligible AS (
-    SELECT r.seq,r.source_event_id,r.run_id,j.revision,j.taxonomy_sha256=? AS native,
+    SELECT r.seq,r.source_event_id,r.run_id,j.revision,j.taxonomy_sha256 IN (?,?) AS native,
       CASE WHEN e.kind='course_delivered' THEN
         json_array(e.session_id,e.question_id,e.course_key,json_extract(e.body,'$.data.snapshot_sha256'))
       END AS delivery
     FROM topic_analysis_results r JOIN topic_analysis_jobs j ON j.owner=r.owner AND j.id=r.job_id
     JOIN events e ON e.owner=r.owner AND e.event_id=r.source_event_id
     WHERE r.owner=? AND r.seq<=? AND j.source_seq<=?
-      AND ((j.rules_version=? AND j.taxonomy_sha256=?) OR j.taxonomy_sha256=?)),
+      AND ((j.rules_version=? AND j.taxonomy_sha256 IN (?,?)) OR j.taxonomy_sha256=?)),
   ranked AS (
     SELECT *, ROW_NUMBER() OVER(PARTITION BY source_event_id ORDER BY native DESC,revision DESC,seq DESC) AS position,
       MAX(native) OVER(PARTITION BY delivery) AS has_native
     FROM eligible),
   active AS (SELECT * FROM ranked WHERE position=1 AND (delivery IS NULL OR native=has_native))`;
-const activeArgs = (owner, through, analysisThrough) => [TOPIC_TAXONOMY.catalog_sha256, owner, analysisThrough, through,
-  TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, LEGACY_MARBLE_CATALOG_SHA256];
+const activeArgs = (owner, through, analysisThrough) => [...CN_K12_CATALOG_HASHES, owner, analysisThrough, through,
+  TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, LEGACY_MARBLE_CATALOG_SHA256];
 
 export function analysisCursor(store, owner, requested) {
   const upper = Number(store.db.prepare("SELECT COALESCE(MAX(seq),0) AS n FROM topic_analysis_results WHERE owner=?").get(owner).n);
@@ -26,10 +26,10 @@ export function analysisCursor(store, owner, requested) {
 
 export function automaticTopicIds(store, owner, through, analysisThrough, runId = null) {
   const rows = store.db.prepare(`${activeResults}
-    SELECT DISTINCT l.topic_id FROM active r JOIN topic_analysis_links l ON l.owner=? AND l.result_seq=r.seq
+    SELECT DISTINCT l.topic_id,r.native FROM active r JOIN topic_analysis_links l ON l.owner=? AND l.result_seq=r.seq
     WHERE (? IS NULL OR r.run_id=?)`).all(...activeArgs(owner, through, analysisThrough), owner, runId, runId);
   const catalog = topicCatalog();
-  return [...new Set(rows.map(row => catalog.resolveId(row.topic_id)).filter(catalog.isEnabled))].sort();
+  return [...new Set(rows.map(row => row.native ? row.topic_id : catalog.resolveId(row.topic_id)).filter(catalog.hasEnabled))].sort();
 }
 
 // The second cursor pins interpretation, independently of the raw-fact cursor.
@@ -40,7 +40,10 @@ export function queryAutomaticTopic(store, owner, topicId, options) {
   const catalog = topicCatalog();
   const ids = JSON.stringify(catalog.isEnabled(topicId) ? catalog.idsFor(topicId) : []);
   const cte = `${activeResults},
-    links AS (SELECT * FROM topic_analysis_links WHERE owner=? AND topic_id IN (SELECT value FROM json_each(?))),
+    links AS (
+      SELECT l.* FROM topic_analysis_links l JOIN active r ON r.seq=l.result_seq
+      WHERE l.owner=? AND l.topic_id IN (SELECT value FROM json_each(?))
+        AND (NOT r.native OR l.topic_id=?)),
     questions AS (
       SELECT e.seq,e.body,e.question_id,u.status,r.seq AS result_seq,u.unit_id
       FROM active r JOIN topic_analysis_units u ON u.owner=? AND u.result_seq=r.seq AND u.kind='question'
@@ -69,7 +72,7 @@ export function queryAutomaticTopic(store, owner, topicId, options) {
       SELECT p.seq,p.body,p.result_seq,p.unit_id,l.quote FROM played p JOIN links l ON l.result_seq=p.result_seq AND l.unit_id=p.unit_id
       UNION
       SELECT t.seq,t.body,t.result_seq,t.unit_id,l.quote FROM tasks t JOIN links l ON l.result_seq=t.result_seq AND l.unit_id=t.unit_id)`;
-  const args = [...activeArgs(owner, through, analysisThrough), owner, ids, owner, from, until,
+  const args = [...activeArgs(owner, through, analysisThrough), owner, ids, catalog.resolveId(topicId), owner, from, until,
     owner, through, from, until, owner, through, from, until];
   const stats = store.db.prepare(`${cte} SELECT
     (SELECT COUNT(*) FROM questions) AS analyzed_questions,

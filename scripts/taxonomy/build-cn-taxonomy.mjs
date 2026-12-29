@@ -301,6 +301,7 @@ function compile(requireAll) {
     delete entry.prerequisites;
     delete entry.starterPromptsZh;
     delete entry.starterPromptsEn;
+    delete entry.coursePackId; // Learn-only links must not change Coach's catalog hash.
     return entry;
   });
   const files = {
@@ -343,7 +344,11 @@ function compile(requireAll) {
     }
   }
   files["metadata.json"] = json(metadata);
-  // Search-only data for Learn stays outside the shared Coach metadata.
+  // Learn-only lookup tables stay outside the shared Coach metadata.
+  maps["topic-course-packs.json"] = json({
+    catalog_commit: version,
+    packs: Object.fromEntries(enabled.filter(t => t.coursePackId).map(t => [t.id, t.coursePackId])),
+  });
   const keywords = Object.fromEntries(enabled.map(t => [t.id, t.keywords.filter(k => /\p{Script=Han}/u.test(k)).join(" ")]));
   maps["topic-keywords-zh.json"] = JSON.stringify(keywords) + "\n";
   return { files, maps, metadata, packCount };

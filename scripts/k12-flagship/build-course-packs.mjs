@@ -79,6 +79,9 @@ const validation = sha256(JSON.stringify([
   digest(ollManifest), digest(new URL(ollEntry)), digest(new URL("./sandbox-widget.js", ollEntry)),
   digest(new URL(import.meta.resolve("octos-lesson-language/core/sandbox-widget-check"))),
   digest(new URL(import.meta.resolve("octos-lesson-language/player"))),
+  digest(new URL(import.meta.resolve("octos-lesson-language/web-runtime"))),
+  digest(new URL(import.meta.resolve("octos-lesson-language/web-runtime/styles.css"))),
+  digest(new URL("./native-review.mjs", import.meta.url)),
   digest(new URL("./lesson.mjs", import.meta.url)), digest(new URL("./qa-pack.mjs", import.meta.url)),
 ]));
 
@@ -103,12 +106,30 @@ async function processCourse(course) {
   const lesson = () => inspectLesson(readFileSync(source));
   const state = ledger.packs[id] ??= { done: {}, attempts: 0 };
   const input = fixture ? digest(fixture.jsonl) : "coach";
-  const generationDigest = config => sha256(sha256(JSON.stringify([course, config, input])) + digest(source));
-  // Accept the previous ledger format once, provided all its inputs still match.
-  if (state.done.generate && existsSync(source)
-    && state.done.generate === generationDigest({ ollVersion: readJson(ollManifest).version, ...generator })) {
-    state.done.generate = generationDigest(generator);
+  const { order: _order, ...generationCourse } = course;
+  const generationDigest = (lessonHash, spec = generationCourse, config = generator) =>
+    sha256(sha256(JSON.stringify([spec, config, input])) + lessonHash);
+  function upgradeGenerationDigest() {
+    const saved = state.done.generate;
+    if (!saved || !existsSync(source)) return;
+    const lessonHash = digest(source);
+    const currentDigest = generationDigest(lessonHash);
+    if (saved === currentDigest) return;
+
+    // Both legacy formats included display order. Try the original 26 slots
+    // and the current position without rereading the lesson for each digest.
+    const legacyConfig = { ollVersion: readJson(ollManifest).version, ...generator };
+    const orders = [course.order, ...Array.from({ length: 26 }, (_, i) => i + 1)];
+    for (const order of orders) {
+      const spec = { ...course, order };
+      if (saved !== generationDigest(lessonHash, spec) && saved !== generationDigest(lessonHash, spec, legacyConfig)) continue;
+      state.done.generate = currentDigest;
+      saveJson(statusFile, ledger); // A fully cached resume skips every stage.
+      return;
+    }
   }
+  upgradeGenerationDigest();
+
   const jobs = {
     generate: () => generate(course, directory, options["coach-bin"], fixture),
     qa: () => reviewWidgets(lesson(), review, id),
@@ -117,7 +138,7 @@ async function processCourse(course) {
   };
   function output(stage) {
     switch (stage) {
-      case "generate": return generationDigest(generator);
+      case "generate": return generationDigest(digest(source));
       case "qa": return sha256(validation
         + digest(join(review, id + ".png")) + digest(join(review, id + ".json")));
       case "tts": {

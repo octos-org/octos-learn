@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError } from "./event-contract.mjs";
 import { buildAnalysisInput, validateAnalysisResult, analysisHash } from "./topic-analysis.mjs";
-import { TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
+import { CN_K12_CATALOG_HASHES, TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
 
 export const DEFAULT_DAILY_ANALYSIS_TASKS = 10;
 // Why a started analysis was set aside: a reply that is not JSON, a reply the
@@ -44,6 +44,11 @@ export function createAnalysisSchema(db) {
 export function enqueueAnalysis(store, owner, eventId, revision = 1) {
   const row = store.db.prepare("SELECT event_id,seq,run_id,session_id,kind FROM events WHERE owner=? AND event_id=?").get(owner, eventId);
   if (!row || (row.kind !== "question_submitted" && (row.kind !== "course_delivered" || !store.courseMaterial(owner, eventId)))) return;
+  // A receipt replay or backfill must not spend a second turn on an existing revision.
+  const existing = store.db.prepare(`SELECT id FROM topic_analysis_jobs WHERE owner=? AND source_event_id=?
+    AND rules_version=? AND taxonomy_sha256 IN (?,?) AND revision=?`)
+    .get(owner, eventId, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, revision);
+  if (existing) return existing.id;
   const id = analysisHash([owner, eventId, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, revision]);
   store.db.prepare(`INSERT OR IGNORE INTO topic_analysis_jobs(owner,id,source_event_id,source_seq,run_id,session_id,rules_version,taxonomy_sha256,revision)
     VALUES(?,?,?,?,?,?,?,?,?)`).run(owner, id, row.event_id, row.seq, row.run_id, row.session_id, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, revision);
@@ -70,8 +75,8 @@ export class TopicAnalysisStore {
     // taxonomy) can never run, so reporting them as pending would keep
     // clients retrying forever.
     return { ...this.settings(owner), states: this.db.prepare(`SELECT CASE WHEN state IN ('pending','leased','uncertain')
-        AND NOT ((rules_version=? OR octos_session_id IS NOT NULL) AND taxonomy_sha256=?)
-        THEN 'superseded' ELSE state END AS state,COUNT(*) AS count FROM topic_analysis_jobs WHERE owner=? GROUP BY 1`).all(TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, owner),
+        AND NOT ((rules_version=? OR octos_session_id IS NOT NULL) AND taxonomy_sha256 IN (?,?))
+        THEN 'superseded' ELSE state END AS state,COUNT(*) AS count FROM topic_analysis_jobs WHERE owner=? GROUP BY 1`).all(TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, owner),
       analysis_through: this.db.prepare("SELECT COALESCE(MAX(seq),0) AS n FROM topic_analysis_results WHERE owner=?").get(owner).n,
       quota_used: this.quotaUsed(owner) };
   }
@@ -103,9 +108,9 @@ export class TopicAnalysisStore {
       if (this.db.prepare("SELECT 1 FROM topic_analysis_jobs WHERE owner=? AND state='leased' AND lease_until>? AND (octos_session_id IS NULL OR octos_session_id<>?)")
         .get(owner, now, BACKGROUND_EXECUTION)) { this.db.exec("COMMIT"); return { tasks: [], reason: "active-task" }; }
       const quotaAvailable = this.quotaUsed(owner) < this.settings(owner).max_daily_tasks;
-      const job = quotaAvailable ? this.db.prepare(`SELECT * FROM topic_analysis_jobs WHERE owner=? AND rules_version=? AND taxonomy_sha256=?
+      const job = quotaAvailable ? this.db.prepare(`SELECT * FROM topic_analysis_jobs WHERE owner=? AND rules_version=? AND taxonomy_sha256 IN (?,?)
         AND octos_session_id IS NULL AND (state='pending' OR (state='leased' AND lease_until<=?)) ORDER BY source_seq,revision LIMIT 1`)
-        .get(owner, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, now) : undefined;
+        .get(owner, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, now) : undefined;
       if (!job) { this.db.exec("COMMIT"); return { tasks: [], ...(quotaAvailable ? {} : { reason: "daily-task-limit" }) }; }
       let input;
       try { input = job.input_json ? JSON.parse(job.input_json) : buildAnalysisInput(this.history, owner, job.source_event_id); }
@@ -186,8 +191,8 @@ export class TopicAnalysisStore {
   #setAside(owner, job, reason, detail) {
     const earlierFailure = this.db.prepare("SELECT 1 FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND error LIKE 'analysis-turn-failed%'").get(owner, job.source_event_id);
     this.db.prepare("UPDATE topic_analysis_jobs SET state='blocked',error=? WHERE owner=? AND id=?").run(detail ? `${reason}: ${detail}` : reason, owner, job.id);
-    const latest = this.db.prepare("SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256=?")
-      .get(owner, job.source_event_id, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256).n ?? job.revision;
+    const latest = this.db.prepare("SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256 IN (?,?)")
+      .get(owner, job.source_event_id, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES).n ?? job.revision;
     return Boolean(reason === "analysis-turn-failed" && !earlierFailure && enqueueAnalysis(this.history, owner, job.source_event_id, latest + 1));
   }
   /** Starts a claimed job as a background action: counts against the daily
@@ -252,8 +257,8 @@ export class TopicAnalysisStore {
   reanalyze(owner, eventId) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      const latest = this.db.prepare("SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256=?")
-        .get(owner, eventId, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256).n ?? 0;
+      const latest = this.db.prepare("SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256 IN (?,?)")
+        .get(owner, eventId, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES).n ?? 0;
       const id = enqueueAnalysis(this.history, owner, eventId, latest + 1);
       // Explicit reanalysis can replace an unresolved attempt. Otherwise its
       // conservative reconciliation would keep reclaiming the older job and

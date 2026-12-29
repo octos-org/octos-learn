@@ -15,9 +15,11 @@ import {
   embeddedCoursePackArchiveUrl,
   fetchCoursePackCatalog,
   getEmbeddedCoursePackCatalog,
+  hasGuestPreviewCapabilities,
   isCoursePackIdentity,
   isVoiceDigest,
   supportsCoursePackPlayer,
+  supportsGuestPreview,
 } from "./course-pack-catalog";
 import {
   deleteStoredCoursePack,
@@ -188,7 +190,6 @@ export async function loadPublishedCoursePack(
   const catalog = await getEmbeddedCoursePackCatalog(signal);
   throwIfAborted(signal);
   const embedded = catalog?.packs.find(entry => entry.packId === id && entry.version === version);
-  if (guestPreview && !embedded) throw new Error(tr("这节课暂时无法打开"));
   if (embedded && expectedDigest && embedded.archiveSha256 !== expectedDigest) {
     throw new Error(tr("课程实例锁定的版本与内置课程不一致"));
   }
@@ -205,6 +206,11 @@ export async function loadPublishedCoursePack(
   throwIfAborted(signal);
   const release = embedded ?? (await fetchCoursePackCatalog(signal)).packs.find(entry =>
     entry.packId === id && entry.version === version);
+  throwIfAborted(signal);
+  const hostedGuestPreview = guestPreview && !embedded;
+  if (hostedGuestPreview && (!release || !supportsGuestPreview(release))) {
+    throw new Error(tr("这节课暂时无法打开"));
+  }
   if (!release) throw new Error(tr("此课程版本不在当前公开目录中"));
   if (expectedDigest && release.archiveSha256 !== expectedDigest) {
     throw new Error(tr("课程实例锁定的版本与当前公开课程不一致"));
@@ -233,6 +239,9 @@ export async function loadPublishedCoursePack(
   const pack = await loadCoursePackArchive(archive);
   throwIfAborted(signal);
   validatePackIdentity(pack, id, version, release.archiveSha256);
+  if (hostedGuestPreview && !hasGuestPreviewCapabilities(pack.manifest.capabilities)) {
+    throw new Error(tr("这节课暂时无法打开"));
+  }
 
   const source = withTracks(playbackSource(id, pack), release);
   if (embedded) source.isEmbedded = true;

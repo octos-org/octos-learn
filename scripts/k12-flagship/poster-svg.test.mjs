@@ -4,9 +4,9 @@ import { posterSvg } from "./poster-svg.mjs";
 
 const courses = JSON.parse(readFileSync("scripts/k12-flagship/syllabus.json", "utf8"));
 
-it("draws a different self-contained XML diagram for each of the 26 lessons", () => {
+it("draws a different self-contained XML diagram for each of the 46 lessons", () => {
   const diagrams = new Set();
-  expect(courses).toHaveLength(26);
+  expect(courses).toHaveLength(46);
   for (const course of courses) {
     const svg = posterSvg(course);
     expect(svg).toContain('viewBox="0 0 1200 675"');

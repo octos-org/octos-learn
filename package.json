@@ -28,6 +28,7 @@
     "test:unit": "vitest run",
     "test:pipeline": "vitest run --config vitest.pipeline.config.ts",
     "test:byok": "node --test services/byok/*.test.mjs",
+    "test:course-packs": "node --test services/course-packs/server.test.mjs",
     "test:history": "node --test services/learning-history/*.test.mjs services/learner-lessons/*.test.mjs services/product-server.test.mjs",
     "byok:serve": "node services/byok/start.mjs",
     "test:unit:watch": "vitest",

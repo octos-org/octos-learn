@@ -35,7 +35,7 @@ describe("sandbox widget host policy", () => {
     expect(canEnableSandboxWidgets()).toBe(false);
   });
   it.each(["OctosNativeInk", "OctosNativeAudio", "OctosNativeByok", "OctosNativeTts",
-    "OctosNativeAsr", "OctosNativePose", "OctosNativeSound", "Capacitor", "Android"])("rejects the presence of %s", name => {
+    "OctosNativeAsr", "OctosNativePose", "OctosNativeSound", "__octosNativeHost", "Capacitor", "Android"])("rejects the presence of %s", name => {
     vi.stubGlobal(name, null);
     expect(canEnableSandboxWidgets()).toBe(false);
   });
@@ -46,5 +46,65 @@ describe("sandbox widget host policy", () => {
   it("rejects the Android DOM marker in a Web build", () => {
     document.documentElement.dataset.runtimePlatform = "android";
     expect(canEnableSandboxWidgets()).toBe(false);
+  });
+
+  const trusted = "https://learn.pitun.cc";
+  const marker = "__octosNativeBridgesIsolated";
+  function tvWindow(origin = trusted, top = true) {
+    const frame = { origin, top: {}, OctosNativeInk: {}, OctosNativeByok: {} };
+    if (top) frame.top = frame;
+    vi.stubGlobal("window", frame);
+    document.documentElement.dataset.runtimePlatform = "android";
+    vi.stubGlobal("navigator", { userAgent: "Android TV; wv)", userAgentData: { platform: "Android" } });
+    return frame;
+  }
+
+  it.each(["android", "production"])("enables isolated TV bridges in %s builds", mode => {
+    vi.stubEnv("MODE", mode);
+    const host = { isIsolated: vi.fn((token: string) => token === "valid") };
+    const frame = Object.assign(tvWindow(), { __octosNativeHost: host });
+    const rawHost = frame.__octosNativeHost;
+    Reflect.deleteProperty(frame, "__octosNativeHost");
+    Object.defineProperty(frame, marker, {
+      value: Object.freeze(() => rawHost.isIsolated("valid") === true),
+      writable: false, configurable: false,
+    });
+    expect("__octosNativeHost" in window).toBe(false);
+    expect(canEnableSandboxWidgets()).toBe(true);
+    expect(host.isIsolated).toHaveBeenCalledWith("valid");
+    host.isIsolated.mockReturnValueOnce(false);
+    expect(canEnableSandboxWidgets()).toBe(false);
+    Object.assign(frame, { __octosNativeHost: host });
+    expect(canEnableSandboxWidgets()).toBe(false);
+    expect(host.isIsolated).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a mutable true marker on the trusted Android top window", () => {
+    Object.assign(tvWindow(), { __octosNativeBridgesIsolated: true });
+    expect(canEnableSandboxWidgets()).toBe(false);
+  });
+  it.each([{ writable: true }, { configurable: true }])("rejects replaceable verifiers %o", flags => {
+    const verify = vi.fn(() => true);
+    Object.defineProperty(tvWindow(), marker, { value: verify, ...flags });
+    expect(canEnableSandboxWidgets()).toBe(false);
+    expect(verify).not.toHaveBeenCalled();
+  });
+  it.each([true, false, "true", () => "true", () => { throw new Error("Bridge unavailable"); }])(
+    "rejects invalid locked isolation markers and failed calls (%s)", value => {
+      Object.defineProperty(tvWindow(), marker, { value });
+      expect(canEnableSandboxWidgets()).toBe(false);
+    },
+  );
+  it("rejects inherited verifiers", () => {
+    Object.setPrototypeOf(tvWindow(), Object.defineProperty({}, marker, { value: () => true }));
+    expect(canEnableSandboxWidgets()).toBe(false);
+  });
+  it.each([
+    [trusted, false], ["null", true], ["https://learn.pitun.cc:8443", true], ["https://other.example", true],
+  ])("rejects isolation outside the trusted top window (origin %s, top %s)", (origin, top) => {
+    const verify = vi.fn(() => true);
+    Object.defineProperty(tvWindow(origin, top), marker, { value: verify });
+    expect(canEnableSandboxWidgets()).toBe(false);
+    expect(verify).not.toHaveBeenCalled();
   });
 });

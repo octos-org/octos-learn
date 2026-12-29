@@ -180,6 +180,16 @@ describe("CoursePack public catalog", () => {
     expect(compareCoursePackVersions("0.1.5-beta", "0.1.5")).toBeLessThan(0);
   });
 
+  it("orders prerelease identifiers numerically and uses ASCII precedence for text", () => {
+    const versions = ["alpha", "alpha.1", "alpha.beta", "rc.2", "rc.10", "rc.9007199254740993", "rc.A", "rc.a"];
+    for (let i = 1; i < versions.length; i++) {
+      const earlier = "1.0.0-" + versions[i - 1];
+      const later = "1.0.0-" + versions[i];
+      expect(compareCoursePackVersions(later, earlier)).toBeGreaterThan(0);
+      expect(compareCoursePackVersions(earlier, later)).toBeLessThan(0);
+    }
+  });
+
   it("selects only the latest version per course pack", () => {
     const baseEntry = sampleCatalog().packs[0]!;
     const v1 = { ...baseEntry, version: "0.1.4", title: "v0.1.4" };

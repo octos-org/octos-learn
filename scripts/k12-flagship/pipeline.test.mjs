@@ -24,7 +24,7 @@ const { afterEach, beforeEach, expect, it, vi } = await import("vitest");
 const { TEACHERS } = await import("../../src/learning/teachers/teachers");
 
 const syllabus = readJson("scripts/k12-flagship/syllabus.json");
-const course = syllabus[3];
+const course = syllabus.find(c => c.packId === "g4-inclusion-exclusion-venn");
 let root;
 beforeEach(() => {
   mkdirSync("scratch", { recursive: true });
@@ -37,16 +37,23 @@ afterEach(() => {
 
 it("locks all approved titles, grades, IDs, stages and voices in order", () => {
   expect(TEACHER_VOICES).toEqual(Object.fromEntries(TEACHERS.map(t => [t.id, t.voices["seed-tts-2.0"].id])));
-  expect(syllabus).toHaveLength(26);
-  expect(new Set(syllabus.map(row => row.packId)).size).toBe(26);
-  expect(syllabus.filter(c => c.featured).map(c => c.order)).toEqual([3, 8, 13, 20, 23, 24]);
+  expect(syllabus).toHaveLength(46);
+  expect(new Set(syllabus.map(row => row.packId)).size).toBe(syllabus.length);
+  expect(syllabus.filter(c => c.featured).map(c => [c.packId, c.order])).toEqual([
+    ["g4-chicken-rabbit", 23],
+    ["g5-sliding-curtain", 28],
+    ["g8-general-horse-shortest-path", 33],
+    ["g9-quadratic-triangle-area", 40],
+    ["g11-conic-eccentricity", 43],
+    ["g11-derivative-secant-tangent", 44],
+  ]);
   const titles = syllabus.map(c => [c.order, c.grade, c.title]);
-  expect(sha256(JSON.stringify(titles))).toBe("09c32851f5b4963db021d15ec9b46527f6c773646cf232f7242727b73d465b1f");
-  const labels = ["三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级", "高一", "高二", "高三"];
+  expect(sha256(JSON.stringify(titles))).toBe("3da9798ad57bf489610584220894256f34bc94ac1a10987863bd0d2be9ccc4df");
+  const labels = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级", "高一", "高二", "高三"];
   for (const [i, row] of syllabus.entries()) {
-    const n = labels.indexOf(row.gradeLabel) + 3;
-    const stage = i < 10 ? "primary" : i < 20 ? "middle" : "high";
-    expect(n).toBeGreaterThanOrEqual(3);
+    const n = labels.indexOf(row.gradeLabel) + 1;
+    const stage = n <= 6 ? "primary" : n <= 9 ? "middle" : "high";
+    expect(n).toBeGreaterThanOrEqual(1);
     expect(row).toMatchObject({ version: "1.0.0", locale: "zh-CN", subject: "math", order: i + 1,
       gradeStage: stage, grade: "grade-" + n, featured: expect.any(Boolean) });
     expect(row).not.toHaveProperty("teacherVoice");
@@ -54,7 +61,7 @@ it("locks all approved titles, grades, IDs, stages and voices in order", () => {
     expect(row.packId.startsWith("g" + n + "-")).toBe(true);
     expect(row.description.length).toBeGreaterThan(10);
     expect(row.topicCategory).toBeTruthy();
-    expect(row.learnerRequest).toMatch(/sandbox_widget.*拖/u);
+    expect(row.learnerRequest.trim().length).toBeGreaterThan(20);
     expect(row.topics.length).toBeGreaterThan(0);
   }
 });
@@ -111,6 +118,88 @@ const authoring = {
   close: { summary: "数一数。", focus: ["counter"] },
 };
 const source = normalizeAuthoringLesson(authoring, { lessonId: "count", boardId: "board", baseRevision: 0 }).map(event => JSON.stringify(event)).join("\r\n");
+
+const fraction = { kind: "component", content: { component: "math/fraction_parts@1", args: { numerator: 3, denominator: 4 } } };
+const line = { kind: "number_line", content: {
+  range: { min: 0, max: 4 }, ticks: { step: 1 }, points: [{ as: "three", value: 3 }],
+} };
+
+function lessonWith(...cards) {
+  const doc = structuredClone(authoring);
+  const [widget] = doc.steps[0].beats[0].actions;
+  doc.steps[0].beats = cards.map((card, i) => ({
+    key: "show" + i, say: "看第" + (i + 1) + "幅图。",
+    actions: [{ ...widget, ...card, as: i ? "card" + i : "counter" }],
+  }));
+  return normalizeAuthoringLesson(doc, { lessonId: "count", boardId: "board", baseRevision: 0 });
+}
+
+const jsonl = events => Buffer.from(events.map(event => JSON.stringify(event)).join("\n"));
+
+it("reviews native components and plugin cards at both sizes and round-trips a widget-free archive", async () => {
+  const bytes = jsonl(lessonWith(fraction, line));
+  const lesson = inspectLesson(bytes);
+  expect(lesson.widgets).toEqual([]);
+  await reviewWidgets(lesson, root, "native");
+  const report = readJson(join(root, "native.json"));
+  expect(report).toMatchObject({ errors: [], widgets: [], nativeComponents: [
+    { id: "count:node:counter", kind: "component", component: "math/fraction_parts@1" },
+    { id: "count:node:card1", kind: "number_line" },
+  ] });
+  for (const { renders } of report.nativeComponents) {
+    expect(renders.map(({ width, height }) => [width, height])).toEqual([[960, 600], [480, 362]]);
+    for (const render of renders) expect(render.visible).toBeGreaterThan(0);
+  }
+  const png = readFileSync(join(root, "native.png"));
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([960, 600]);
+  save(join(root, "lesson.jsonl"), bytes);
+  await narrate(lesson, course, root, "silent-fixture");
+  const pin = await buildArchive(course, root);
+  const pack = await verifyArchive(readFileSync(join(root, "archive.ocpack")));
+  expect(pack.archiveSha256).toBe(pin.archiveSha256);
+  expect(pack.manifest.requiredCapabilities).toEqual(lesson.requirements.requiredCapabilities);
+  expect(pack.manifest.requiredCapabilities).toContain("plugin:math/fraction-parts@1");
+  expect(pack.manifest.requiredCapabilities).not.toContain("node:sandbox_widget");
+  expect(Buffer.from(pack.files.get(pack.manifest.entry))).toEqual(bytes);
+});
+
+it("checks both renderers in mixed lessons and keeps the widget screenshot", async () => {
+  await reviewWidgets(inspectLesson(jsonl(lessonWith({}, fraction))), root, "mixed");
+  const report = readJson(join(root, "mixed.json"));
+  expect(report.errors).toEqual([]);
+  expect(report.widgets.map(entry => entry.progressAnimatedStates)).toEqual([["one"], ["one"]]);
+  expect(report.nativeComponents).toMatchObject([{ component: "math/fraction_parts@1" }]);
+  expect(report.nativeComponents[0].renders.map(r => r.width)).toEqual([960, 480]);
+  expect(readFileSync(join(root, "mixed.png")).readUInt32BE(20)).toBe(313 * 2);
+});
+
+it("rejects text alone during inspection and browser review", async () => {
+  const events = lessonWith({ kind: "text", role: "explanation", content: { text: "只有文字。" } });
+  expect(() => inspectLesson(jsonl(events))).toThrow("Missing visual teaching node");
+  await expect(reviewWidgets({ events }, root, "text")).rejects.toThrow("Missing visual teaching node");
+});
+
+it("rejects artifacts in a later native card even when another card rendered", async () => {
+  const bad = { ...fraction, content: { ...fraction.content, args: { ...fraction.content.args, label: "undefined" } } };
+  await expect(reviewWidgets(inspectLesson(jsonl(lessonWith(line, bad))), root, "bad"))
+    .rejects.toThrow(/card1 contains undefined/u);
+});
+
+it("rejects a native board.revise artifact even if the next beat fixes it", async () => {
+  const doc = structuredClone(authoring);
+  const [show] = doc.steps[0].beats;
+  Object.assign(show.actions[0], line);
+  for (const caption of ["undefined", "三"]) {
+    doc.steps[0].beats.push({
+      key: "update" + doc.steps[0].beats.length, say: "看数轴上的标注。",
+      actions: [{ do: "revise", target: "counter", reason: "更新标注", content: { ...line.content, caption } }],
+    });
+  }
+  const events = normalizeAuthoringLesson(doc, { lessonId: "count", boardId: "board", baseRevision: 0 });
+  const lesson = inspectLesson(jsonl(events));
+  await expect(reviewWidgets(lesson, root, "revised")).rejects.toThrow("Native card count:node:counter contains undefined");
+  expect(readJson(join(root, "revised.json")).nativeComponents[0].renders).toHaveLength(2);
+});
 
 it("only passes browser runtime variables to Chromium", async () => {
   const launch = vi.spyOn(chromium, "launch").mockResolvedValue({});
@@ -249,6 +338,8 @@ it("prepares local-only and HTTPS locks with metadata, enforcing bytes and diges
     const result = run(origin);
     expect(result.status, result.stderr).toBe(0);
     const { packs } = readJson(join(root, "public/course-packs/embedded/catalog.json"));
+    expect(readJson(join(root, "public/course-packs/embedded", pin.packId, pin.version, "manifest.json")))
+      .toMatchObject({ packId: pin.packId, version: pin.version });
     const { voices, ...metadata } = pin;
     expect(packs[0]).toMatchObject(metadata);
     for (const id of ["doudou", "sufei"]) {
@@ -474,10 +565,25 @@ function resumeFixture(script = "scripts/k12-flagship/build-course-packs.mjs") {
   return (stage = "all") => spawnSync(process.execPath, [
     script, "--stage", stage, "--resume", "--only", course.packId,
     "--offline-fixture-map", map, "--out-dir", root,
-  ], { encoding: "utf8", env: { PATH: process.env.PATH } });
+  ], { encoding: "utf8", env: {
+    PATH: process.env.PATH, TMPDIR: root, HOME: process.env.HOME,
+    PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH,
+  } });
 }
 
-it("reruns only offline QA and packing when the OLL pin or validation code changes", () => {
+it("resumes a pure component pack using the native screenshot and review digest", () => {
+  const invoke = resumeFixture();
+  save(join(root, "fixture.jsonl"), jsonl(lessonWith(fraction)));
+  const build = invoke();
+  expect(build.status, build.stderr).toBe(0);
+  expect(build.stdout).toContain("pack OK");
+  const resume = invoke();
+  expect(resume.status, resume.stderr).toBe(0);
+  expect(resume.stdout).toBe("");
+});
+
+function copyPipeline() {
+  copyFileSync("package.json", join(root, "package.json"));
   const scripts = "scripts/k12-flagship";
   const copy = join(root, scripts);
   mkdirSync(copy, { recursive: true });
@@ -486,6 +592,40 @@ it("reruns only offline QA and packing when the OLL pin or validation code chang
       copyFileSync(join(scripts, file), join(copy, file));
     }
   }
+  return copy;
+}
+
+it("resumes across syllabus reordering and upgrades both order-hashed ledgers without generating", () => {
+  const copy = copyPipeline();
+  const invoke = resumeFixture(join(copy, "build-course-packs.mjs"));
+  const path = join(root, "pipeline-status.json");
+  const run = () => {
+    const result = invoke("generate");
+    expect(result.status, result.stderr).toBe(0);
+    return result.stdout;
+  };
+  expect(run()).toContain("generate OK");
+  const ledger = readJson(path);
+  const state = ledger.packs[course.packId];
+  const current = state.done.generate;
+  saveJson(join(copy, "syllabus.json"), [{ ...course, order: 47 }]);
+  expect(run()).toBe("");
+  const adapter = sha256(readFileSync(join(copy, "generate.mjs")));
+  const ollVersion = readJson("node_modules/octos-lesson-language/package.json").version;
+  const input = sha256(source);
+  for (const [order, config] of [[1, { adapter }], [26, { ollVersion, adapter }]]) {
+    state.done.generate = sha256(sha256(JSON.stringify([{ ...course, order }, config, input])) + input);
+    expect(state.done.generate).not.toBe(current);
+    saveJson(path, ledger);
+    expect(run()).toBe("");
+    expect(readJson(path).packs[course.packId]).toMatchObject({ attempts: 1, done: { generate: current } });
+  }
+  saveJson(join(copy, "syllabus.json"), [{ ...course, learnerRequest: "changed" }]);
+  expect(run()).toContain("generate OK");
+});
+
+it("reruns only offline QA and packing when the OLL pin or validation code changes", () => {
+  const copy = copyPipeline();
   const invoke = resumeFixture(join(copy, "build-course-packs.mjs"));
   const pin = sha => saveJson(join(root, "package.json"), {
     dependencies: { "octos-lesson-language": "github:example/oll#" + sha },
@@ -500,7 +640,7 @@ it("reruns only offline QA and packing when the OLL pin or validation code chang
   expect(run()).toEqual([]);
   pin("b".repeat(40));
   expect(run()).toEqual(["qa", "pack"]);
-  for (const file of ["lesson.mjs", "qa-pack.mjs"]) {
+  for (const file of ["lesson.mjs", "qa-pack.mjs", "native-review.mjs"]) {
     const path = join(copy, file);
     save(path, readFileSync(path, "utf8") + "\n");
     expect(run()).toEqual(["qa", "pack"]);

@@ -8,13 +8,18 @@ export const COURSE_COLLECTIONS = localizedCatalog([
   { id: "multivariable-calculus", title: "用截面理解多元函数", level: "大学微积分", description: "从三维曲面的截面入手，逐步认识等高线、偏导数与鞍点。", cover: "surface", packIds: ["surface-paraboloid-level-sets", "surface-partial-derivative-slice", "surface-saddle-point-analysis"] },
 ]);
 
+const assigned = new Set(COURSE_COLLECTIONS.flatMap(group => group.packIds));
+
+export function inCourseCollection(pack: CoursePackCatalogEntry) {
+  return assigned.has(pack.packId);
+}
+
 export function groupCoursePacks(packs: CoursePackCatalogEntry[]) {
   const byId = new Map(packs.map(pack => [pack.packId, pack]));
-  const assigned = new Set(COURSE_COLLECTIONS.flatMap(group => group.packIds));
   const groups = COURSE_COLLECTIONS.map(group => ({ ...group,
     packs: group.packIds.flatMap(id => byId.has(id) ? [byId.get(id)!] : []),
   }));
-  const remaining = packs.filter(pack => !assigned.has(pack.packId));
+  const remaining = packs.filter(pack => !inCourseCollection(pack));
   if (remaining.length) groups.push({ id: "other", title: tr("其他课程"), level: tr("探索学习"), description: tr("更多可以独立学习的互动课程。"), cover: "linear", packIds: remaining.map(p => p.packId), packs: remaining });
   return groups.filter(group => group.packs.length > 0);
 }
