@@ -191,12 +191,13 @@ export function OllCourseOutline({
                         {expanded ? (
                           <ol className="oll-course-beats">
                             {step.beats.map((beat, beatIndex) => {
-                              const beatTitle = lessonPlainText(beat.title);
                               const beatState = itemState(
                                 beat,
                                 runtime.currentBeatId,
                                 runtime.cursor,
                               );
+                              const preview = beatState === "upcoming" ? tr("未播放片段") : beat.title;
+                              const beatTitle = beatState === "upcoming" ? `${preview} ${beatIndex + 1}` : lessonPlainText(preview);
                               return (
                                 <li className={`is-${beatState}`} key={beat.id}>
                                   <button
@@ -210,7 +211,7 @@ export function OllCourseOutline({
                                     aria-label={tr("查看讲解片段：{{v0}}", { v0: beatTitle })}
                                   >
                                     <span>{beatIndex + 1}</span>
-                                    <b><LessonText text={beat.title} /></b>
+                                    <b><LessonText text={preview} /></b>
                                   </button>
                                   <button
                                     type="button"

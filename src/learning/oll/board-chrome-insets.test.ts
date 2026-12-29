@@ -15,11 +15,11 @@ describe("teaching camera range", () => {
 
 it("switches guest composition, insets and camera together across the compact breakpoint", () => {
   expect(teachingLayout(844, 390, true)).toEqual({
-    compact: true, compactGuest: true, teachingWidth: 1300, readingScale: .55, cameraFloor: .45,
+    compact: true, compactGuest: true, teachingWidth: 1300, readingScale: .55, cameraFloor: .45, planningScale: .55,
   });
   expect(teachingLayout(390, 844, true)).toMatchObject({ teachingWidth: 480, cameraFloor: .45 });
   expect(teachingLayout(900, 540, true).compactGuest).toBe(true);
   expect(teachingLayout(960, 540, true)).toEqual({
-    compact: false, compactGuest: false, teachingWidth: 896, readingScale: .9, cameraFloor: .9,
+    compact: false, compactGuest: false, teachingWidth: 896, readingScale: .9, cameraFloor: .9, planningScale: .72,
   });
 });

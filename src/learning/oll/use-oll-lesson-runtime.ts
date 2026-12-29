@@ -35,6 +35,7 @@ import {
   type PlaybackFailure,
   type PhaseTransition,
   type StageMediaClock,
+  type TeachingProjection,
 } from "octos-lesson-language/web-runtime";
 
 export interface OllLessonTopicDefinition {
@@ -100,6 +101,11 @@ export interface OllLessonRuntimeController {
   spotlightTargets: string[];
   /** Cards the current Step wrote before the current Beat (camera context). */
   stepContextTargets: string[];
+  /**
+   * The delivered Steps projected ahead of playback, for the board's layout only (OLL decision 0050); the same array
+   * until another Step arrives. Read when planning is on: nothing is projected otherwise.
+   */
+  readTeachingSteps(): TeachingProjection;
   activeSpeech: string;
   /** Whether the current Beat speaks and has played every action timed with its speech, until the Beat ends. */
   beatSpeechActionsPlayed: boolean;
@@ -883,6 +889,7 @@ export function useOllLessonRuntime({
     compositionTargets: snapshot.compositionTargets,
     spotlightTargets: snapshot.spotlightTargets,
     stepContextTargets: snapshot.stepContextTargets,
+    readTeachingSteps: () => session.teachingSteps,
     activeSpeech: session.activePhaseTransition ? "" : projection.current_narration?.text ?? "",
     beatSpeechActionsPlayed: beatSpeechActionsPlayed(session.operations, projection.cursor, projection.current_beat_id),
     nextNarration,

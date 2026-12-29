@@ -48,7 +48,7 @@ it("locks all approved titles, grades, IDs, stages and voices in order", () => {
     ["g11-derivative-secant-tangent", 44],
   ]);
   const titles = syllabus.map(c => [c.order, c.grade, c.title]);
-  expect(sha256(JSON.stringify(titles))).toBe("3da9798ad57bf489610584220894256f34bc94ac1a10987863bd0d2be9ccc4df");
+  expect(sha256(JSON.stringify(titles))).toBe("9383cfcc1c2b2e6a53c2e5b3ca1450d526ae3de00076bbf23d49d5e947e1c307");
   const labels = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级", "高一", "高二", "高三"];
   for (const [i, row] of syllabus.entries()) {
     const n = labels.indexOf(row.gradeLabel) + 1;

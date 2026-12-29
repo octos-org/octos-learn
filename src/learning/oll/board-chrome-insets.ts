@@ -84,5 +84,8 @@ export function teachingLayout(width: number, height: number, guest: boolean, an
     teachingWidth: phoneLandscape ? 1300 : Math.max(480, Math.min(1300, width - 64)),
     readingScale: phoneLandscape ? .55 : teachingReadingScale(android),
     cameraFloor: compactGuest ? .45 : teachingCameraFloor(android),
+    // The smallest scale a planned Step may be read at. A meeting display keeps its reading scale; a phone is held
+    // close and has no room for more.
+    planningScale: compactGuest ? .55 : android ? teachingReadingScale(true) : .72,
   };
 }

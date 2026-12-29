@@ -79,6 +79,7 @@ import { answerWaitsOnCardTask, isAnswerTask, lastAnswerMistake, visibleAnswerTa
 import { cardTaskHowTo } from "./card-task-how-to";
 import { cardTaskHintFromStart } from "./card-task-hint";
 import { keepBoardUnscrolled } from "./board-scroll-lock";
+import { keepPanFromSelecting } from "./board-text-selection";
 import { dockAnchor } from "./result-dock";
 import { NATURAL_SIZE_CAMERA_FLOOR, NATURAL_SIZE_CARD_KINDS, cardAnswerRowSelector, naturalSizeCardFrame } from "./natural-size-card-frame";
 import { visibleReflections } from "./visible-reflections";
@@ -125,7 +126,8 @@ import {
 import type {
   OllLessonRuntimeController,
 } from "./use-oll-lesson-runtime";
-import { buildInteractionClusters } from "./interaction-clusters";
+import { buildInteractionClusters, type InteractionClusterTopic } from "./interaction-clusters";
+import { plannedControlHeights, stepPlanningEnabled, useInkLayout, usePlanningScreen } from "./step-planning";
 import { courseControlLabelWidth, formatCourseControlValue } from "./course-control-format";
 import {
   WhiteboardLoadingBlock,
@@ -620,13 +622,17 @@ function learningBoardInsets(viewport: HTMLElement): ViewportInsets & {
       : [];
   });
   const bands = boardChromeInsets(viewportRect.width, viewportRect.height, chrome);
+  // Captions are transient. Reserve their maximum footprint even between utterances so they never
+  // move cards or make the camera chase the teacher. The host CSS defines the matching band.
+  const captionBand = viewport.hasAttribute("data-step-planning") && !embedded
+    ? parseFloat(getComputedStyle(viewport).getPropertyValue("--oll-caption-clearance")) || 0 : 0;
   return {
     // Desktop keeps a modest band for the dock area as a floor; Android's
     // bands come only from its actual chrome so a 540px display is not
     // double-counted. Both layout and camera use these same insets.
     top: Math.round(Math.max(guest ? 56 : embedded ? 12 : androidRuntime ? 0 : compact ? 78 : 92, bands.top)),
     right: embedded ? 12 : androidRuntime ? 0 : compact ? 18 : 28,
-    bottom: Math.round(Math.max(guest ? 60 : embedded ? 12 : androidRuntime ? 0 : compact ? 180 : 120, bands.bottom)),
+    bottom: Math.round(Math.max(guest ? 60 : embedded ? 12 : androidRuntime ? 0 : compact ? 180 : 120, bands.bottom, captionBand)),
     left: embedded ? 12 : androidRuntime ? 0 : compact ? 18 : 28,
     ...(androidRuntime || embedded || guest ? { focusMargin: 24 } : {}),
     occlusions: bands.occlusions,
@@ -1279,7 +1285,7 @@ export function LearningWhiteboard({
     top: 120,
   });
   const [teachingWidth, setTeachingWidth] = useState(1300);
-  const [teachingViewport, setTeachingViewport] = useState<{width:number; height:number; insets:ViewportInsets; readingScale:number} | null>(null);
+  const [teachingViewport, setTeachingViewport] = useState<{width:number; height:number; insets:ViewportInsets; readingScale:number; planningScale:number} | null>(null);
   const [courseGeometryRevision, setCourseGeometryRevision] = useState(0);
   const automaticOverviewRef = useRef<string | null>(null);
   const lastOverviewFrameRef = useRef("");
@@ -1790,6 +1796,26 @@ export function LearningWhiteboard({
     return typeof anchor === "string" && dockAnchor(runtime?.board, topic.closeFocus, anchor) === id ? [[anchor, id]] : [];
   })));
   const resultDocks = useMemo(() => Object.fromEntries(JSON.parse(resultDockKey) as Array<[string, string]>) as Record<string, string>, [resultDockKey]);
+  // Whole-Step planning (OLL decision 0050): off unless the build turns it on, or handwriting was made on a planned board.
+  const planningScreen = usePlanningScreen(teachingViewport, Boolean(runtime?.board));
+  const inkLayout = useInkLayout({
+    enabled: stepPlanningEnabled(), sessionId: inkSessionId, mergeSourceId: inkMergeSourceSessionId,
+    hasInk: inkAvailable && !worksheetInkActive && inkState.component_count > 0, screen: planningScreen,
+  });
+  const teachingSteps = inkLayout.planned ? runtime?.readTeachingSteps() : undefined;
+  const planningTopicsKey = Array.isArray(teachingSteps) ? JSON.stringify(presentationTopics.map(({ id, nodeIds, variableAliases }) => ({ id, nodeIds, variableAliases }))) : "";
+  const plannedControls = useMemo(() => {
+    if (!Array.isArray(teachingSteps)) return {};
+    try {
+      return plannedControlHeights(teachingSteps, JSON.parse(planningTopicsKey) as InteractionClusterTopic[], runtimeRegionIdForTopic);
+    } catch {
+      return null;
+    }
+  }, [teachingSteps, planningTopicsKey, runtimeRegionIdForTopic]);
+  const planningScale = teachingViewport?.planningScale;
+  const planningFor = useCallback((topicId: string): Pick<RegionLayoutConstraint, "planning"> => inkLayout.planned && inkLayout.screen && planningScale ? {
+    planning: { minimumScale: planningScale, screen: inkLayout.screen, controls: plannedControls?.[runtimeRegionIdForTopic(topicId)] ?? {} },
+  } : {}, [inkLayout, planningScale, plannedControls, runtimeRegionIdForTopic]);
   const regionLayoutConstraints = useMemo(() => Object.fromEntries(
     (runtime?.outline ?? []).flatMap((topic) => {
       const region = topic.questionId
@@ -1837,6 +1863,7 @@ export function LearningWhiteboard({
           flow: "teaching",
           nodeSections: topic.nodeSections,
           plannedSteps: topic.plannedSteps,
+          ...planningFor(topic.id),
           ...(teachingViewport ? { composition: {...teachingViewport, mode: regionLayoutMode} } : {}),
           reservedWidth: Math.min(teachingWidth, Math.max(
             MINIMUM_COURSE_READING_WIDTH,
@@ -1862,8 +1889,9 @@ export function LearningWhiteboard({
         x: region.origin.x + COURSE_RUNTIME_OFFSET_X,
         y: region.origin.y,
         flow: "teaching",
-          nodeSections: topic.nodeSections,
-          plannedSteps: topic.plannedSteps,
+        nodeSections: topic.nodeSections,
+        plannedSteps: topic.plannedSteps,
+        ...planningFor(topic.id),
         ...(teachingViewport ? { composition: {...teachingViewport, mode: regionLayoutMode} } : {}),
         reservedWidth: Math.min(teachingWidth, Math.max(
           MINIMUM_COURSE_READING_WIDTH,
@@ -1881,6 +1909,7 @@ export function LearningWhiteboard({
     teachingViewport,
     regionLayoutMode,
     portableCourseRegion,
+    planningFor,
     questions,
     worksheetSheet,
     runtime?.outline,
@@ -3629,6 +3658,10 @@ export function LearningWhiteboard({
   }, [playbackSpeed]);
 
   useEffect(() => {
+    mountedRef.current?.view.setTeachingSteps(plannedControls === null ? "projection-error" : teachingSteps ?? []);
+  }, [enhancementLayer, teachingSteps, plannedControls]);
+
+  useEffect(() => {
     const mounted = mountedRef.current;
     if (!mounted) return;
     const { view } = mounted;
@@ -4418,8 +4451,12 @@ export function LearningWhiteboard({
       const reading = naturalSizeAlign === "bottom" && answerRow.length && openBox && input && below.length
         ? { top: worldY(element!, card, Math.min(...answerRow)) - EDGE_PAD, bottom: worldY(openBox, below.at(-1)!, input.getBoundingClientRect().bottom) + EDGE_PAD }
         : undefined;
+      // A planned board (decision 0050) opens an answer beside its card when a later card is right under it.
+      const last = below.at(-1);
+      const answerColumn = last && last.x >= card.x + card.width
+        ? { x: card.x, width: last.x + last.width - card.x } : { x: card.x, width: card.width };
       const framed = reading && reading.bottom > reading.top
-        ? { rect: { x: card.x, y: reading.top, width: card.width, height: reading.bottom - reading.top }, below: [], align: naturalSizeAlign }
+        ? { rect: { ...answerColumn, y: reading.top, height: reading.bottom - reading.top }, below: [], align: naturalSizeAlign }
         : { rect: card, below, align: naturalSizeAlign };
       const accepted = cameraControllerRef.current?.request({
         source: "card-task",
@@ -4477,6 +4514,13 @@ export function LearningWhiteboard({
 
   useEffect(() => {
     const viewport = viewportRef.current;
+    return viewport
+      ? keepPanFromSelecting(viewport, () => mountedRef.current?.view.isGestureActive() ?? false)
+      : undefined;
+  }, []);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
     if (!viewport || typeof ResizeObserver === "undefined") return;
     const root = viewport.closest(".learning-workspace") ?? viewport.parentElement;
     let animationFrame = 0;
@@ -4487,12 +4531,12 @@ export function LearningWhiteboard({
         animationFrame = 0;
         const mounted = mountedRef.current;
         if (!mounted) return;
-        const { teachingWidth, readingScale, cameraFloor } = viewportLayout(viewport);
+        const { teachingWidth, readingScale, planningScale, cameraFloor } = viewportLayout(viewport);
         mounted.view.setAutomaticCameraMinimumScale(cameraFloor);
         if (viewport.clientWidth > 0) setTeachingWidth(teachingWidth);
         const insets = learningBoardInsets(viewport);
         if (viewport.clientWidth > 0 && viewport.clientHeight > 0) {
-          const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale};
+          const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale,planningScale};
           setTeachingViewport(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);
         }
         const signature = JSON.stringify(insets);
@@ -4562,6 +4606,7 @@ export function LearningWhiteboard({
         className="learning-oll-board"
         data-testid="oll-lesson-board"
         data-embedded-lesson={embedded ? "" : undefined}
+        data-step-planning={inkLayout.planned ? "" : undefined}
         aria-label={tr("OLL 无限白板")}
       />
       {dockedKeptCourse ? <style>{dockedDimmingCss(".learning-oll-board-shell", dockedKeptCourse)}</style> : null}
