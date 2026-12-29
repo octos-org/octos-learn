@@ -2452,7 +2452,8 @@
         "Why do we time short races in seconds instead of minutes?",
         "How many minutes and seconds are in a 95-second song?",
         "How long is it from 9:59:30 to 10:00:05?"
-      ]
+      ],
+      "coursePackId": "g3-seconds"
     },
     {
       "id": "cn:math:g3:estimate",
@@ -2518,7 +2519,8 @@
         "How can I check if I have enough for books without finding the exact total?",
         "Treat 370 and 260 as groups of ten. How many in all?",
         "Two teams have 189 and 204 people. Can you prove that 400 seats are enough?"
-      ]
+      ],
+      "coursePackId": "g3-estimate"
     },
     {
       "id": "cn:math:g3:metric",
@@ -2584,7 +2586,8 @@
         "Why use the tiny marks on a ruler to measure a coin's thickness?",
         "How many millimeters are in 3 decimeters and 5 centimeters?",
         "A path is two kilometers long. After walking 850 meters, how many meters remain?"
-      ]
+      ],
+      "coursePackId": "g3-metric"
     },
     {
       "id": "cn:math:g3:tonnes",
@@ -2650,7 +2653,8 @@
         "Why are truck loads given in tonnes?",
         "Take 500 kg from two tonnes of apples. How many kilograms remain?",
         "Can a three-tonne truck carry two loads of 1,600 kg together?"
-      ]
+      ],
+      "coursePackId": "g3-tonnes"
     },
     {
       "id": "cn:math:g3:long-sums",
@@ -2716,7 +2720,8 @@
         "How do I regroup across zeros when giving away boxes from a stock of 1,000?",
         "Subtract 479 from 806 in columns. What do you do with the zero tens?",
         "How can subtraction uncover a missed carry in 587 plus 698?"
-      ]
+      ],
+      "coursePackId": "g3-long-sums"
     },
     {
       "id": "cn:math:g3:multiplicative-comparison",
@@ -2782,7 +2787,8 @@
         "If there are three more red flowers than yellow ones, is that always three times as many?",
         "There are four blue beads and sixteen white ones. How many times as many are white?",
         "One box has six pencils. A second has three more than twice as many. How many is that?"
-      ]
+      ],
+      "coursePackId": "g3-multiplicative-comparison"
     },
     {
       "id": "cn:math:g3:single-product",
@@ -2848,7 +2854,8 @@
         "About how many bottles are in four cases of 108 bottles each?",
         "Multiply 307 by 6 in columns. Which digit goes in the tens place?",
         "If a number has a zero in the middle, must its product with a single digit have a zero too?"
-      ]
+      ],
+      "coursePackId": "g3-single-product"
     },
     {
       "id": "cn:math:g3:perimeter",
@@ -2919,7 +2926,8 @@
         "Why count both the length and width twice for a ribbon around a frame?",
         "How far is it around a card 8 cm long and 5 cm wide?",
         "A 24 cm wire forms a square. How long is each side?"
-      ]
+      ],
+      "coursePackId": "g3-perimeter"
     },
     {
       "id": "cn:math:g3:fractions",
@@ -2985,7 +2993,8 @@
         "If equal cakes are cut into more equal pieces, does each piece get bigger?",
         "Shade three eighths of a sheet and then two more eighths. What fraction is shaded?",
         "How many more sweets are in a third of 12 than in a quarter of 12?"
-      ]
+      ],
+      "coursePackId": "g3-fractions"
     },
     {
       "id": "cn:math:g3:sets",
@@ -3046,7 +3055,8 @@
         "How often should someone in both choir and dance be counted in the total?",
         "Draw overlapping circles for ball players 1, 2, 3 and chess players 2, 4.",
         "Two clubs have five members each. What are the smallest and largest possible totals?"
-      ]
+      ],
+      "coursePackId": "g3-sets"
     },
     {
       "id": "cn:math:g3:perimeter-translation",
@@ -3174,7 +3184,8 @@
         "Facing the rising sun in the morning, roughly which way does my left hand point?",
         "On a north-up map, which direction is the top right?",
         "I go north and then southeast to school. Which way do I walk back?"
-      ]
+      ],
+      "coursePackId": "g3-directions"
     },
     {
       "id": "cn:math:g3:single-division",
@@ -3245,7 +3256,8 @@
         "How many digits will the answer have if we share just over 800 books among four classes?",
         "Divide 612 by 3. Why does the quotient need a zero in the tens place?",
         "Pack 725 beads six per bag. How can you check your quotient and remainder?"
-      ]
+      ],
+      "coursePackId": "g3-single-division"
     },
     {
       "id": "cn:math:g3:double-table",
@@ -3305,7 +3317,8 @@
         "How can we show two classes' favorite fruits in one table?",
         "Class A has 8 apple and 6 pear votes. Class B has 5 apple and 9 pear votes. Can you make a table?",
         "What should you check before combining surveys that list choices in different orders?"
-      ]
+      ],
+      "coursePackId": "g3-double-table"
     },
     {
       "id": "cn:math:g3:two-product",
@@ -3371,7 +3384,8 @@
         "How can I count all the seats in a hall with over twenty equal rows?",
         "Set up column multiplication for 13 rows of 24 seats.",
         "What goes wrong if you line up both partial products on the right for 32 times 21?"
-      ]
+      ],
+      "coursePackId": "g3-two-product"
     },
     {
       "id": "cn:math:g3:area",
@@ -3437,7 +3451,8 @@
         "Do I measure the same thing for covering a desk and taping its edge?",
         "How many square-centimeter tiles cover a square one decimeter on each side?",
         "A meter is 100 centimeters. Is a square meter 100 square centimeters?"
-      ]
+      ],
+      "coursePackId": "g3-area"
     },
     {
       "id": "cn:math:g3:rect-area",
@@ -3503,7 +3518,8 @@
         "Why can I find how much floor a rug covers from just its length and width?",
         "Find the area of a card measuring 9 cm by 6 cm.",
         "Do all rectangles with a perimeter of 16 cm have the same area?"
-      ]
+      ],
+      "coursePackId": "g3-rect-area"
     },
     {
       "id": "cn:math:g3:calendar",
@@ -3582,7 +3598,8 @@
         "Does a ticket marked 18:00 leave in the morning or afternoon?",
         "Count both endpoints. How many days run from April 29 to May 2?",
         "A train leaves at 22:00 and arrives at 06:00 the next morning. How long is the ride?"
-      ]
+      ],
+      "coursePackId": "g3-calendar"
     },
     {
       "id": "cn:math:g3:tenths",
@@ -3648,7 +3665,8 @@
         "A price tag says 3.5 yuan. How much does the 5 stand for?",
         "Write 1 meter and 6 decimeters as a decimal in meters.",
         "Can five yuan pay for stationery costing 2.8 yuan and 1.5 yuan?"
-      ]
+      ],
+      "coursePackId": "g3-tenths"
     },
     {
       "id": "cn:math:g3:outfits",
@@ -3714,7 +3732,8 @@
         "With three pairs of pants that match a new shirt, how many outfits does the shirt add?",
         "Pick one of three breads and one of four drinks. How many breakfasts are possible?",
         "With two shirts and three pairs of pants, one pairing is forbidden. How many outfits remain?"
-      ]
+      ],
+      "coursePackId": "g3-outfits"
     },
     {
       "id": "cn:math:g3:tree-planting",
@@ -3846,7 +3865,8 @@
         "Can you recover my starting number if I tell you the steps and the result?",
         "Multiply a number by three and add six to get 30. What was the number?",
         "I eat half a bag of sweets, then two more, leaving six. How many were in the bag?"
-      ]
+      ],
+      "coursePackId": "g3-working-backward"
     },
     {
       "id": "cn:math:g4:large-numbers",

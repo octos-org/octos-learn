@@ -1,5 +1,7 @@
 import { createHash, webcrypto } from "node:crypto";
 import { renderHook, waitFor } from "@testing-library/react";
+import { showcaseEntry } from "@/test/showcase-catalog";
+import { getTeacher } from "../teachers/teachers";
 import { useCoursePackNarration } from "./use-course-pack";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LoadedCoursePack } from "octos-course-library/browser";
@@ -234,6 +236,89 @@ describe("CoursePack loader", () => {
       archiveSha256: "b".repeat(64),
     });
     await expect(loadPublishedCoursePack("grade-3-math", "1.0.0")).rejects.toThrow(/摘要/u);
+  });
+
+  describe("server-hosted guest preview", () => {
+    const entry = showcaseEntry("g3-seconds", "1.0.0");
+    const release = { ...entry, capabilities: { ...entry.capabilities, liveAi: "none" } };
+    const open = () => loadPublishedCoursePack(entry.packId, entry.version, undefined, undefined, true);
+    function host(packs: unknown[], assets = new Map<string, string>()) {
+      const request = vi.fn(async (url: string) => {
+        if (url === "/api/learn/course-packs") return Response.json({ schemaVersion: 1, generatedAt: "fixture", packs });
+        if (url === entry.archiveUrl) return new Response(new ArrayBuffer(entry.archiveBytes));
+        if (assets.has(url)) return new Response(assets.get(url));
+        return new Response(null, { status: 404 });
+      });
+      vi.stubGlobal("fetch", request);
+      library.load.mockResolvedValue({ ...pack(), archiveSha256: entry.archiveSha256,
+        manifest: { ...pack().manifest, ...release } });
+      return request;
+    }
+
+    afterEach(() => {
+      expect(storage.read).not.toHaveBeenCalled();
+      expect(storage.write).not.toHaveBeenCalled();
+      expect(storage.remove).not.toHaveBeenCalled();
+    });
+
+    it.each(["doudou", "sufei"] as const)("plays the verified archive and the hosted %s recording", async teacherId => {
+      vi.stubGlobal("crypto", webcrypto);
+      const hash = (data: string) => createHash("sha256").update(data).digest("hex");
+      const base = `/api/learn/course-packs/${entry.packId}/${entry.version}/voices/${teacherId}/`;
+      const manifestUrl = base + "manifest.json";
+      const audio = "clip-" + teacherId;
+      const body = JSON.stringify({
+        schemaVersion: 1, teacherId, voiceId: getTeacher(teacherId).voices["seed-tts-2.0"]!.id,
+        segments: [{ beatId: "beat-1", textSha256: "0".repeat(64), file: "segments/1.mp3",
+          durationMs: 1789, bytes: audio.length, sha256: hash(audio) }],
+      });
+      const voiceTracks = { [teacherId]: { manifestUrl, manifestSha256: hash(body) } };
+      const request = host([{ ...release, defaultTeacher: "alan", voiceTracks }],
+        new Map([[manifestUrl, body], [base + "segments/1.mp3", audio]]));
+      const source = await open();
+      expect(source.isEmbedded).toBeFalsy();
+      expect(source.pack.archiveSha256).toBe(entry.archiveSha256);
+      expect(request).toHaveBeenCalledWith(entry.archiveUrl, expect.objectContaining({ cache: "no-store" }));
+      const recording = await coursePackRecording(source, teacherId, "beat-1", new AbortController().signal);
+      expect(recording).toMatchObject({ teacherId, durationMs: 1789, audio: { size: audio.length } });
+    });
+
+    it.each([
+      ["missing", []],
+      ["unrecommended", [{ ...release, recommended: false }]],
+      ["unsupported player", [{ ...release, minimumPlayerVersion: "999.0.0" }]],
+      ["optional AI", [entry]],
+      ["required AI", [{ ...release, capabilities: { ...release.capabilities, liveAi: "required" } }]],
+      ["no offline playback", [{ ...release, capabilities: { ...release.capabilities, offlinePlayback: false } }]],
+      ["no offline narration", [{ ...release, capabilities: { ...release.capabilities, offlineNarration: false } }]],
+    ] as const)("rejects %s before downloading the archive", async (_reason, packs) => {
+      const request = host([...packs]);
+      await expect(open()).rejects.toThrow();
+      expect(request.mock.calls.map(([url]) => url)).toEqual(["/course-packs/embedded/catalog.json", "/api/learn/course-packs"]);
+      expect(library.load).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { liveAi: "optional" },
+      { liveAi: "required" },
+      { offlinePlayback: false },
+      { offlineNarration: false },
+    ])("rejects a decoded manifest contradicting the eligible catalog with %o", async mismatch => {
+      host([release]);
+      library.load.mockResolvedValueOnce({
+        archiveSha256: release.archiveSha256,
+        manifest: { ...release, capabilities: { ...release.capabilities, ...mismatch } },
+      });
+
+      await expect(open()).rejects.toThrow("这节课暂时无法打开");
+      expect(library.load).toHaveBeenCalledOnce();
+    });
+
+    it.each([{ archiveBytes: 1 }, { archiveSha256: "b".repeat(64) }])("rejects a mismatched archive pin %o", async pin => {
+      const request = host([{ ...release, ...pin }]);
+      await expect(open()).rejects.toThrow();
+      expect(request).toHaveBeenCalledWith(entry.archiveUrl, expect.anything());
+    });
   });
 
   it("loads an embedded archive from APK assets without persisting a duplicate", async () => {

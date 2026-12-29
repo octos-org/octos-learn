@@ -316,6 +316,18 @@ export function supportsCoursePackPlayer(minimumVersion: string): boolean {
   return true;
 }
 
+export function hasGuestPreviewCapabilities(capabilities: CoursePackCatalogEntry["capabilities"]): boolean {
+  return capabilities.offlinePlayback === true
+    && capabilities.offlineNarration === true
+    && capabilities.liveAi === "none";
+}
+
+/** Public releases can be previewed without an account only as self-contained lessons. */
+export function supportsGuestPreview(release: CoursePackCatalogEntry): boolean {
+  return release.recommended && hasGuestPreviewCapabilities(release.capabilities)
+    && supportsCoursePackPlayer(release.minimumPlayerVersion);
+}
+
 export function compareCoursePackVersions(a: string, b: string): number {
   const parse = (v: string) => {
     const match = v.match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/u);
@@ -335,7 +347,18 @@ export function compareCoursePackVersions(a: string, b: string): number {
   if (pa.prerelease !== null && pb.prerelease === null) return -1;
   if (pa.prerelease === null && pb.prerelease !== null) return 1;
   if (pa.prerelease !== null && pb.prerelease !== null) {
-    return pa.prerelease.localeCompare(pb.prerelease);
+    const left = pa.prerelease.split(".");
+    const right = pb.prerelease.split(".");
+    for (let i = 0; i < Math.min(left.length, right.length); i++) {
+      const x = left[i]!, y = right[i]!;
+      if (x === y) continue;
+      const xNumeric = /^\d+$/u.test(x), yNumeric = /^\d+$/u.test(y);
+      if (xNumeric !== yNumeric) return xNumeric ? -1 : 1;
+      // SemVer numeric identifiers have no leading zeroes and no size limit.
+      if (xNumeric && x.length !== y.length) return x.length - y.length;
+      return x < y ? -1 : 1;
+    }
+    return left.length - right.length;
   }
   return 0;
 }
@@ -365,6 +388,16 @@ export function selectLatestCoursePacks(
     }
   }
   return Array.from(latestByPackId.values());
+}
+
+// A successful publication controls withdrawals. Prefer embedded copies on a version tie.
+export function mergePublishedCoursePacks(published: CoursePackCatalogEntry[], embedded: CoursePackCatalogEntry[]) {
+  const publishedIds = new Set(selectLatestCoursePacks(published)
+    .filter(pack => pack.recommended).map(pack => pack.packId));
+  const packs = selectLatestCoursePacks([
+    ...embedded.filter(pack => publishedIds.has(pack.packId)), ...published,
+  ]);
+  return { packs, publishedIds };
 }
 
 export function courseLink(pack: CoursePackCatalogEntry) {

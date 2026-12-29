@@ -42,6 +42,23 @@
 .star-atlas-state.is-practising { background: rgba(232, 154, 90, 0.16); color: var(--atlas-seal); }
 .star-atlas-state.is-did-it { background: rgba(242, 199, 102, 0.18); color: var(--atlas-gold-soft); }
 .star-atlas-state.is-mist { background: rgba(142, 161, 200, 0.08); color: var(--atlas-dim); }
+.star-atlas-ready { margin-left: 6px; color: #91e3d5; background: rgba(120, 220, 205, .12); }
+.star-atlas-course {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--atlas-gold);
+  color: #11182e;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.star-atlas-course:hover { background: var(--atlas-gold-soft); }
+.star-atlas-course:focus-visible { outline: 2px solid var(--atlas-ink); outline-offset: 3px; }
 .star-atlas-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
 .star-atlas-card dt { color: var(--atlas-dim); }
 .star-atlas-card dd { margin: 0; }

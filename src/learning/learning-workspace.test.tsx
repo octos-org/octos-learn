@@ -520,12 +520,12 @@ describe("LearningWorkspace", () => {
     expect(conversationMock.toggleCamera).not.toHaveBeenCalled();
   });
 
-  it("offers guest help without credentials, service warnings or live inputs", async () => {
+  it.each([true, false])("offers guest help without credentials, service warnings or live inputs (embedded: %s)", async isEmbedded => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ enabled: false, active: false })));
     narrationTtsMock.useOllNarrationTts.mockReturnValue({ error: "recording unavailable", preparing: false });
     const checkpoints = vi.spyOn(documents, "createIndexedPlaybackStore");
     await renderLearning(<LearningWorkspace sessionId="guest-pack" courseAccessMode="instance" onBack={vi.fn()}
-      coursePack={{ isEmbedded: true, id: "math-two-points", pack: {
+      coursePack={{ isEmbedded, id: "math-two-points", pack: {
         archiveSha256: "a".repeat(64), events: parseCanonicalJsonl(mathTwoPointsSource),
         manifest: { packId: "math-two-points", version: "1.0.0", narration: { segments: [] } },
       } } as never} />);
@@ -547,6 +547,7 @@ describe("LearningWorkspace", () => {
     ["guest missing recording", true, false],
     ["missing beat", false, false],
   ] as const)("uses compatible narration and speed controls for %s CoursePacks", async (mode, recordedOnly, adjustable) => {
+    if (mode !== "guest missing recording") setToken("signed-in");
     const events = parseCanonicalJsonl(mathTwoPointsSource);
     const segments = events.flatMap(event => event.step?.beats ?? []).filter(beat => beat.narration?.text)
       .map(beat => ({ beatId: beat.id, file: beat.id + ".mp3", durationMs: 1100 }));
@@ -633,6 +634,7 @@ describe("LearningWorkspace", () => {
   });
 
   it("keeps a CoursePack preview read-only until the learner opts in", async () => {
+    setToken("signed-in");
     const onStartCourseInteraction = vi.fn();
     await renderLearning(
       <LearningWorkspace
@@ -3376,6 +3378,7 @@ describe("LearningWorkspace", () => {
   });
 
   it("restores and updates a direct lesson job during course pack playback", async () => {
+    setToken("signed-in");
     localStorage.setItem(
       "octos-learning-lesson-jobs:v1:learn-course-pack-job",
       JSON.stringify([{
@@ -3459,6 +3462,7 @@ describe("LearningWorkspace", () => {
   });
 
   it("opens a reloaded CoursePack only after its saved generated lessons load", async () => {
+    setToken("signed-in");
     // The Runtime rejects a checkpoint that runs past the program it opens
     // with. Opening the pack before its generated lesson loads would drop
     // progress in that lesson and replay the pack from its first Step.

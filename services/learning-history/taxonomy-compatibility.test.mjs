@@ -8,6 +8,7 @@ import { queryRunCoverage, queryTopic } from "./topic-query.mjs";
 import { dismissSuggestion, querySuggestions } from "./suggestions.mjs";
 import { evaluateAchievements } from "./achievements.mjs";
 import { worksheetCounts } from "./worksheet-facts.mjs";
+import { TopicAnalysisStore } from "./topic-analysis-store.mjs";
 import { analysisHash } from "./topic-analysis.mjs";
 
 const owner = "learner";
@@ -142,6 +143,35 @@ function deliveryFixture(t) {
   };
   return { store, repeat, save };
 }
+
+const priorCnK12 = "1ff60d445425bf60ab0e5b4cafaef499b596bf1ca010168c25034ff864a4cd5e";
+
+test("pre-decoupling CN-K12 playback still appears in history, run coverage and the Star Atlas", t => {
+  const { store, save } = deliveryFixture(t);
+  const cursor = save(priorCnK12, 3, [slope, disabled, "cn:math:g8:removed"]);
+  assert.deepEqual(queryLearningMap(store, owner).topics.map(topic => topic.topic_id), [slope]);
+  assert.deepEqual(queryRunCoverage(store, owner, "run").automatic_topics.map(topic => topic.topic_id), [slope]);
+  const playback = queryTopic(store, owner, slope).automatic;
+  assert.equal(playback.counts.played_beats, 1);
+  assert.deepEqual(playback.events.map(row => row.event.id), ["played"]);
+  assert.equal(playback.taxonomy.catalog_sha256, TOPIC_TAXONOMY.catalog_sha256);
+  save(TOPIC_TAXONOMY.catalog_sha256, 4, []);
+  assert.deepEqual(queryLearningMap(store, owner).topics, []);
+  assert.equal(queryTopic(store, owner, slope, { analysis_through: cursor }).automatic.counts.played_beats, 1);
+});
+
+test("compatible analysis jobs survive backfill and share the current revision sequence", t => {
+  const { store } = deliveryFixture(t);
+  const analysis = new TopicAnalysisStore(store);
+  store.db.prepare("UPDATE topic_analysis_jobs SET taxonomy_sha256=?,id='prior'").run(priorCnK12);
+  analysis.seed(owner);
+  assert.deepEqual(analysis.status(owner).states.map(row => [row.state, row.count]), [["pending", 1]]);
+  assert.equal(analysis.claim(owner).tasks[0].id, "prior");
+  const { id } = analysis.reanalyze(owner, "source");
+  const job = store.db.prepare("SELECT revision,taxonomy_sha256 FROM topic_analysis_jobs WHERE id=?").get(id);
+  assert.equal(job.revision, 2);
+  assert.equal(job.taxonomy_sha256, TOPIC_TAXONOMY.catalog_sha256);
+});
 
 test("native unknown suppresses every equivalent Marble delivery only inside both cursors", t => {
   const { store, repeat, save } = deliveryFixture(t);

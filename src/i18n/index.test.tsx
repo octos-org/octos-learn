@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { getLocale, initialLocale, initLocale, localizedCatalog, LOCALE_STORAGE_KEY, normalizeLocale, setLocale, tr, translateStatus, withLocale } from "./index";
+import syllabus from "../../scripts/k12-flagship/syllabus.json";
 import en from "./messages/en.json";
 import zh from "./messages/zh.json";
 import { memoryGroup } from "../learning/memory/memory-entries";
@@ -32,6 +33,16 @@ describe("language preference", () => {
     expect(getLocale()).toBe("zh-CN");
     expect(() => withLocale("en-US", () => { throw new Error("format failed"); })).toThrow("format failed");
     expect(getLocale()).toBe("zh-CN");
+  });
+
+  it("translates every flagship lesson card and filter label into English", () => {
+    for (const course of syllabus) {
+      for (const field of ["title", "description", "topicCategory", "gradeLabel"] as const) {
+        const label = tr(course[field], {}, "en-US");
+        expect(label.trim(), `${course.packId} ${field}`).not.toBe("");
+        expect(label, `${course.packId} ${field}`).not.toMatch(/\p{Script=Han}/u);
+      }
+    }
   });
 
   it("has matching resources and interpolation variables in both languages", () => {

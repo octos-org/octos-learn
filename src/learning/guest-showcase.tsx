@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Clock3, Headphones, SlidersHorizontal } from "lucide-react";
 import { tr } from "@/i18n";
@@ -34,26 +34,39 @@ export function CourseTeacherPicker() {
   </div>;
 }
 
-export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
-  const [stage, setStage] = useState("");
-  const [grade, setGrade] = useState("");
-  const [subject, setSubject] = useState("");
+function filterLabels() {
   const stages = { primary: tr("小学"), middle: tr("初中"), high: tr("高中"), general: tr("拓展") };
   const subjects = { math: tr("数学"), physics: tr("物理"), chemistry: tr("化学"), science: tr("科学"), english: tr("英语"), general: tr("综合") };
+  return { stages, subjects };
+}
+
+export function CourseShowcase({ packs, filterBy, children }: {
+  packs: CoursePackCatalogEntry[];
+  filterBy: "subject" | "topic";
+  children: (visible: CoursePackCatalogEntry[]) => ReactNode;
+}) {
+  const [stage, setStage] = useState("");
+  const [grade, setGrade] = useState("");
+  const [category, setCategory] = useState("");
+  const { stages, subjects } = filterLabels();
+  const byTopic = filterBy === "topic";
   const scoped = packs.filter(pack => !stage || stage === stageOf(pack));
   const grades = [...new Set(scoped.map(gradeOf).filter(Boolean))].sort((a, b) => a - b);
-  const visible = scoped.filter(pack => (!grade || Number(grade) === gradeOf(pack))
-    && (!subject || subject === normalizeSubject(pack.subject)));
+  const currentGrade = grades.includes(Number(grade)) ? grade : "";
+  const graded = scoped.filter(pack => !currentGrade || Number(currentGrade) === gradeOf(pack));
+  const topics = [...new Set(graded.flatMap(pack => pack.topicCategory ? [pack.topicCategory] : []))];
+  const options = byTopic
+    ? topics.map(topic => [topic, tr(topic)])
+    : Object.entries(subjects).filter(([key]) => packs.some(pack => normalizeSubject(pack.subject) === key));
+  const selected = options.some(([key]) => key === category) ? category : "";
+  const visible = graded.filter(pack => !selected
+    || selected === (byTopic ? pack.topicCategory : normalizeSubject(pack.subject)));
 
-  function metadata(pack: CoursePackCatalogEntry) {
-    const level = gradeLabel(pack) ?? stages[stageOf(pack)];
-    const topic = pack.topicCategory ? tr(pack.topicCategory) : subjects[normalizeSubject(pack.subject)];
-    return <div className="course-launcher-card-meta">
-      <span className="course-launcher-grade">{level}</span>
-      <span className="showcase-topic">{topic}</span>
-      {pack.featured && <span className="showcase-featured">{tr("热门")}</span>}
-    </div>;
+  function changeGrade(key: string) {
+    setGrade(key);
+    if (byTopic) setCategory("");
   }
+
   function filters(label: string, options: string[][], selected: string, change: (key: string) => void) {
     return <div className="showcase-filters" role="group" aria-label={label}>
       <strong>{label}</strong>
@@ -65,12 +78,29 @@ export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
     <h2 id="showcase-title">{tr("互动精品课")}</h2>
     <CourseTeacherPicker />
     <div className="showcase-options">
-      {filters(tr("学段"), Object.entries(stages), stage, key => { setStage(key); setGrade(""); })}
-      {grades.length > 0 && filters(tr("年级"), grades.map(n => [String(n), tr(gradeNames[n - 1]!)]), grade, setGrade)}
-      {filters(tr("学科"), Object.entries(subjects).filter(([key]) => packs.some(pack => normalizeSubject(pack.subject) === key)), subject, setSubject)}
+      {filters(tr("学段"), Object.entries(stages).filter(([key]) => !byTopic || key !== "general"),
+        stage, key => { setStage(key); changeGrade(""); })}
+      {grades.length > 0 && filters(tr("年级"), grades.map(n => [String(n), tr(gradeNames[n - 1]!)]), currentGrade, changeGrade)}
+      {options.length > 0 && filters(byTopic ? tr("专题分类") : tr("学科"), options, selected, setCategory)}
     </div>
     {!visible.length && <p role="status">{tr("这个分类的课程正在准备中，敬请期待。")}</p>}
-    <div className="showcase-grid">
+    {children(visible)}
+  </section>;
+}
+
+export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
+  const { stages, subjects } = filterLabels();
+  function metadata(pack: CoursePackCatalogEntry) {
+    const level = gradeLabel(pack) ?? stages[stageOf(pack)];
+    const topic = pack.topicCategory ? tr(pack.topicCategory) : subjects[normalizeSubject(pack.subject)];
+    return <div className="course-launcher-card-meta">
+      <span className="course-launcher-grade">{level}</span>
+      <span className="showcase-topic">{topic}</span>
+      {pack.featured && <span className="showcase-featured">{tr("热门")}</span>}
+    </div>;
+  }
+  return <CourseShowcase packs={packs} filterBy="subject">
+    {visible => <div className="showcase-grid">
       {visible.map(pack => <Link className="course-collection-card" key={pack.packId} to={courseLink(pack)}>
         <img src={pack.thumbnailUrl} loading="lazy" alt="" />
         <div className="course-launcher-card-body">
@@ -90,6 +120,6 @@ export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
           </div>
         </div>
       </Link>)}
-    </div>
-  </section>;
+    </div>}
+  </CourseShowcase>;
 }

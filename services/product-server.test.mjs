@@ -29,6 +29,21 @@ test("normal product listener serves both prefixes with the same Octos identity 
 
 const listen = server => new Promise(resolve => server.listen(0, "127.0.0.1", () => resolve(server.address().port)));
 
+test("public course packs are optional and need no profile lookup", async t => {
+  const root = await mkdtemp(join(tmpdir(), "learn-packs-"));
+  const server = createProductServer({ coursePacksDir: root, historyDatabasePath: join(root, "history.sqlite") });
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await rm(root, { recursive: true, force: true });
+  });
+  const url = `http://127.0.0.1:${await listen(server)}/api/learn/course-packs`;
+  assert.equal((await fetch(url)).status, 404);
+  const catalog = { schemaVersion: 1, generatedAt: "local", packs: [] };
+  await writeFile(join(root, "catalog.json"), JSON.stringify(catalog));
+  assert.deepEqual(await (await fetch(url)).json(), catalog);
+  assert.equal((await fetch(url, { method: "POST" })).status, 404);
+});
+
 test("the files the runbook installs are enough to start the service, with worksheets off and on", async () => {
   const repository = fileURLToPath(new URL("../", import.meta.url));
   const runbook = await readFile(join(repository, "docs/PUBLIC_DEPLOYMENT_RUNBOOK.md"), "utf8");

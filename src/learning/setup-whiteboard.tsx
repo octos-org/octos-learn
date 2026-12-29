@@ -18,6 +18,7 @@ import { TeacherSkinPicker } from "@/settings/teacher-skin-picker";
 import {
   isEmbeddedCourseLocation,
   isKnownEmbeddedCourseLocation,
+  parseCoursePackRouteParams,
 } from "@/auth/embedded-course-access";
 import {
   LearningModelContext,
@@ -34,6 +35,8 @@ import "./setup-whiteboard.css";
 export function LearningSetupGate({ children }: { children: ReactNode }) {
   useLocale();
   const location = useLocation();
+  // CourseAccess has already admitted this guest. No profile or model setup is needed.
+  const guestCourse = !getToken() && location.pathname === "/board" && !!parseCoursePackRouteParams(location.search);
   const [embeddedCourse, setEmbeddedCourse] = useState(
     () => isKnownEmbeddedCourseLocation(location),
   );
@@ -41,14 +44,11 @@ export function LearningSetupGate({ children }: { children: ReactNode }) {
   const [modelConfigured, setModelConfigured] = useState(!embeddedCourse);
   const [modelIssue, setModelIssue] = useState<string | null>(null);
   useEffect(() => {
+    if (guestCourse) return;
     let active = true;
     void isEmbeddedCourseLocation(location).then((isEmbedded) => {
       if (!active) return;
       setEmbeddedCourse(isEmbedded);
-      if (isEmbedded && !getToken()) {
-        setModelConfigured(false);
-        return;
-      }
       getMyProfile()
         .then((p) => {
           if (active) {
@@ -68,7 +68,8 @@ export function LearningSetupGate({ children }: { children: ReactNode }) {
     const changed = () => { void getMyProfile().then(p => { if (active && p) { setModelConfigured(hasLearningModel(p)); setLessonConfigured(hasLearningModel(p)); setModelIssue(learningModelIssue(p)); } }).catch(() => undefined); };
     window.addEventListener("octos:settings-closed", changed);
     return () => { active = false; window.removeEventListener("octos:settings-closed", changed); };
-  }, [location]);
+  }, [guestCourse, location]);
+  if (guestCourse) return <LearningModelContext.Provider value={false}>{children}</LearningModelContext.Provider>;
   if (embeddedCourse) {
     return (
       <LearningModelContext.Provider value={modelConfigured}>

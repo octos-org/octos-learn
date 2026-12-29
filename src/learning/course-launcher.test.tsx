@@ -148,6 +148,52 @@ describe("shared course launcher", () => {
     check();
   });
 
+  it("shows grade filters without a duplicate collection when only the server hosts the lessons", async () => {
+    const packs = Array.from({ length: 12 }, (_, index) => {
+      const entry = showcaseEntry(`g${index + 1}-math`, "1.0.0");
+      return { ...entry, grade: `grade-${index + 1}`, capabilities: { ...entry.capabilities, liveAi: "none" } };
+    });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+      ? Response.json(catalog([...packs, { ...showcaseEntry("slope-and-intercept"), grade: "grade-8" },
+          { ...showcaseEntry("withdrawn"), grade: "grade-3", recommended: false }]))
+      : new Response(null, { status: 404 })));
+    showLauncher("/");
+    const grades = await screen.findByRole("group", { name: tr("年级") });
+    expect(within(grades).getAllByRole("button")).toHaveLength(13);
+    expect(document.querySelectorAll(".showcase-grid a")).toHaveLength(12);
+    expect(screen.queryByText(tr("其他课程"))).toBeNull();
+    expect(document.querySelector(".course-launcher-library")).toBeNull();
+    fireEvent.click(within(grades).getByRole("button", { name: tr("三年级") }));
+    expect(document.querySelectorAll(".showcase-grid a")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /g3-math/u }).getAttribute("href")).toBe("/course/g3-math?version=1.0.0");
+  });
+
+  it.each(["offlinePlayback", "offlineNarration"])(
+    "shows only the eligible hosted guest lesson in a mixed catalog including a pack without %s",
+    async offlineCapability => {
+      const lesson = (id: string) => {
+        const entry = showcaseEntry(id, "1.0.0");
+        return { ...entry, grade: "grade-3", capabilities: { ...entry.capabilities, liveAi: "none" } };
+      };
+      const eligible = lesson("eligible");
+      const packs = [
+        { ...lesson("optional-ai"), capabilities: { ...eligible.capabilities, liveAi: "optional" } },
+        { ...lesson("required-ai"), capabilities: { ...eligible.capabilities, liveAi: "required" } },
+        { ...lesson("online-only"), capabilities: { ...eligible.capabilities, [offlineCapability]: false } },
+        { ...lesson("unrecommended"), recommended: false },
+        { ...lesson("unsupported-player"), minimumPlayerVersion: "99.0.0" },
+        eligible,
+      ];
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+        ? Response.json(catalog(packs)) : new Response(null, { status: 404 })));
+
+      showLauncher("/");
+      await screen.findByRole("link", { name: /eligible/u });
+      const links = document.querySelectorAll(".showcase-grid a");
+      expect(Array.from(links, link => link.getAttribute("href"))).toEqual(["/course/eligible?version=1.0.0"]);
+    },
+  );
+
   it("filters trusted guest lessons and links directly to the featured version", async () => {
     const embedded = catalog([release, { ...release, featured: true, subject: "physics", gradeStage: "high",
       packId: "motion", title: "Motion", archiveUrl: release.archiveUrl.replace("grade-3-math", "motion"),
@@ -163,6 +209,65 @@ describe("shared course launcher", () => {
     expect(screen.getByText(tr("这个分类的课程正在准备中，敬请期待。"))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: tr("高中") }));
     expect(screen.getByText("Motion")).toBeTruthy();
+  });
+
+  it("filters signed-in lessons by stage, grade and topic without losing progress or legacy collections", async () => {
+    auth.token = "signed-in";
+    const primary = Array.from({ length: 6 }, (_, index) => ({
+      ...showcaseEntry("arithmetic-" + (index + 1)), grade: "grade-" + (index + 1), topicCategory: "数与运算",
+    }));
+    const tree = { ...showcaseEntry("g3-tree-planting"), grade: "grade-3", topicCategory: "应用题" };
+    const packs = [...primary, tree,
+      { ...showcaseEntry("g8-linear-functions"), grade: "grade-8", topicCategory: "函数图像" },
+      { ...showcaseEntry("g12-galton-board"), grade: "grade-12", topicCategory: "概率统计" },
+      { ...showcaseEntry("slope-and-intercept"), grade: "secondary-age-12-14" },
+    ];
+    const instance = createCoursePackLearningInstance({
+      packId: tree.packId, version: tree.version, archiveSha256: tree.archiveSha256,
+    }, tree.title);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(catalog(packs))));
+    showLauncher("/");
+    const hall = within(await screen.findByRole("region", { name: "互动精品课" }));
+    const choose = (group: string, name: string) =>
+      fireEvent.click(within(hall.getByRole("group", { name: group })).getByRole("button", { name }));
+    const titles = () => hall.getAllByRole("heading", { level: 3 }).map(heading => heading.textContent);
+    expect(screen.getAllByRole("group", { name: "选择陪学老师" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /读懂一次函数/u })).toBeTruthy();
+    expect(screen.queryByText("其他课程")).toBeNull();
+    expect(titles()).toHaveLength(9);
+    choose("学段", "小学");
+    expect(within(hall.getByRole("group", { name: "年级" })).getAllByRole("button").map(b => b.textContent))
+      .toEqual(["全部", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级"]);
+    choose("年级", "三年级");
+    expect(titles()).toEqual(["arithmetic-3", tree.title]);
+    choose("专题分类", "应用题");
+    expect(titles()).toEqual([tree.title]);
+    expect(hall.getByText("进行中")).toBeTruthy();
+    const resume = hall.getByRole("link", { name: "继续学习" }).getAttribute("href");
+    expect(resume).toContain("instance=" + instance.id);
+    expect(resume).not.toContain("collection=");
+    expect(hall.getByRole("link", { name: "预览" }).getAttribute("href")).toContain("mode=preview");
+    fireEvent.click(hall.getByLabelText(/更多操作/u));
+    expect(hall.getByRole("button", { name: "重新开始" })).toBeTruthy();
+    expect(hall.getByRole("button", { name: /删除.*学习记录/u })).toBeTruthy();
+    choose("学段", "初中");
+    expect(titles()).toEqual(["g8-linear-functions"]);
+    expect(hall.queryByRole("button", { name: "三年级" })).toBeNull();
+    choose("年级", "八年级");
+    choose("学段", "高中");
+    expect(titles()).toEqual(["g12-galton-board"]);
+    choose("年级", "高三");
+    choose("学段", "全部");
+    expect(titles()).toHaveLength(9);
+  });
+
+  it("keeps graded courses out of the remaining collection when opened", async () => {
+    auth.token = "signed-in";
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(catalog([release, showcaseEntry("extension")]))));
+    showLauncher("/");
+    fireEvent.click(await screen.findByRole("link", { name: /其他课程/u }));
+    expect(screen.getByRole("heading", { name: "extension" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: release.title })).toBeNull();
   });
 
   it("shows collections first and opens their ordered courses with back navigation", async () => {
@@ -401,6 +506,24 @@ describe("shared course launcher", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: new RegExp(tr("开始互动").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") })).toBeTruthy());
     expect(fetcher).toHaveBeenCalledWith(expect.stringContaining("/api/learn/history/sessions/"),
       expect.objectContaining({ method: "DELETE", body: JSON.stringify({ delete_octos_session: true }) }));
+  });
+
+  it("removes the Hall Hero resume link when the last course record is deleted", async () => {
+    auth.token = "token";
+    localStorage.setItem("octos_session_token", "token");
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    vi.stubGlobal("crypto", webcrypto);
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input).endsWith("/api/my/profile")
+      ? Response.json({ id: "alice" }) : Response.json(catalog([release]))));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const instance = createCoursePackLearningInstance(release, release.title);
+    showLauncher("/");
+    const resume = () => screen.queryByRole("link", { name: /继续上次的学习/u });
+    expect(resume()?.getAttribute("href")).toContain("instance=" + instance.id);
+    fireEvent.click(await screen.findByLabelText(/更多操作/u));
+    fireEvent.click(screen.getByRole("button", { name: /删除.*学习记录/u }));
+    await waitFor(() => expect(resume()).toBeNull());
+    expect(getLearningSession(instance.id)).toBeNull();
   });
 
   it("takes a board off the list it was deleted from, though another account signs in meanwhile", async () => {

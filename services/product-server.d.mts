@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse, Server } from "node:http";
 import type { ByokOptions } from "./byok/server.mjs";
 export interface ProductOptions extends ByokOptions { historyDatabasePath?: string; lessonsDatabasePath?: string;
+  coursePacksDir?: string;
   trialDatabasePath?: string;
   trialEnv?: Record<string, string | undefined>;
   supplierFetch?: typeof fetch;

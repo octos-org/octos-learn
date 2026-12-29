@@ -500,7 +500,7 @@ export function LearningWorkspace({
   useLocale();
   const { isJevDebuggerVisible, isTraceInspectorVisible } = useDebugSettings();
   const signedIn = useSignedInToken();
-  const guestCourse = Boolean(coursePack?.isEmbedded && !signedIn && !isAndroidRuntime());
+  const guestCourse = Boolean(coursePack && !signedIn && !isAndroidRuntime());
   const coursePreview = guestCourse || Boolean(coursePack && courseAccessMode === "preview");
   const [trialOpen, setTrialOpen] = useState(false);
   const [showHint, setShowHint] = useState(true);
@@ -4318,7 +4318,7 @@ export function LearningWorkspace({
           )}
         </div>
       )}
-      {aiUnavailable && !isEmbeddedCourse && (
+      {aiUnavailable && !guestCourse && !isEmbeddedCourse && (
         <div className="learning-runtime-warning" data-learning-board-occlusion="">
           {modelIssue
             ? <>{modelIssue} <button onClick={() => openCapabilitySettings("lesson")}>{tr("前往设置")}</button></>
