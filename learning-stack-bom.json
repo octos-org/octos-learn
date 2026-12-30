@@ -1,11 +1,11 @@
 {
   "schema": "octos.learning-stack.release-bom.v1",
-  "release_train": "octos-learn-v0.1.20",
+  "release_train": "octos-learn-v0.1.21",
   "status": "release-candidate",
   "components": {
     "learning_coach": {
       "repository": "alan0x/learning-coach",
-      "release_ref": "3b6ccbb55804273e5727cfe245cec3858496519d",
+      "release_ref": "001be4951a4e87b27e9981b50309c657c62f5b99",
       "release_package_version": "0.51.0",
       "main_baseline_ref": "ed211feeeae7bbac98b7db6062f2ca31c4a175ba",
       "package_version": "0.15.0",
@@ -21,7 +21,7 @@
     "octos_learn": {
       "repository": "octos-org/octos-learn",
       "main_baseline_ref": "0fecce1f0d3bc357978c20f460509303fd8869a0",
-      "package_version": "0.1.20",
+      "package_version": "0.1.21",
       "oll_web_runtime_ref": "3e8dfece828130ecdf71b10739a1953a3360c7a5"
     },
     "octos": {
