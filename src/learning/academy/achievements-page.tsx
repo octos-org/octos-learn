@@ -5,6 +5,8 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 
 import { createPortal } from "react-dom";
 import { getToken } from "@/api/client";
+import { useAuth } from "@/auth/auth-context";
+import { useGuestProgress } from "./guest-progress";
 
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_CATEGORIES, ACHIEVEMENTS, DEFAULT_TITLE, TITLES, type AchievementDefinition } from "@/learning/academy/achievement-catalog";
 import { openHistoryApi, type AchievementList, type EarnedAchievement, type LearnerTitle } from "../history/history-api";
@@ -111,8 +113,13 @@ const MedalSections = memo(function MedalSections({ filter, earned, progress, se
 
 export function AchievementsPage() {
   useLocale();
-  const [list, setList] = useState<AchievementList>();
-  const [error, setError] = useState(() => !getToken());
+  const { token } = useAuth();
+  const { achievements } = useGuestProgress();
+  const [accountList, setList] = useState<AchievementList>();
+  const list = useMemo<AchievementList | undefined>(() => token ? accountList : {
+    rules_version: "guest", through: 0, achievements,
+  }, [token, accountList, achievements]);
+  const [error, setError] = useState(false);
   const [filter, setFilter] = useState<string>("all");
   const [detail, setDetail] = useState<AchievementDefinition | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -136,14 +143,13 @@ export function AchievementsPage() {
   const [title, setTitle] = useState<LearnerTitle>(DEFAULT_TITLE);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
-    const token = getToken();
     if (!token) return;
     let active = true;
     void openHistoryApi(token).then((api) => api.achievements())
       .then((value) => { if (active) { setList(value); if (value.title) setTitle(value.title); } })
       .catch(() => { if (active) setError(true); });
     return () => { active = false; };
-  }, []);
+  }, [token]);
   const earned = useMemo(() => {
     const map = new Map<string, EarnedAchievement[]>();
     for (const item of list?.achievements ?? []) map.set(item.achievement_id, [...(map.get(item.achievement_id) ?? []), item]);
@@ -172,6 +178,7 @@ export function AchievementsPage() {
         <AcademyHeader />
         <section className="academy-hall-of-fame" aria-labelledby="academy-achievements-title">
           <h1 id="academy-achievements-title" className="academy-title">{tr("成就")}</h1>
+          {!token && <p className="academy-muted">{tr("访客的学习足迹只在当前标签页保留。")}{tr("听完一段讲解，就能获得「第一个脚印」。")}</p>}
           {error && <p role="status">{tr("暂时读不到成就，请稍后再试。")}</p>}
           {!error && !list && <p role="status">{tr("正在读取成就…")}</p>}
           {list && <MedalCollection>
@@ -219,7 +226,7 @@ export function AchievementsPage() {
             </div>
             {filter === "titles" ? (
               <section className="academy-fame-section" aria-label={tr("称号衣橱")}>
-                <p className="academy-muted">{tr("挑一个称号挂在名字旁边，大厅里老师打招呼时会带上它。")}</p>
+                <p className="academy-muted">{token ? tr("挑一个称号挂在名字旁边，大厅里老师打招呼时会带上它。") : tr("登录后可以收集和更换称号。")}</p>
                 <div className="academy-titles">
                   {TITLES.map((item) => {
                     const owned = ownedTitles.includes(item);
@@ -229,7 +236,7 @@ export function AchievementsPage() {
                       <div key={item.id} className="academy-title-card" data-locked={!owned || undefined}>
                         <strong>{secret ? "？？？" : item.name}</strong>
                         <span>{item.id === DEFAULT_TITLE.id ? tr("默认称号") : secret ? tr("来自一个隐藏成就") : tr("成就「{{v0}}」", { v0: source?.name })}</span>
-                        {owned && (
+                        {owned && token && (
                           <button type="button" aria-pressed={title.id === item.id} disabled={saving} onClick={() => chooseTitle(item.id)}>
                             {title.id === item.id ? tr("正在使用") : tr("使用这个称号")}
                           </button>

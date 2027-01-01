@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { TOPIC_TAXONOMY } from "./topic-catalog.mjs";
 
 // Which knowledge-map topics each published course pack teaches, objective by
@@ -17,7 +18,7 @@ const slope = beatsOf("slope-and-intercept-0.1.8");
 const intro = beatsOf("linear-intro-and-slope-0.1.1");
 const systems = beatsOf("linear-simultaneous-intersections-0.1.2");
 
-export const TOPIC_MAPPINGS = [{
+const HAND_MAPPED = [{
   id: "slope-and-intercept-0.1.8-map-1", status: "approved",
   course: { kind: "course-pack", id: "slope-and-intercept", version: "0.1.8", sha256: "e852bd217080b10fd6daab84e094e76fe5a3d9903540f914c60dc3ab7301c35b" },
   entry_sha256: "4d924d7fd7456a7a2839da5f26b09d8326156c2dc61b4412c31b26a139fbbbe9",
@@ -51,3 +52,17 @@ export const TOPIC_MAPPINGS = [{
     { topic_id: SIMULTANEOUS, key: "parallel-lines-no-solution", title: "平行的两条直线没有交点，方程组无解", beat_ids: systems(4, 2), task_ids: [] },
   ],
 }];
+
+// The curated lessons each teach the one topic they are linked to on the star map. A lesson that a second topic only
+// recommends for review never counts there. scripts/taxonomy/build-course-mappings.mjs writes this file from the
+// released archives.
+const CURATED = JSON.parse(readFileSync(new URL("./curated-course-mappings.json", import.meta.url))).courses.map(course => ({
+  id: `${course.id}-${course.version}-map-1`, status: "approved",
+  course: { kind: "course-pack", id: course.id, version: course.version, sha256: course.sha256 },
+  entry_sha256: course.entry_sha256,
+  taxonomy: TAXONOMY,
+  required_beats: course.beat_ids,
+  objectives: [{ topic_id: course.topic_id, key: "lesson", title: course.title, beat_ids: course.beat_ids, task_ids: course.task_ids }],
+}));
+
+export const TOPIC_MAPPINGS = [...HAND_MAPPED, ...CURATED];

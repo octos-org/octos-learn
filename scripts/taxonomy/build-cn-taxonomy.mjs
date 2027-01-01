@@ -111,6 +111,9 @@ function validatePrompts(topic, lang, limit) {
 
 function validateTopics(config, topics, requireAll) {
   const byId = new Map(), names = new Set(), english = new Set(), linked = new Map();
+  // Published IDs also key worksheets and historical events. Only these
+  // reviewed moves may differ from the grade in the original primary ID.
+  const moves = new Map(Object.entries(read(join(source, "primary-grade-changes.json"))));
   const syllabus = read(join(root, "scripts/k12-flagship/syllabus.json"));
   const packs = new Map(syllabus.map(pack => [pack.packId, pack]));
   check(packs.size > 0 && packs.size === syllabus.length && [...packs.keys()].every(filled), "Invalid flagship syllabus");
@@ -120,13 +123,22 @@ function validateTopics(config, topics, requireAll) {
     byId.set(id, t);
     const [, code, level] = topicId.exec(id);
     const spec = config.subjects[subject];
-    check(filled(subject) && spec?.code === code && grade === Number(level) && spec.grades.includes(grade) &&
+    if (moves.has(id)) {
+      check(subject === math && stage === "primary" && Number(level) <= 6 &&
+        grade !== Number(level) && grade === moves.get(id), `${id}: invalid primary grade change`);
+      moves.delete(id);
+    } else check(grade === Number(level), `${id}: inconsistent grade`);
+    check(filled(subject) && spec?.code === code && spec.grades.includes(grade) &&
       stages.includes(stage) && config.stages[stage].grades.includes(grade) &&
       spec.domains.some(d => d.key === t.domain), `${id}: inconsistent subject, grade, stage or domain`);
     check(["CONCEPTUAL", "PROCEDURAL", "STRATEGIC"].includes(t.type) && [1, 2].includes(t.semester) &&
       ["core", "extension"].includes(t.track), `${id}: invalid type, semester or track`);
     check(Number.isInteger(t.ageRangeStart) && Number.isInteger(t.ageRangeEnd) &&
       t.ageRangeStart < t.ageRangeEnd, `${id}: invalid age range`);
+    if (subject === math && stage === "primary") {
+      check(t.ageRangeStart === grade + 5 && t.ageRangeEnd === grade + 6 && filled(t.curriculumStandard),
+        `${id}: invalid primary age range or missing curriculum standard`);
+    }
     for (const key of ["name", "nameEn", "description", "textbookRef"]) {
       check(filled(t[key]), `${id}: missing ${key}`);
     }
@@ -154,6 +166,22 @@ function validateTopics(config, topics, requireAll) {
     if (config.enabled_subjects.includes(subject)) {
       validatePrompts(t, "Zh", 80);
       validatePrompts(t, "En", 160);
+    }
+  }
+  check(!moves.size, "Missing relocated topics: " + [...moves.keys()].join(", "));
+  for (const t of topics) {
+    if ("reviewTopicId" in t) {
+      const main = byId.get(t.reviewTopicId);
+      check(!t.coursePackId && main?.coursePackId && t.subject === main.subject &&
+        main.grade * 2 + main.semester <= t.grade * 2 + t.semester, `${t.id}: invalid course review link`);
+    }
+    for (const skill of t.subskills) {
+      if ("track" in skill) check(["core", "extension"].includes(skill.track), `${skill.id}: invalid track`);
+      if ("focusTopicId" in skill) {
+        const focus = byId.get(skill.focusTopicId);
+        check(focus && focus !== t && focus.subject === t.subject && focus.stage === t.stage,
+          `${skill.id}: invalid teaching topic`);
+      }
     }
   }
   const missing = [...packs.keys()].filter(pack => !linked.has(pack));
@@ -302,6 +330,7 @@ function compile(requireAll) {
     delete entry.starterPromptsZh;
     delete entry.starterPromptsEn;
     delete entry.coursePackId; // Learn-only links must not change Coach's catalog hash.
+    delete entry.reviewTopicId;
     return entry;
   });
   const files = {
@@ -348,6 +377,7 @@ function compile(requireAll) {
   maps["topic-course-packs.json"] = json({
     catalog_commit: version,
     packs: Object.fromEntries(enabled.filter(t => t.coursePackId).map(t => [t.id, t.coursePackId])),
+    reviews: Object.fromEntries(enabled.filter(t => t.reviewTopicId).map(t => [t.id, t.reviewTopicId])),
   });
   const keywords = Object.fromEntries(enabled.map(t => [t.id, t.keywords.filter(k => /\p{Script=Han}/u.test(k)).join(" ")]));
   maps["topic-keywords-zh.json"] = JSON.stringify(keywords) + "\n";

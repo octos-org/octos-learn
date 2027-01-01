@@ -57,6 +57,9 @@ export function TrialAccess({ open, onOpenChange, loginRedirect, board = false }
   const [step, setStep] = useState(0);
   const version = useRef(0);
   useEffect(() => {
+    // Playing a reviewed lesson needs no trial service. Check its status
+    // only when the learner explicitly opens the question dialog.
+    if (board && !open) return;
     const current = ++version.current;
     void trial<TrialStatus>("status").then(value => {
       if (current === version.current) setStatus(value);
@@ -64,7 +67,7 @@ export function TrialAccess({ open, onOpenChange, loginRedirect, board = false }
       if (current === version.current) setStatus(undefined);
     });
     if (open && !dialog.current?.open) dialog.current?.showModal();
-  }, [open]);
+  }, [board, open]);
 
   async function submit(action: "redeem" | "clear" | "grade" | "lesson", data: Record<string, string>) {
     if (busy) return;

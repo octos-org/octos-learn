@@ -330,8 +330,8 @@ interface VoiceSegment {
 
 const voiceManifests = new Map<string, Map<string, VoiceSegment>>();
 
-async function verifiedBytes(url: string, signal: AbortSignal, digest: string, size?: number) {
-  const response = await fetch(url, { signal, redirect: "error" });
+async function readVerifiedBytes(url: string, signal: AbortSignal, digest: string, size?: number, cache?: RequestCache) {
+  const response = await fetch(url, { signal, redirect: "error", cache });
   if (!response.ok) throw new Error("Recording unavailable");
   const bytes = await response.arrayBuffer();
   if (!bytes.byteLength || (size !== undefined && bytes.byteLength !== size)) throw new Error("Invalid recording size");
@@ -341,6 +341,17 @@ async function verifiedBytes(url: string, signal: AbortSignal, digest: string, s
   }
   throwIfAborted(signal);
   return bytes;
+}
+
+async function verifiedBytes(url: string, signal: AbortSignal, digest: string, size?: number) {
+  try {
+    return await readVerifiedBytes(url, signal, digest, size);
+  } catch {
+    // Some older installs have immutable responses under the same versioned
+    // URL. Retry once from the origin and require the very same pinned digest.
+    throwIfAborted(signal);
+    return readVerifiedBytes(url, signal, digest, size, "reload");
+  }
 }
 
 async function voiceManifest(pack: LoadedCoursePack, teacherId: TeacherId, track: VoiceTrack,
@@ -379,8 +390,8 @@ export function alternateVoice(source: CoursePackPlaybackSource, teacherId: Teac
   return track && isVoiceDigest(track.manifestSha256) ? track : undefined;
 }
 
-/** Resolve the bytes and timing together, including when an offline device falls
- * back to its archive. No sidecar audio is retained in the installed pack. */
+/** Resolve the bytes and timing together. Archive-only packs retain their own
+ * voice. Once a teacher has a track, a missing beat must never switch voices. */
 export async function coursePackRecording(source: CoursePackPlaybackSource, teacherId: TeacherId,
   beatId: string, signal: AbortSignal) {
   throwIfAborted(signal);
@@ -388,6 +399,7 @@ export async function coursePackRecording(source: CoursePackPlaybackSource, teac
   if (!beat) return null;
   const track = alternateVoice(source, teacherId);
   if (track) {
+    let durationMs = beat.durationMs;
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener("abort", abort, { once: true });
@@ -397,6 +409,7 @@ export async function coursePackRecording(source: CoursePackPlaybackSource, teac
       const manifest = await voiceManifest(source.pack, teacherId, track, url, controller.signal);
       const segment = manifest.get(beatId);
       if (segment) {
+        durationMs = segment.durationMs;
         const bytes = await verifiedBytes(url.replace(/manifest\.json$/u, segment.file), controller.signal,
           segment.sha256, segment.bytes);
         throwIfAborted(signal);
@@ -408,6 +421,7 @@ export async function coursePackRecording(source: CoursePackPlaybackSource, teac
       clearTimeout(timeout);
       signal.removeEventListener("abort", abort);
     }
+    return { audio: null, durationMs, teacherId };
   }
   return { audio: coursePackNarrationBlob(source, beatId), durationMs: beat.durationMs, teacherId: source.defaultTeacher };
 }

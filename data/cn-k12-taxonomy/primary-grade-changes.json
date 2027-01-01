@@ -1,0 +1,22 @@
+{
+  "cn:math:g1:whole-hours": 2,
+  "cn:math:g1:sort": 2,
+  "cn:math:g2:column-sums": 1,
+  "cn:math:g2:corners": 3,
+  "cn:math:g2:object-views": 3,
+  "cn:math:g2:pairs-and-handshakes": 3,
+  "cn:math:g2:tally": 3,
+  "cn:math:g2:motion": 3,
+  "cn:math:g2:mixed-operations": 3,
+  "cn:math:g2:mass": 3,
+  "cn:math:g3:seconds": 2,
+  "cn:math:g3:long-sums": 2,
+  "cn:math:g3:multiplicative-comparison": 2,
+  "cn:math:g3:directions": 4,
+  "cn:math:g3:two-product": 4,
+  "cn:math:g4:land": 5,
+  "cn:math:g4:cube-views": 5,
+  "cn:math:g4:triangles": 5,
+  "cn:math:g4:grid-motion": 5,
+  "cn:math:g5:ordered-pairs": 6
+}

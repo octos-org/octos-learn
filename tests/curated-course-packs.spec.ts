@@ -80,7 +80,7 @@ for (const course of courses) {
     page.on("pageerror", (error) => pageErrors.push(error.message));
     await installTestAccount(page, externalCalls);
     await page.addInitScript(() => {
-      const observations = { played: [] as string[], ended: [] as string[], webEnded: [] as number[], errors: [] as string[] };
+      const observations = { played: [] as string[], ended: [] as string[], errors: [] as string[] };
       Object.assign(window, { courseAudioObservations: observations });
       const original = HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play = function () {
@@ -94,14 +94,6 @@ for (const course of courses) {
           if (!observations.played.includes(src)) observations.played.push(src);
         }).catch((error: Error) => observations.errors.push(error.message));
         return result;
-      };
-      const start = AudioBufferSourceNode.prototype.start;
-      AudioBufferSourceNode.prototype.start = function (...args) {
-        const duration = this.buffer?.duration ?? 0;
-        this.addEventListener("ended", () => {
-          if (duration > 0.1 && !observations.webEnded.includes(duration)) observations.webEnded.push(duration);
-        }, { once: true });
-        return start.apply(this, args);
       };
     });
     await page.goto(collectionUrl(course.id));
@@ -127,10 +119,12 @@ for (const course of courses) {
       });
     }
     const audio = await page.evaluate(() => (window as unknown as {
-      courseAudioObservations: { played: string[]; ended: string[]; webEnded: number[]; errors: string[] };
+      courseAudioObservations: { played: string[]; ended: string[]; errors: string[] };
     }).courseAudioObservations);
     expect(audio.errors).toEqual([]);
-    expect(process.env.OCTOS_COURSE_TEST_ANDROID === "1" ? audio.ended.length : audio.webEnded.length).toBeGreaterThanOrEqual(course.beats);
+    // Both web and Android decode recorded lessons on a media element. Count
+    // distinct completed blobs so equal-duration recordings count separately.
+    expect(audio.ended.length).toBeGreaterThanOrEqual(course.beats);
     expect(pageErrors).toEqual([]);
     // Readiness polling belongs to optional live voice, not packaged narration.
     // It receives 503 throughout this run, so successful playback cannot depend on it.

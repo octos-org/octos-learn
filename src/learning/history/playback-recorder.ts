@@ -5,7 +5,7 @@ import type { HistoryDraft, LearningHistoryRecorder } from './recorder';
 
 export type PlaybackHistoryContext = Pick<HistoryDraft, 'runKey' | 'questionId' | 'course' | 'sourceSnapshotJson'> & { sourceTaskId?: string };
 export interface PlaybackHistoryBinding {
-  recorder: LearningHistoryRecorder;
+  recorder: Pick<LearningHistoryRecorder, 'stage' | 'record'>;
   forStep(stepId: string): PlaybackHistoryContext | undefined;
   forTask(taskId: string): PlaybackHistoryContext | undefined;
 }

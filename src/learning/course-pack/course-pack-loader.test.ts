@@ -587,19 +587,49 @@ describe("CoursePack voice tracks", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it.each(["offline", "manifest", "missing manifest digest", "missing segment digest", "beat", "digest", "bytes", "path"])("falls back with archive timing on %s failure", async problem => {
+  it.each(["offline", "manifest", "missing segment digest", "beat", "digest", "bytes", "path"])("never substitutes the archive teacher on %s failure", async problem => {
     const track = structuredClone(manifest);
     if (problem === "missing segment digest") Reflect.deleteProperty(track.segments[0], "sha256");
     if (problem === "beat") track.segments[0].textSha256 = "a".repeat(64);
     if (problem === "path") track.segments[0].file = "../segments/1.mp3";
     if (problem === "bytes") track.segments[0].bytes++;
     const { play, request, source } = setup(problem, track, problem === "digest" ? "corrupted" : audio);
-    if (problem === "missing manifest digest") Reflect.deleteProperty(source.voiceTracks.doudou, "manifestSha256");
     if (problem === "manifest") source.voiceTracks.doudou.manifestSha256 = "b".repeat(64);
-    if (problem === "offline") request.mockRejectedValueOnce(new Error("offline"));
-    expect(await play()).toEqual({ teacherId: "alan", durationMs: 1000, audio: original });
-    if (problem === "missing manifest digest") expect(request).not.toHaveBeenCalled();
-    if (["manifest", "missing segment digest", "beat", "path"].includes(problem)) expect(request).toHaveBeenCalledOnce();
+    if (problem === "offline") request.mockRejectedValue(new Error("offline"));
+    const durationMs = ["bytes", "digest"].includes(problem) ? 1837 : 1000;
+    expect(await play()).toEqual({ teacherId: "doudou", durationMs, audio: null });
+    expect(library.blob).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(durationMs === 1837 ? 3 : ["manifest", "offline"].includes(problem) ? 2 : 1);
+  });
+
+  it("bypasses a stale immutable cache once and still validates the selected voice", async () => {
+    const { request, play, base } = setup("stale");
+    request.mockResolvedValueOnce(new Response("stale manifest"))
+      .mockResolvedValueOnce(new Response(JSON.stringify(manifest)))
+      .mockResolvedValueOnce(new Response("stale MP3"));
+    expect(await play()).toMatchObject({ teacherId: "doudou", durationMs: 1837, audio: expect.any(Blob) });
+    expect(request).toHaveBeenNthCalledWith(2, base + "manifest.json", expect.objectContaining({ cache: "reload" }));
+    expect(request).toHaveBeenNthCalledWith(4, base + "segments/1.mp3", expect.objectContaining({ cache: "reload" }));
+    expect(library.blob).not.toHaveBeenCalled();
+  });
+
+  it("retries a missing beat on replay and keeps the caption on the selected teacher's timeline", async () => {
+    const { source, request } = setup("recover");
+    request.mockResolvedValueOnce(new Response(JSON.stringify(manifest)))
+      .mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
+    const view = renderHook((key: number) => useCoursePackNarration(source, "doudou", "beat-1", true, key),
+      { initialProps: 1 });
+    expect(view.result.current.resolveAudio("beat-1")).toBeNull();
+    await waitFor(() => expect(view.result.current.missingRecording).toBe(true));
+    expect(view.result.current).toMatchObject({ recordingDurationMs: 1837, recordedTeacher: "doudou" });
+    expect(view.result.current.resolveAudio("beat-1")).toBeNull();
+    view.rerender(2);
+    expect(view.result.current.pending).toBe(true);
+    await waitFor(() => expect(view.result.current.pending).toBe(false));
+    expect(view.result.current.resolveAudio("beat-1")?.size).toBe(audio.length);
+    expect(view.result.current.resolveAudio("another")).toBeNull();
+    expect(library.blob).not.toHaveBeenCalled();
+    view.unmount();
   });
 
   it("cancels a stale request without playing fallback or caching a failed lookup", async () => {

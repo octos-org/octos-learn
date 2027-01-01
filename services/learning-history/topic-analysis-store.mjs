@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { canonicalHistoryJson, HistoryValidationError } from "./event-contract.mjs";
 import { buildAnalysisInput, validateAnalysisResult, analysisHash } from "./topic-analysis.mjs";
-import { CN_K12_CATALOG_HASHES, TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
+import { CN_K12_CATALOG_HASHES, CN_K12_HASH_PARAMS, TOPIC_RULES_VERSION, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
 
 export const DEFAULT_DAILY_ANALYSIS_TASKS = 10;
 // Why a started analysis was set aside: a reply that is not JSON, a reply the
@@ -46,7 +46,7 @@ export function enqueueAnalysis(store, owner, eventId, revision = 1) {
   if (!row || (row.kind !== "question_submitted" && (row.kind !== "course_delivered" || !store.courseMaterial(owner, eventId)))) return;
   // A receipt replay or backfill must not spend a second turn on an existing revision.
   const existing = store.db.prepare(`SELECT id FROM topic_analysis_jobs WHERE owner=? AND source_event_id=?
-    AND rules_version=? AND taxonomy_sha256 IN (?,?) AND revision=?`)
+    AND rules_version=? AND taxonomy_sha256 IN (${CN_K12_HASH_PARAMS}) AND revision=?`)
     .get(owner, eventId, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, revision);
   if (existing) return existing.id;
   const id = analysisHash([owner, eventId, TOPIC_RULES_VERSION, TOPIC_TAXONOMY.catalog_sha256, revision]);
@@ -75,7 +75,7 @@ export class TopicAnalysisStore {
     // taxonomy) can never run, so reporting them as pending would keep
     // clients retrying forever.
     return { ...this.settings(owner), states: this.db.prepare(`SELECT CASE WHEN state IN ('pending','leased','uncertain')
-        AND NOT ((rules_version=? OR octos_session_id IS NOT NULL) AND taxonomy_sha256 IN (?,?))
+        AND NOT ((rules_version=? OR octos_session_id IS NOT NULL) AND taxonomy_sha256 IN (${CN_K12_HASH_PARAMS}))
         THEN 'superseded' ELSE state END AS state,COUNT(*) AS count FROM topic_analysis_jobs WHERE owner=? GROUP BY 1`).all(TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, owner),
       analysis_through: this.db.prepare("SELECT COALESCE(MAX(seq),0) AS n FROM topic_analysis_results WHERE owner=?").get(owner).n,
       quota_used: this.quotaUsed(owner) };
@@ -108,12 +108,17 @@ export class TopicAnalysisStore {
       if (this.db.prepare("SELECT 1 FROM topic_analysis_jobs WHERE owner=? AND state='leased' AND lease_until>? AND (octos_session_id IS NULL OR octos_session_id<>?)")
         .get(owner, now, BACKGROUND_EXECUTION)) { this.db.exec("COMMIT"); return { tasks: [], reason: "active-task" }; }
       const quotaAvailable = this.quotaUsed(owner) < this.settings(owner).max_daily_tasks;
-      const job = quotaAvailable ? this.db.prepare(`SELECT * FROM topic_analysis_jobs WHERE owner=? AND rules_version=? AND taxonomy_sha256 IN (?,?)
+      const job = quotaAvailable ? this.db.prepare(`SELECT * FROM topic_analysis_jobs WHERE owner=? AND rules_version=? AND taxonomy_sha256 IN (${CN_K12_HASH_PARAMS})
         AND octos_session_id IS NULL AND (state='pending' OR (state='leased' AND lease_until<=?)) ORDER BY source_seq,revision LIMIT 1`)
         .get(owner, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES, now) : undefined;
       if (!job) { this.db.exec("COMMIT"); return { tasks: [], ...(quotaAvailable ? {} : { reason: "daily-task-limit" }) }; }
       let input;
-      try { input = job.input_json ? JSON.parse(job.input_json) : buildAnalysisInput(this.history, owner, job.source_event_id); }
+      // An undispatched lease can still hold an input pinned to a previous
+      // catalog. Rebuild its material before the current Coach receives it.
+      try {
+        input = job.input_json && job.taxonomy_sha256 === TOPIC_TAXONOMY.catalog_sha256
+          ? JSON.parse(job.input_json) : buildAnalysisInput(this.history, owner, job.source_event_id);
+      }
       catch (error) {
         if (!(error instanceof HistoryValidationError)) throw error;
         this.db.prepare("UPDATE topic_analysis_jobs SET state='blocked',error=? WHERE owner=? AND id=?").run(error.message, owner, job.id);
@@ -191,7 +196,7 @@ export class TopicAnalysisStore {
   #setAside(owner, job, reason, detail) {
     const earlierFailure = this.db.prepare("SELECT 1 FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND error LIKE 'analysis-turn-failed%'").get(owner, job.source_event_id);
     this.db.prepare("UPDATE topic_analysis_jobs SET state='blocked',error=? WHERE owner=? AND id=?").run(detail ? `${reason}: ${detail}` : reason, owner, job.id);
-    const latest = this.db.prepare("SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256 IN (?,?)")
+    const latest = this.db.prepare(`SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256 IN (${CN_K12_HASH_PARAMS})`)
       .get(owner, job.source_event_id, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES).n ?? job.revision;
     return Boolean(reason === "analysis-turn-failed" && !earlierFailure && enqueueAnalysis(this.history, owner, job.source_event_id, latest + 1));
   }
@@ -257,7 +262,7 @@ export class TopicAnalysisStore {
   reanalyze(owner, eventId) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
-      const latest = this.db.prepare("SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256 IN (?,?)")
+      const latest = this.db.prepare(`SELECT MAX(revision) AS n FROM topic_analysis_jobs WHERE owner=? AND source_event_id=? AND rules_version=? AND taxonomy_sha256 IN (${CN_K12_HASH_PARAMS})`)
         .get(owner, eventId, TOPIC_RULES_VERSION, ...CN_K12_CATALOG_HASHES).n ?? 0;
       const id = enqueueAnalysis(this.history, owner, eventId, latest + 1);
       // Explicit reanalysis can replace an unresolved attempt. Otherwise its

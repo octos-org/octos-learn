@@ -6,7 +6,7 @@
       "stage": "primary",
       "ageRangeStart": 6,
       "ageRangeEnd": 12,
-      "summary": "小学数学的「数与运算」涵盖“5以内加减法的含义”、“倍的意义与画图比较”、“负数初步与相反意义的量”等内容。"
+      "summary": "小学数学的「数与运算」涵盖“5以内加减法的含义”、“几分之一、几分之几与简单加减”、“比的意义、化简与按比分配”等内容。"
     },
     {
       "subject": "Mathematics",
@@ -28,9 +28,9 @@
       "subject": "Mathematics",
       "domain": "EquationsAndFunctions",
       "stage": "primary",
-      "ageRangeStart": 9,
+      "ageRangeStart": 6,
       "ageRangeEnd": 12,
-      "summary": "小学数学的「方程与函数」涵盖“单价与总价、速度与路程的数量关系”、“用字母表示数与数量关系”、“比例的基本性质与解比例”等内容。"
+      "summary": "小学数学的「方程与函数」涵盖“比较求差、求较大或较小的量与连续两问”、“用字母表示数和数量关系”、“比例的意义与求未知项”等内容。"
     },
     {
       "subject": "Mathematics",
@@ -54,7 +54,7 @@
       "stage": "primary",
       "ageRangeStart": 6,
       "ageRangeEnd": 12,
-      "summary": "小学数学的「平面几何」涵盖“平面图形的辨认与拼组”、“平行、垂直与四边形分类”、“比例尺与图形的放大缩小”等内容。"
+      "summary": "小学数学的「平面几何」涵盖“平面图形的辨认与拼组”、“按角和按边给三角形分类”、“比例尺与图形的放大缩小”等内容。"
     },
     {
       "subject": "Mathematics",
@@ -100,9 +100,9 @@
       "subject": "Mathematics",
       "domain": "StatisticsAndProbability",
       "stage": "primary",
-      "ageRangeStart": 6,
+      "ageRangeStart": 7,
       "ageRangeEnd": 12,
-      "summary": "小学数学的「统计与概率」涵盖“按标准分类与整理数量”、“平均数与复式条形统计图”、“扇形统计图与统计图选择”等内容。"
+      "summary": "小学数学的「统计与概率」涵盖“按标准分类与整理数量”、“随机事件与可能性大小”、“扇形统计图与统计图选择”等内容。"
     },
     {
       "subject": "Mathematics",
@@ -126,7 +126,7 @@
       "stage": "primary",
       "ageRangeStart": 6,
       "ageRangeEnd": 12,
-      "summary": "小学数学的「思维专题」涵盖“排队问题与重复计数”、“容斥原理与韦恩图逆推”、“方格最短路线与枚举计数”等内容。"
+      "summary": "小学数学的「思维专题」涵盖“排队问题与重复计数”、“容斥原理与韦恩图逆推”、“梯形蝴蝶模型与等高面积比”等内容。"
     },
     {
       "subject": "Mathematics",

@@ -77,6 +77,24 @@ function renderRoute(path: string) {
 }
 
 describe("Octos Learn routes", () => {
+  it.each(["/atlas", "/records", "/records?tab=week", "/achievements"])("opens the shared academy at %s without signing in or fetching private records", async path => {
+    auth.token = null;
+    const fetcher = vi.fn(() => Promise.reject(new Error("offline")));
+    vi.stubGlobal("fetch", fetcher);
+    renderRoute(path);
+    expect(screen.getByRole("navigation", { name: tr("学院") })).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toBe(path);
+    expect(screen.queryByText("login-page")).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it.each(["/board?new-board=1", "/teach", "/settings"])("keeps account tools at %s private", async path => {
+    auth.token = null;
+    renderRoute(path);
+    expect(await screen.findByText("login-page")).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toBe("/login?redirect=" + encodeURIComponent(path));
+  });
+
   it("opens the course library directly at /teach", () => {
     renderRoute("/teach");
     expect(screen.getByText("teach-library")).toBeTruthy();
@@ -142,6 +160,18 @@ describe("Octos Learn routes", () => {
     expect(await screen.findByText("learning-page")).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toBe("/board?course-pack=g3-seconds&course-version=1.0.0&course-mode=preview");
     expect(getMyProfile).not.toHaveBeenCalled();
+  });
+
+  it("resolves a replaced atlas release before guest access and board playback", async () => {
+    auth.token = null;
+    const pack = showcaseEntry("g4-chicken-rabbit", "1.0.2");
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json({
+      schemaVersion: 1, generatedAt: "fixture",
+      packs: url.includes("/embedded/") ? [] : [{ ...pack, capabilities: { ...pack.capabilities, liveAi: "none" } }],
+    })));
+    renderRoute("/course/g4-chicken-rabbit?version=1.0.0");
+    expect(await screen.findByText("learning-page")).toBeTruthy();
+    expect(screen.getByTestId("location").textContent).toBe("/board?course-pack=g4-chicken-rabbit&course-version=1.0.2&course-mode=preview");
   });
 
   it("opens a reviewed guest version without waiting for the public catalog", async () => {

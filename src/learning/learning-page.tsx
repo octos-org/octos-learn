@@ -79,9 +79,8 @@ import { holdAwards } from "./academy/award-events";
 import { useAwardTransition } from "./academy/use-award-transition";
 import { LearningHistory } from "./learning-history";
 import { learningSessionHref } from "./learning-session-href";
-import { newBoardHref } from "./new-board-href";
+import { newBoardHref, readNewBoardDraft } from "./new-board-href";
 import { requestedWorksheet, WORKSHEET_PARAMETERS, worksheetHref, worksheetPrototypeEnabled, type QuizChoice, type SpecialSheet } from "./worksheet/worksheet-entry";
-import { isAndroidRuntime } from "./oll/board-chrome-insets";
 import { onIdentityChange, useSignedInToken } from "./history/use-signed-in-token";
 import { signedInAccount } from "./history/signed-in-account";
 import { discoverServerLearningSessions } from "./learning-session-sync";
@@ -298,6 +297,12 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   const requestedCoursePack = useMemo(() => new URLSearchParams(
     window.location.search,
   ).get("course-pack"), []);
+  const coursePackId = useMemo(
+    () => parseCoursePackId(requestedCoursePack),
+    [requestedCoursePack],
+  );
+  const signedIn = useSignedInToken();
+  const guestCourse = Boolean(coursePackId && !signedIn);
   const requestedCourseVersion = useMemo(() => new URLSearchParams(window.location.search).get("course-version")
     ?? selectLatestCoursePacks(getCachedEmbeddedCatalog()?.packs ?? []).find(pack => pack.packId === requestedCoursePack)?.version,
   [requestedCoursePack]);
@@ -312,19 +317,13 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     window.location.search,
   ).get("course-title")?.trim() || undefined, []);
   // A worksheet starts on a board of its own.
-  const [worksheetRequest] = useState(() => requestedWorksheet(window.location.search));
-  const newBoardRequested = useMemo(() => Boolean(worksheetRequest) || new URLSearchParams(
+  const [worksheetRequest] = useState(() => coursePackId ? undefined : requestedWorksheet(window.location.search));
+  const newBoardRequested = useMemo(() => Boolean(worksheetRequest) || !coursePackId && new URLSearchParams(
     window.location.search,
-  ).get("new-board") === "1", [worksheetRequest]);
+  ).get("new-board") === "1", [coursePackId, worksheetRequest]);
   // A suggested question for a new board only fills the input box.
-  const newBoardDraft = useMemo(() => {
-    const draft = newBoardRequested ? new URLSearchParams(window.location.search).get("draft")?.trim() : undefined;
-    return draft && draft.length <= 200 ? draft : undefined;
-  }, [newBoardRequested]);
-  const coursePackId = useMemo(
-    () => parseCoursePackId(requestedCoursePack),
-    [requestedCoursePack],
-  );
+  const newBoardDraft = useMemo(() => newBoardRequested
+    ? readNewBoardDraft(window.location.search) : undefined, [newBoardRequested]);
   const collectionId = useMemo(() => new URLSearchParams(
     window.location.search,
   ).get("collection"), []);
@@ -334,8 +333,6 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     : "/";
   const returnLabel = returnToCollection ? tr("返回") : tr("返回首页");
   const staticPlayback = Boolean(ollFixture || coursePackId);
-  const signedIn = useSignedInToken();
-  const guestCourse = Boolean(coursePackId && !signedIn && !isAndroidRuntime());
   const requestedCourseMode = guestCourse ? "preview" : linkCourseMode;
   useEffect(() => {
     // Never retain credentials distributed by the old platform sidecar.
@@ -359,7 +356,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     }, 4000);
     return () => window.clearInterval(id);
   }, [hasTabLease]);
-  const wakeAudio = useMemo(() => consumeWakeAudio(), []);
+  const wakeAudio = useMemo(() => guestCourse ? null : consumeWakeAudio(), [guestCourse]);
   const [initialEntry] = useState(() => {
     if (!hasTabLease) {
       return {
@@ -372,7 +369,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         },
       };
     }
-    const hadResumableSession = newBoardRequested || listLearningSessions().some(
+    const hadResumableSession = newBoardRequested || !coursePackId && listLearningSessions().some(
       (session) => !session.source
         && (session.status === "active" || session.status === "paused"),
     );
@@ -385,7 +382,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
       ? getCoursePackLearningInstance(requestedCourseInstance, packSource)
       : null;
     const params = new URLSearchParams(window.location.search);
-    const requestedSessionId = params.get("session");
+    const requestedSessionId = packSource ? null : params.get("session");
     const requestedSession = requestedSessionId ? getLearningSession(requestedSessionId) : null;
     const resolved = packSource
       ? requestedCourseMode === "instance"
@@ -449,10 +446,10 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   }, [record]);
   useEffect(() => {
     const digest = coursePackLoad.source?.pack.archiveSha256;
-    if (!digest || record.source?.mode !== "instance"
+    if (guestCourse || !digest || record.source?.mode !== "instance"
       || record.source.archiveSha256 === digest) return;
     bindCoursePackArchiveDigest(record.id, digest);
-  }, [coursePackLoad.source, record.id, record.source]);
+  }, [coursePackLoad.source, guestCourse, record.id, record.source]);
   const boardContextRef = useRef<LearningBoardContext>({});
   const [devicePreferences, setDevicePreferences] = useState<{
     autoCamera: boolean;
@@ -461,9 +458,10 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   useEffect(() => {
     // Enter the whiteboard immediately and make media an explicit opt-in on
     // every launch. This also clears a voice preference saved by older APKs.
+    if (guestCourse) return;
     localStorage.setItem(AUTO_CAMERA_KEY, "false");
     localStorage.setItem(INPUT_MODE_KEY, "text");
-  }, []);
+  }, [guestCourse]);
   const freshBoard = newBoardRequested && initialEntry.record.status === "provisional";
   const [serverSyncReady, setServerSyncReady] = useState(staticPlayback || freshBoard);
   const markerSentRef = useRef(false);
@@ -737,20 +735,22 @@ export function LearningPage({ visit }: { visit?: symbol }) {
     let saved = false;
     try {
       if (destination.startsWith("/board")) transition = beginTransition();
-      await inkSaveHandlerRef.current?.();
-      do {
-        if (closingInk.size) await Promise.all(closingInk);
-        await flushLearningDocumentWrites();
-      } while (closingInk.size);
+      if (!guestCourse) {
+        await inkSaveHandlerRef.current?.();
+        do {
+          if (closingInk.size) await Promise.all(closingInk);
+          await flushLearningDocumentWrites();
+        } while (closingInk.size);
+      }
       if (!hereRef.current) return;
       const current = recordRef.current;
-      if (complete) {
+      if (!guestCourse && complete) {
         const completed = updateLearningSession(current.id, { status: "completed" });
         if (completed) {
           recordRef.current = completed;
           setRecord(completed);
         }
-      } else if (current.status === "active") {
+      } else if (!guestCourse && current.status === "active") {
         updateLearningSession(current.id, { status: "paused" });
       }
       saved = true;
@@ -767,7 +767,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
         transition?.finish();
       }
     }
-  }, [beginTransition, closingInk, navigate]);
+  }, [beginTransition, closingInk, guestCourse, navigate]);
 
   const startWorksheet = useCallback((sheet: QuizChoice | SpecialSheet) => void leaveTo(worksheetHref(sheet)), [leaveTo]);
 
@@ -777,7 +777,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
   const noBoard = !hasTabLease || Boolean(requestedCoursePack && !coursePackId) || Boolean(coursePackLoad.error);
   // The Hall can outlive another tab's entire editing session. Refresh
   // after acquiring the lease and before the workspace chooses its ink run.
-  const inkBoard = noBoard || freshBoard || courseAccessMode === "preview" ? null : record.id;
+  const inkBoard = noBoard || guestCourse || freshBoard || courseAccessMode === "preview" ? null : record.id;
   const [loadedInkBoard, setLoadedInkBoard] = useState<string | Error>();
   useEffect(() => {
     if (!inkBoard) return;
@@ -816,7 +816,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-black text-white" data-guest-course={guestCourse || undefined}>
-      {historyOpen && <LearningHistory currentId={record.id} entryId={freshBoard ? initialEntry.record.id : undefined} onClose={() => setHistoryOpen(false)}
+      {!guestCourse && historyOpen && <LearningHistory currentId={record.id} entryId={freshBoard ? initialEntry.record.id : undefined} onClose={() => setHistoryOpen(false)}
         onNew={draft => void leaveTo(newBoardHref(draft))}
         onOpenRecords={() => void leaveTo("/records?tab=facts")}
         onSelect={session => {
@@ -868,7 +868,7 @@ export function LearningPage({ visit }: { visit?: symbol }) {
               initialDraft={newBoardDraft}
               worksheetItem={record.id === initialEntry.record.id ? initialEntry.worksheetItem : undefined}
               worksheetRequest={record.id === initialEntry.record.id ? worksheetRequest : undefined}
-              onStartWorksheet={worksheetPrototypeEnabled() ? startWorksheet : undefined}
+              onStartWorksheet={!guestCourse && worksheetPrototypeEnabled() ? startWorksheet : undefined}
               playbackMode={
                 reviewSessionId === record.id ? "review" : "live"
               }
@@ -882,12 +882,12 @@ export function LearningPage({ visit }: { visit?: symbol }) {
                 ? startCourseInteraction
                 : undefined}
               onUseTextMode={useTextMode}
-              onUseVoiceMode={useVoiceMode}
-              onLearnerInput={handleLearnerInput}
-              onWhiteboardActivity={handleWhiteboardActivity}
+              onUseVoiceMode={guestCourse ? undefined : useVoiceMode}
+              onLearnerInput={guestCourse ? undefined : handleLearnerInput}
+              onWhiteboardActivity={guestCourse ? undefined : handleWhiteboardActivity}
               closingInk={closingInk}
               onInkSaveHandlerChange={handleInkSaveHandlerChange}
-              onTurnsChange={handleTurnsChange}
+              onTurnsChange={guestCourse ? undefined : handleTurnsChange}
               onBoardContextChange={handleBoardContextChange}
               onBack={() => void leaveTo("/")}
               onVoiceExit={finishAndLeave}

@@ -1,3 +1,4 @@
+import { historyCourseKey } from "./event-contract.mjs";
 import { queryTopic } from "./topic-query.mjs";
 import { analysisCursor, automaticTopicIds } from "./automatic-topic-query.mjs";
 import { topicCatalog, TOPIC_TAXONOMY } from "./topic-catalog.mjs";
@@ -13,7 +14,10 @@ export const MAP_STATE_RANK = { explored: 1, practising: 2, "did-it": 3 };
 const ALL = 1_000_000;
 
 function candidateTopics(store, owner, through, mappings, worksheets, analysisThrough) {
-  const mapped = mappings.filter(map => map.status === "approved").flatMap(map => map.objectives.map(objective => objective.topic_id));
+  // Most lessons in the catalog are ones this learner has not opened, and those have nothing to look up.
+  const opened = new Set(store.db.prepare("SELECT DISTINCT course_key,course_digest FROM events WHERE owner=? AND seq<=? AND course_key IS NOT NULL")
+    .all(owner, through).map(row => `${row.course_key} ${row.course_digest}`));
+  const mapped = mappings.filter(map => map.status === "approved" && opened.has(`${historyCourseKey(map.course)} ${map.course.sha256}`)).flatMap(map => map.objectives.map(objective => objective.topic_id));
   const catalog = topicCatalog();
   const automatic = automaticTopicIds(store, owner, through, analysisThrough);
   const courses = new Set([...mapped.map(catalog.resolveId), ...automatic].filter(catalog.isEnabled));

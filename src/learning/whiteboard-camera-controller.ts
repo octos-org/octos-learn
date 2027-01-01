@@ -12,7 +12,9 @@ export type WhiteboardCameraRequestSource =
    */
   | "card-task"
   /** The learner went back to the worksheet beside the lessons (`returnToWorksheet`). */
-  | "worksheet";
+  | "worksheet"
+  /** The learner brought a picture up close to change it after the lesson, or put it away again (`explore`). */
+  | "explore";
 
 export interface WhiteboardCameraRequest {
   key: string;
@@ -38,6 +40,7 @@ type CancelFrame = (frame: number) => void;
 
 const requestPriority: Record<WhiteboardCameraRequestSource, number> = {
   "worksheet": 6,
+  "explore": 6,
   "question-loading": 5,
   "course-end": 4,
   "course-restore": 4,
@@ -146,7 +149,7 @@ export class WhiteboardCameraController {
     // made after it ends the hold (`request`).
     // The worksheet's is kept: the learner pressed for it, and a palm still on the board is no answer to that.
     if (this.pending && this.pending.source !== "worksheet") {
-      this.holdBack(this.pending);
+      if (this.pending.source !== "explore") this.holdBack(this.pending);
       this.pending = null;
     }
     if (this.followUp) this.holdBack(this.followUp);
@@ -202,6 +205,17 @@ export class WhiteboardCameraController {
 
   isOnWorksheet(): boolean {
     return this.onWorksheet;
+  }
+
+  /**
+   * Shows a picture the learner changes after the lesson, or the board as it was before: exactly this part of the
+   * board. A lesson frame still waiting is dropped, so nothing moves the camera after it. A hold of the learner's stays.
+   */
+  explore(request: Pick<WhiteboardCameraRequest, "key" | "rect" | "exact">): boolean {
+    if (!validRect(request.rect)) return false;
+    this.pending = null;
+    this.followUp = null;
+    return this.enqueue({ ...request, source: "explore", courseId: this.activeCourseId ?? "" });
   }
 
   markCourseActive(courseId: string, force = false): boolean {
@@ -337,7 +351,7 @@ export class WhiteboardCameraController {
       if (next && next.source !== "worksheet" && this.activeCourseId !== null && next.courseId !== this.activeCourseId) {
         // Another course became active after it was asked for (a replay of "back to the lesson" among them).
         this.report?.({ action: "ignored", request: next, reason: "inactive-course" });
-      } else if (next && next.source !== "worksheet" && this.held()) {
+      } else if (next && next.source !== "worksheet" && next.source !== "explore" && this.held()) {
         this.holdBack(next);
         this.report?.({ action: "ignored", request: next, reason: "learner-hold" });
       } else if (next && !this.appliedKeys.has(next.key)) {

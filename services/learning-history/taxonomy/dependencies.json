@@ -4825,16 +4825,28 @@
       "reason": "用分合解释加减"
     },
     {
-      "topicId": "cn:math:g1:balance",
-      "prerequisiteId": "cn:math:g1:facts-to-ten",
+      "topicId": "cn:math:g1:additive-comparison",
+      "prerequisiteId": "cn:math:g1:count-and-compare",
       "strength": "hard",
-      "reason": "比较两堆数量"
+      "reason": "把两组物品配对找出相差部分"
+    },
+    {
+      "topicId": "cn:math:g1:additive-comparison",
+      "prerequisiteId": "cn:math:g1:mental-sums-to-100",
+      "strength": "hard",
+      "reason": "用加减法求相差数或两组总数"
+    },
+    {
+      "topicId": "cn:math:g1:balance",
+      "prerequisiteId": "cn:math:g1:additive-comparison",
+      "strength": "hard",
+      "reason": "用相差数比较两堆物品"
     },
     {
       "topicId": "cn:math:g1:balance",
       "prerequisiteId": "cn:math:g1:mental-sums-to-100",
-      "strength": "soft",
-      "reason": "跟踪两边的加减"
+      "strength": "hard",
+      "reason": "计算移出与移入后的数量"
     },
     {
       "topicId": "cn:math:g1:break-ten",
@@ -4886,9 +4898,9 @@
     },
     {
       "topicId": "cn:math:g1:patterns",
-      "prerequisiteId": "cn:math:g1:sort",
+      "prerequisiteId": "cn:math:g1:count-and-compare",
       "strength": "soft",
-      "reason": "关注物体的共同特征"
+      "reason": "按顺序观察物品的相同点和不同点"
     },
     {
       "topicId": "cn:math:g1:place-value-to-100",
@@ -4937,6 +4949,12 @@
       "prerequisiteId": "cn:math:g1:count-and-compare",
       "strength": "hard",
       "reason": "先点数再记录数量"
+    },
+    {
+      "topicId": "cn:math:g2:cardinal-directions",
+      "prerequisiteId": "cn:math:g1:position",
+      "strength": "hard",
+      "reason": "明确观察者站的位置和面朝的方向"
     },
     {
       "topicId": "cn:math:g2:column-sums",
@@ -4994,9 +5012,9 @@
     },
     {
       "topicId": "cn:math:g2:logic-puzzles",
-      "prerequisiteId": "cn:math:g2:pairs-and-handshakes",
+      "prerequisiteId": "cn:math:g1:sort",
       "strength": "soft",
-      "reason": "有序列出可能情况"
+      "reason": "按不同条件筛选可能的答案"
     },
     {
       "topicId": "cn:math:g2:mass",
@@ -5047,16 +5065,28 @@
       "reason": "十位与个位决定数值"
     },
     {
+      "topicId": "cn:math:g2:pairs-and-handshakes",
+      "prerequisiteId": "cn:math:g3:outfits",
+      "strength": "soft",
+      "reason": "比较分步搭配与无序配对"
+    },
+    {
       "topicId": "cn:math:g2:quotient",
       "prerequisiteId": "cn:math:g2:divide",
       "strength": "hard",
-      "reason": "理解商的意义"
+      "reason": "分清按份数分和按每份数分"
+    },
+    {
+      "topicId": "cn:math:g2:quotient",
+      "prerequisiteId": "cn:math:g2:tables-six",
+      "strength": "hard",
+      "reason": "用2到6的口诀反求商"
     },
     {
       "topicId": "cn:math:g2:quotient",
       "prerequisiteId": "cn:math:g2:tables-seven-to-nine",
-      "strength": "hard",
-      "reason": "反用九九表"
+      "strength": "soft",
+      "reason": "后续再用7到9的口诀求商"
     },
     {
       "topicId": "cn:math:g2:remainder",
@@ -5126,9 +5156,9 @@
     },
     {
       "topicId": "cn:math:g3:directions",
-      "prerequisiteId": "cn:math:g1:position",
+      "prerequisiteId": "cn:math:g2:cardinal-directions",
       "strength": "hard",
-      "reason": "先确定观察方向"
+      "reason": "先从一个已知方向确定东南西北"
     },
     {
       "topicId": "cn:math:g3:double-table",
@@ -5191,16 +5221,16 @@
       "reason": "计算包含几份"
     },
     {
-      "topicId": "cn:math:g3:outfits",
-      "prerequisiteId": "cn:math:g2:pairs-and-handshakes",
+      "topicId": "cn:math:g3:number-codes",
+      "prerequisiteId": "cn:math:g2:thousands",
       "strength": "hard",
-      "reason": "按顺序列举"
+      "reason": "理解每一位数字所处的位置和0的作用"
     },
     {
       "topicId": "cn:math:g3:outfits",
       "prerequisiteId": "cn:math:g2:equal-groups",
       "strength": "hard",
-      "reason": "每组选择数相同"
+      "reason": "按相同组数用乘法计数"
     },
     {
       "topicId": "cn:math:g3:perimeter",
@@ -5218,13 +5248,13 @@
       "topicId": "cn:math:g3:perimeter-translation",
       "prerequisiteId": "cn:math:g3:perimeter",
       "strength": "hard",
-      "reason": "先求外框一周"
+      "reason": "先算普通长方形周长，再判断台阶边能否移成外框"
     },
     {
       "topicId": "cn:math:g3:perimeter-translation",
       "prerequisiteId": "cn:math:g2:motion",
       "strength": "hard",
-      "reason": "平移不改变边长"
+      "reason": "平移保留线段长度"
     },
     {
       "topicId": "cn:math:g3:rect-area",
@@ -5366,9 +5396,15 @@
     },
     {
       "topicId": "cn:math:g4:chicken-rabbit",
-      "prerequisiteId": "cn:math:g4:nested-operations",
+      "prerequisiteId": "cn:math:g2:column-sums",
       "strength": "hard",
-      "reason": "先减共同量再平均分"
+      "reason": "从脚的总数中减去共同的部分"
+    },
+    {
+      "topicId": "cn:math:g4:chicken-rabbit",
+      "prerequisiteId": "cn:math:g2:divide",
+      "strength": "hard",
+      "reason": "把剩下的脚按每两只一组分组"
     },
     {
       "topicId": "cn:math:g4:cube-views",
@@ -5381,6 +5417,18 @@
       "prerequisiteId": "cn:math:g1:solids",
       "strength": "hard",
       "reason": "辨认正方体的面"
+    },
+    {
+      "topicId": "cn:math:g4:day-trip",
+      "prerequisiteId": "cn:math:g3:calendar",
+      "strength": "hard",
+      "reason": "对照时刻表求往返时间"
+    },
+    {
+      "topicId": "cn:math:g4:day-trip",
+      "prerequisiteId": "cn:math:g4:rates",
+      "strength": "hard",
+      "reason": "按人数计算交通费和票价"
     },
     {
       "topicId": "cn:math:g4:decimal-sums",
@@ -5464,13 +5512,13 @@
       "topicId": "cn:math:g4:meeting-speed",
       "prerequisiteId": "cn:math:g4:rates",
       "strength": "hard",
-      "reason": "按速度和时间求路程"
+      "reason": "根据速度和或速度差求相对路程"
     },
     {
       "topicId": "cn:math:g4:meeting-speed",
       "prerequisiteId": "cn:math:g4:two-division",
-      "strength": "soft",
-      "reason": "速度和或速度差为两位数时，可用两位数除法求时间，也可用乘法推算"
+      "strength": "hard",
+      "reason": "算例600除以75需要两位数作除数"
     },
     {
       "topicId": "cn:math:g4:nested-operations",
@@ -5483,6 +5531,12 @@
       "prerequisiteId": "cn:math:g4:two-division",
       "strength": "hard",
       "reason": "完成多位数乘除"
+    },
+    {
+      "topicId": "cn:math:g4:nested-operations",
+      "prerequisiteId": "cn:math:g3:long-sums",
+      "strength": "soft",
+      "reason": "复习加减法各部分的关系"
     },
     {
       "topicId": "cn:math:g4:operation-laws",
@@ -5551,16 +5605,34 @@
       "reason": "调整总数再求一份"
     },
     {
+      "topicId": "cn:math:g4:triangle-classification",
+      "prerequisiteId": "cn:math:g4:angles",
+      "strength": "hard",
+      "reason": "比较最大角与直角的大小"
+    },
+    {
+      "topicId": "cn:math:g4:triangle-classification",
+      "prerequisiteId": "cn:math:g2:measuring-length",
+      "strength": "hard",
+      "reason": "测量并比较三边的长度"
+    },
+    {
       "topicId": "cn:math:g4:triangles",
       "prerequisiteId": "cn:math:g4:parallel",
       "strength": "hard",
-      "reason": "过顶点向对边作垂线"
+      "reason": "过顶点向对边或其延长线作垂线"
     },
     {
       "topicId": "cn:math:g4:triangles",
       "prerequisiteId": "cn:math:g4:angles",
       "strength": "hard",
       "reason": "量角并计算角度和"
+    },
+    {
+      "topicId": "cn:math:g4:triangles",
+      "prerequisiteId": "cn:math:g4:triangle-classification",
+      "strength": "soft",
+      "reason": "复习按边、按角两种分类方法"
     },
     {
       "topicId": "cn:math:g4:two-division",
@@ -5582,9 +5654,15 @@
     },
     {
       "topicId": "cn:math:g5:area-dissection",
-      "prerequisiteId": "cn:math:g5:polygon",
+      "prerequisiteId": "cn:math:g3:rect-area",
       "strength": "hard",
-      "reason": "对应原图底高和拼图长宽"
+      "reason": "把拼出的图形转化为长方形"
+    },
+    {
+      "topicId": "cn:math:g5:area-dissection",
+      "prerequisiteId": "cn:math:g4:parallel",
+      "strength": "hard",
+      "reason": "确定割补时的垂线位置"
     },
     {
       "topicId": "cn:math:g5:area-dissection",
@@ -5656,13 +5734,7 @@
       "topicId": "cn:math:g5:equations",
       "prerequisiteId": "cn:math:g5:letters",
       "strength": "hard",
-      "reason": "用字母表示未知量"
-    },
-    {
-      "topicId": "cn:math:g5:equations",
-      "prerequisiteId": "cn:math:g4:nested-operations",
-      "strength": "hard",
-      "reason": "选择消去已知数的逆运算"
+      "reason": "用字母表示等式中的数量"
     },
     {
       "topicId": "cn:math:g5:equivalent",
@@ -5728,13 +5800,7 @@
       "topicId": "cn:math:g5:line-charts",
       "prerequisiteId": "cn:math:g4:bar-charts",
       "strength": "hard",
-      "reason": "读取坐标刻度"
-    },
-    {
-      "topicId": "cn:math:g5:line-charts",
-      "prerequisiteId": "cn:math:g5:ordered-pairs",
-      "strength": "soft",
-      "reason": "按两个量确定点的位置"
+      "reason": "读取纵横轴刻度并按数据标点"
     },
     {
       "topicId": "cn:math:g5:loop-trees",
@@ -5762,27 +5828,27 @@
     },
     {
       "topicId": "cn:math:g5:polygon",
-      "prerequisiteId": "cn:math:g4:triangles",
+      "prerequisiteId": "cn:math:g3:rect-area",
       "strength": "hard",
-      "reason": "辨认底边上的高"
+      "reason": "由长方形面积推导公式"
     },
     {
       "topicId": "cn:math:g5:polygon",
-      "prerequisiteId": "cn:math:g3:rect-area",
+      "prerequisiteId": "cn:math:g4:parallel",
       "strength": "hard",
-      "reason": "转化到长方形求面积"
+      "reason": "过顶点作垂线找出对应的高"
+    },
+    {
+      "topicId": "cn:math:g5:polygon",
+      "prerequisiteId": "cn:math:g4:triangle-classification",
+      "strength": "soft",
+      "reason": "识别不同类型的三角形"
     },
     {
       "topicId": "cn:math:g5:reconstruct-cube-stacks",
       "prerequisiteId": "cn:math:g4:cube-views",
       "strength": "hard",
-      "reason": "由画视图转向读视图"
-    },
-    {
-      "topicId": "cn:math:g5:reconstruct-cube-stacks",
-      "prerequisiteId": "cn:math:g5:ordered-pairs",
-      "strength": "soft",
-      "reason": "记录每个位置的层数"
+      "reason": "由从不同方向画视图转向按视图搭积木"
     },
     {
       "topicId": "cn:math:g5:rotation",
@@ -5812,13 +5878,13 @@
       "topicId": "cn:math:g5:surplus-and-shortfall",
       "prerequisiteId": "cn:math:g5:equations",
       "strength": "hard",
-      "reason": "两次分配对应同一总量"
+      "reason": "比较两次分配中保持不变的总量，无需列方程"
     },
     {
       "topicId": "cn:math:g5:surplus-and-shortfall",
       "prerequisiteId": "cn:math:g4:sum-difference",
       "strength": "soft",
-      "reason": "将两次分配的总差拆成相等的份"
+      "reason": "把分配的总差拆成若干相同的份"
     },
     {
       "topicId": "cn:math:g5:train-bridge",
@@ -5860,13 +5926,19 @@
       "topicId": "cn:math:g6:bearings",
       "prerequisiteId": "cn:math:g3:directions",
       "strength": "hard",
-      "reason": "确定基准方位"
+      "reason": "辨方向和返程路线"
     },
     {
       "topicId": "cn:math:g6:bearings",
       "prerequisiteId": "cn:math:g4:angles",
       "strength": "hard",
-      "reason": "画指定度数的角"
+      "reason": "从参照方向量出角度"
+    },
+    {
+      "topicId": "cn:math:g6:bearings",
+      "prerequisiteId": "cn:math:g5:ordered-pairs",
+      "strength": "soft",
+      "reason": "用数对复核同一地点"
     },
     {
       "topicId": "cn:math:g6:circle",
@@ -5876,9 +5948,9 @@
     },
     {
       "topicId": "cn:math:g6:circle",
-      "prerequisiteId": "cn:math:g6:ratios",
+      "prerequisiteId": "cn:math:g5:decimal-division",
       "strength": "soft",
-      "reason": "用周长与直径的比认识圆周率"
+      "reason": "计算圆周长除以直径的近似值"
     },
     {
       "topicId": "cn:math:g6:circle-area",
@@ -5947,6 +6019,18 @@
       "reason": "确定每次的整体"
     },
     {
+      "topicId": "cn:math:g6:lunch-survey",
+      "prerequisiteId": "cn:math:g6:pie-charts",
+      "strength": "hard",
+      "reason": "用扇形图表达调查中的部分与整体"
+    },
+    {
+      "topicId": "cn:math:g6:lunch-survey",
+      "prerequisiteId": "cn:math:g4:mean-and-grouped-bars",
+      "strength": "soft",
+      "reason": "读懂不同方案的分组数据"
+    },
+    {
       "topicId": "cn:math:g6:map-scales",
       "prerequisiteId": "cn:math:g6:ratios",
       "strength": "hard",
@@ -5996,15 +6080,9 @@
     },
     {
       "topicId": "cn:math:g6:percent",
-      "prerequisiteId": "cn:math:g6:ratios",
-      "strength": "hard",
-      "reason": "明确比较量和标准量"
-    },
-    {
-      "topicId": "cn:math:g6:percent",
       "prerequisiteId": "cn:math:g6:fraction-division",
       "strength": "hard",
-      "reason": "计算相对大小"
+      "reason": "用除法确定比较量占基准量的几分之几"
     },
     {
       "topicId": "cn:math:g6:pie-charts",
@@ -6045,14 +6123,8 @@
     {
       "topicId": "cn:math:g6:proportions",
       "prerequisiteId": "cn:math:g5:letters",
-      "strength": "hard",
-      "reason": "用字母表示比例中的未知项"
-    },
-    {
-      "topicId": "cn:math:g6:proportions",
-      "prerequisiteId": "cn:math:g5:equations",
       "strength": "soft",
-      "reason": "熟悉解简易方程有助于由内外项积相等求未知项"
+      "reason": "用字母表示比例中的未知项"
     },
     {
       "topicId": "cn:math:g6:ratios",
@@ -6095,6 +6167,18 @@
       "prerequisiteId": "cn:math:g5:sliding-curtain",
       "strength": "soft",
       "reason": "识别平行线间的等高三角形"
+    },
+    {
+      "topicId": "cn:math:g6:water-survey",
+      "prerequisiteId": "cn:math:g5:line-charts",
+      "strength": "hard",
+      "reason": "用折线图展示测量值的变化"
+    },
+    {
+      "topicId": "cn:math:g6:water-survey",
+      "prerequisiteId": "cn:math:g6:percent",
+      "strength": "hard",
+      "reason": "确定基准量并比较变化百分比"
     },
     {
       "topicId": "cn:math:g6:work-rates",

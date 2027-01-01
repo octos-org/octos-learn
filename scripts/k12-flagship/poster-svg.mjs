@@ -261,18 +261,289 @@ const illustrations = {
           : line(`M${i * 120} 0v-36`, dark) + ring(i * 120, -42, 27, teal, 0.24) + dot(i * 120, 0, red, 10)) +
       label(547, 10, 5 - row))) + label(376, 563, "4 × 5 m", 38, dark)),
 
-  "g4-chicken-rabbit": () => plate("2x + 4y", "5 × 2 + 3 × 4 = 22",
-    repeat(8, i => group(`translate(${164 + (i % 4) * 142} ${226 + Math.floor(i / 4) * 210})`,
-      ring(0, 0, 54, i < 5 ? gold : teal, 0.2) +
-      (i < 5 ? wash("M-16 -54q0-36 16-13q22-24 18 15M-7 8l26 8-26 8Z", red, 0.7, 4)
-        : wash("M-26 -47Q-40 -112 -11 -89L-5 -54M8 -54Q24 -125 34 -90L26 -47", teal, 0.3, 5)) +
-      dot(-14, -9, ink, 8) + dot(14, -9, ink, 8) +
-      repeat(i < 5 ? 2 : 4, j => dot(25 * j - (i < 5 ? 12.5 : 37.5), 83, j < 2 ? brass : red, 11))))),
+  "g4-large-numbers": () => plate("306247000", "≈ 30625 万",
+    ["3", "0624", "7000"].map((digits, i) => {
+      const width = digits.length * 55;
+      const color = [brass, teal, red][i];
+      return group(`translate(${[108, 190, 437][i]} 188)`,
+        wash(`M0 0h${width}v102H0Z`, color, 0.12, 4) +
+        label(width / 2, -28, ["亿级", "万级", "个级"][i], 33, color) +
+        repeat(digits.length, j => label(27.5 + j * 55, 70, digits[j], 55)) +
+        line(`M0 121v14h${width}v-14`, color, 4));
+    }).join("") +
+    line("M122 463H632", ink, 5) + repeat(11, i =>
+      line(`M${122 + 51 * i} 463v${i % 5 ? 12 : 25}`, ink, 4)) +
+    guide("M377 418V463") + dot(479, 463) + dot(632, 463, dark) +
+    line("M479 432Q555 356 632 432l-21 -2m21 2-2-21", red, 6) +
+    label(154, 547, "30624 万", 36) + label(601, 547, "30625 万", 36, dark), 64),
 
-  "g4-inclusion-exclusion-venn": () => plate("A ∪ B", "28 + 24 − 10",
-    ring(280, 338, 193, teal, 0.18) + ring(484, 338, 193, red, 0.16) +
-    wash("M382 174.18A193 193 0 0 1 382 501.82A193 193 0 0 1 382 174.18Z", gold, 0.55, 4) +
-    label(202, 358, 18, 60, dark) + label(382, 358, 10, 60) + label(565, 358, 14, 60, clay)),
+  "g4-land": () => plate("1 km²", "= 100 ha",
+    group("translate(102 176)",
+      wash("M0 0H340V340H0Z", teal, 0.12) + squareGrid(10, 10, 34, teal, 2.5) +
+      wash("M306 136H340V170H306Z", red, 0.65, 4) +
+      line("M0 -26v-12H340v12", brass, 4) + label(170, -56, "1 km", 43) +
+      label(170, 400, "10 × 10", 45, dark)) +
+    guide("M442 312L512 246M442 346L512 400", brass, 3) +
+    wash("M512 246H666V400H512Z", red, 0.18) +
+    repeat(5, i => line(`M${524 + i * 32} 260v126`, clay, 3)) +
+    line("M512 225v-9H666v9", brass, 4) + label(589, 196, "100 m", 37) +
+    label(589, 461, "1 ha", 47, clay)),
+
+  "g4-angles": () => plate("60°", "180° − 120°",
+    group("translate(378 465)",
+      wash("M-276 0A276 276 0 0 1 276 0Z", teal, 0.06, 5) +
+      repeat(37, i => group(`rotate(${5 * i - 180})`,
+        line(`M272 0h-${i % 6 ? (i % 2 ? 12 : 21) : 32}`, i === 24 ? red : brass, i % 6 ? 3 : 5))) +
+      repeat(7, i => {
+        const a = i * Math.PI / 6;
+        const baseline = i === 0 || i === 6 ? -20 : 10;
+        return label(319 * Math.cos(a), -319 * Math.sin(a) + baseline, 180 - i * 30, 32, brass) +
+          label(204 * Math.cos(a), -204 * Math.sin(a) + baseline, i * 30, 34, i === 2 ? clay : dark);
+      }) +
+      wash("M0 0H116A116 116 0 0 0 58 -100.46Z", gold, 0.27, 4) +
+      line("M-15 0H158", dark, 8) + line("M0 0L80 -138.56", red, 8) +
+      dot(0, 0, ink, 14) + dot(80, -138.56) +
+      line("M-276 24v28H276V24", teal, 5) + label(0, 120, "60°", 49, clay))),
+
+  "g4-wide-product": () => plate("125 × 16", "1250 + 750 = 2000",
+    group("translate(158 160)",
+      repeat(2, row => group(`translate(0 ${row * 220})`,
+        wash(`M0 0H368v${row ? 132 : 220}H0Z`, row ? red : teal, 0.16) +
+        wash(`M368 0H460v${row ? 132 : 220}H368Z`, gold, 0.22) +
+        label(-47, row ? 81 : 125, row ? 6 : 10, 43, row ? clay : dark) +
+        label(184, row ? 85 : 129, row ? 600 : 1000, 56) +
+        label(414, row ? 79 : 123, row ? 150 : 250, 37))) +
+      label(184, -27, 100, 44) + label(414, -27, 25, 44) +
+      line("M0 378v12H460v-12", brass, 4) + label(230, 443, 125, 44, dark)), 69),
+
+  "g4-rates": () => plate("6 × 3 = 18", "60 × 3 = 180",
+    repeat(3, i => group(`translate(${198 + i * 180} 0)`,
+      wash("M-78 141H39L78 202L39 263H-78Z", teal, 0.15, 5) +
+      ring(45, 202, 8, brass, 0, 4) + label(-17, 220, "¥6", 53, dark) +
+      guide("M0 292V348", brass, 3) +
+      line("M-90 457H90", red, 8) + label(0, 420, "60 km", 38, clay) +
+      label(0, 536, "1 h", 40))) +
+    repeat(4, i => dot(108 + i * 180, 457, ink, 14)), 65),
+
+  "g4-parallel": () => plate("AB ∥ DC", "AH ⊥ DC",
+    guide("M99 494V174H499V494", brass) +
+    line("M99 174A320 320 0 0 1 249 211.33l-20 3m20-3-8-18", red, 6) +
+    wash("M249 211.33H649L499 494H99Z", teal, 0.12) +
+    line("M249 211.33V494", red, 5) + line("M249 463H280V494", ink, 4) +
+    line("M437 199.33l16 12-16 12M287 482l16 12-16 12", dark, 5) +
+    dot(249, 211.33) + dot(649, 211.33, dark) + dot(499, 494, dark) + dot(99, 494, dark) + dot(249, 494) +
+    label(249, 148, "A") + label(650, 148, "B") + label(499, 555, "C") +
+    label(99, 555, "D") + label(249, 555, "H", 42, clay)),
+
+  "g4-two-division": () => plate("168 ÷ 24", "= 84 ÷ 12 = 7",
+    [6, 7, 8].map((q, i) => group(`translate(${170 + 208 * i} 0)`,
+      label(0, 151, "× " + q, 47, i === 1 ? dark : brass) +
+      ring(0, 249, 71, i === 1 ? teal : brass, i === 1 ? 0.2 : 0.04, 5) +
+      label(0, 266, 24 * q, 49) + guide("M0 338V416", brass, 3) +
+      dot(0, 431, i === 1 ? dark : red, 13))).join("") +
+    line("M94 431H145M195 431H353M403 431H561M611 431H662", ink, 5) +
+    repeat(2, i => group(`translate(${170 + 416 * i} 455) scale(${i ? -1 : 1} 1)`,
+      line("M0 0Q96 126 192 0l-22 5m22-5-2 22", i ? red : teal, 6))) +
+    label(274, 572, "+24", 44, dark) + label(482, 572, "−24", 44, clay)),
+
+  "g4-bar-charts": () => plate("4 × 2 = 8", "8 − 6 = 2",
+    repeat(6, i => group(`translate(144 ${528 - 80 * i})`,
+      line("M-12 0H522", brass, 2.5, 'opacity="0.45"') +
+      label(-42, 13, i * 2, 38))) +
+    [4, 8, 6, 10].map((n, i) => group(`translate(${220 + 122 * i} 528)`,
+      wash(`M-38 0v-${n * 40}h76V0Z`, i === 1 ? red : teal, 0.33, 5) +
+      label(0, 59, "ABCD"[i], 41, i === 1 ? clay : dark))).join("") +
+    line("M144 94V528H676", ink, 5) +
+    line("M281 208h12V288h-12", red, 5)),
+
+  "g4-optimize": () => plate("3 × 2 = 6", "3 × 3 min = 9 min",
+    [["A", "B"], ["A", "C"], ["B", "C"]].map((pair, i) =>
+      group(`translate(${180 + 198 * i} 0)`,
+        line("M-14 383V436a14 14 0 0 0 28 0V383", brass, 7) +
+        wash("M-87 188a87 87 0 0 1 174 0V297a87 87 0 0 1-174 0Z", brass, 0.06, 5) +
+        pair.map((cake, j) => {
+          const flipped = i === 2 || (i === 1 && j === 0);
+          const color = flipped ? red : teal;
+          return group(`translate(0 ${188 + j * 109})`,
+            ring(0, 0, 47, color, 0.21, 5) + label(0, 10, cake, 44) +
+            (flipped ? dot(-10, 30, red, 6) + dot(10, 30, red, 6) : dot(0, 30, dark, 6)));
+        }).join("") +
+        label(0, 564, "3 min", 38))).join("") +
+    line("M81 498H675", brass, 4) + repeat(4, i => dot(81 + i * 198, 498, dark, 10)), 67),
+
+  "g4-page-digit-counting": () => plate("9 + 3 × 2", "= 15",
+    line("M378 383Q251 341 100 383V151M378 383Q505 341 656 383V151", brass, 5) +
+    repeat(2, i => group(`translate(378 0) scale(${i ? 1 : -1} 1)`,
+      wash("M0 155Q113 90 255 132V354Q129 315 0 371Z", i ? red : teal, 0.1, 5) +
+      repeat(3, j => line(`M37 ${177 + j * 33}q84 -33 179 -12`, brass, 3)))) +
+    label(246, 306, 9, 56, dark) + label(510, 306, 10, 56, clay) +
+    repeat(9, i => wash(`M${95 + i * 36} 451h30v51h-30Z`, teal, 0.25, 3)) +
+    repeat(3, i => group(`translate(${433 + i * 80} 451)`,
+      wash("M0 0h30v51H0ZM36 0h30v51H36Z", red, 0.25, 3))) +
+    label(254, 566, "1 – 9", 40, dark) + label(548, 566, "10 – 12", 40, clay), 68),
+
+  "g4-nested-operations": () => plate("48 ÷ 8", "= 6",
+    label(378, 190, "48 ÷ [2 × (3 + 1)]", 63) +
+    line("M415 216v16H595v-16M505 232v32", red, 5) +
+    ring(505, 313, 46, red, 0.15, 5) + label(505, 331, 4, 52, clay) +
+    label(350, 330, "2 ×", 53) +
+    line("M286 377v16H600v-16M443 393v27", teal, 5) +
+    ring(443, 469, 46, teal, 0.15, 5) + label(443, 487, 8, 52, dark) +
+    label(232, 486, "48 ÷", 53) +
+    line("M155 534v16H501v-16", brass, 5)),
+
+  "g4-cube-views": () => {
+    const cube = (x, y, color) => group(`translate(${x} ${y})`,
+      line("M0 0v-94l82-41 82 41V0L82 41Z", ivory, 0, `fill="${ivory}"`) +
+      wash("M0 -94l82-41 82 41-82 41Z", color, 0.1, 5) +
+      wash("M0 -94l82 41V41L0 0Z", color, 0.27, 5) +
+      wash("M82 -53l82-41V0L82 41Z", color, 0.46, 5));
+    return plate("2 + 1 + 1", "= 4",
+      cube(191, 372, teal) + cube(109, 413, teal) + cube(191, 454, teal) + cube(109, 319, red) +
+      line("M111 534l50-25m-18-5 18 5-6 18M192 95v54m-12-17 12 17 12-17M72 167l50 25m-18 5 18-5-6-18", brass, 5) +
+      guide("M407 106V568", brass, 3) +
+      [["正面", 0, 2, 3], ["上面", 2, 0, 3], ["左面", 1, 2, 3]].map(([view, top, ...base], i) =>
+        group(`translate(550 ${91 + 183 * i})`,
+          label(-78, 75, view, 34, dark) +
+          [top, ...base].map(cell => wash(`M${cell % 2 * 62} ${Math.floor(cell / 2) * 62}h62v62h-62Z`,
+            cell === top ? red : teal, 0.24, 4)).join(""))).join(""), 69);
+  },
+
+  "g4-operation-laws": () => plate("25 × 6", "100 + 50 = 150",
+    group("translate(123 166)",
+      repeat(6, i => {
+        const color = i % 3 === 2 ? red : teal;
+        return group(`translate(${i % 3 * 168 + (i % 3 === 2 ? 16 : 0)} ${Math.floor(i / 3) * 168})`,
+          wash("M0 0H160V160H0Z", color, 0.14, 4) + squareGrid(5, 5, 32, color, 2));
+      }) +
+      label(164, -30, "25 × 4", 44, dark) + label(432, -30, "25 × 2", 44, clay) +
+      line("M0 353v14H328v-14M352 353v14H512v-14", brass, 4) +
+      label(164, 425, 100, 53, dark) + label(432, 425, 50, 53, clay))),
+
+  "g4-decimals": () => plate("0.03 × 10", "= 0.3",
+    repeat(2, i => group(`translate(${90 + 316 * i} 211)`,
+      wash(i ? "M0 0H260V78H0Z" : "M0 0H78V26H0Z", i ? teal : red, 0.45, 0) +
+      squareGrid(10, 10, 26, brass, 2) +
+      line("M0 0H260V260H0Z", i ? teal : red, 5) +
+      label(130, 339, i ? "0.3" : "0.03", 56, i ? dark : clay))) +
+    line("M220 181Q378 37 536 181l-25-3m25 3-6-24", brass, 5) +
+    label(378, 176, "×10", 44), 66),
+
+  "g4-triangles": () => plate("180°", "∠A + ∠B + ∠C",
+    wash("M128 367L308 127L628 367Z", teal, 0.07, 6) +
+    wash("M128 367l48-64A80 80 0 0 1 208 367Z", teal, 0.38, 4) +
+    wash("M628 367H548A80 80 0 0 1 564 319Z", red, 0.4, 4) +
+    wash("M308 127l48 36a60 60 0 0 1-84 12Z", gold, 0.44, 4) +
+    guide("M308 127V367", dark, 4) + line("M308 339H336V367", dark, 4) +
+    label(97, 382, "A", 43, dark) + label(308, 97, "B", 43, brass) + label(666, 382, "C", 43, clay) +
+    group("translate(378 560)",
+      wash("M0 0H-123A123 123 0 0 1-73.8-98.4Z", teal, 0.38, 4) +
+      wash("M0 0L-73.8-98.4A123 123 0 0 1 98.4-73.8Z", gold, 0.44, 4) +
+      wash("M0 0L98.4-73.8A123 123 0 0 1 123 0Z", red, 0.4, 4) +
+      line("M-183 0H183", ink, 5) + dot(0, 0, ink, 10))),
+
+  "g4-decimal-sums": () => plate("3.4 + 2.15", "= 5.55",
+    wash("M305 98H365V575H305Z", gold, 0.11, 0) +
+    guide("M335 100V575", brass, 3) +
+    [dark, teal, red].map((color, i) =>
+      line(`M${[191, 375, 515][i]} 112h116`, color, 6)).join("") +
+    ["340", "215", "555"].map((digits, row) => group(`translate(0 ${214 + row * 156})`,
+      repeat(3, i => label([249, 433, 573][i], 0, digits[i], 88,
+        row === 0 && i === 2 ? brass : row === 2 ? dark : ink)) +
+      dot(335, 0, red, 14))).join("") +
+    label(125, 370, "+", 81, clay) + line("M95 417H656", ink, 6), 63),
+
+  "g4-grid-motion": () => plate("A → A′", "+6",
+    group("translate(90 170)",
+      squareGrid(12, 7, 48, brass, 2) + line("M0 0H576V336H0Z", brass, 3) +
+      repeat(2, i => group(`translate(${144 + 288 * i} 0)`,
+        guide("M0 0V355", dark, 4) +
+        repeat(2, side => group(`scale(${side ? 1 : -1} 1)`,
+          wash("M0 144L96 48V144L48 192L96 288L0 240Z", side ? red : teal, i ? 0.33 : 0.12, 5))) +
+        dot(-96, 48, dark) + label(-96, -33, i ? "A′" : "A", 45, dark))) +
+      line("M48 33V-10H336V33", ink, 4) +
+      line("M144 391H432l-17-11m17 11-17 11", brass, 5) +
+      repeat(6, i => dot(144 + 48 * i, 391, i % 2 ? gold : brass, 9)) +
+      label(192, -31, 6, 42))),
+
+  "g4-mean-and-grouped-bars": () => plate("18 ÷ 3", "= 6",
+    repeat(3, i => group(`translate(${213 + 171 * i} 523)`,
+      [4 + 2 * i, 8 - 2 * i].map((n, j) => group(`translate(${j * 68 - 34} 0)`,
+        wash(`M-28 0v-${n * 40}h56V0Z`, j ? red : teal, 0.32, 5) +
+        label(0, -n * 40 - 17, n, 38, j ? clay : dark))).join("") +
+      label(0, 57, i + 1, 40))) +
+    line("M107 127V523H667", ink, 5) + guide("M109 283H664", dark, 4) +
+    label(72, 297, 6, 42, dark) +
+    line("M521 139C403 38 138 53 179 262l-15-17m15 17 8-21", teal, 5)),
+
+  "g4-sum-difference": () => plate("30 − 6", "24 ÷ 2 = 12",
+    group("translate(88 0)",
+      guide("M0 172V488M328 172V488", brass, 3) +
+      repeat(2, i => group(`translate(0 ${205 + 161 * i})`,
+        wash("M0 0H328V85H0Z", teal, 0.16) + label(164, 61, "?", 55, dark))) +
+      wash("M328 366H492V451H328Z", red, 0.2) +
+      label(410, 426, 6, 51, clay) +
+      line("M0 161v-16H328v16", brass, 5) + label(164, 117, 12, 46, dark) +
+      line("M0 498v16H492v-16", brass, 5) + label(246, 575, 18, 46, dark) +
+      line("M519 205q19 0 19 23v77q0 23 16 23-16 0-16 23v77q0 23-19 23", brass, 4) +
+      label(595, 343, 30, 42))),
+
+  "g4-ages": () => plate("12 − 6", "15 − 9 = 6",
+    repeat(3, i => group(`translate(${149 + 224 * i} ${305 - 87 * i})`,
+      guide("M0 0V52M0 122V174", brass, 3) +
+      label(0, -32, 9 + 3 * i, 46, dark) + label(0, 240, 3 + 3 * i, 46, clay) +
+      ring(0, 87, 31, ivory, 1, 2) + label(0, 100, 6, 39, brass))) +
+    repeat(2, i => group(`translate(149 ${305 + 174 * i})`,
+      line("M-44 17L492 -191", i ? red : teal, 7) +
+      repeat(3, j => dot(224 * j, -87 * j, i ? red : dark, 13)))) +
+    line("M149 588H597l-17-11m17 11-17 11", brass, 4) +
+    repeat(3, i => dot(149 + i * 224, 588, brass, 9)) +
+    label(261, 568, "+3", 34) + label(485, 568, "+3", 34)),
+
+  "g4-chicken-rabbit": () => {
+    // Only the sign shows the species. The fence hides which feet belong to each head.
+    const eyes = (x, y) => dot(x - 15, y, ink, 7) + dot(x + 15, y, ink, 7);
+    const sign = line("M184 136H572a60 60 0 0 1 0 120H184a60 60 0 0 1 0-120Z", brass, 5, `fill="${ivory}"`) +
+      group("translate(184 196)",
+        wash("M-24 -30Q-40 -64 -15 -57Q-6 -85 9 -60Q35 -72 23 -30Z", red, 0.95, 5) +
+        ring(0, 0, 42, gold, 0.32) + eyes(0, -4) + wash("M-12 10H12L0 24Z", red, 0.9, 4)) +
+      group("translate(572 196)",
+        wash("M-29 -26C-69 -117 -16 -133 -9 -40M9 -40C16 -133 69 -117 29 -26", teal, 0.22, 6) +
+        ring(0, 0, 42, teal, 0.14) + eyes(0, -4) + line("M-10 20Q0 27 0 9Q0 27 10 20", dark, 4) +
+        wash("M-6 8H6L0 14Z", red, 1, 3)) +
+      label(378, 212, "各抬两只脚", 48);
+    const heads = repeat(8, i => group(`translate(${133 + i * 70} 380)`,
+      ring(0, 0, 30, teal, 0.55, 3) + eyes(0, -6)));
+    const feet = repeat(22, i => group(`translate(${122 + i * 24} 468)`,
+      line("M0 0v58q0 6 9 6", brass, 10)));
+    const fence = wash("M98 300H658V443H98Z", ink, 0.98) +
+      `<g id="heads">${heads}</g><g id="feet">${feet}</g>` +
+      repeat(2, i => group(`translate(0 ${282 + 132 * i})`,
+        line("M78 0H678V58H78Z", brass, 6, 'fill="#edd4a4"') +
+        line("M126 22H288M466 36H614M318 36H354", gold, 4))) +
+      repeat(2, i => group(`translate(${86 + 584 * i} 0)`,
+        line("M-18 539V283L0 264L18 283V539Z", brass, 5, 'fill="#e2b979"') +
+        dot(0, 311, ink, 7) + dot(0, 443, ink, 7))) +
+      line("M68 540H688", dark, 6);
+    return plate("8 个头", "22 只脚", sign + fence);
+  },
+
+  "g4-inclusion-exclusion-venn": () => plate("两张名单", "一共几人？",
+    ring(278, 338, 180, teal, 0.17) + ring(478, 338, 180, red, 0.15) +
+    wash("M378 188.33A180 180 0 0 1 378 487.67A180 180 0 0 1 378 188.33Z", gold, 0.53, 4) +
+    // Each bracket spans a whole club, including the shared members.
+    line("M98 149V130H458V149", teal, 5) + label(278, 109, "画画组 28 人", 46, dark) +
+    line("M298 527V546H658V527", red, 5) + label(478, 601, "音乐组 24 人", 46, clay) +
+    group("translate(199 338) rotate(-20)",
+      line("M-8 61C-87 51 -79 -61 4 -61C65 -61 83 6 43 12Q13 12 18 39Q23 66 -8 61Z", dark, 6, `fill="${ivory}"`) +
+      ring(-17, 19, 11, dark, 0.14, 4) + dot(-35, -18, teal, 12) +
+      dot(0, -35, gold, 12) + dot(34, -19, red, 12)) +
+    group("translate(557 338)",
+      wash("M-28 -36L49 -56V-34L-28 -14Z", clay, 1, 6) +
+      line("M-28 -14V43M49 -34V23", clay, 9) +
+      repeat(2, i => group(`translate(${-44 + i * 77} ${46 - i * 20}) rotate(-24)`,
+        `<ellipse rx="23" ry="16" fill="${clay}"/>`))) +
+    label(378, 355, "10 人", 48), 72),
 
   "g4-meeting-speed": () => plate("600 ÷ 100", "t = 6 min",
     axis(140, 502) + guide("M140 142H620V502") +
@@ -281,14 +552,22 @@ const illustrations = {
     guide("M428 286V502") + dot(428, 286) + label(428, 556, 6) +
     label(296, 192, "40", 44, clay) + label(267, 479, "60", 44, dark), 69),
 
-  "g5-train-bridge": () => plate("300 + 100", "400 m  ·  20 s",
-    line("M105 356H657M115 470V356H515V470", dark, 10) +
-    repeat(3, i => line(`M${115 + i * 133.33} 470v-28a66.67 66.67 0 0 1 133.34 0v28`, teal, 8)) +
-    guide("M115 301V198H649V301M515 198V337") +
-    label(315, 170, 300) + label(582, 170, 100) +
-    wash("M515 332V258H606L649 303V332Z", red, 0.4) +
-    line("M536 286H560M585 286H605", ink, 10) +
-    dot(544, 339, ink, 16) + dot(619, 339, ink, 16), 70),
+  "g5-train-bridge": () => plate("车尾离桥时", "车头走了多远？",
+    // The nose is just reaching the near bank. Both dimensions use 1.5 px per metre.
+    wash("M86 357H236V484L173 384H86Z", gold, 0.2, 5) +
+    repeat(3, i => group(`translate(${236 + 150 * i} 357)`,
+      wash("M0 126V0H150V126H139V96a64 64 0 0 0-128 0v30Z", teal, 0.23, 6) +
+      line("M31 127q11 -10 22 0t22 0t22 0t22 0", teal, 5))) +
+    line("M74 354H696", dark, 10) + line("M236 375H686", teal, 4) +
+    line("M86 327V257H167Q189 257 199 271L231 307Q236 312 236 327Z", clay, 6, 'fill="#f3c499"') +
+    line("M164 259V326M88 307H224", clay, 5) +
+    line("M181 274H201L218 294H181Z", ink, 3, `fill="${ink}"`) +
+    repeat(2, i => line(`M${103 + 31 * i} 283h12`, ink, 13)) +
+    repeat(3, i => dot(109 + 50 * i, 338, ink, 13)) +
+    guide("M236 221V353", red, 4) + dot(236, 322, red, 11) +
+    line("M283 285H535l-24 -17m24 17-24 17", red, 8) +
+    line("M86 221V198H236V221", clay, 5) + label(161, 171, "100 m", 49, clay) +
+    line("M236 506V525H686V506", dark, 5) + label(461, 585, "300 m", 49, dark), 64),
 
   "g5-area-dissection": () => plate("S = ah", "8 × 5 = 40",
     wash("M106 478L226 203H666L546 478Z", teal, 0.17) +
@@ -447,12 +726,19 @@ const illustrations = {
     line("M367 540.2L526 95", brass, 5) + dot(411, 417) + dot(491, 193, dark) +
     label(459, 474, "P") + label(545, 211, "Q")),
 
-  "g11-derivative-zeros": () => plate("x³ − 3x + a", "a = ±2",
-    axis(379, 338) + guide("M265 204V338M493 338V472") +
-    curve(t => { const x = 4.2 * t - 2.1; return [379 + 114 * x, 338 - 67 * (x ** 3 - 3 * x)]; }, teal) +
-    dot(265, 204, gold) + dot(493, 472, gold) + dot(379, 338) +
-    dot(379 - 114 * Math.sqrt(3), 338) + dot(379 + 114 * Math.sqrt(3), 338) +
-    label(265, 164, "−1", 39) + label(493, 534, "1", 39), 68),
+  "g11-derivative-zeros": () => {
+    // Show the parameter's vertical motion without fixing a zero line or marking roots.
+    const cubic = t => {
+      const x = 4.2 * t - 2.1;
+      return [329 + 110 * x, 338 - 56 * (x ** 3 - 3 * x)];
+    };
+    return plate("x³ − 3x + a", "不同零点有几个？",
+      [-72, 72].map(dy => group(`translate(0 ${dy})`,
+        `<g opacity="0.65" stroke-dasharray="12 12">${curve(cubic, brass, 5)}</g>`)).join("") +
+      curve(cubic, teal, 9) +
+      line("M621 163V513M605 184L621 163L637 184M605 492L621 513L637 492", red, 7) +
+      dot(621, 338, red, 19) + label(668, 355, "a", 54, clay), 68);
+  },
 
   "g12-galton-board": () => plate("p = ½", "X ∼ B(8, ½)",
     repeat(8, row => repeat(row + 1, j =>

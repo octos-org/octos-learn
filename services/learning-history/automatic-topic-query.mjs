@@ -1,16 +1,16 @@
-import { CN_K12_CATALOG_HASHES, LEGACY_MARBLE_CATALOG_SHA256, topicCatalog, TOPIC_RULES_VERSION } from "./topic-catalog.mjs";
+import { CN_K12_CATALOG_HASHES, CN_K12_HASH_PARAMS, LEGACY_MARBLE_CATALOG_SHA256, topicCatalog, TOPIC_RULES_VERSION } from "./topic-catalog.mjs";
 
 // Playback and tasks identify a delivery by snapshot, not event ID. Apply
 // both cursors before ranking, and include native results without links.
 const activeResults = `WITH eligible AS (
-    SELECT r.seq,r.source_event_id,r.run_id,j.revision,j.taxonomy_sha256 IN (?,?) AS native,
+    SELECT r.seq,r.source_event_id,r.run_id,j.revision,j.taxonomy_sha256 IN (${CN_K12_HASH_PARAMS}) AS native,
       CASE WHEN e.kind='course_delivered' THEN
         json_array(e.session_id,e.question_id,e.course_key,json_extract(e.body,'$.data.snapshot_sha256'))
       END AS delivery
     FROM topic_analysis_results r JOIN topic_analysis_jobs j ON j.owner=r.owner AND j.id=r.job_id
     JOIN events e ON e.owner=r.owner AND e.event_id=r.source_event_id
     WHERE r.owner=? AND r.seq<=? AND j.source_seq<=?
-      AND ((j.rules_version=? AND j.taxonomy_sha256 IN (?,?)) OR j.taxonomy_sha256=?)),
+      AND ((j.rules_version=? AND j.taxonomy_sha256 IN (${CN_K12_HASH_PARAMS})) OR j.taxonomy_sha256=?)),
   ranked AS (
     SELECT *, ROW_NUMBER() OVER(PARTITION BY source_event_id ORDER BY native DESC,revision DESC,seq DESC) AS position,
       MAX(native) OVER(PARTITION BY delivery) AS has_native

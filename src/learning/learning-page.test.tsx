@@ -1,5 +1,7 @@
 import { DeviceHistoryQueue } from "./history/device-queue";
 import { tr } from "@/i18n";
+import { prepareClientServices } from "@/byok/services";
+import { showcaseEntry } from "@/test/showcase-catalog";
 import {
   act,
   cleanup,
@@ -304,6 +306,39 @@ describe("LearningPage", () => {
     }
   });
 
+  it.each(["web", "android"])("opens hosted guest playback on %s without starting a private board or services", async platform => {
+    document.documentElement.dataset.runtimePlatform = platform;
+    const release = showcaseEntry("hosted-math", "1.0.0");
+    release.capabilities.liveAi = "none";
+    const source = { manifest: release, archiveSha256: release.archiveSha256 };
+    const request = vi.spyOn(globalThis, "fetch").mockImplementation(async url => {
+      if (url === "/api/learn/course-packs") return Response.json({ schemaVersion: 1, generatedAt: "test", packs: [release] });
+      if (url === release.archiveUrl) return new Response(new ArrayBuffer(release.archiveBytes));
+      return new Response(null, { status: 404 });
+    });
+    coursePackLibraryMock.load.mockResolvedValue(source);
+    vi.mocked(prepareClientServices).mockClear();
+    window.history.replaceState({}, "", "/board?course-pack=hosted-math&course-version=1.0.0&course-mode=learn&course-instance=learn-stale&new-board=1&draft=private&session=learn-old&quiz=tower");
+    try {
+      render(<LearningPage />);
+      await waitFor(() => expect(learningWorkspaceMock.props?.coursePack?.pack).toEqual(source));
+      expect(learningWorkspaceMock.props).toMatchObject({ courseAccessMode: "preview", playbackMode: "live", voiceEnabled: false });
+      expect(learningWorkspaceMock.props?.onStartCourseInteraction).toBeUndefined();
+      expect(learningWorkspaceMock.props?.onWhiteboardActivity).toBeUndefined();
+      expect(learningWorkspaceMock.props?.onStartWorksheet).toBeUndefined();
+      expect(learningWorkspaceMock.props?.worksheetRequest).toBeUndefined();
+      expect(learningWorkspaceMock.props?.initialDraft).toBeUndefined();
+      expect(prepareClientServices).not.toHaveBeenCalled();
+      expect(sessionApiMock.listSessions).not.toHaveBeenCalled();
+      expect(sessionApiMock.getSessionFiles).not.toHaveBeenCalled();
+      expect(localStorage.getItem("octos_learning_sessions_v2:anonymous")).toBeNull();
+      expect(screen.getByTestId("learning-workspace").closest("[data-guest-course]")).toBeTruthy();
+    } finally {
+      delete document.documentElement.dataset.runtimePlatform;
+      request.mockRestore();
+    }
+  });
+
   it("opens a verified local CoursePack without server sync or TTS configuration", async () => {
     window.history.replaceState({}, "", "/learn?course-pack=contract-smoke");
     const source = {
@@ -587,10 +622,11 @@ describe("LearningPage", () => {
   });
 
   it("passes a suggested question to a new board's input once, without keeping it in the address", async () => {
-    window.history.replaceState({}, "", `/board?new-board=1&draft=${encodeURIComponent("坐标是什么？")}`);
+    const draft = "坐标是什么？" + "a".repeat(1184);
+    window.history.replaceState({}, "", `/board?new-board=1&draft=${encodeURIComponent(draft)}`);
     render(<LearningPage />);
     await waitFor(() => expect(learningWorkspaceMock.props).not.toBeNull());
-    expect(learningWorkspaceMock.props!.initialDraft).toBe("坐标是什么？");
+    expect(learningWorkspaceMock.props!.initialDraft).toBe(draft);
     expect(window.location.search).not.toContain("draft");
   });
 

@@ -65,7 +65,7 @@ for (const [width, height, dpr] of [[390, 844, 1], [844, 390, 1], [960, 540, 4],
       await expect(cards).toHaveCount(3);
       await page.getByRole("group", { name: "学科" }).getByText("数学").tap();
       await expect(cards.first()).toHaveAttribute("href", /^\/course\/linear-.+\?version=/u);
-      await page.getByText("立即免费试听").tap();
+      await page.locator(".academy-resume-link").tap();
       await expect(page).toHaveURL(useRelease ? /board\?course-pack=trig-unit-circle-to-sine/ : /board\?course-pack=physics-smoke/);
       const controls = page.getByTestId("oll-controls");
       await expect(controls).toBeVisible();
@@ -116,7 +116,7 @@ test("a recording decode failure leaves readable captions without an alert", asy
     };
   });
   await page.goto("/");
-  await page.getByText("立即免费试听").tap();
+  await page.locator(".academy-resume-link").tap();
   await page.getByRole("button", { name: "重新播放 OLL 课程" }).tap();
   const caption = page.locator(".octos-teacher-caption-content");
   await expect(page.locator("html")).toHaveAttribute("data-decode-failed", /.+/);

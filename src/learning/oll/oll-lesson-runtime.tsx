@@ -56,7 +56,10 @@ import {
   variableControlModels,
 } from "octos-lesson-language/web-runtime";
 import { componentControlPlans } from "./component-control-plans";
+import { collapsedControlsEnabled, useCollapsedControls } from "./component-control-policy";
+import { useExploredCard } from "./use-explored-card";
 import { OllComponentControls } from "./component-controls";
+import { ComponentExplorer, type ExploreScreen } from "./component-explorer";
 import {
   evaluateMathExpression,
   type AuthoringVariableStudentTask,
@@ -127,7 +130,7 @@ import type {
   OllLessonRuntimeController,
 } from "./use-oll-lesson-runtime";
 import { buildInteractionClusters, type InteractionClusterTopic } from "./interaction-clusters";
-import { plannedControlHeights, stepPlanningEnabled, useInkLayout, usePlanningScreen } from "./step-planning";
+import { CLEAN_BOARD_PLANNING_SCALE, plannedControlHeights, stepPlanningEnabled, useInkLayout, usePlanningScreen, withComparisons } from "./step-planning";
 import { courseControlLabelWidth, formatCourseControlValue } from "./course-control-format";
 import {
   WhiteboardLoadingBlock,
@@ -363,6 +366,8 @@ interface InternalInfiniteBoardView {
   viewportInsets?: { left?: number; top?: number; right?: number; bottom?: number };
   focusRects?: (targetIds: string[], rects: WhiteboardRect[], board: unknown, ownTargets?: string[]) => void;
   transform?: () => void;
+  numberLineWindows?: Map<string, unknown>;
+  nodeContentSignatures?: Map<string, string>;
 }
 
 const REFLECTION_CARD_ESTIMATED_HEIGHT = 150;
@@ -832,13 +837,14 @@ function stripScreen(viewport: HTMLElement) {
 
 export function LearningWhiteboard({
   gestureToggleHost,
-  runtime,
+  runtime: lesson,
   resolveAsset,
   embedded = false,
   portableCourseRegion,
   inkSessionId,
   inkMergeSourceSessionId,
-  inkStore = indexedInkStore,
+  inkStore: persistentInkStore = indexedInkStore,
+  temporaryInk = false,
   recoveringInk = false,
   mergeInkSources,
   onInkMergeComplete,
@@ -849,6 +855,7 @@ export function LearningWhiteboard({
   cameraFollowSequence,
   learnerCameraHold = false,
   onLearnerHoldChange,
+  onAdjustableChange,
   followLessonRequest,
   onPlaceQuestion,
   onUpdateCourseRegion,
@@ -905,6 +912,8 @@ export function LearningWhiteboard({
   inkSessionId?: string;
   inkMergeSourceSessionId?: string;
   inkStore?: typeof indexedInkStore;
+  /** Preview boards can be written on without creating a saved document. */
+  temporaryInk?: boolean;
   recoveringInk?: boolean;
   mergeInkSources?: MergeInkSources;
   onInkMergeComplete?: (
@@ -934,6 +943,8 @@ export function LearningWhiteboard({
    * camera, and bumps `followLessonRequest` when the control is pressed. Without it, the board shows its own control.
    */
   onLearnerHoldChange?: (held: boolean) => void;
+  /** Told whether the finished board has pictures the learner can change by themselves (component-explorer.tsx). */
+  onAdjustableChange?: (adjustable: boolean) => void;
   followLessonRequest?: number;
   onPlaceQuestion?: (
     questionId: string,
@@ -1009,6 +1020,18 @@ export function LearningWhiteboard({
   askReflectionDisabled?: boolean;
 }) {
   useLocale();
+  // What the board shows and answers with: the lesson, with the picture the learner is trying out in its place.
+  const { runtime, explore: exploreCard, change: changeExplored } = useExploredCard(lesson);
+  const inkStore = useMemo<typeof indexedInkStore>(() => {
+    if (!temporaryInk) return persistentInkStore;
+    const documents = new Map<string, Parameters<typeof indexedInkStore.save>[1]>();
+    return {
+      async load(key) { return documents.get(key) ?? null; },
+      async save(key, record) { documents.set(key, record); },
+      async remove(key) { documents.delete(key); },
+    };
+  }, [persistentInkStore, temporaryInk]);
+  const savedInkSessionId = temporaryInk ? undefined : inkSessionId;
   const viewportRef = useRef<HTMLDivElement>(null);
   // The board is mounted once; it asks for assets through this ref.
   const resolveAssetRef = useRef(resolveAsset);
@@ -1157,7 +1180,8 @@ export function LearningWhiteboard({
   const inkPenWidthRef = useRef(inkPenWidth);
   const [inkWidthMenuOpen, setInkWidthMenuOpen] = useState(false);
   const [inkAvailable, setInkAvailable] = useState(false);
-  const { airWritingEnabled: handwritingEnabled } = useExperimentalFeatures();
+  const { airWritingEnabled } = useExperimentalFeatures();
+  const handwritingEnabled = airWritingEnabled && !temporaryInk;
   const handwritingInputRef = useRef<BoardHandwritingInput | null>(null);
   const [inkError, setInkError] = useState("");
   const [writingRetry, setWritingRetry] = useState(0);
@@ -1169,7 +1193,7 @@ export function LearningWhiteboard({
     const ink = inkRuntimeRef.current as (InkRuntime & {
       writeAiPaths?: (id: string, paths: string[]) => Promise<boolean>;
     }) | null;
-    if (import.meta.env.VITE_ENABLE_BOARD_WRITING !== "true") {
+    if (temporaryInk || import.meta.env.VITE_ENABLE_BOARD_WRITING !== "true") {
       onBoardWritingReady?.(false);
       return;
     }
@@ -1190,7 +1214,7 @@ export function LearningWhiteboard({
       }
     });
     return () => { active = false; onBoardWritingReady?.(false); };
-  }, [inkAvailable, onBoardWritingReady, writingRetry]);
+  }, [inkAvailable, onBoardWritingReady, temporaryInk, writingRetry]);
   useEffect(() => {
     const ink = inkRuntimeRef.current as (InkRuntime & {
       writeAiPaths?: (id: string, paths: string[]) => Promise<boolean>;
@@ -1285,7 +1309,10 @@ export function LearningWhiteboard({
     top: 120,
   });
   const [teachingWidth, setTeachingWidth] = useState(1300);
-  const [teachingViewport, setTeachingViewport] = useState<{width:number; height:number; insets:ViewportInsets; readingScale:number; planningScale:number} | null>(null);
+  const [teachingViewport, setTeachingViewport] = useState<{width:number; height:number; insets:ViewportInsets; readingScale:number; planningScale:number; compact:boolean} | null>(null);
+  /** The screen was measured with the lesson, and the floating controls that come with it, on the page. */
+  const [lessonMeasured, setLessonMeasured] = useState(false);
+  const measureViewportRef = useRef<(() => void) | null>(null);
   const [courseGeometryRevision, setCourseGeometryRevision] = useState(0);
   const automaticOverviewRef = useRef<string | null>(null);
   const lastOverviewFrameRef = useRef("");
@@ -1672,14 +1699,28 @@ export function LearningWhiteboard({
   // Typed answers, rows, and values a component card holds back (OLL decision 0044): each in a box beside its card.
   const answerDefinitions = useMemo(() => new Map((studentTaskDefinitions ?? [])
     .flatMap((definition) => isAnswerTask(definition) ? [[definition.as, definition] as const] : [])), [studentTaskDefinitions]);
+  // The component cards whose controls a practice task is done with.
+  const practiceCards = useMemo(() => new Set((studentTaskDefinitions ?? []).flatMap(({ completion }) =>
+    completion.kind === "component_target" ? [completion.node] : [])), [studentTaskDefinitions]);
   const lockedComponentCards = runtime?.lockedComponentCards;
+  const collapsedControls = useCollapsedControls({
+    enabled: collapsedControlsEnabled(), sessionId: savedInkSessionId, mergeSourceId: inkMergeSourceSessionId,
+    hasInk: inkAvailable && !worksheetInkActive && inkState.component_count > 0,
+  });
   const interactionPlans = presentationTopics.flatMap((topic) => {
+    const topicEnded = topicPlaybackEnded(topic);
+    // Practice on a component card is done with its controls: they are docked from its opening, and stay when it is met.
+    const practisedCards = new Set(studentTasks.flatMap((task) => {
+      const completion = studentTaskDefinitions?.find((definition) => definition.as === task.task_id)?.completion;
+      return completion?.kind === "component_target" && (task.available || (topicEnded && task.status === "succeeded")) ? [completion.node] : [];
+    }));
     // Each component card's controls dock under that card (OLL decision 0032), apart from variable sliders.
     const componentPlans = componentControlPlans(
       runtime?.board ?? null,
       topic,
       runtimeRegionIdForTopic(topic.id),
       (nodeId) => lockedComponentCards?.includes(nodeId) ?? false,
+      (nodeId) => !collapsedControls || practisedCards.has(nodeId),
     ).map((plan) => {
       const id = `component:${plan.nodeId}`;
       const cached = interactionMeasuredSizes[id];
@@ -1705,7 +1746,6 @@ export function LearningWhiteboard({
       topic.variableAliases?.includes(control.alias));
     const reservedTopicTasks = studentTasks.filter((task) =>
       topic.taskAliases?.includes(task.task_id) && !answerDefinitions.has(task.task_id));
-    const topicEnded = topicPlaybackEnded(topic);
     const topicTasks = reservedTopicTasks.filter((task) => task.available || topicEnded);
     const clusters = buildInteractionClusters(
       runtime?.board ?? null,
@@ -1768,7 +1808,7 @@ export function LearningWhiteboard({
   // Thinking questions open after the lesson as their own card under the
   // board card that poses them; the answer stays collapsed until opened.
   const [reflectionHeights, setReflectionHeights] = useState<Record<string, number>>({});
-  const [openReflections, setOpenReflections] = useState<Record<string, boolean>>(readOpenReflections);
+  const [openReflections, setOpenReflections] = useState<Record<string, boolean>>(() => temporaryInk ? {} : readOpenReflections());
   const reflectionCards = useMemo(() => visibleReflections(runtime?.reflections ?? [], runtime?.outline ?? [], runtimeCursor, Boolean(runtime?.deliverySettled))
     .map((reflection) => {
       const key = `${reflection.topic.id}:${reflection.id}`;
@@ -1784,10 +1824,10 @@ export function LearningWhiteboard({
   const toggleReflection = useCallback((key: string) => {
     setOpenReflections((current) => {
       const next = { ...current, [key]: !current[key] };
-      writeOpenReflections(next);
+      if (!temporaryInk) writeOpenReflections(next);
       return next;
     });
-  }, []);
+  }, [temporaryInk]);
 
   // Where each lesson's result moves the cards docked under its last card (result-dock.ts), as a stable value: it
   // changes only when a result card arrives, not on every board update.
@@ -1797,9 +1837,10 @@ export function LearningWhiteboard({
   })));
   const resultDocks = useMemo(() => Object.fromEntries(JSON.parse(resultDockKey) as Array<[string, string]>) as Record<string, string>, [resultDockKey]);
   // Whole-Step planning (OLL decision 0050): off unless the build turns it on, or handwriting was made on a planned board.
-  const planningScreen = usePlanningScreen(teachingViewport, Boolean(runtime?.board));
+  const lessonOnBoard = Boolean(runtime?.board);
+  const planningScreen = usePlanningScreen(teachingViewport, lessonOnBoard && (lessonMeasured || !collapsedControlsEnabled()));
   const inkLayout = useInkLayout({
-    enabled: stepPlanningEnabled(), sessionId: inkSessionId, mergeSourceId: inkMergeSourceSessionId,
+    enabled: stepPlanningEnabled(), sessionId: savedInkSessionId, mergeSourceId: inkMergeSourceSessionId,
     hasInk: inkAvailable && !worksheetInkActive && inkState.component_count > 0, screen: planningScreen,
   });
   const teachingSteps = inkLayout.planned ? runtime?.readTeachingSteps() : undefined;
@@ -1807,12 +1848,19 @@ export function LearningWhiteboard({
   const plannedControls = useMemo(() => {
     if (!Array.isArray(teachingSteps)) return {};
     try {
-      return plannedControlHeights(teachingSteps, JSON.parse(planningTopicsKey) as InteractionClusterTopic[], runtimeRegionIdForTopic);
+      // Put away, controls take no room, but for the cards the lesson's own practice will be done on: theirs dock under
+      // the card when it opens, and nothing moves.
+      return plannedControlHeights(teachingSteps, JSON.parse(planningTopicsKey) as InteractionClusterTopic[], runtimeRegionIdForTopic,
+        (nodeId) => !collapsedControls || practiceCards.has(nodeId));
     } catch {
       return null;
     }
-  }, [teachingSteps, planningTopicsKey, runtimeRegionIdForTopic]);
-  const planningScale = teachingViewport?.planningScale;
+  }, [teachingSteps, planningTopicsKey, runtimeRegionIdForTopic, collapsedControls, practiceCards]);
+  const planningScale = teachingViewport && (collapsedControls && !teachingViewport.compact
+    ? Math.min(teachingViewport.readingScale, Math.max(teachingViewport.planningScale, CLEAN_BOARD_PLANNING_SCALE)) : teachingViewport.planningScale);
+  // A narrow screen has no room for a second picture: there every Beat keeps to its own.
+  const plannedSteps = useMemo(() => Array.isArray(teachingSteps) && collapsedControls && teachingViewport?.compact === false
+    ? withComparisons(teachingSteps) : teachingSteps, [teachingSteps, collapsedControls, teachingViewport?.compact]);
   const planningFor = useCallback((topicId: string): Pick<RegionLayoutConstraint, "planning"> => inkLayout.planned && inkLayout.screen && planningScale ? {
     planning: { minimumScale: planningScale, screen: inkLayout.screen, controls: plannedControls?.[runtimeRegionIdForTopic(topicId)] ?? {} },
   } : {}, [inkLayout, planningScale, plannedControls, runtimeRegionIdForTopic]);
@@ -2091,7 +2139,7 @@ export function LearningWhiteboard({
       controlsHeight: plan.controlsHeight,
       topic,
       controls,
-      componentControls,
+      componentControls: plan.controlsShown ? componentControls : [],
       tasks,
       width: plan.width,
       height: plan.height,
@@ -2107,6 +2155,60 @@ export function LearningWhiteboard({
       },
     }];
   });
+
+  // Controls that were put away are the learner's once the lesson is over, one card at a time (component-explorer.tsx).
+  const explorableCards = !collapsedControls || regionLayoutMode !== "overview" ? [] : interactionPlans.flatMap((plan) => {
+    const rect = runtimeZoneItems.find((item) => item.id === plan.anchorNodeId)?.rect;
+    return rect && !plan.controlsShown && plan.componentControls.some((control) => !control.hidden && !control.disabled)
+      ? [{ nodeId: plan.anchorNodeId, models: plan.componentControls, rect }] : [];
+  });
+  const boardViewport = useCallback(() => viewportRef.current, []);
+  const adjustable = explorableCards.length > 0;
+  useEffect(() => { onAdjustableChange?.(adjustable); }, [adjustable, onAdjustableChange]);
+  const exploreScreen = useCallback((): ExploreScreen | null => {
+    const viewport = viewportRef.current;
+    if (!viewport?.clientWidth || !viewport.clientHeight) return null;
+    const { top = 0, right = 0, bottom = 0, left = 0, occlusions } = learningBoardInsets(viewport);
+    const area = { x: left + 8, y: top + 8, width: viewport.clientWidth - left - right - 16, height: viewport.clientHeight - top - bottom - 16 };
+    // On a large window a card may be somewhat larger than while the lesson had to show it with others.
+    return { area, chrome: occlusions, maxScale: teachingCameraCeiling() * Math.min(1.3, Math.max(1, Math.min(area.width / 1200, area.height / 500))) };
+  }, []);
+  const exploreMovesRef = useRef(0);
+  const exploreMove = useCallback(({ panX, panY, scale }: CameraSnapshot["camera"]) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    exploreMovesRef.current += 1;
+    cameraControllerRef.current?.explore({ key: `explore:${exploreMovesRef.current}`, exact: { scale },
+      rect: { x: -panX / scale, y: -panY / scale, width: viewport.clientWidth / scale, height: viewport.clientHeight / scale } });
+  }, []);
+  // While the learner changes a picture the overview does not frame the course again, whatever grows; afterwards it takes
+  // the board as they left it for framed, so nothing moves from where closing put them back.
+  const exploringRef = useRef(false);
+  const adoptOverviewRef = useRef(false);
+  /** The overview's frame when the visit began: the board comes back to it, if a frame later than the camera does. */
+  const overviewBeforeRef = useRef("");
+  const [exploreVisits, setExploreVisits] = useState(0);
+  /** The part of a number line the learner had zoomed to is the board view's own; it goes back with the rest. */
+  const lineBeforeRef = useRef<{ nodeId: string; window: unknown } | null>(null);
+  const exploreOpenChange = useCallback((nodeId: string | null) => {
+    const view = mountedRef.current?.view as unknown as InternalInfiniteBoardView | undefined;
+    exploringRef.current = nodeId !== null;
+    exploreCard(nodeId);
+    if (nodeId) {
+      overviewBeforeRef.current = lastOverviewFrameRef.current;
+      lineBeforeRef.current = { nodeId, window: view?.numberLineWindows?.get(nodeId) };
+      return;
+    }
+    const line = lineBeforeRef.current;
+    lineBeforeRef.current = null;
+    if (line && view?.numberLineWindows && view.numberLineWindows.get(line.nodeId) !== line.window && !runtimeRef.current?.playing) {
+      if (line.window) view.numberLineWindows.set(line.nodeId, line.window); else view.numberLineWindows.delete(line.nodeId);
+      // Its content may be as it was: drawn again all the same.
+      view.nodeContentSignatures?.delete(line.nodeId);
+    }
+    adoptOverviewRef.current = true;
+    setExploreVisits((visits) => visits + 1);
+  }, [exploreCard]);
 
   // `coursePresentations` is rebuilt on every render, including each slider
   // frame. Re-running this effect then reads offsetWidth/offsetHeight right
@@ -3658,8 +3760,8 @@ export function LearningWhiteboard({
   }, [playbackSpeed]);
 
   useEffect(() => {
-    mountedRef.current?.view.setTeachingSteps(plannedControls === null ? "projection-error" : teachingSteps ?? []);
-  }, [enhancementLayer, teachingSteps, plannedControls]);
+    mountedRef.current?.view.setTeachingSteps(plannedControls === null ? "projection-error" : plannedSteps ?? []);
+  }, [enhancementLayer, plannedSteps, plannedControls]);
 
   useEffect(() => {
     const mounted = mountedRef.current;
@@ -4107,6 +4209,8 @@ export function LearningWhiteboard({
     const reachedCourseEnd = runtime.deliverySettled
       && (runtime.waiting || runtime.completed || reachedTargetTopicEnd);
     if (!reachedCourseEnd) {
+      adoptOverviewRef.current = false;
+      overviewBeforeRef.current = "";
       if (automaticOverviewRef.current === courseId) {
         automaticOverviewRef.current = null;
         lastOverviewFrameRef.current = "";
@@ -4165,6 +4269,7 @@ export function LearningWhiteboard({
     const restoringLastCourse = overviewSource === "course-restore";
     // The learner works a card held up close at natural size (OLL 0026): the overview waits until they are done.
     if (cameraControllerRef.current?.holdsCardFrame(courseId)) return;
+    if (exploringRef.current) return;
 
     const frame = window.requestAnimationFrame(() => {
       const view = mountedRef.current?.view;
@@ -4238,7 +4343,9 @@ export function LearningWhiteboard({
       const bounds = unionWhiteboardRects(rects);
       if (!bounds) return;
       const signature = JSON.stringify([courseId, bounds, teachingViewport]);
-      if (lastOverviewFrameRef.current === signature) {
+      if (lastOverviewFrameRef.current === signature || overviewBeforeRef.current === signature || adoptOverviewRef.current) {
+        adoptOverviewRef.current = false;
+        lastOverviewFrameRef.current = signature;
         lastOverviewInputsRef.current = overviewInputsKey;
         return;
       }
@@ -4259,6 +4366,7 @@ export function LearningWhiteboard({
       if (accepted) {
         viewport.classList.remove("manual-navigation");
         lastOverviewFrameRef.current = signature;
+        overviewBeforeRef.current = "";
         automaticOverviewRef.current = courseId;
       }
       if (restoringLastCourse) restoredCourseFocusRef.current = courseId;
@@ -4268,6 +4376,7 @@ export function LearningWhiteboard({
   }, [
     courseRegionByQuestion,
     enhancementLayer,
+    exploreVisits,
     loadingState?.kind,
     loadingStateId,
     pendingCourseQuestion?.id,
@@ -4525,24 +4634,28 @@ export function LearningWhiteboard({
     const root = viewport.closest(".learning-workspace") ?? viewport.parentElement;
     let animationFrame = 0;
     let lastInsets = "";
+    const measure = () => {
+      const mounted = mountedRef.current;
+      if (!mounted) return;
+      const { teachingWidth, readingScale, planningScale, cameraFloor, compact } = viewportLayout(viewport);
+      mounted.view.setAutomaticCameraMinimumScale(cameraFloor);
+      if (viewport.clientWidth > 0) setTeachingWidth(teachingWidth);
+      const insets = learningBoardInsets(viewport);
+      if (viewport.clientWidth > 0 && viewport.clientHeight > 0) {
+        const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale,planningScale,compact};
+        setTeachingViewport(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);
+      }
+      const signature = JSON.stringify(insets);
+      if (signature === lastInsets) return;
+      lastInsets = signature;
+      mounted.view.setViewportInsets(insets);
+    };
+    measureViewportRef.current = measure;
     const update = () => {
       if (animationFrame) cancelAnimationFrame(animationFrame);
       animationFrame = requestAnimationFrame(() => {
         animationFrame = 0;
-        const mounted = mountedRef.current;
-        if (!mounted) return;
-        const { teachingWidth, readingScale, planningScale, cameraFloor } = viewportLayout(viewport);
-        mounted.view.setAutomaticCameraMinimumScale(cameraFloor);
-        if (viewport.clientWidth > 0) setTeachingWidth(teachingWidth);
-        const insets = learningBoardInsets(viewport);
-        if (viewport.clientWidth > 0 && viewport.clientHeight > 0) {
-          const next = {width:viewport.clientWidth,height:viewport.clientHeight,insets,readingScale,planningScale};
-          setTeachingViewport(current=>JSON.stringify(current)===JSON.stringify(next)?current:next);
-        }
-        const signature = JSON.stringify(insets);
-        if (signature === lastInsets) return;
-        lastInsets = signature;
-        mounted.view.setViewportInsets(insets);
+        measure();
       });
     };
     const observer = new ResizeObserver(() => {
@@ -4580,8 +4693,17 @@ export function LearningWhiteboard({
       if (animationFrame) cancelAnimationFrame(animationFrame);
       mutation?.disconnect();
       observer.disconnect();
+      measureViewportRef.current = null;
     };
   }, []);
+  // A lesson arrives together with its outline button, after the empty board was measured. Its Steps are placed once, so
+  // they wait for a measurement that has the button in it; taken before the paint, nothing is seen to move.
+  useLayoutEffect(() => {
+    if (!lessonOnBoard || !collapsedControlsEnabled()) return;
+    measureViewportRef.current?.();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLessonMeasured(true);
+  }, [lessonOnBoard]);
 
   const handwriting = useHandwritingInput({
     viewportRef, inputRef: handwritingInputRef, inkRef: inkRuntimeRef, enabled: handwritingEnabled,
@@ -4629,6 +4751,11 @@ export function LearningWhiteboard({
         </HandwritingControls>
         {gestureToggleHost ? createPortal(<HandwritingInputButton state={handwriting.state} start={handwriting.start} stop={handwriting.stop} disabled={Boolean(runtime?.playing)} />, gestureToggleHost) : null}
       </> : null}
+      {explorableCards.length > 0 && enhancementLayer && worksheetLayer ? (
+        <ComponentExplorer cards={explorableCards} neighbours={[...runtimeZoneItems.map((item) => item.rect), ...Object.values(runtimeAttachmentBounds)]}
+          view={worksheetLayer.camera} viewport={boardViewport} screen={exploreScreen} layer={enhancementLayer} navigating={inkState.mode === "navigate"}
+          onMove={exploreMove} onOpenChange={exploreOpenChange} onChange={changeExplored} />
+      ) : null}
       {!runtime
         && inkState.component_count === 0
         && courseQuestions.length === 0
@@ -4824,7 +4951,8 @@ export function LearningWhiteboard({
             {inkState.component_count} {tr("项笔迹")}{inkState.selected_count > 0
               ? tr(" · 已选 {{v0}}", { v0: inkState.selected_count })
               : ""}
-            {inkMergeSourceSessionId ? (inkError ? tr(" · 恢复失败") : tr(" · 等待恢复笔迹")) : inkState.saved ? tr(" · 已保存") : tr(" · 保存中")}
+            {temporaryInk ? tr(" · 仅本次课堂可见")
+              : inkMergeSourceSessionId ? (inkError ? tr(" · 恢复失败") : tr(" · 等待恢复笔迹")) : inkState.saved ? tr(" · 已保存") : tr(" · 保存中")}
           </span>
         </div>
       ) : null}

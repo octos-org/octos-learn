@@ -329,7 +329,14 @@ export function useOllLessonRuntime({
   useEffect(() => {
     let active = true;
     const ready = transient
-      ? Promise.resolve<PlaybackStore>({ load: () => undefined, save() {}, remove() {} })
+      // A guest can still earn a footprint. Observe the same runtime events
+      // as a signed-in learner, without hydrating or writing any documents.
+      ? Promise.resolve<PlaybackStore>({
+        load: () => undefined,
+        save: capture.write,
+        remove() {},
+        saveStudentTaskProgress: (key, value) => capture.write(`${key}:student-task-progress:v1`, value),
+      })
       : createIndexedPlaybackStore(storageKey, historyEnabled ? { onWrite: capture.write } : undefined);
     void ready.then(
       store => { if (active) setHydratedStore({ key: storageKey, store }); },

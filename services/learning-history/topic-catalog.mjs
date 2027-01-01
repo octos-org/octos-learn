@@ -4,12 +4,15 @@ import { suggestionParts } from "./topic-ids.mjs";
 
 export const TOPIC_RULES_VERSION = "separate-question-beat-and-task-units-v3";
 export const TOPIC_TAXONOMY = Object.freeze(JSON.parse(readFileSync(new URL("./taxonomy/metadata.json", import.meta.url), "utf8")));
-// Removing Learn's coursePackId changed the file digest but no CN-K12 v1
-// topic or subskill. Only new jobs and catalog integrity checks use the current pin.
+// Both previous v1 catalogs used the same topic IDs (before and after
+// separating course packs). Curriculum revisions keep those IDs stable.
+// Always pin fresh analysis inputs and integrity checks to the current catalog.
 export const CN_K12_CATALOG_HASHES = Object.freeze([
   TOPIC_TAXONOMY.catalog_sha256,
+  "8eb349d45c8ce901f53027cb04a407c09bd0f4dfb718964412477be660f095a6",
   "1ff60d445425bf60ab0e5b4cafaef499b596bf1ca010168c25034ff864a4cd5e",
 ]);
+export const CN_K12_HASH_PARAMS = CN_K12_CATALOG_HASHES.map(() => "?").join(",");
 export const LEGACY_MARBLE_CATALOG_SHA256 = "2c4803c89d0601978503e14b05bc51e278f3b846cf85efe91f69f3a875c1f270";
 export { TOPIC_ID_SOURCE, isValidTopicId, isValidSuggestionId } from "./topic-ids.mjs";
 
@@ -45,6 +48,11 @@ function indexField(value) {
 }
 
 function indexTopic(topic) {
+  // Keep historical IDs in the full catalog. Search and analysis use only
+  // the skills taught here, excluding references to another teaching unit.
+  if (topic.subskills?.some(skill => skill.focusTopicId)) {
+    topic = Object.freeze({ ...topic, subskills: Object.freeze(topic.subskills.filter(skill => !skill.focusTopicId)) });
+  }
   const names = [topic.name, topic.nameEn ?? ""].map((name) => name.toLowerCase());
   const keywords = (topic.keywords ?? []).map((keyword) => keyword.toLowerCase());
   return {

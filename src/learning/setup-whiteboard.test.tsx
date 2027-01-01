@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { normalizeProfile, type Profile } from "@/settings/settings-api";
 import { LearningSetupGate, SetupWhiteboard } from "./setup-whiteboard";
 import { LearningModelContext, needsLearningSetup } from "./setup-state";
+import { showcaseEntry } from "@/test/showcase-catalog";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -116,8 +117,30 @@ describe("first-run setup whiteboard", () => {
     expect(mocks.selectProfile).toHaveBeenCalledWith("alice");
   });
 
+  it("opens a public recording before model setup without activating AI or dismissing onboarding", async () => {
+    const release = showcaseEntry("grade-3-math", "1.0.0");
+    release.capabilities.liveAi = "none";
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+      ? Response.json({ schemaVersion: 1, generatedAt: "test", packs: [release] })
+      : new Response(null, { status: 404 })));
+    mocks.get.mockResolvedValue(blank());
+    render(<MemoryRouter initialEntries={["/board?course-pack=grade-3-math&course-version=1.0.0"]}>
+      <LearningSetupGate>
+        <LearningModelContext.Consumer>
+          {configured => <output>{configured ? "live" : "recorded"}</output>}
+        </LearningModelContext.Consumer>
+      </LearningSetupGate>
+    </MemoryRouter>);
+    expect(await screen.findByText("recorded")).toBeTruthy();
+    expect(localStorage.getItem("selected_profile")).toBe("alice");
+    expect(needsLearningSetup(blank())).toBe(true);
+  });
+
   it("returns to a selected CoursePack after onboarding", async () => {
     mocks.get.mockResolvedValue(blank());
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+      ? Response.json({ schemaVersion: 1, generatedAt: "test", packs: [showcaseEntry("grade-3-math", "1.0.0")] })
+      : new Response(null, { status: 404 })));
     const destination = "/board?course-pack=grade-3-math&course-version=1.0.0";
     function LocationProbe() {
       const location = useLocation();

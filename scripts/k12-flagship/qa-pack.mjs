@@ -69,6 +69,28 @@ export async function drag(page, frame) {
   return { from: value, to: after };
 }
 
+async function clickChoice(page, frame, states, send) {
+  // Some lessons unlock choices only once the teacher finishes a particular scene.
+  // Probe states actually used by the lesson, not every state declared by the widget.
+  for (const state of states) {
+    await send({ state, progress: 1 });
+    const choices = frame.locator('button:enabled:visible, input[type="button"]:enabled:visible');
+    for (const button of await choices.all()) {
+      if (!await button.evaluate(el => el.checkVisibility({ visibilityProperty: true, opacityProperty: true }))) continue;
+      const label = await button.evaluate(el => el.textContent.trim() || el.value || el.id);
+      // A change to the button itself or a status message is not a math interaction.
+      const before = await picture(frame, true);
+      await button.click({ timeout: 2000 });
+      // Wait in the host page because the OLL sandbox removes Promise.
+      await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const after = await picture(frame, true);
+      if (after !== before && after !== "[]") return { state, button: label };
+    }
+  }
+  throw new Error("No visible enabled choice changed the diagram in a reachable widget state");
+}
+
 // Bundle once per batch, in memory, with fonts inlined and no dev server or app env.
 let nativeBundle;
 async function bundleNativeReview() {
@@ -258,7 +280,9 @@ async function reviewSandboxWidgets(browser, widgets, report, screenshot) {
       await page.setViewportSize({ width: 480, height });
       const { frame, send } = await startWidget(page, srcdoc, widget, report.errors);
       const initial = await geometry(frame);
-      const movement = await drag(page, frame);
+      // A hidden or broken slider must still fail the original drag check.
+      const movement = await frame.locator('input[type="range"]').count()
+        ? await drag(page, frame) : await clickChoice(page, frame, states, send);
       const moved = await geometry(frame);
       const entry = { index, initial, movement, moved };
       report.widgets.push(entry);

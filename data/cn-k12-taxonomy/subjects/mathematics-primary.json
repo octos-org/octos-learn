@@ -10,7 +10,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第一单元 准备课",
+      "textbookRef": "人教版一上·数学游戏、第一单元比大小",
       "name": "点数与一一对应比多少",
       "nameEn": "Counting and Matching Objects",
       "description": "把物品逐个配对，用剩下的物品判断哪一组多。",
@@ -22,7 +22,8 @@
       ],
       "evidence": [
         "手指逐个点过实物并报出总数",
-        "把杯子和盖子配对后指出哪种多"
+        "把杯子和盖子配对后指出哪种多",
+        "示范配对游戏，讲清轮流规则，请同伴照着玩并核对数量"
       ],
       "subskills": [
         {
@@ -53,7 +54,8 @@
         "How can I tell if everyone has a bowl without counting people?",
         "Pair five bowls with four spoons. Which has more and by how many?",
         "Does spreading a row of buttons out give me more buttons?"
-      ]
+      ],
+      "curriculumStandard": "第一学段用数表示个数、比较多少，入学期可从对应操作起步。"
     },
     {
       "id": "cn:math:g1:position",
@@ -64,7 +66,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第二单元 位置",
+      "textbookRef": "人教版一上·数学游戏，在教室里认一认、玩一玩",
       "name": "上下前后与左右定位",
       "nameEn": "Up, Down, Front, Back, Left and Right",
       "description": "选好参照物和朝向，用方位词说清物品的位置。",
@@ -77,7 +79,8 @@
       ],
       "evidence": [
         "按要求把橡皮放在书的左边",
-        "用两种方位词描述同一件物品"
+        "用两种方位词描述同一件物品",
+        "先固定朝向说出物品位置，再换到同伴位置重新判断左右"
       ],
       "subskills": [
         {
@@ -108,7 +111,8 @@
         "When we face each other, are our right hands on the same side?",
         "Can you put a pencil on a book and the book in front of a box?",
         "If I turn halfway around, which side is the door on if it was on my left?"
-      ]
+      ],
+      "curriculumStandard": "第一学段综合与实践要求用六个相对方位词描述位置，初步理解相对性。"
     },
     {
       "id": "cn:math:g1:zero-to-five",
@@ -119,7 +123,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第三单元 1～5的认识和加减法",
+      "textbookRef": "人教版一上第一单元·1～5的认识、0的认识",
       "name": "0到5的读写与分合",
       "nameEn": "Reading and Splitting Numbers to Five",
       "description": "用数字记录数量，知道一个也没有时用0表示，探索把几个物品分成两堆的不同方法。",
@@ -132,7 +136,8 @@
       ],
       "evidence": [
         "能把5颗豆分成两堆并说出分法",
-        "用大于号比较4和2"
+        "用大于号比较4和2",
+        "依次读写1到5，用等号记录两组数量相同，再用0表示一件也没有"
       ],
       "subskills": [
         {
@@ -174,7 +179,8 @@
         "Which number shows how many pieces of fruit are left on an empty plate?",
         "How can you split four blocks into two nonempty piles?",
         "Is the third bead from the left the same as the first three beads?"
-      ]
+      ],
+      "curriculumStandard": "第一学段辨个数与顺序，读写数，理解大于、等于、小于。"
     },
     {
       "id": "cn:math:g1:add-five",
@@ -185,7 +191,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第三单元 1～5的认识和加减法",
+      "textbookRef": "人教版一上第一单元·1～5及0的加减",
       "name": "5以内加减法的含义",
       "nameEn": "Adding and Subtracting Within Five",
       "description": "把合起来和拿走的动作转成加减算式，说清每个数的含义。",
@@ -198,7 +204,8 @@
       ],
       "evidence": [
         "看图写出2加3的算式",
-        "摆出5减2的过程并说出差"
+        "摆出5减2的过程并说出差",
+        "从两幅图写出加减算式，解释每个数和等号的意思"
       ],
       "subskills": [
         {
@@ -235,7 +242,8 @@
         "What sign shows that two more fish have joined the tank?",
         "I give away two of my five sweets. How many are left?",
         "What addition and subtraction stories can you tell with three red beans and two green ones?"
-      ]
+      ],
+      "curriculumStandard": "第一学段结合情境说明加减含义，理解运算间联系。"
     },
     {
       "id": "cn:math:g1:solids",
@@ -246,7 +254,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第四单元 认识图形（一）",
+      "textbookRef": "人教版一上第三单元·认识立体图形",
       "name": "长方体、正方体、圆柱和球",
       "nameEn": "Boxes, Cubes, Cylinders and Spheres",
       "description": "摸一摸物体的面，按外形分类，观察摆放方式怎样影响滚动和堆叠。",
@@ -276,6 +284,11 @@
           "id": "cn:math:g1:solids#predict-rolling",
           "name": "判断滚动方向",
           "nameEn": "Predict rolling"
+        },
+        {
+          "id": "cn:math:g1:solids#build-and-describe",
+          "name": "拼搭并说明用了哪些积木",
+          "nameEn": "Build a solid and describe its blocks"
         }
       ],
       "ageRangeStart": 6,
@@ -290,7 +303,8 @@
         "Why can I stack blocks more easily than balls?",
         "How can you place a cardboard tube so it rolls?",
         "How can you tell a cube from a ball by touch inside a bag?"
-      ]
+      ],
+      "curriculumStandard": "第一学段直观辨认和描述长方体、正方体、圆柱、球，分类和拼搭。"
     },
     {
       "id": "cn:math:g1:facts-to-ten",
@@ -301,9 +315,9 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第五单元 6～10的认识和加减法",
-      "name": "10以内加减与一图四式",
-      "nameEn": "Fact Families Within Ten",
+      "textbookRef": "人教版一上第二单元·6～10的认识和加减",
+      "name": "6到10的分合、加减与一图四式",
+      "nameEn": "Numbers Six to Ten and Related Addition and Subtraction Facts",
       "description": "用部分与整体的关系解释加减互逆，按顺序计算连加、连减和加减混合式。",
       "keywords": [
         "10以内",
@@ -314,7 +328,8 @@
       ],
       "evidence": [
         "根据6只白兔和4只灰兔写出四道算式",
-        "用小棒演示8减3再加2"
+        "用小棒演示8减3再加2",
+        "把8颗珠子有序分成两份并写出算式，解释两份相等时哪些算式会重复"
       ],
       "subskills": [
         {
@@ -331,6 +346,11 @@
           "id": "cn:math:g1:facts-to-ten#chain-additions-and-subtractions",
           "name": "按序加减",
           "nameEn": "Chain additions and subtractions"
+        },
+        {
+          "id": "cn:math:g1:facts-to-ten#order-and-compose",
+          "name": "按序读写、比较并分合6到10",
+          "nameEn": "Order, compare and decompose numbers from six to ten"
         }
       ],
       "ageRangeStart": 6,
@@ -351,7 +371,8 @@
         "How many eggs fit in the empty spots of a ten-egg carton holding six eggs?",
         "Draw three circles and five dots. Can you write four related equations?",
         "Seven riders are on a bus. Three get off and four get on. How many are on board now?"
-      ]
+      ],
+      "curriculumStandard": "第一学段认识小整数、比较大小、口算加减并体会互逆。"
     },
     {
       "id": "cn:math:g1:tens-and-ones",
@@ -362,7 +383,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第六单元 11～20各数的认识",
+      "textbookRef": "人教版一上第四单元·10的再认识、11～20和简单加减",
       "name": "11到20的十位和个位",
       "nameEn": "Tens and Ones in Numbers to Twenty",
       "description": "把十根小棒捆成一捆，认识十和个两种计数单位。",
@@ -375,7 +396,8 @@
       ],
       "evidence": [
         "摆出一捆和六根并写出16",
-        "指出11中两个1各表示多少"
+        "指出11中两个1各表示多少",
+        "用14加3、17减3说明加数与和、被减数与减数和差分别表示什么"
       ],
       "subskills": [
         {
@@ -392,6 +414,16 @@
           "id": "cn:math:g1:tens-and-ones#add-to-and-subtract-from-tens",
           "name": "整十加减几",
           "nameEn": "Add to and subtract from tens"
+        },
+        {
+          "id": "cn:math:g1:tens-and-ones#order-to-twenty",
+          "name": "读写20并找相邻数",
+          "nameEn": "Read and write 20 and find adjacent numbers"
+        },
+        {
+          "id": "cn:math:g1:tens-and-ones#within-a-ten",
+          "name": "十几加减几不跨十",
+          "nameEn": "Add or subtract ones within the teens"
         }
       ],
       "ageRangeStart": 6,
@@ -412,7 +444,8 @@
         "Why is it faster to count pencils tied in bundles of ten?",
         "How can you show 14 with a bundle of ten sticks and loose sticks?",
         "Add one stick to 19 sticks. How many bundles of ten can you make?"
-      ]
+      ],
+      "curriculumStandard": "第一学段理解数位，用十个一组成一个十，入学期学习20以内不退位的加减。"
     },
     {
       "id": "cn:math:g1:whole-hours",
@@ -420,10 +453,10 @@
       "domain": "NumbersAndOperations",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 1,
-      "semester": 1,
+      "grade": 2,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版一上 / 2024新版二下·时间在哪里",
+      "textbookRef": "人教版二下·时间在哪里，认识时间",
       "name": "看钟面读写整时",
       "nameEn": "Reading Whole Hours",
       "description": "辨认时针和分针，用钟面和数字两种方式表示整时。",
@@ -436,7 +469,8 @@
       ],
       "evidence": [
         "正确读出分针指12时的时刻",
-        "把玩具钟拨到9时并写成数字形式"
+        "把玩具钟拨到9时并写成数字形式",
+        "对照有秒针的钟面，指出时针、分针与秒针各是哪一根"
       ],
       "subskills": [
         {
@@ -455,8 +489,8 @@
           "nameEn": "Set a clock"
         }
       ],
-      "ageRangeStart": 6,
-      "ageRangeEnd": 7,
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
       "prerequisites": [
         {
           "id": "cn:math:g1:tens-and-ones",
@@ -473,7 +507,8 @@
         "Where do the hands point when my alarm rings at seven o'clock?",
         "The minute hand points to 12 and the hour hand to 8. What time is it?",
         "Both hands point to 12. Can you draw them one hour later?"
-      ]
+      ],
+      "curriculumStandard": "第一学段综合与实践要求会读钟面，联系时、分、秒与日常事件。"
     },
     {
       "id": "cn:math:g1:make-ten",
@@ -484,7 +519,7 @@
       "grade": 1,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版一上·第八单元 20以内的进位加法",
+      "textbookRef": "人教版一上第五单元·20以内的进位加法",
       "name": "20以内进位加法与凑十法",
       "nameEn": "Making Ten to Add Within Twenty",
       "description": "把一个加数拆开，先凑成十，再加剩下的数。",
@@ -497,7 +532,8 @@
       ],
       "evidence": [
         "用两色小棒演示9加5",
-        "说出8加7先从7里拿几"
+        "说出8加7先从7里拿几",
+        "送走8张还剩7张，画图标出原来有多少张并检查结果"
       ],
       "subskills": [
         {
@@ -539,7 +575,8 @@
         "A box holds ten balls and has nine. How can I count four more by filling it first?",
         "How can you split 6 to make ten when adding 8 and 6?",
         "For 7 plus 9, can you make ten starting with either number?"
-      ]
+      ],
+      "curriculumStandard": "第一学段熟练口算20以内加减，理解加法算法。"
     },
     {
       "id": "cn:math:g1:queue",
@@ -549,8 +586,8 @@
       "stage": "primary",
       "grade": 1,
       "semester": 1,
-      "track": "extension",
-      "textbookRef": "小学数学思维专题·一年级（对接人教版一上·第五单元 6～10的认识和加减法）",
+      "track": "core",
+      "textbookRef": "人教版一上第四单元·排队，双向名次去重为拓展",
       "name": "排队问题与重复计数",
       "nameEn": "Counting People in a Queue",
       "description": "画点表示队伍，把自己与前后两部分分开，避免遗漏或重复。",
@@ -563,7 +600,8 @@
       ],
       "evidence": [
         "按前后人数画队伍并圈出自己",
-        "从两端的名次求人数时解释为何减一"
+        "从两端的名次求人数时解释为何减一",
+        "画出从第2人到第6人的队列，圈出两人之间的人，说明为什么不计两端"
       ],
       "subskills": [
         {
@@ -574,12 +612,19 @@
         {
           "id": "cn:math:g1:queue#total-the-line",
           "name": "由前后人数求总数",
-          "nameEn": "Total the line"
+          "nameEn": "Total the line",
+          "track": "extension"
         },
         {
           "id": "cn:math:g1:queue#remove-a-double-count",
           "name": "扣除重复的一人",
-          "nameEn": "Remove a double count"
+          "nameEn": "Remove a double count",
+          "track": "extension"
+        },
+        {
+          "id": "cn:math:g1:queue#between-positions",
+          "name": "排除两端求中间人数",
+          "nameEn": "Count people between two positions"
         }
       ],
       "ageRangeStart": 6,
@@ -605,7 +650,8 @@
         "If I know my place in the slide queue, do I know how many children are waiting?",
         "Three children are ahead of me and four behind me. How many are in line?",
         "I am fourth from the front and fifth from the back. Why can't I just add four and five?"
-      ]
+      ],
+      "curriculumStandard": "第一学段用数表示次序并解释简单生活问题的结果。"
     },
     {
       "id": "cn:math:g1:plane-shapes",
@@ -616,7 +662,7 @@
       "grade": 1,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版一下·第一单元 认识图形（二）",
+      "textbookRef": "人教版一下第一单元·认识平面图形",
       "name": "平面图形的辨认与拼组",
       "nameEn": "Recognizing and Composing Flat Shapes",
       "description": "从物体表面描出平面图形，借助边和角辨认并拼组图形。",
@@ -630,7 +676,8 @@
       ],
       "evidence": [
         "在积木上找到正方形的面",
-        "用两个相同的三角形拼成四边形"
+        "用两个相同的三角形拼成四边形",
+        "用三角形拼出不同四边形并指出各由哪些图形组成"
       ],
       "subskills": [
         {
@@ -667,7 +714,8 @@
         "What shape do I trace around a coin lying flat?",
         "What shapes do you get by cutting a square along a diagonal?",
         "Can two identical small squares make a bigger square?"
-      ]
+      ],
+      "curriculumStandard": "第一学段辨认五种常见平面图形，联系立体的面，能分类、拼图并指认组成部分。"
     },
     {
       "id": "cn:math:g1:break-ten",
@@ -678,7 +726,7 @@
       "grade": 1,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版一下·第二单元 20以内的退位减法",
+      "textbookRef": "人教版一下第二单元·20以内的退位减法",
       "name": "20以内退位减法与破十法",
       "nameEn": "Breaking Ten to Subtract Within Twenty",
       "description": "把十几拆成十和几，从十里减，再合并，也可以想加法算减法。",
@@ -691,7 +739,8 @@
       ],
       "evidence": [
         "摆小棒算出13减9",
-        "用加法验证15减7的结果"
+        "用加法验证15减7的结果",
+        "从有多余条件的故事中找出原有量和拿走量，说明不用另一个数的理由"
       ],
       "subskills": [
         {
@@ -733,7 +782,8 @@
         "I have a box of ten biscuits and three loose ones. How can I count what's left after giving away nine?",
         "How do you start 14 minus 8 by breaking up a ten?",
         "How could you check 16 minus 9 with addition instead of counting on your fingers?"
-      ]
+      ],
+      "curriculumStandard": "第一学段熟练口算20以内加减，入学适应期不含退位减法。"
     },
     {
       "id": "cn:math:g1:sort",
@@ -741,10 +791,10 @@
       "domain": "StatisticsAndProbability",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 1,
-      "semester": 2,
+      "grade": 2,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版一下 / 2024新版二上·分类与整理",
+      "textbookRef": "人教版二上第一单元·分类与整理",
       "name": "按标准分类与整理数量",
       "nameEn": "Sorting Objects and Recording Counts",
       "description": "选定一个标准分类，用图或表记录每类数量并比较。",
@@ -774,10 +824,15 @@
           "id": "cn:math:g1:sort#compare-groups",
           "name": "比较各组",
           "nameEn": "Compare groups"
+        },
+        {
+          "id": "cn:math:g1:sort#nested-sorting",
+          "name": "分组后按另一标准再分并核对",
+          "nameEn": "Sort again within each group and verify totals"
         }
       ],
-      "ageRangeStart": 6,
-      "ageRangeEnd": 7,
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
       "prerequisites": [
         {
           "id": "cn:math:g1:count-and-compare",
@@ -794,7 +849,8 @@
         "Will I get the same groups if I sort toys by color and by size?",
         "How can you draw a chart for three red balls and five blue balls?",
         "Does the total change if you sort the same buttons a different way?"
-      ]
+      ],
+      "curriculumStandard": "第一学段能按给定或自定标准分类，解释分类依据和过程。"
     },
     {
       "id": "cn:math:g1:place-value-to-100",
@@ -805,7 +861,7 @@
       "grade": 1,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版一下·第四单元 100以内数的认识",
+      "textbookRef": "人教版一下第三单元·100以内数的认识、摆一摆想一想",
       "name": "百以内数的组成、读写与大小",
       "nameEn": "Place Value and Order to One Hundred",
       "description": "认识十个十是一百，按数位读写两位数并比较大小。",
@@ -818,7 +874,8 @@
       ],
       "evidence": [
         "在计数器上拨出五个十和三个一",
-        "比较47和74并解释十位的作用"
+        "比较47和74并解释十位的作用",
+        "先估计散落的圆片数，再十个一组核对估计"
       ],
       "subskills": [
         {
@@ -835,6 +892,16 @@
           "id": "cn:math:g1:place-value-to-100#order-two-digit-numbers",
           "name": "比较两位数",
           "nameEn": "Order two-digit numbers"
+        },
+        {
+          "id": "cn:math:g1:place-value-to-100#hundred-chart",
+          "name": "按百数表的位置关系补数",
+          "nameEn": "Fill gaps in a hundred chart"
+        },
+        {
+          "id": "cn:math:g1:place-value-to-100#place-value-counters",
+          "name": "有序移动圆片列出不同数",
+          "nameEn": "Find all numbers made by moving place-value counters"
         }
       ],
       "ageRangeStart": 6,
@@ -855,7 +922,8 @@
         "How can I group nearly a hundred straws for quick counting?",
         "Write the number for six bundles of ten sticks and four loose sticks.",
         "Does swapping the digits of a two-digit number always make it larger?"
-      ]
+      ],
+      "curriculumStandard": "第一学段理解数位和数值，按顺序读写及比较数，在简单情境探索规律。"
     },
     {
       "id": "cn:math:g1:money",
@@ -866,7 +934,7 @@
       "grade": 1,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版一下·第五单元 认识人民币",
+      "textbookRef": "人教版一下·欢乐购物街，认识人民币和模拟买卖",
       "name": "人民币的元、角、分与找零",
       "nameEn": "Yuan, Jiao, Fen and Change",
       "description": "用十进关系换算元角分，模拟购物时的付款和找零。",
@@ -879,7 +947,8 @@
       ],
       "evidence": [
         "用五角和一角硬币凑成一元",
-        "付一元买六角物品并算出找零"
+        "付一元买六角物品并算出找零",
+        "按给定预算选商品、比较两种付款办法，核对找零并说明购物过程"
       ],
       "subskills": [
         {
@@ -916,7 +985,8 @@
         "How can I make eight jiao to pay for a pencil?",
         "Pay one yuan for an eraser costing six jiao. What change do you get?",
         "What's the fewest one-jiao and five-jiao coins needed for one yuan and two jiao?"
-      ]
+      ],
+      "curriculumStandard": "第一学段综合与实践要求认识元角分、换算、合理使用货币并交流购物过程。"
     },
     {
       "id": "cn:math:g1:mental-sums-to-100",
@@ -927,7 +997,7 @@
       "grade": 1,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版一下·第六单元 100以内的加法和减法（一）",
+      "textbookRef": "人教版一下第三、四单元·简单加减与百以内口算",
       "name": "百以内口算加减一位数和整十数",
       "nameEn": "Mental Addition and Subtraction of Ones and Tens",
       "description": "分清加减的是几个一还是几个十，用凑十或破十处理跨十计算。",
@@ -936,8 +1006,7 @@
         "整十数",
         "加一位数",
         "退位",
-        "进位",
-        "小括号"
+        "进位"
       ],
       "evidence": [
         "解释34加2和34加20的区别",
@@ -957,7 +1026,13 @@
         {
           "id": "cn:math:g1:mental-sums-to-100#evaluate-parentheses-first",
           "name": "先算小括号",
-          "nameEn": "Evaluate parentheses first"
+          "nameEn": "Evaluate parentheses first",
+          "focusTopicId": "cn:math:g2:mixed-operations"
+        },
+        {
+          "id": "cn:math:g1:mental-sums-to-100#successive-subtraction",
+          "name": "分步口算连续减法",
+          "nameEn": "Subtract in successive steps"
         }
       ],
       "ageRangeStart": 6,
@@ -977,13 +1052,14 @@
       "starterPromptsZh": [
         "多拿一包十张的贴纸和只多拿一张，数起来有什么不同？",
         "从36开始加8，怎样先跳到40？",
-        "算52－7和52－（3＋4），结果相同吗？"
+        "52先减3再减4，和一次减7的结果相同吗？"
       ],
       "starterPromptsEn": [
         "How does getting a pack of ten stickers differ from getting one extra sticker?",
         "How can you jump to 40 first to add 8 to 36?",
-        "Do 52 − 7 and 52 − (3 + 4) give the same result?"
-      ]
+        "Does subtracting 3 and then 4 from 52 give the same result as subtracting 7?"
+      ],
+      "curriculumStandard": "第一学段口算简单百以内加减，第二学段系统学习整数混合运算。"
     },
     {
       "id": "cn:math:g1:patterns",
@@ -993,11 +1069,11 @@
       "stage": "primary",
       "grade": 1,
       "semester": 2,
-      "track": "extension",
-      "textbookRef": "小学数学思维专题·一年级（对接人教版一下·第七单元 找规律）",
+      "track": "core",
+      "textbookRef": "人教版一下第三单元·百数表与摆数，最短周期为拓展",
       "name": "找规律与重复单元",
       "nameEn": "Spotting Repeating Patterns",
-      "description": "圈出最短的重复片段，按相同顺序续排，也观察相邻数的变化。",
+      "description": "在图案和百数表中找出相邻项的变化，用符号表示并续排。寻找最短周期可选做。",
       "keywords": [
         "找规律",
         "重复",
@@ -1013,7 +1089,8 @@
         {
           "id": "cn:math:g1:patterns#mark-a-repeating-unit",
           "name": "圈重复单元",
-          "nameEn": "Mark a repeating unit"
+          "nameEn": "Mark a repeating unit",
+          "track": "extension"
         },
         {
           "id": "cn:math:g1:patterns#fill-a-gap",
@@ -1024,15 +1101,20 @@
           "id": "cn:math:g1:patterns#continue-equal-steps",
           "name": "按等差续数",
           "nameEn": "Continue equal steps"
+        },
+        {
+          "id": "cn:math:g1:patterns#describe-a-pattern",
+          "name": "用数或符号说明变化规律",
+          "nameEn": "Describe a pattern with numbers or symbols"
         }
       ],
       "ageRangeStart": 6,
       "ageRangeEnd": 7,
       "prerequisites": [
         {
-          "id": "cn:math:g1:sort",
+          "id": "cn:math:g1:count-and-compare",
           "strength": "soft",
-          "reason": "关注物体的共同特征"
+          "reason": "按顺序观察物品的相同点和不同点"
         }
       ],
       "starterPromptsZh": [
@@ -1044,7 +1126,8 @@
         "How can I remember the order of lights repeating red, yellow, yellow?",
         "Draw the next three shapes after circle, star, circle, star, repeating in pairs.",
         "Start at 3 and add 2 each time. What is the sixth number?"
-      ]
+      ],
+      "curriculumStandard": "第一学段数量关系要求尝试用数或符号表达简单变化规律。"
     },
     {
       "id": "cn:math:g1:balance",
@@ -1055,7 +1138,7 @@
       "grade": 1,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·一年级（对接人教版一下·第六单元 100以内的加法和减法（一））",
+      "textbookRef": "人教版一下第六单元·数量间的加减关系的延伸",
       "name": "移多补少与两堆一样多",
       "nameEn": "Equalizing Two Piles by Moving Objects",
       "description": "两堆相差至少两个时，从多的一堆移一个给少的一堆，差就减少二。",
@@ -1068,7 +1151,8 @@
       ],
       "evidence": [
         "把8颗和4颗豆移成两堆一样多",
-        "说明一次移动为何让差减少2"
+        "说明一次移动为何让差减少2",
+        "用两堆相差3个的圆片说明，为什么只移动完整圆片不能让两堆同样多"
       ],
       "subskills": [
         {
@@ -1091,14 +1175,14 @@
       "ageRangeEnd": 7,
       "prerequisites": [
         {
-          "id": "cn:math:g1:facts-to-ten",
+          "id": "cn:math:g1:additive-comparison",
           "strength": "hard",
-          "reason": "比较两堆数量"
+          "reason": "用相差数比较两堆物品"
         },
         {
           "id": "cn:math:g1:mental-sums-to-100",
-          "strength": "soft",
-          "reason": "跟踪两边的加减"
+          "strength": "hard",
+          "reason": "计算移出与移入后的数量"
         }
       ],
       "starterPromptsZh": [
@@ -1110,7 +1194,8 @@
         "I have four more stickers than you. Why does the gap shrink by two if I give you one?",
         "One plate has nine dates and one has three. How many should you move to make them equal?",
         "Can you make boxes of eight and five pens equal by moving whole pens?"
-      ]
+      ],
+      "curriculumStandard": "第一学段应用加减法说明数差及结果，未单列移多补少算法。"
     },
     {
       "id": "cn:math:g2:measuring-length",
@@ -1121,7 +1206,7 @@
       "grade": 2,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版二上·第一单元 长度单位",
+      "textbookRef": "人教版二上第四单元·厘米和米，另有身体上的尺子",
       "name": "厘米、米与线段测量",
       "nameEn": "Measuring Segments in Centimeters and Meters",
       "description": "对齐刻度测量线段，知道一米等于一百厘米。",
@@ -1134,7 +1219,9 @@
       ],
       "evidence": [
         "从非零刻度量出铅笔长度",
-        "画出一条五厘米的线段"
+        "画出一条五厘米的线段",
+        "比较两个人量出的拃数，再用同一把米尺复测并解释差异",
+        "两个人分别用步长测同一段路，比较记录，讨论为什么需要统一单位"
       ],
       "subskills": [
         {
@@ -1151,6 +1238,16 @@
           "id": "cn:math:g2:measuring-length#draw-a-given-length",
           "name": "画指定长度",
           "nameEn": "Draw a given length"
+        },
+        {
+          "id": "cn:math:g2:measuring-length#body-ruler",
+          "name": "用一拃估长、记录并复测",
+          "nameEn": "Estimate with handspans and verify with a ruler"
+        },
+        {
+          "id": "cn:math:g2:measuring-length#convert-length",
+          "name": "在米和厘米之间换算",
+          "nameEn": "Convert between metres and centimetres"
         }
       ],
       "ageRangeStart": 7,
@@ -1171,7 +1268,8 @@
         "Can I measure an eraser if the zero mark on my ruler is worn away?",
         "A pencil runs from the 2 cm mark to the 9 cm mark. How long is it?",
         "How can you measure a meter using only a 20 cm ruler?"
-      ]
+      ],
+      "curriculumStandard": "第一学段统一长度单位，选用米和厘米估测、实测、换算。第二学段系统认识线段。"
     },
     {
       "id": "cn:math:g2:column-sums",
@@ -1179,11 +1277,11 @@
       "domain": "NumbersAndOperations",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 2,
-      "semester": 1,
+      "grade": 1,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版二上 / 2024新版一下·100以内的笔算加减法",
-      "name": "两位数笔算加减与验算",
+      "textbookRef": "人教版一下第五单元·百以内笔算加减，验算联系二下第四单元",
+      "name": "百以内两位数笔算加减",
       "nameEn": "Column Addition and Subtraction Within One Hundred",
       "description": "把相同数位对齐，从个位算起，记录进位或退位。",
       "keywords": [
@@ -1195,7 +1293,8 @@
       ],
       "evidence": [
         "列竖式算37加46并标出进位",
-        "计算62减28后用加法检查"
+        "计算62减28后用加法检查",
+        "列竖式计算60减27，说明个位为0时怎样退位"
       ],
       "subskills": [
         {
@@ -1216,11 +1315,12 @@
         {
           "id": "cn:math:g2:column-sums#chain-column-calculations",
           "name": "连加连减",
-          "nameEn": "Chain column calculations"
+          "nameEn": "Chain column calculations",
+          "track": "extension"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
       "prerequisites": [
         {
           "id": "cn:math:g1:place-value-to-100",
@@ -1242,7 +1342,8 @@
         "Why line up the ones when adding the prices of two books?",
         "Work out 54 minus 27 in columns. What if four ones are too few?",
         "How can you change the order to check 38 + 26 − 19?"
-      ]
+      ],
+      "curriculumStandard": "第一学段会算两、三位数加减并理解互逆关系。"
     },
     {
       "id": "cn:math:g2:corners",
@@ -1250,23 +1351,30 @@
       "domain": "PlaneGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 2,
+      "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版二上 / 2024新版三上",
-      "name": "角的顶点、边与直角比较",
-      "nameEn": "Vertices, Sides and Right Angles",
+      "textbookRef": "人教版三上第五单元·线和角",
+      "name": "线段、射线、直线与角的初步认识",
+      "nameEn": "Lines, Rays, Segments and Types of Angles",
       "description": "用活动角观察开口大小，用三角尺上的直角辨认锐角和钝角。",
       "keywords": [
         "顶点",
         "边",
         "直角",
         "锐角",
-        "钝角"
+        "钝角",
+        "射线",
+        "线段",
+        "尺规作图",
+        "辨认三种线",
+        "两点之间线段最短",
+        "用无刻度直尺和圆规作等长线段"
       ],
       "evidence": [
         "指出书角的顶点和两条边",
-        "把剪刀张开的角和直角比较"
+        "把剪刀张开的角和直角比较",
+        "比较两点间的几条路线，用圆规截取与最短线段一样长的线段"
       ],
       "subskills": [
         {
@@ -1276,17 +1384,32 @@
         },
         {
           "id": "cn:math:g2:corners#compare-with-a-right-angle",
-          "name": "用直角比较",
-          "nameEn": "Compare with a right angle"
+          "name": "与直角比较，辨认锐角和钝角",
+          "nameEn": "Compare with a right angle to classify acute and obtuse angles"
         },
         {
           "id": "cn:math:g2:corners#draw-a-right-angle",
           "name": "画直角",
           "nameEn": "Draw a right angle"
+        },
+        {
+          "id": "cn:math:g2:corners#compare-lines",
+          "name": "按端点和延伸方向辨认三种线",
+          "nameEn": "Distinguish segments, rays and lines by endpoints"
+        },
+        {
+          "id": "cn:math:g2:corners#shortest-path",
+          "name": "比较两点间路径与线段长度",
+          "nameEn": "Compare paths between two points with the straight segment"
+        },
+        {
+          "id": "cn:math:g2:corners#copy-with-compass",
+          "name": "用直尺和圆规复制等长线段",
+          "nameEn": "Copy a segment with a straightedge and compass"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g1:plane-shapes",
@@ -1303,7 +1426,8 @@
         "Why does an angle grow when scissors open even though the blades stay the same length?",
         "Fold a right angle. Does it match the corner of your book?",
         "Does drawing longer sides make an angle bigger?"
-      ]
+      ],
+      "curriculumStandard": "第二学段认识角并比较大小，辨认直角、锐角和钝角，使用三角尺作图。"
     },
     {
       "id": "cn:math:g2:equal-groups",
@@ -1314,7 +1438,7 @@
       "grade": 2,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版二上·第四单元 表内乘法（一）",
+      "textbookRef": "人教版二上第二单元·1～6的表内乘法，乘法的初步认识",
       "name": "相同加数与乘法的意义",
       "nameEn": "Equal Groups and Multiplication",
       "description": "把几个相同加数的和写成乘法，用实物说明两个乘数表示的数量。",
@@ -1327,7 +1451,8 @@
       ],
       "evidence": [
         "把4加4加4写成乘法",
-        "画图表示五组每组两颗星"
+        "画图表示五组每组两颗星",
+        "在3组各4个和3个加4个的图中选择运算，指出乘数与积的含义"
       ],
       "subskills": [
         {
@@ -1344,6 +1469,11 @@
           "id": "cn:math:g2:equal-groups#draw-equal-groups",
           "name": "画等量组",
           "nameEn": "Draw equal groups"
+        },
+        {
+          "id": "cn:math:g2:equal-groups#choose-operation",
+          "name": "区分等组相加与不同数量合并",
+          "nameEn": "Distinguish equal groups from unequal addends"
         }
       ],
       "ageRangeStart": 7,
@@ -1364,7 +1494,8 @@
         "How can I write a shortcut for counting wheels on toy cars with four wheels each?",
         "Draw three plates of five pears. What multiplication fits?",
         "Plates hold two, three and four pears. Are they already three equal groups?"
-      ]
+      ],
+      "curriculumStandard": "第一学段从相同加数的和理解乘法，能用算式表示生活问题。"
     },
     {
       "id": "cn:math:g2:tables-six",
@@ -1375,7 +1506,7 @@
       "grade": 2,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版二上·第四单元 表内乘法（一）",
+      "textbookRef": "人教版二上第二单元·1～6的表内乘法，口诀与乘加乘减",
       "name": "1到6的乘法口诀与乘加乘减",
       "nameEn": "Multiplication Facts Through Six and Uneven Groups",
       "description": "从等量组推导口诀，用添一组或减几个处理不齐的排列。",
@@ -1388,7 +1519,8 @@
       ],
       "evidence": [
         "用点子图解释四五二十",
-        "列式算三排六个再添两个"
+        "列式算三排六个再添两个",
+        "用一行5颗和5行各1颗说明乘1的含义"
       ],
       "subskills": [
         {
@@ -1425,7 +1557,8 @@
         "How can I count eggs quickly if rows hold six and one egg is missing?",
         "Which fact counts four rows of five buttons?",
         "How can you work out six sixes from five sixes?"
-      ]
+      ],
+      "curriculumStandard": "第一学段理解乘法、熟练表内口算，能解释算式对应的实际数量。"
     },
     {
       "id": "cn:math:g2:object-views",
@@ -1433,10 +1566,10 @@
       "domain": "SolidAndAnalyticGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 2,
+      "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版二上 / 2024新版三上",
+      "textbookRef": "人教版三上第一单元·观察物体",
       "name": "从不同方向观察实物",
       "nameEn": "Seeing Objects from Different Sides",
       "description": "把观察者的位置和所见图像对应起来，理解同一物体从不同方向看可能不同。",
@@ -1466,10 +1599,15 @@
           "id": "cn:math:g2:object-views#identify-hidden-parts",
           "name": "辨认遮挡",
           "nameEn": "Identify hidden parts"
+        },
+        {
+          "id": "cn:math:g2:object-views#unfold-a-box",
+          "name": "剪开、铺平并复原纸盒",
+          "nameEn": "Open out and reassemble a cardboard box"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g1:position",
@@ -1491,7 +1629,8 @@
         "Why can't I see all four wheels from in front of a toy car?",
         "Put a mug handle on your right. Which side is it on from across the table?",
         "If a photo shows a circle, can you be sure the object is a ball?"
-      ]
+      ],
+      "curriculumStandard": "第二学段从实物、照片或直观图辨识不同观察角度下的简单物体。"
     },
     {
       "id": "cn:math:g2:tables-seven-to-nine",
@@ -1502,7 +1641,7 @@
       "grade": 2,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版二上·第六单元 表内乘法（二）",
+      "textbookRef": "人教版二上第五单元·7～9的表内乘、除法",
       "name": "7到9的乘法口诀与九九表",
       "nameEn": "Multiplication Facts for Seven, Eight and Nine",
       "description": "用相邻口诀之间的差推算较难的积，在方阵中理解交换乘数积不变。",
@@ -1514,7 +1653,8 @@
       ],
       "evidence": [
         "用八个八再加八求九个八",
-        "从九九表找出积为36的不同算式"
+        "从九九表找出积为36的不同算式",
+        "用同一幅点阵说出两个乘法算式及对应口诀"
       ],
       "subskills": [
         {
@@ -1551,7 +1691,8 @@
         "How can I quickly count the days in eight weeks?",
         "Write two multiplication sentences for nine rows of eight seats.",
         "Why can you find nine sevens by taking seven away from ten sevens?"
-      ]
+      ],
+      "curriculumStandard": "第一学段熟练表内乘除口算，感悟乘除互逆。第二学段再系统学习运算律。"
     },
     {
       "id": "cn:math:g2:hours-and-minutes",
@@ -1560,9 +1701,9 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 2,
-      "semester": 1,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版二上 / 2024新版二下·时间在哪里",
+      "textbookRef": "人教版二下·时间在哪里，读钟面与生活时长",
       "name": "时、分与经过几分钟",
       "nameEn": "Telling Time and Finding Elapsed Minutes",
       "description": "用钟面大格和小格读出几时几分，利用一小时六十分求简单时长。",
@@ -1575,7 +1716,7 @@
       ],
       "evidence": [
         "把钟拨到八时四十分",
-        "数格算出九时五十分到十时十分的时长"
+        "记录一分钟内完成的活动，列出一段作息并核对时长"
       ],
       "subskills": [
         {
@@ -1592,6 +1733,11 @@
           "id": "cn:math:g2:hours-and-minutes#find-elapsed-minutes",
           "name": "求经过分钟",
           "nameEn": "Find elapsed minutes"
+        },
+        {
+          "id": "cn:math:g2:hours-and-minutes#daily-schedule",
+          "name": "体验一分钟并记录作息表",
+          "nameEn": "Time a minute and record a daily schedule"
         }
       ],
       "ageRangeStart": 7,
@@ -1617,7 +1763,8 @@
         "How many minutes of recess pass when the minute hand moves one big division?",
         "The minute hand points to 6 and the hour hand lies between 3 and 4. What time is it?",
         "Draw the clock twenty minutes after 8:50."
-      ]
+      ],
+      "curriculumStandard": "第一学段综合与实践要求会认读钟面，体会时分秒关系和实际时长。"
     },
     {
       "id": "cn:math:g2:pairs-and-handshakes",
@@ -1625,12 +1772,12 @@
       "domain": "MathThinking",
       "type": "STRATEGIC",
       "stage": "primary",
-      "grade": 2,
+      "grade": 3,
       "semester": 1,
-      "track": "core",
-      "textbookRef": "人教版二上·第八单元 数学广角——搭配（一）",
-      "name": "有序搭配与不重复握手",
-      "nameEn": "Ordered Pairs and Handshake Counting",
+      "track": "extension",
+      "textbookRef": "人教版三上册末·搭配问题（选学），握手计数为拓展",
+      "name": "数字排列与不重复握手",
+      "nameEn": "Ordering Digits and Counting Handshakes",
       "description": "通过固定一个对象再依次配对，区分交换位置是否产生新结果。",
       "keywords": [
         "数学广角",
@@ -1660,13 +1807,18 @@
           "nameEn": "Remove reversed pairs"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g1:place-value-to-100",
           "strength": "hard",
           "reason": "十位与个位决定数值"
+        },
+        {
+          "id": "cn:math:g3:outfits",
+          "strength": "soft",
+          "reason": "比较分步搭配与无序配对"
         }
       ],
       "starterPromptsZh": [
@@ -1678,7 +1830,8 @@
         "Does a handshake count twice if we swap who goes first?",
         "Make two-digit numbers with cards 1, 2 and 3, using each at most once. How many can you make?",
         "How can you draw all the handshakes among four people exactly once?"
-      ]
+      ],
+      "curriculumStandard": "第一学段鼓励有序思考，未单列排列与组合。该选学主题可在第二学段应用。"
     },
     {
       "id": "cn:math:g2:round-sums",
@@ -1689,7 +1842,7 @@
       "grade": 2,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·二年级（对接人教版二上·第二单元 100以内的加法和减法（二））",
+      "textbookRef": "人教版二年级拓展·联系一下第四、五单元百以内加减",
       "name": "凑整巧算与多加多减",
       "nameEn": "Rounding and Compensating in Sums",
       "description": "把接近整十的数暂时看作整十，再根据多算或少算的数量调整。",
@@ -1744,7 +1897,8 @@
         "How do I adjust if I count a 19-yuan toy as 20 yuan first?",
         "For 35 plus 28, how much should you take off after adding 30?",
         "If you subtract 40 to work out 73 minus 39, should you add or subtract next?"
-      ]
+      ],
+      "curriculumStandard": "第一学段要求能口算简单百内加减，理解计算过程，未指定补偿法。"
     },
     {
       "id": "cn:math:g2:tally",
@@ -1752,10 +1906,10 @@
       "domain": "StatisticsAndProbability",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 2,
+      "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版二下·第一单元 数据收集整理",
+      "textbookRef": "人教版三下第五单元·数据的收集与整理",
       "name": "调查、画正字与统计表",
       "nameEn": "Surveys, Tally Marks and Tables",
       "description": "确定调查问题，用画正字等方法记录并汇总每类的人数。",
@@ -1785,10 +1939,15 @@
           "id": "cn:math:g2:tally#check-the-total",
           "name": "核对总数",
           "nameEn": "Check the total"
+        },
+        {
+          "id": "cn:math:g2:tally#table-decision",
+          "name": "填调查表并按结果作决定",
+          "nameEn": "Use a survey table to make a decision"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g1:sort",
@@ -1805,7 +1964,8 @@
         "How can we record votes for our favorite game without losing count?",
         "How can you show twelve votes for skipping with tally marks in fives?",
         "Twenty people each vote once but the tally is 21. What would you check?"
-      ]
+      ],
+      "curriculumStandard": "第一学段侧重分类，第二学段经历调查、收集、整理、描述和分析数据。"
     },
     {
       "id": "cn:math:g2:divide",
@@ -1814,9 +1974,9 @@
       "type": "CONCEPTUAL",
       "stage": "primary",
       "grade": 2,
-      "semester": 2,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版二下 / 2024新版二上·表内除法",
+      "textbookRef": "人教版二上第三单元·1～6的表内除法，平均分、除法初步",
       "name": "平均分与除法的两种分法",
       "nameEn": "Sharing Equally and Making Groups",
       "description": "分清已知份数求每份数和已知每份数求份数，理解除法各部分的意义。",
@@ -1846,6 +2006,11 @@
           "id": "cn:math:g2:divide#group-by-size",
           "name": "按每份数分",
           "nameEn": "Group by size"
+        },
+        {
+          "id": "cn:math:g2:divide#division-terms",
+          "name": "读写除法算式并说出各部分名称",
+          "nameEn": "Read division expressions and name their parts"
         }
       ],
       "ageRangeStart": 7,
@@ -1866,7 +2031,8 @@
         "How can we tell whether everyone got an equal share of biscuits?",
         "Share twelve grapes equally among four people. How many does each get?",
         "Pack twelve grapes four to a bag. What does the answer three count?"
-      ]
+      ],
+      "curriculumStandard": "第一学段理解简单除法的意义及其与乘法的关系。"
     },
     {
       "id": "cn:math:g2:motion",
@@ -1874,10 +2040,10 @@
       "domain": "PlaneGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 2,
+      "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版二下·第三单元 图形的运动（一）",
+      "textbookRef": "人教版三下第一单元·生活中的运动现象",
       "name": "轴对称、平移与旋转初步",
       "nameEn": "First Look at Symmetry, Slides and Turns",
       "description": "用对折判断轴对称，观察物体移动时朝向和位置的变化。",
@@ -1890,7 +2056,8 @@
       ],
       "evidence": [
         "折纸验证两侧能否完全重合",
-        "区分抽屉拉开和扇叶转动"
+        "区分抽屉拉开和扇叶转动",
+        "沿折痕剪出缺口，先预测再展开，核对两侧是否对称"
       ],
       "subskills": [
         {
@@ -1907,10 +2074,15 @@
           "id": "cn:math:g2:motion#recognize-turns",
           "name": "辨认旋转",
           "nameEn": "Recognize turns"
+        },
+        {
+          "id": "cn:math:g2:motion#turn-direction",
+          "name": "辨认顺时针与逆时针转动",
+          "nameEn": "Recognize clockwise and counterclockwise turns"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g1:plane-shapes",
@@ -1927,7 +2099,8 @@
         "How is pulling a drawer different from twisting a lid?",
         "How many ways can you fold a square in half so the halves match?",
         "A card slides right and turns halfway around. Was that only a slide?"
-      ]
+      ],
+      "curriculumStandard": "第二学段结合实物直观感受平移、旋转和轴对称。"
     },
     {
       "id": "cn:math:g2:quotient",
@@ -1936,12 +2109,12 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 2,
-      "semester": 2,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版二下 / 2024新版二上·表内除法",
+      "textbookRef": "人教版二上第三、五单元·分段用2～6及7～9的口诀求商",
       "name": "用乘法口诀求商",
       "nameEn": "Using Multiplication Facts to Divide",
-      "description": "从除数和被除数找对应的乘法口诀，用乘法检验商。",
+      "description": "先用2到6的口诀求商并验算，再用7到9的口诀处理较大的数。",
       "keywords": [
         "表内除法",
         "求商",
@@ -1968,6 +2141,11 @@
           "id": "cn:math:g2:quotient#check-by-multiplication",
           "name": "乘法验商",
           "nameEn": "Check by multiplication"
+        },
+        {
+          "id": "cn:math:g2:quotient#regroup-in-two-steps",
+          "name": "先求总数再按新要求分组",
+          "nameEn": "Find a total and regroup it in a second step"
         }
       ],
       "ageRangeStart": 7,
@@ -1976,24 +2154,30 @@
         {
           "id": "cn:math:g2:divide",
           "strength": "hard",
-          "reason": "理解商的意义"
+          "reason": "分清按份数分和按每份数分"
+        },
+        {
+          "id": "cn:math:g2:tables-six",
+          "strength": "hard",
+          "reason": "用2到6的口诀反求商"
         },
         {
           "id": "cn:math:g2:tables-seven-to-nine",
-          "strength": "hard",
-          "reason": "反用九九表"
+          "strength": "soft",
+          "reason": "后续再用7到9的口诀求商"
         }
       ],
       "starterPromptsZh": [
-        "一盒装八支笔，五十六支要准备几盒？",
+        "一盒装4支笔，20支笔要准备几盒？",
         "算63除以7时，想哪句乘法口诀？",
         "请找出两个不同的一位数除数，使36分别除以它们时，商都是一位数且没有余数。"
       ],
       "starterPromptsEn": [
-        "How many boxes of eight will hold 56 pens?",
+        "How many boxes of 4 pencils do I need for 20 pencils?",
         "Which multiplication fact helps with 63 divided by 7?",
         "Find two different one-digit divisors of 36 that each give a one-digit quotient with no remainder."
-      ]
+      ],
+      "curriculumStandard": "第一学段熟练表内乘除，理解用乘法检查商。"
     },
     {
       "id": "cn:math:g2:mixed-operations",
@@ -2001,10 +2185,10 @@
       "domain": "NumbersAndOperations",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 2,
-      "semester": 2,
+      "grade": 3,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版二下 / 2024新版三上",
+      "textbookRef": "人教版三上第二单元·混合运算",
       "name": "两步混合运算与小括号",
       "nameEn": "Two-Step Calculations with Parentheses",
       "description": "同级运算从左往右，先乘除后加减，用小括号改变顺序。",
@@ -2013,11 +2197,13 @@
         "运算顺序",
         "先乘除",
         "小括号",
-        "脱式"
+        "脱式",
+        "先算小括号"
       ],
       "evidence": [
         "标出24减12除以3的第一步",
-        "为先合并再平均分的情境列带括号的式子"
+        "为先合并再平均分的情境列带括号的式子",
+        "把两种分步解法各写成综合算式，解释每步所求和括号的作用"
       ],
       "subskills": [
         {
@@ -2034,10 +2220,15 @@
           "id": "cn:math:g2:mixed-operations#evaluate-brackets-first",
           "name": "先算括号",
           "nameEn": "Evaluate brackets first"
+        },
+        {
+          "id": "cn:math:g2:mixed-operations#write-an-expression",
+          "name": "根据两步问题列综合算式",
+          "nameEn": "Write a single expression for a two-step problem"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g2:quotient",
@@ -2059,7 +2250,8 @@
         "Why multiply first for three bags of five apples and two extra apples?",
         "Which part of 18 − 12 ÷ 3 should you do first?",
         "Can you put parentheses in 18 − 12 ÷ 3 to make 2?"
-      ]
+      ],
+      "curriculumStandard": "第二学段结合实际问题进行整数四则混合运算。"
     },
     {
       "id": "cn:math:g2:remainder",
@@ -2070,7 +2262,7 @@
       "grade": 2,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版二下·第六单元 有余数的除法",
+      "textbookRef": "人教版二下第一单元·有余数的除法",
       "name": "有余数的除法与进一取舍",
       "nameEn": "Remainders and Rounding Up in Context",
       "description": "理解余数必须小于除数，结合装满或全部装下决定怎样使用商。",
@@ -2083,7 +2275,8 @@
       ],
       "evidence": [
         "摆出17除以5的商和余数",
-        "解释租船时剩下1人为何还要一条船"
+        "解释租船时剩下1人为何还要一条船",
+        "说清商和余数的单位，用除数乘商再加余数核对被除数"
       ],
       "subskills": [
         {
@@ -2100,6 +2293,11 @@
           "id": "cn:math:g2:remainder#decide-whether-to-round-up",
           "name": "按情境取舍",
           "nameEn": "Decide whether to round up"
+        },
+        {
+          "id": "cn:math:g2:remainder#trial-quotient",
+          "name": "用口诀试商并写出除法竖式",
+          "nameEn": "Estimate a quotient and write the division in columns"
         }
       ],
       "ageRangeStart": 7,
@@ -2120,7 +2318,8 @@
         "If each table seats four, do we need another table for one extra child?",
         "How many separate squares can you make with 17 sticks and how many sticks remain?",
         "Bags hold six balls each. How many full bags can you make from 20 balls, and how many hold them all?"
-      ]
+      ],
+      "curriculumStandard": "第一学段探索简单除法的算理和算法，按情境解释结果。"
     },
     {
       "id": "cn:math:g2:thousands",
@@ -2131,27 +2330,22 @@
       "grade": 2,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版二下·第七单元 万以内数的认识",
+      "textbookRef": "人教版二下第三单元·万以内数的认识",
       "name": "万以内数的位值与近似数",
       "nameEn": "Place Value and Estimates to Ten Thousand",
-      "description": "用算盘表示多位数，按位读写万以内含零的数，估计接近的整百整千数。按数位对齐做三位数加减，先算不进位、不退位的题，再练习进位加法和退位减法。",
+      "description": "用算盘和数位表表示万以内含零的数，比较大小、估计近似数，口算整百整千的加减。",
       "keywords": [
         "万以内",
         "读写数",
         "中间有零",
         "近似数",
         "整百整千",
-        "算盘表示多位数",
-        "三位数加减法",
-        "不进位加法",
-        "不退位减法",
-        "进位加法",
-        "退位减法"
+        "算盘表示多位数"
       ],
       "evidence": [
         "把四千零五写在数位表中并解释两个零的位置",
         "说出2980更接近哪个整千数",
-        "在算盘上拨出352，按位说明352减128时怎样退位"
+        "用算盘拨出352，说明每个数字所在的数位及其大小"
       ],
       "subskills": [
         {
@@ -2182,7 +2376,8 @@
         {
           "id": "cn:math:g2:thousands#three-digit-arithmetic",
           "name": "三位数不进退位及进退位加减",
-          "nameEn": "Add and subtract three-digit numbers with and without regrouping"
+          "nameEn": "Add and subtract three-digit numbers with and without regrouping",
+          "focusTopicId": "cn:math:g3:long-sums"
         }
       ],
       "ageRangeStart": 7,
@@ -2203,7 +2398,8 @@
         "How do I show the empty places in three thousand and eight books?",
         "Show 5060 on a place chart. Which places hold zeros?",
         "How far apart are the numbers one below and one above three thousand?"
-      ]
+      ],
+      "curriculumStandard": "第一学段理解万以内位值和比较，知道算盘能表示多位数，能计算两、三位数加减。"
     },
     {
       "id": "cn:math:g2:mass",
@@ -2211,10 +2407,10 @@
       "domain": "NumbersAndOperations",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 2,
-      "semester": 2,
+      "grade": 3,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版二下 / 2024新版三上",
+      "textbookRef": "人教版三上·曹冲称象的故事，认识质量单位、实际称重",
       "name": "克、千克与称量估测",
       "nameEn": "Grams, Kilograms and Weighing",
       "description": "掂量实物后读秤，利用1千克等于1000克换算质量单位。",
@@ -2227,7 +2423,8 @@
       ],
       "evidence": [
         "为鸡蛋和书包选用合适单位",
-        "用两袋500克的米说明一千克有多重"
+        "用两袋500克的米说明一千克有多重",
+        "选择合适的秤，先估重再称重，记录读数和单位"
       ],
       "subskills": [
         {
@@ -2246,8 +2443,8 @@
           "nameEn": "Convert grams and kilograms"
         }
       ],
-      "ageRangeStart": 7,
-      "ageRangeEnd": 8,
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
       "prerequisites": [
         {
           "id": "cn:math:g2:thousands",
@@ -2264,7 +2461,8 @@
         "What is the difference in grams between 500 g and 1 kg?",
         "How many kilograms do two 500-gram bags of salt weigh together?",
         "Which weighs more, a kilogram of cotton or a kilogram of iron?"
-      ]
+      ],
+      "curriculumStandard": "第二学段综合与实践要求认识克、千克、吨，简单换算并体验等量代换。"
     },
     {
       "id": "cn:math:g2:logic-puzzles",
@@ -2274,11 +2472,11 @@
       "stage": "primary",
       "grade": 2,
       "semester": 2,
-      "track": "extension",
-      "textbookRef": "小学数学思维专题·二年级（对接人教版二下·第九单元 数学广角——推理）",
-      "name": "排除法与逻辑推理",
-      "nameEn": "Solving Logic Puzzles by Elimination",
-      "description": "把线索记在表格里，逐项排除不可能的情况。填数时检查每行、每列的数字是否重复。",
+      "track": "core",
+      "textbookRef": "人教版二下第四单元·数独游戏，人物推理为拓展",
+      "name": "数独中的交叉排除与条件推理",
+      "nameEn": "Elimination in Sudoku and Logic Puzzles",
+      "description": "先在数独方格中同时检查行、列等约定条件，说明为何只剩一种填法。用勾叉表推理人物配对可选做。",
       "keywords": [
         "推理",
         "排除法",
@@ -2288,7 +2486,8 @@
       ],
       "evidence": [
         "用勾叉表确定三人各选的物品",
-        "补出行列中缺失的数字"
+        "补出行列中缺失的数字",
+        "说明先填哪一格，逐行逐列复核是否符合题设规则"
       ],
       "subskills": [
         {
@@ -2305,15 +2504,20 @@
           "id": "cn:math:g2:logic-puzzles#verify-all-clues",
           "name": "回查条件",
           "nameEn": "Verify all clues"
+        },
+        {
+          "id": "cn:math:g2:logic-puzzles#intersect-constraints",
+          "name": "交叉核对行列，确定唯一候选",
+          "nameEn": "Intersect row and column constraints to find one candidate"
         }
       ],
       "ageRangeStart": 7,
       "ageRangeEnd": 8,
       "prerequisites": [
         {
-          "id": "cn:math:g2:pairs-and-handshakes",
+          "id": "cn:math:g1:sort",
           "strength": "soft",
-          "reason": "有序列出可能情况"
+          "reason": "按不同条件筛选可能的答案"
         }
       ],
       "starterPromptsZh": [
@@ -2325,7 +2529,8 @@
         "How could clues help me find a gift in one of three colored boxes?",
         "A gift is in a red, yellow or blue box. It isn't in red or blue. Where is it?",
         "Each row and column needs 1 to 4 once each. A row has 2 and 4. What goes in its blank whose column has 1?"
-      ]
+      ],
+      "curriculumStandard": "第一学段鼓励在游戏中说明依据、初步推理，未指定人物排除法。"
     },
     {
       "id": "cn:math:g2:cycles",
@@ -2335,8 +2540,8 @@
       "stage": "primary",
       "grade": 2,
       "semester": 2,
-      "track": "extension",
-      "textbookRef": "小学数学思维专题·二年级（对接人教版二下·第六单元 有余数的除法）",
+      "track": "core",
+      "textbookRef": "人教版二下第一单元·按规律排列的问题",
       "name": "周期问题与余数定位",
       "nameEn": "Using Remainders in Repeating Cycles",
       "description": "找出重复一组的长度，用余数定位，整除时取一组的末项。",
@@ -2349,7 +2554,8 @@
       ],
       "evidence": [
         "圈出彩灯循环的一组",
-        "指出整除时对应的末盏灯"
+        "指出整除时对应的末盏灯",
+        "从第一个图形开始按短周期排列，说明整除时为什么要看每组最后一项"
       ],
       "subskills": [
         {
@@ -2391,7 +2597,8 @@
         "How can I find a distant flag in a repeating red, yellow, blue row without counting each one?",
         "Flags repeat red, yellow, blue. What color is flag 17?",
         "Lights repeat red, red, green, green. Why does light 24 match the last one in a group?"
-      ]
+      ],
+      "curriculumStandard": "第一学段探索简单规律，用运算解释实际问题的结果。"
     },
     {
       "id": "cn:math:g3:seconds",
@@ -2399,10 +2606,10 @@
       "domain": "NumbersAndOperations",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 3,
-      "semester": 1,
+      "grade": 2,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版三上 / 2024新版二下·时间在哪里",
+      "textbookRef": "人教版二下·时间在哪里",
       "name": "秒的认识与跨时段计时",
       "nameEn": "Seconds and Elapsed Time Across Hours",
       "description": "用秒表体验一秒，利用1分等于60秒、1时等于60分进行换算，分段计算经过时间。",
@@ -2431,11 +2638,12 @@
         {
           "id": "cn:math:g3:seconds#count-across-an-hour",
           "name": "跨整时求时长",
-          "nameEn": "Count across an hour"
+          "nameEn": "Count across an hour",
+          "track": "extension"
         }
       ],
-      "ageRangeStart": 8,
-      "ageRangeEnd": 9,
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
       "prerequisites": [
         {
           "id": "cn:math:g2:hours-and-minutes",
@@ -2453,7 +2661,8 @@
         "How many minutes and seconds are in a 95-second song?",
         "How long is it from 9:59:30 to 10:00:05?"
       ],
-      "coursePackId": "g3-seconds"
+      "coursePackId": "g3-seconds",
+      "curriculumStandard": "第一学段在生活中认时分秒、读钟面、体会时长和进率。"
     },
     {
       "id": "cn:math:g3:estimate",
@@ -2464,10 +2673,10 @@
       "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版三上 / 2024新版二下",
-      "name": "两位数口算与三位数加减估算",
-      "nameEn": "Mental Sums and Estimates with Hundreds",
-      "description": "把两位数拆成整十和个位口算，用接近的整十整百数估计和或差。",
+      "textbookRef": "人教版三上第四单元·估算应用，联系二下第三单元近似数",
+      "name": "加法估算与上下界判断",
+      "nameEn": "Estimating Sums and Checking Bounds",
+      "description": "把两个加数同时估大或同时估小，判断预算是否一定够用。若仍不能确定，再精算。口算和取近似数可先复习。",
       "keywords": [
         "口算",
         "估算",
@@ -2476,24 +2685,31 @@
         "够不够"
       ],
       "evidence": [
-        "口述46加37的拆分步骤",
-        "用估大法说明座位一定够用"
+        "用估大法说明座位一定够用",
+        "用估小法说明预算一定不够，并举出还需精算的例子"
       ],
       "subskills": [
         {
           "id": "cn:math:g3:estimate#split-into-tens-and-ones",
           "name": "拆分口算",
-          "nameEn": "Split into tens and ones"
+          "nameEn": "Split into tens and ones",
+          "focusTopicId": "cn:math:g1:mental-sums-to-100"
         },
         {
           "id": "cn:math:g3:estimate#calculate-in-tens",
           "name": "整十成组",
-          "nameEn": "Calculate in tens"
+          "nameEn": "Calculate in tens",
+          "focusTopicId": "cn:math:g2:thousands"
         },
         {
           "id": "cn:math:g3:estimate#bound-a-sum",
           "name": "估计上下界",
           "nameEn": "Bound a sum"
+        },
+        {
+          "id": "cn:math:g3:estimate#choose-bounds",
+          "name": "根据情境选择估大或估小并说明理由",
+          "nameEn": "Choose and justify upper or lower estimates"
         }
       ],
       "ageRangeStart": 8,
@@ -2520,7 +2736,8 @@
         "Treat 370 and 260 as groups of ten. How many in all?",
         "Two teams have 189 and 204 people. Can you prove that 400 seats are enough?"
       ],
-      "coursePackId": "g3-estimate"
+      "coursePackId": "g3-estimate",
+      "curriculumStandard": "第一学段会简单百内口算。第二学段根据情境、单位选择估算办法并解释判断。"
     },
     {
       "id": "cn:math:g3:metric",
@@ -2531,7 +2748,7 @@
       "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版三上·第三单元 测量",
+      "textbookRef": "人教版三上3·毫米、分米和千米",
       "name": "毫米、分米、千米与长度换算",
       "nameEn": "Millimeters, Decimeters and Kilometers",
       "description": "用合适的计量单位描述长短，在相邻刻度与实际路程间建立尺度感。",
@@ -2544,7 +2761,8 @@
       ],
       "evidence": [
         "量出硬币厚度并用毫米记录",
-        "把两千米三百米改写成米"
+        "把两千米三百米改写成米",
+        "试用两种自定单位测同一段路，解释统一度量标准的必要性"
       ],
       "subskills": [
         {
@@ -2561,6 +2779,11 @@
           "id": "cn:math:g3:metric#convert-kilometers-to-meters",
           "name": "换算千米和米",
           "nameEn": "Convert kilometers to meters"
+        },
+        {
+          "id": "cn:math:g3:metric#measure-route",
+          "name": "用步长估计路程并实测核对",
+          "nameEn": "Estimate distance from stride length and verify it"
         }
       ],
       "ageRangeStart": 8,
@@ -2587,7 +2810,8 @@
         "How many millimeters are in 3 decimeters and 5 centimeters?",
         "A path is two kilometers long. After walking 850 meters, how many meters remain?"
       ],
-      "coursePackId": "g3-metric"
+      "coursePackId": "g3-metric",
+      "curriculumStandard": "第二学段能选择、换算长度单位，先估测再实测。"
     },
     {
       "id": "cn:math:g3:tonnes",
@@ -2598,7 +2822,7 @@
       "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版三上·第三单元 测量",
+      "textbookRef": "人教版三上第三单元后·曹冲称象的故事",
       "name": "吨与大宗物品质量换算",
       "nameEn": "Tonnes and Heavy Loads",
       "description": "借助车载货物理解一吨的大小，在吨与千克之间换算。",
@@ -2607,11 +2831,14 @@
         "千克",
         "载重",
         "限重",
-        "质量换算"
+        "质量换算",
+        "等量代换",
+        "曹冲称象"
       ],
       "evidence": [
         "为卡车载重选单位",
-        "用千克比较货物质量与载重上限"
+        "用千克比较货物质量与载重上限",
+        "给不能直接称量的重物设计等量替换方案，记录每批质量并核对总量"
       ],
       "subskills": [
         {
@@ -2628,6 +2855,11 @@
           "id": "cn:math:g3:tonnes#check-load-limits",
           "name": "判断超载",
           "nameEn": "Check load limits"
+        },
+        {
+          "id": "cn:math:g3:tonnes#equal-mass",
+          "name": "用等量代换设计分批称重方案",
+          "nameEn": "Use equal masses to plan weighing in batches"
         }
       ],
       "ageRangeStart": 8,
@@ -2654,7 +2886,8 @@
         "Take 500 kg from two tonnes of apples. How many kilograms remain?",
         "Can a three-tonne truck carry two loads of 1,600 kg together?"
       ],
-      "coursePackId": "g3-tonnes"
+      "coursePackId": "g3-tonnes",
+      "curriculumStandard": "第二学段认识克、千克、吨并换算，在称量中运用等量代换。"
     },
     {
       "id": "cn:math:g3:long-sums",
@@ -2662,10 +2895,10 @@
       "domain": "NumbersAndOperations",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 3,
-      "semester": 1,
+      "grade": 2,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版三上 / 2024新版二下",
+      "textbookRef": "人教版二下4·万以内的加法和减法",
       "name": "万以内连续进位、退位与验算",
       "nameEn": "Multi-Digit Regrouping and Inverse Checks",
       "description": "在竖式中逐位处理连续进位和隔零退位，利用加减关系验算。",
@@ -2674,11 +2907,16 @@
         "竖式",
         "连续进位",
         "隔零退位",
-        "验算"
+        "验算",
+        "三位数加减法",
+        "加减各部分关系",
+        "三位数不进退位及进退位加减"
       ],
       "evidence": [
         "标出586加747各数位的进位",
-        "算出1000减368并用加法验算"
+        "算出1000减368并用加法验算",
+        "用图解释已知总数和一部分怎样求另一部分，再用加法核对",
+        "用连环画表示两次增减，交换读图并核对算式"
       ],
       "subskills": [
         {
@@ -2695,10 +2933,20 @@
           "id": "cn:math:g3:long-sums#check-with-the-inverse",
           "name": "逆运算验算",
           "nameEn": "Check with the inverse"
+        },
+        {
+          "id": "cn:math:g3:long-sums#recover-addend",
+          "name": "用加减关系反求缺少的一项",
+          "nameEn": "Find a missing term using inverse operations"
+        },
+        {
+          "id": "cn:math:g3:long-sums#line-up-columns",
+          "name": "按数位对齐笔算三位数加减",
+          "nameEn": "Align place values in three-digit addition and subtraction"
         }
       ],
-      "ageRangeStart": 8,
-      "ageRangeEnd": 9,
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
       "prerequisites": [
         {
           "id": "cn:math:g2:column-sums",
@@ -2721,7 +2969,8 @@
         "Subtract 479 from 806 in columns. What do you do with the zero tens?",
         "How can subtraction uncover a missed carry in 587 plus 698?"
       ],
-      "coursePackId": "g3-long-sums"
+      "coursePackId": "g3-long-sums",
+      "curriculumStandard": "第一学段能算两、三位数加减，懂加减互逆。"
     },
     {
       "id": "cn:math:g3:multiplicative-comparison",
@@ -2729,10 +2978,10 @@
       "domain": "NumbersAndOperations",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 3,
-      "semester": 1,
+      "grade": 2,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版三上 / 2024新版二下",
+      "textbookRef": "人教版二下2·数量间的乘除关系",
       "name": "倍的意义与画图比较",
       "nameEn": "Understanding Times as Many",
       "description": "把一份量看作标准，用相同长度的线段表示几倍与一倍的关系。",
@@ -2745,7 +2994,8 @@
       ],
       "evidence": [
         "把12个圈按每3个一份分组",
-        "画线段表示比4的3倍多2的数"
+        "画线段表示比4的3倍多2的数",
+        "已知18是一个数的3倍，找出一份的量并用乘法验证"
       ],
       "subskills": [
         {
@@ -2762,10 +3012,21 @@
           "id": "cn:math:g3:multiplicative-comparison#find-a-multiple",
           "name": "求几倍的量",
           "nameEn": "Find a multiple"
+        },
+        {
+          "id": "cn:math:g3:multiplicative-comparison#recover-unit",
+          "name": "已知几倍量和倍数反求一份",
+          "nameEn": "Recover one unit from a multiple and a multiplier"
+        },
+        {
+          "id": "cn:math:g3:multiplicative-comparison#multiple-and-extra",
+          "name": "求比几倍多几的量",
+          "nameEn": "Find a multiple plus an extra amount",
+          "track": "extension"
         }
       ],
-      "ageRangeStart": 8,
-      "ageRangeEnd": 9,
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
       "prerequisites": [
         {
           "id": "cn:math:g2:equal-groups",
@@ -2788,7 +3049,8 @@
         "There are four blue beads and sixteen white ones. How many times as many are white?",
         "One box has six pencils. A second has three more than twice as many. How many is that?"
       ],
-      "coursePackId": "g3-multiplicative-comparison"
+      "coursePackId": "g3-multiplicative-comparison",
+      "curriculumStandard": "第一学段结合等组解释乘除关系，用简单运算解决生活问题。"
     },
     {
       "id": "cn:math:g3:single-product",
@@ -2799,7 +3061,7 @@
       "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版三上·第六单元 多位数乘一位数",
+      "textbookRef": "人教版三上4·多位数乘一位数",
       "name": "多位数乘一位数与含零乘法",
       "nameEn": "Multiplying Multi-Digit Numbers by One Digit",
       "description": "把各数位分别乘一位数，按位累加进位，理解零在积中的位置。",
@@ -2829,6 +3091,16 @@
           "id": "cn:math:g3:single-product#multiply-across-zeros",
           "name": "处理零占位",
           "nameEn": "Multiply across zeros"
+        },
+        {
+          "id": "cn:math:g3:single-product#mental-two-digit",
+          "name": "把两位数拆成整十和个位口算",
+          "nameEn": "Multiply a two-digit number mentally by splitting tens and ones"
+        },
+        {
+          "id": "cn:math:g3:single-product#estimate-budget",
+          "name": "用乘法估算判断预算是否足够",
+          "nameEn": "Estimate a product to check a budget"
         }
       ],
       "ageRangeStart": 8,
@@ -2855,7 +3127,8 @@
         "Multiply 307 by 6 in columns. Which digit goes in the tens place?",
         "If a number has a zero in the middle, must its product with a single digit have a zero too?"
       ],
-      "coursePackId": "g3-single-product"
+      "coursePackId": "g3-single-product",
+      "curriculumStandard": "第二学段由已有算法迁移到多位数乘法，能用估算解决实际问题。"
     },
     {
       "id": "cn:math:g3:perimeter",
@@ -2864,9 +3137,9 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 3,
-      "semester": 1,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版三上 / 新版三下",
+      "textbookRef": "人教版三下3·长方形和正方形",
       "name": "四边形特征与长方形、正方形周长",
       "nameEn": "Quadrilaterals and Rectangular Perimeters",
       "description": "从边和角辨认长方形与正方形，沿封闭图形一周累加边长。",
@@ -2879,7 +3152,9 @@
       ],
       "evidence": [
         "沿图指出一周经过的边",
-        "用两种算式求长八宽五的长方形周长"
+        "用两种算式求长八宽五的长方形周长",
+        "在直线上依次截取三角形的三边，量出总长",
+        "拼合两个长方形，指出哪些边不再计入周长"
       ],
       "subskills": [
         {
@@ -2901,6 +3176,16 @@
           "id": "cn:math:g3:perimeter#recover-square-side-length",
           "name": "反求正方形边长",
           "nameEn": "Recover square side length"
+        },
+        {
+          "id": "cn:math:g3:perimeter#square-perimeter",
+          "name": "由边长求正方形周长",
+          "nameEn": "Compute the perimeter of a square"
+        },
+        {
+          "id": "cn:math:g3:perimeter#transfer-lengths",
+          "name": "用圆规依次截取多边形各边量周长",
+          "nameEn": "Transfer side lengths with a compass to measure perimeter"
         }
       ],
       "ageRangeStart": 8,
@@ -2927,7 +3212,8 @@
         "How far is it around a card 8 cm long and 5 cm wide?",
         "A 24 cm wire forms a square. How long is each side?"
       ],
-      "coursePackId": "g3-perimeter"
+      "coursePackId": "g3-perimeter",
+      "curriculumStandard": "第二学段会量三角形等图形周长，能推导并计算长、正方形周长。"
     },
     {
       "id": "cn:math:g3:fractions",
@@ -2938,7 +3224,7 @@
       "grade": 3,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版三上·第八单元 分数的初步认识",
+      "textbookRef": "人教版三上6·分数的初步认识",
       "name": "几分之一、几分之几与简单加减",
       "nameEn": "First Fractions and Simple Fraction Sums",
       "description": "把整体平均分，用分母表示份数，用分子表示取的份数，按相同的份合并或去掉。",
@@ -2951,7 +3237,8 @@
       ],
       "evidence": [
         "折纸表示四分之三",
-        "用同样大的纸比较三分之一和五分之一"
+        "用同样大的纸比较三分之一和五分之一",
+        "用同一条纸带表示1减去一个分数后还剩多少"
       ],
       "subskills": [
         {
@@ -2973,6 +3260,16 @@
           "id": "cn:math:g3:fractions#find-a-unit-fraction-of-a-set",
           "name": "求一组的几分之一",
           "nameEn": "Find a unit fraction of a set"
+        },
+        {
+          "id": "cn:math:g3:fractions#compare-like-fractions",
+          "name": "按分数单位比较同分母分数",
+          "nameEn": "Compare fractions with like denominators"
+        },
+        {
+          "id": "cn:math:g3:fractions#several-parts",
+          "name": "先除再乘求一组物品的几分之几",
+          "nameEn": "Divide then multiply to find several equal parts"
         }
       ],
       "ageRangeStart": 8,
@@ -2994,7 +3291,8 @@
         "Shade three eighths of a sheet and then two more eighths. What fraction is shaded?",
         "How many more sweets are in a third of 12 than in a quarter of 12?"
       ],
-      "coursePackId": "g3-fractions"
+      "coursePackId": "g3-fractions",
+      "curriculumStandard": "第二学段直观认识分数单位，比较简单分数，进行同分母加减。"
     },
     {
       "id": "cn:math:g3:sets",
@@ -3003,9 +3301,9 @@
       "type": "CONCEPTUAL",
       "stage": "primary",
       "grade": 3,
-      "semester": 1,
-      "track": "core",
-      "textbookRef": "人教版三上·第九单元 数学广角——集合",
+      "semester": 2,
+      "track": "extension",
+      "textbookRef": "人教版三下册末·重叠问题（选学，具体位置待核）",
       "name": "重叠名单与集合图",
       "nameEn": "Overlapping Lists and Set Diagrams",
       "description": "把同时参加两项活动的人放入交叠区，分区清点实际人数。",
@@ -3056,7 +3354,8 @@
         "Draw overlapping circles for ball players 1, 2, 3 and chess players 2, 4.",
         "Two clubs have five members each. What are the smallest and largest possible totals?"
       ],
-      "coursePackId": "g3-sets"
+      "coursePackId": "g3-sets",
+      "curriculumStandard": "第二学段可借图表组织信息、解释计数结果，未单列集合运算。"
     },
     {
       "id": "cn:math:g3:perimeter-translation",
@@ -3065,9 +3364,9 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 3,
-      "semester": 1,
+      "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·三年级（对接人教版三上·第七单元 长方形和正方形）",
+      "textbookRef": "人教版三下第三单元后·图形运动与周长的拓展",
       "name": "巧妙平移求台阶图形周长",
       "nameEn": "Sliding Stair Edges to Find Perimeter",
       "description": "把单向台阶的横边和竖边分别平移到外框，检查凹槽是否产生额外边长。",
@@ -3105,12 +3404,12 @@
         {
           "id": "cn:math:g3:perimeter",
           "strength": "hard",
-          "reason": "先求外框一周"
+          "reason": "先算普通长方形周长，再判断台阶边能否移成外框"
         },
         {
           "id": "cn:math:g2:motion",
           "strength": "hard",
-          "reason": "平移不改变边长"
+          "reason": "平移保留线段长度"
         }
       ],
       "starterPromptsZh": [
@@ -3123,7 +3422,8 @@
         "An 8 by 5 rectangle loses a small square corner. What is the new perimeter?",
         "How does a rectangular notch 2 cm deep in the middle of an edge change the perimeter?"
       ],
-      "coursePackId": "g3-perimeter-translation"
+      "coursePackId": "g3-perimeter-translation",
+      "curriculumStandard": "第二学段感知平移并测量周长，未要求台阶图形的转化技巧。"
     },
     {
       "id": "cn:math:g3:directions",
@@ -3131,10 +3431,10 @@
       "domain": "PlaneGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 3,
-      "semester": 2,
+      "grade": 4,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "人教版三下·第一单元 位置与方向（一）",
+      "textbookRef": "人教版四上·寻找宝藏，复习二上校园小导游",
       "name": "八个方向与简单路线图",
       "nameEn": "Eight Compass Directions and Route Maps",
       "description": "先根据已知方向确定东、南、西、北四个基本方向，再辨认东北、东南、西南、西北，用八个方向按路段描述往返路线。",
@@ -3153,7 +3453,8 @@
         {
           "id": "cn:math:g3:directions#orient-a-map",
           "name": "辨认东南西北四个基本方向",
-          "nameEn": "Identify east, south, west and north"
+          "nameEn": "Identify east, south, west and north",
+          "focusTopicId": "cn:math:g2:cardinal-directions"
         },
         {
           "id": "cn:math:g3:directions#locate-intermediate-directions",
@@ -3164,15 +3465,25 @@
           "id": "cn:math:g3:directions#describe-a-return-route",
           "name": "用八个方向描述往返路线",
           "nameEn": "Describe routes both ways using eight compass directions"
+        },
+        {
+          "id": "cn:math:g3:directions#clock-direction",
+          "name": "固定12点方向后用钟点报位置",
+          "nameEn": "Describe a bearing relative to a fixed twelve o’clock direction"
+        },
+        {
+          "id": "cn:math:g3:directions#treasure-map",
+          "name": "交换藏宝图并验证路线",
+          "nameEn": "Exchange treasure maps and check routes"
         }
       ],
-      "ageRangeStart": 8,
-      "ageRangeEnd": 9,
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
       "prerequisites": [
         {
-          "id": "cn:math:g1:position",
+          "id": "cn:math:g2:cardinal-directions",
           "strength": "hard",
-          "reason": "先确定观察方向"
+          "reason": "先从一个已知方向确定东南西北"
         }
       ],
       "starterPromptsZh": [
@@ -3185,7 +3496,8 @@
         "On a north-up map, which direction is the top right?",
         "I go north and then southeast to school. Which way do I walk back?"
       ],
-      "coursePackId": "g3-directions"
+      "coursePackId": "g3-directions",
+      "curriculumStandard": "第一学段识别东南西北。第二学段辨斜向、尝试钟点方向。第三学段结合方向和距离描述位置与路线。"
     },
     {
       "id": "cn:math:g3:single-division",
@@ -3196,7 +3508,7 @@
       "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版三下·第二单元 除数是一位数的除法",
+      "textbookRef": "人教版三下2·除数是一位数的除法",
       "name": "一位数除多位数与商中间的零",
       "nameEn": "Long Division by One Digit",
       "description": "从高位依次试商，确定商的首位后，遇到不够商1的数位要写0占位。",
@@ -3231,6 +3543,16 @@
           "id": "cn:math:g3:single-division#check-with-a-remainder",
           "name": "带余数验算",
           "nameEn": "Check with a remainder"
+        },
+        {
+          "id": "cn:math:g3:single-division#mental-division",
+          "name": "按计数单位口算整十整百数除法",
+          "nameEn": "Divide whole tens and hundreds mentally"
+        },
+        {
+          "id": "cn:math:g3:single-division#two-step-groups",
+          "name": "按包装层次估商并列连除算式",
+          "nameEn": "Estimate and divide in two stages using nested groups"
         }
       ],
       "ageRangeStart": 8,
@@ -3257,7 +3579,8 @@
         "Divide 612 by 3. Why does the quotient need a zero in the tens place?",
         "Pack 725 beads six per bag. How can you check your quotient and remainder?"
       ],
-      "coursePackId": "g3-single-division"
+      "coursePackId": "g3-single-division",
+      "curriculumStandard": "第二学段掌握多位数除法，会用乘除互逆解释、检查结果。"
     },
     {
       "id": "cn:math:g3:double-table",
@@ -3268,7 +3591,7 @@
       "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版三下·第三单元 复式统计表",
+      "textbookRef": "人教版三下5·数据的收集与整理",
       "name": "复式统计表的合并与比较",
       "nameEn": "Combining and Reading Two-Way Tables",
       "description": "把分类标准一致的两张表合在一起，按行列交叉定位并比较数据。",
@@ -3280,7 +3603,8 @@
       ],
       "evidence": [
         "合并两个班的运动项目调查表",
-        "指出同一项目两个班相差几票"
+        "指出同一项目两个班相差几票",
+        "给一组身高分段计数，解释分界点归属并核对总人数"
       ],
       "subskills": [
         {
@@ -3297,6 +3621,11 @@
           "id": "cn:math:g3:double-table#read-row-and-column-intersections",
           "name": "交叉读数",
           "nameEn": "Read row and column intersections"
+        },
+        {
+          "id": "cn:math:g3:double-table#bin-data",
+          "name": "按区间分组并检查分界值",
+          "nameEn": "Group data in intervals and check boundary values"
         }
       ],
       "ageRangeStart": 8,
@@ -3318,7 +3647,8 @@
         "Class A has 8 apple and 6 pear votes. Class B has 5 apple and 9 pear votes. Can you make a table?",
         "What should you check before combining surveys that list choices in different orders?"
       ],
-      "coursePackId": "g3-double-table"
+      "coursePackId": "g3-double-table",
+      "curriculumStandard": "第二学段经历收集、整理、表达和分析数据的过程，能解释信息。"
     },
     {
       "id": "cn:math:g3:two-product",
@@ -3326,10 +3656,10 @@
       "domain": "NumbersAndOperations",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 3,
-      "semester": 2,
+      "grade": 4,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版三下 / 新版四上",
+      "textbookRef": "人教版四上3·多位数乘两位数",
       "name": "两位数乘两位数的分步笔算",
       "nameEn": "Multiplying Two Two-Digit Numbers",
       "description": "把第二个乘数分成几十和几，按位对齐两次乘得的部分积再相加。",
@@ -3342,7 +3672,8 @@
       ],
       "evidence": [
         "用点阵把23乘14拆成两块",
-        "解释第二行部分积为何左移一位"
+        "解释第二行部分积为何左移一位",
+        "用点阵拆出两行部分积，再解释第二行为什么从十位写起"
       ],
       "subskills": [
         {
@@ -3361,8 +3692,8 @@
           "nameEn": "Add partial products"
         }
       ],
-      "ageRangeStart": 8,
-      "ageRangeEnd": 9,
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
       "prerequisites": [
         {
           "id": "cn:math:g3:single-product",
@@ -3385,7 +3716,8 @@
         "Set up column multiplication for 13 rows of 24 seats.",
         "What goes wrong if you line up both partial products on the right for 32 times 21?"
       ],
-      "coursePackId": "g3-two-product"
+      "coursePackId": "g3-two-product",
+      "curriculumStandard": "第二学段由一位数乘法迁移到两位数乘法，课标例8呈现部分积的算理。"
     },
     {
       "id": "cn:math:g3:area",
@@ -3396,7 +3728,7 @@
       "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版三下·第五单元 面积",
+      "textbookRef": "人教版三下4·图形的面积",
       "name": "面积的含义与平方单位换算",
       "nameEn": "Area and Square Units",
       "description": "用相同大小的单位正方形铺满表面，从每行个数和行数理解面积进率。",
@@ -3426,6 +3758,11 @@
           "id": "cn:math:g3:area#derive-area-conversions",
           "name": "推算平方进率",
           "nameEn": "Derive area conversions"
+        },
+        {
+          "id": "cn:math:g3:area#estimate-area",
+          "name": "选择参照量估面积并铺格核验",
+          "nameEn": "Estimate area with a reference and check by tiling"
         }
       ],
       "ageRangeStart": 8,
@@ -3452,7 +3789,8 @@
         "How many square-centimeter tiles cover a square one decimeter on each side?",
         "A meter is 100 centimeters. Is a square meter 100 square centimeters?"
       ],
-      "coursePackId": "g3-area"
+      "coursePackId": "g3-area",
+      "curriculumStandard": "第二学段理解面积，辨认三种常用平方单位，能选单位估测、测量和换算。"
     },
     {
       "id": "cn:math:g3:rect-area",
@@ -3463,7 +3801,7 @@
       "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版三下·第五单元 面积",
+      "textbookRef": "人教版三下4·图形的面积",
       "name": "长方形和正方形面积公式",
       "nameEn": "Areas of Rectangles and Squares",
       "description": "根据每行方格数乘行数推导长方形面积，再由长宽相等得到正方形面积。",
@@ -3476,7 +3814,8 @@
       ],
       "evidence": [
         "算出长12米宽8米的草地面积",
-        "从面积和宽求出长并标对单位"
+        "从面积和宽求出长并标对单位",
+        "用方格的行数和列数说明长乘宽，区分厘米与平方厘米"
       ],
       "subskills": [
         {
@@ -3519,7 +3858,8 @@
         "Find the area of a card measuring 9 cm by 6 cm.",
         "Do all rectangles with a perimeter of 16 cm have the same area?"
       ],
-      "coursePackId": "g3-rect-area"
+      "coursePackId": "g3-rect-area",
+      "curriculumStandard": "第二学段探索并应用长方形、正方形面积公式。"
     },
     {
       "id": "cn:math:g3:calendar",
@@ -3530,7 +3870,7 @@
       "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版三下·第六单元 年、月、日",
+      "textbookRef": "人教版三下第五单元后·年、月、日的秘密",
       "name": "年月日、闰年与24时计时法",
       "nameEn": "Calendars, Leap Years and the 24-Hour Clock",
       "description": "查月历区分大小月和平闰年，换用24时计时法处理跨日问题。",
@@ -3540,13 +3880,12 @@
         "闰年",
         "大小月",
         "24时计时法",
-        "综合与实践",
-        "数字编码"
+        "综合与实践"
       ],
       "evidence": [
         "说出闰年二月的天数",
         "把晚上八时写成20时并计算到次日清晨的时长",
-        "用四位年、两位月和两位日编写活动日期，说明为什么要补零"
+        "制作年历并互查月末和月初的星期，结合季节变化说明历法用途"
       ],
       "subskills": [
         {
@@ -3567,12 +3906,19 @@
         {
           "id": "cn:math:g3:calendar#count-across-midnight",
           "name": "计算跨日时长",
-          "nameEn": "Count across midnight"
+          "nameEn": "Count across midnight",
+          "track": "extension"
         },
         {
           "id": "cn:math:g3:calendar#encode-dates",
           "name": "用数字编码表示日期",
-          "nameEn": "Encode dates with digits"
+          "nameEn": "Encode dates with digits",
+          "focusTopicId": "cn:math:g3:number-codes"
+        },
+        {
+          "id": "cn:math:g3:calendar#build-calendar",
+          "name": "制作年历并核对日期与星期",
+          "nameEn": "Make a calendar and verify dates and weekdays"
         }
       ],
       "ageRangeStart": 8,
@@ -3599,7 +3945,8 @@
         "Count both endpoints. How many days run from April 29 to May 2?",
         "A train leaves at 22:00 and arrives at 06:00 the next morning. How long is the ride?"
       ],
-      "coursePackId": "g3-calendar"
+      "coursePackId": "g3-calendar",
+      "curriculumStandard": "第二学段认识年月日和24时计时，用数字表达事物特征并解释编码信息。"
     },
     {
       "id": "cn:math:g3:tenths",
@@ -3610,7 +3957,7 @@
       "grade": 3,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版三下·第七单元 小数的初步认识",
+      "textbookRef": "人教版三下6·小数的初步认识",
       "name": "一位小数的读写、比较与加减",
       "nameEn": "Reading, Comparing and Adding Tenths",
       "description": "联系米和分米、元和角理解十分之几，按相同单位比较并加减。",
@@ -3623,7 +3970,9 @@
       ],
       "evidence": [
         "把三分米写成以米为单位的小数",
-        "算出两件标价带角的商品总价"
+        "算出两件标价带角的商品总价",
+        "读写元和角对应的一位小数，用图说明十分之一与0.1的关系",
+        "选做，用元、角、分读写两位小数，计算仍用一位小数"
       ],
       "subskills": [
         {
@@ -3666,7 +4015,8 @@
         "Write 1 meter and 6 decimeters as a decimal in meters.",
         "Can five yuan pay for stationery costing 2.8 yuan and 1.5 yuan?"
       ],
-      "coursePackId": "g3-tenths"
+      "coursePackId": "g3-tenths",
+      "curriculumStandard": "第二学段初识小数并比较简单小数，会一位小数加减。"
     },
     {
       "id": "cn:math:g3:outfits",
@@ -3675,9 +4025,9 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 3,
-      "semester": 2,
-      "track": "core",
-      "textbookRef": "人教版三下·第八单元 数学广角——搭配（二）",
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "人教版三上册末·搭配问题（选学，页码待核）",
       "name": "分步搭配与有序枚举",
       "nameEn": "Systematic Listing of Multi-Step Choices",
       "description": "固定一类选择，逐项搭配另一类，用连线或列表检查遗漏。",
@@ -3713,14 +4063,9 @@
       "ageRangeEnd": 9,
       "prerequisites": [
         {
-          "id": "cn:math:g2:pairs-and-handshakes",
-          "strength": "hard",
-          "reason": "按顺序列举"
-        },
-        {
           "id": "cn:math:g2:equal-groups",
           "strength": "hard",
-          "reason": "每组选择数相同"
+          "reason": "按相同组数用乘法计数"
         }
       ],
       "starterPromptsZh": [
@@ -3733,7 +4078,8 @@
         "Pick one of three breads and one of four drinks. How many breakfasts are possible?",
         "With two shirts and three pairs of pants, one pairing is forbidden. How many outfits remain?"
       ],
-      "coursePackId": "g3-outfits"
+      "coursePackId": "g3-outfits",
+      "curriculumStandard": "第二学段可用乘法表示等组数量，未要求掌握排列组合公式。"
     },
     {
       "id": "cn:math:g3:tree-planting",
@@ -3744,7 +4090,7 @@
       "grade": 3,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·三年级（对接人教版三下·第二单元 除数是一位数的除法）",
+      "textbookRef": "人教版三下拓展·五上册末植树问题（选学）可复习直线端点",
       "name": "植树问题与三种端点情形",
       "nameEn": "Tree Spacing and Endpoint Rules",
       "description": "先用总长除以间距求间隔数，再根据两端是否种树调整棵数。",
@@ -3757,7 +4103,8 @@
       ],
       "evidence": [
         "画出四个间隔对应的三种植树图",
-        "由棵数和间距反推道路长度"
+        "由棵数和间距反推道路长度",
+        "一侧两端都种，每隔5米种一棵，共有8棵，反求总长并画图检查"
       ],
       "subskills": [
         {
@@ -3800,7 +4147,8 @@
         "Plant trees every 5 m along one side of a 40 m road, including both ends. How many trees?",
         "A path has eight equal gaps. How many trees with just one endpoint planted, and with neither?"
       ],
-      "coursePackId": "g3-tree-planting"
+      "coursePackId": "g3-tree-planting",
+      "curriculumStandard": "第二、三学段可用数量关系解实际问题，未将三类端点问题列为全员要求。"
     },
     {
       "id": "cn:math:g3:working-backward",
@@ -3811,7 +4159,7 @@
       "grade": 3,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·三年级（对接人教版三下·第二单元 除数是一位数的除法）",
+      "textbookRef": "人教版三下2·除法等内容可作倒推素材",
       "name": "还原问题与倒推检验",
       "nameEn": "Working Backward with Inverse Operations",
       "description": "从最后的数量出发，逆着操作顺序逐步用相反运算还原。",
@@ -3823,7 +4171,8 @@
       ],
       "evidence": [
         "根据结果写出倒推算式",
-        "把还原的起始数代回原过程核对"
+        "把还原的起始数代回原过程核对",
+        "用两步可逆操作倒推起点，再正向代入验证"
       ],
       "subskills": [
         {
@@ -3866,7 +4215,8 @@
         "Multiply a number by three and add six to get 30. What was the number?",
         "I eat half a bag of sweets, then two more, leaving six. How many were in the bag?"
       ],
-      "coursePackId": "g3-working-backward"
+      "coursePackId": "g3-working-backward",
+      "curriculumStandard": "第二学段理解加减、乘除互逆，能解释运算结果。"
     },
     {
       "id": "cn:math:g4:large-numbers",
@@ -3877,7 +4227,7 @@
       "grade": 4,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四上·第一单元 大数的认识",
+      "textbookRef": "人教版四上第一单元·万以上数的认识及1亿有多大",
       "name": "万级、亿级与大数改写",
       "nameEn": "Large Numbers in Groups of Four Digits",
       "description": "按四位一级读写大数，区分用万或亿作单位的精确改写与四舍五入求近似数。",
@@ -3886,12 +4236,13 @@
         "数位",
         "万级",
         "亿级",
-        "四舍五入",
-        "计算器"
+        "四舍五入"
       ],
       "evidence": [
         "读出含连续零的多级数",
-        "分别用等号和约等号记录改写和估计值"
+        "分别用等号和约等号记录改写和估计值",
+        "测量一小叠纸的厚度，估计一亿张纸有多厚，说明估测误差",
+        "听数写出跨级含零的大数，再逐级读回核对"
       ],
       "subskills": [
         {
@@ -3917,7 +4268,13 @@
         {
           "id": "cn:math:g4:large-numbers#check-with-a-calculator",
           "name": "用计算器核查",
-          "nameEn": "Check with a calculator"
+          "nameEn": "Check with a calculator",
+          "focusTopicId": "cn:math:g4:wide-product"
+        },
+        {
+          "id": "cn:math:g4:large-numbers#compare-large-numbers",
+          "name": "从高位比较大数的大小",
+          "nameEn": "Compare large numbers from the highest place"
         }
       ],
       "ageRangeStart": 9,
@@ -3938,7 +4295,9 @@
         "Why do reports use large units instead of long strings of digits?",
         "Group 305006008 by fours from the right. How do you read it in Chinese units?",
         "Round 34,999 and 35,000 to the nearest ten thousand. Are the results the same?"
-      ]
+      ],
+      "coursePackId": "g4-large-numbers",
+      "curriculumStandard": "第二学段认读写万以上的数，按万、亿表示。能用计算器解题并探索规律。"
     },
     {
       "id": "cn:math:g4:land",
@@ -3946,10 +4305,10 @@
       "domain": "PlaneGeometry",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 4,
+      "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版四上 / 新版五上",
+      "textbookRef": "人教版五上第六单元·多边形的面积，公顷和平方千米",
       "name": "公顷、平方千米与土地面积",
       "nameEn": "Hectares and Square Kilometers",
       "description": "从边长一百米和一千米的正方形推导公顷、平方千米与平方米的进率。",
@@ -3962,7 +4321,8 @@
       ],
       "evidence": [
         "说明一公顷有多少平方米",
-        "比较三平方千米与两百公顷的大小"
+        "比较三平方千米与两百公顷的大小",
+        "选合适的土地面积单位估计校园大小，再用测量值检查估计"
       ],
       "subskills": [
         {
@@ -3981,8 +4341,8 @@
           "nameEn": "Estimate land area"
         }
       ],
-      "ageRangeStart": 9,
-      "ageRangeEnd": 10,
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
       "prerequisites": [
         {
           "id": "cn:math:g3:rect-area",
@@ -4004,7 +4364,9 @@
         "Why measure fields in hectares and cities in square kilometers?",
         "How many hectares does a square orchard 300 meters on each side cover?",
         "Divide a square 1 km on each side into square plots of one hectare each. How many plots are in each row and how many in total?"
-      ]
+      ],
+      "coursePackId": "g4-land",
+      "curriculumStandard": "第三学段知道公顷和平方千米，会据情境选单位并换算。"
     },
     {
       "id": "cn:math:g4:angles",
@@ -4015,30 +4377,29 @@
       "grade": 4,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四上·第三单元 角的度量",
+      "textbookRef": "人教版四上第二单元·角的度量，复习三上线和角",
       "name": "直线、射线、线段与角的度量",
       "nameEn": "Lines, Rays, Segments and Angle Measurement",
       "description": "根据端点和延伸方向区分三种线，借助量角器量角、画角并分类。",
       "keywords": [
-        "直线",
-        "射线",
-        "线段",
         "量角器",
+        "量角",
+        "画角",
         "平角",
         "周角",
-        "两点之间线段最短",
-        "用无刻度直尺和圆规作等长线段",
-        "尺规作图"
+        "三角板画角"
       ],
       "evidence": [
         "说明哪种线可以量出长度",
-        "对准中心和零刻度线画出120度角"
+        "对准中心和零刻度线画出120度角",
+        "用三角板画30°、45°、60°、90°的角，再用量角器检查"
       ],
       "subskills": [
         {
           "id": "cn:math:g4:angles#distinguish-lines-rays-and-segments",
           "name": "辨认三种线",
-          "nameEn": "Distinguish lines rays and segments"
+          "nameEn": "Distinguish lines rays and segments",
+          "focusTopicId": "cn:math:g2:corners"
         },
         {
           "id": "cn:math:g4:angles#choose-the-protractor-scale",
@@ -4047,8 +4408,8 @@
         },
         {
           "id": "cn:math:g4:angles#construct-an-angle",
-          "name": "按度数画角",
-          "nameEn": "Construct an angle"
+          "name": "用量角器或三角板按指定度数画角",
+          "nameEn": "Construct given angles with a protractor or set square"
         },
         {
           "id": "cn:math:g4:angles#identify-straight-and-full-turns",
@@ -4058,12 +4419,14 @@
         {
           "id": "cn:math:g4:angles#shortest-segment",
           "name": "两点之间线段最短",
-          "nameEn": "Recognize the shortest path between two points"
+          "nameEn": "Recognize the shortest path between two points",
+          "focusTopicId": "cn:math:g2:corners"
         },
         {
           "id": "cn:math:g4:angles#copy-segment",
           "name": "用无刻度直尺和圆规作等长线段",
-          "nameEn": "Copy a segment with a straightedge and compass"
+          "nameEn": "Copy a segment with a straightedge and compass",
+          "focusTopicId": "cn:math:g2:corners"
         }
       ],
       "ageRangeStart": 9,
@@ -4089,7 +4452,9 @@
         "Which kind of line could model a beam leaving a flashlight?",
         "Draw a 65-degree angle. How do you choose the right protractor scale?",
         "A ray meets both 40 and 140 on a protractor. How do you choose the correct reading?"
-      ]
+      ],
+      "coursePackId": "g4-angles",
+      "curriculumStandard": "第二学段辨三种线、两点距离，尺规作等长线段，辨角、量角并用量角器或三角板画角。"
     },
     {
       "id": "cn:math:g4:wide-product",
@@ -4100,7 +4465,7 @@
       "grade": 4,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四上·第四单元 三位数乘两位数",
+      "textbookRef": "人教版四上3·多位数乘两位数",
       "name": "三位数乘两位数与积的变化",
       "nameEn": "Three-Digit by Two-Digit Products and Scaling",
       "description": "分层计算部分积，探索一个因数不变时另一个因数和积的变化关系。",
@@ -4108,11 +4473,16 @@
         "三位数乘两位数",
         "笔算乘法",
         "积的变化",
-        "末尾有零"
+        "末尾有零",
+        "计算器",
+        "计算器探规律",
+        "用计算器核查",
+        "计算器核查"
       ],
       "evidence": [
         "正确计算208乘35",
-        "解释因数之一扩大十倍时积怎样变化"
+        "解释因数之一扩大十倍时积怎样变化",
+        "先估积，再用计算器验证一组乘法规律，换一组数检查猜想"
       ],
       "subskills": [
         {
@@ -4129,6 +4499,11 @@
           "id": "cn:math:g4:wide-product#predict-product-changes",
           "name": "判断积的变化",
           "nameEn": "Predict product changes"
+        },
+        {
+          "id": "cn:math:g4:wide-product#calculator-patterns",
+          "name": "用计算器找乘法规律并换数验证",
+          "nameEn": "Explore and test multiplication patterns with a calculator"
         }
       ],
       "ageRangeStart": 9,
@@ -4149,7 +4524,9 @@
         "If the number of cases doubles, what happens to the total bottles when case size stays fixed?",
         "Find both partial products for 305 times 24 in columns.",
         "Given 125 × 16 = 2,000, how can you work out 125 × 32 mentally?"
-      ]
+      ],
+      "coursePackId": "g4-wide-product",
+      "curriculumStandard": "第二学段会算三位数乘两位数，探索计算办法和简单规律。"
     },
     {
       "id": "cn:math:g4:rates",
@@ -4160,9 +4537,9 @@
       "grade": 4,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四上·第四单元 三位数乘两位数",
-      "name": "单价与总价、速度与路程的数量关系",
-      "nameEn": "Unit Price, Speed and Multiplicative Relationships",
+      "textbookRef": "人教版四上4·加法模型和乘法模型",
+      "name": "加法和乘法模型、单价与总价、速度与路程",
+      "nameEn": "Additive and Multiplicative Models for Costs and Travel",
       "description": "用加法模型表示合并与比较（部分量+部分量=总量，较小量+相差量=较大量），用乘法模型表示单价×数量=总价、速度×时间=路程，列式时核对单位。",
       "keywords": [
         "速度",
@@ -4181,7 +4558,8 @@
       "evidence": [
         "用线段图分别表示两段路合起来有多长、一段路比另一段长多少",
         "说清每分钟走80米中80的含义",
-        "依据单价和数量列式求总价"
+        "依据单价和数量列式求总价",
+        "用路程和速度反求时间，说明为什么要先统一单位"
       ],
       "subskills": [
         {
@@ -4228,7 +4606,9 @@
         "How is a price per box like the distance a car travels per hour?",
         "Cycle 180 meters per minute for 15 minutes. How far do you go?",
         "Six identical books cost 108 yuan. How can you find the cost of nine?"
-      ]
+      ],
+      "coursePackId": "g4-rates",
+      "curriculumStandard": "第二学段从合并、价格、行程等情境识别常见数量关系，并解释单位和结果。"
     },
     {
       "id": "cn:math:g4:parallel",
@@ -4239,7 +4619,7 @@
       "grade": 4,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四上·第五单元 平行四边形和梯形",
+      "textbookRef": "人教版四上第五单元·平行四边形和梯形，作高联系五上第六单元",
       "name": "平行、垂直与四边形分类",
       "nameEn": "Parallel and Perpendicular Lines in Quadrilaterals",
       "description": "在同一平面内判断平行与垂直，根据对边平行情况区分平行四边形和梯形。",
@@ -4251,8 +4631,9 @@
         "高"
       ],
       "evidence": [
-        "用三角尺画出点到直线的垂线段",
-        "在梯形上标出上下底并作高"
+        "用三角尺过点画垂线并量出点到直线的距离",
+        "按给定长宽画长方形，检验平行与垂直关系",
+        "指出一组平行边并据此区分梯形和平行四边形"
       ],
       "subskills": [
         {
@@ -4273,7 +4654,18 @@
         {
           "id": "cn:math:g4:parallel#draw-a-corresponding-height",
           "name": "画对应高",
-          "nameEn": "Draw a corresponding height"
+          "nameEn": "Draw a corresponding height",
+          "focusTopicId": "cn:math:g5:polygon"
+        },
+        {
+          "id": "cn:math:g4:parallel#point-line-distance",
+          "name": "测量点到直线的垂直距离",
+          "nameEn": "Measure perpendicular distance from a point to a line"
+        },
+        {
+          "id": "cn:math:g4:parallel#construct-rectangle",
+          "name": "按给定边长画长方形",
+          "nameEn": "Construct a rectangle with given side lengths"
         }
       ],
       "ageRangeStart": 9,
@@ -4299,7 +4691,9 @@
         "How can I check that two straight rails are parallel when laying a toy track?",
         "Draw a quadrilateral with exactly one pair of parallel sides. What is it called?",
         "Which segment from a point outside a line to that line is shortest?"
-      ]
+      ],
+      "coursePackId": "g4-parallel",
+      "curriculumStandard": "第二学段辨平行垂直及分类四边形。第三学段探索面积公式，需对应的底和高。"
     },
     {
       "id": "cn:math:g4:two-division",
@@ -4308,9 +4702,9 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 4,
-      "semester": 1,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版四上 / 新版四下",
+      "textbookRef": "人教版四下1·除数是两位数的除法（编者表，印本待核）",
       "name": "两位数除法、调商与商不变规律",
       "nameEn": "Dividing by Two Digits and Adjusting Estimates",
       "description": "把除数看成接近的整十数试商，根据乘积调整，探索被除数和除数同时等倍变化的规律。",
@@ -4345,6 +4739,16 @@
           "id": "cn:math:g4:two-division#scale-both-division-terms",
           "name": "应用商不变规律",
           "nameEn": "Scale both division terms"
+        },
+        {
+          "id": "cn:math:g4:two-division#divide-by-tens",
+          "name": "口算整十数作除数的除法",
+          "nameEn": "Divide mentally by multiples of ten"
+        },
+        {
+          "id": "cn:math:g4:two-division#remainder-changes",
+          "name": "比较同倍扩大后商和余数的变化",
+          "nameEn": "Track quotient and remainder when scaling both numbers"
         }
       ],
       "ageRangeStart": 9,
@@ -4370,7 +4774,9 @@
         "Why estimate with 30 when a box holds 29 balls?",
         "Try 6 for 196 divided by 32. How do you check it?",
         "Multiply both numbers in a division with a remainder by ten. How do the quotient and remainder change?"
-      ]
+      ],
+      "coursePackId": "g4-two-division",
+      "curriculumStandard": "第二学段能做三位数除以两位数，理解除法与乘法的关系。"
     },
     {
       "id": "cn:math:g4:bar-charts",
@@ -4381,20 +4787,25 @@
       "grade": 4,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四上·第七单元 条形统计图",
-      "name": "单式条形统计图与刻度选择",
-      "nameEn": "Bar Charts and Scale Choices",
+      "textbookRef": "人教版四上6·条形统计图",
+      "name": "单式与复式条形统计图的刻度、绘制和比较",
+      "nameEn": "Scales and Comparisons in Single and Grouped Bar Charts",
       "description": "依据数据范围选择一格表示的数量，用直条长短表示各类数量。",
       "keywords": [
         "条形统计图",
         "横轴",
         "纵轴",
         "一格代表",
-        "数据比较"
+        "数据比较",
+        "复式条形图",
+        "图例",
+        "横向条形图",
+        "读复式条形图"
       ],
       "evidence": [
         "按一格代表五人画出二十人的直条",
-        "读图算出两类数量的差"
+        "读图算出两类数量的差",
+        "选择有单位的真实图表，比较横条与竖条，按同一刻度画出两组数据并解释结果"
       ],
       "subskills": [
         {
@@ -4411,6 +4822,16 @@
           "id": "cn:math:g4:bar-charts#compare-values",
           "name": "比较数据",
           "nameEn": "Compare values"
+        },
+        {
+          "id": "cn:math:g4:bar-charts#grouped-bars",
+          "name": "用统一刻度和图例绘制复式条形图",
+          "nameEn": "Draw grouped bars using a shared scale and legend"
+        },
+        {
+          "id": "cn:math:g4:bar-charts#read-real-charts",
+          "name": "核对实际图表的单位和刻度",
+          "nameEn": "Check the units and scale of a real chart"
         }
       ],
       "ageRangeStart": 9,
@@ -4436,7 +4857,9 @@
         "Do equally tall bars in two charts always show the same number of people?",
         "If each square stands for five books, how high should the bar for 35 books be?",
         "With a top count of 96 votes and ten squares of height, what scale would you choose?"
-      ]
+      ],
+      "coursePackId": "g4-bar-charts",
+      "curriculumStandard": "第二学段能用条形图合理呈现与比较数据，读懂媒体中的简单图表。"
     },
     {
       "id": "cn:math:g4:optimize",
@@ -4446,8 +4869,8 @@
       "stage": "primary",
       "grade": 4,
       "semester": 1,
-      "track": "core",
-      "textbookRef": "人教版四上·第八单元 数学广角——优化",
+      "track": "extension",
+      "textbookRef": "人教版时间安排拓展·沏茶与烙饼的新版选学册次待核",
       "name": "沏茶、烙饼与合理安排时间",
       "nameEn": "Scheduling Tasks and Cooking in Batches",
       "description": "区分必须先后做和可以同时做的事情，借助流程图寻找省时方案。",
@@ -4498,7 +4921,9 @@
         "Why is tea ready sooner if I wash the cups while the water boils?",
         "Boiling takes eight minutes and washing cups takes three. How soon can both finish if they overlap?",
         "A pan holds two pancakes. Each side needs three minutes. How fast can you cook both sides of three?"
-      ]
+      ],
+      "coursePackId": "g4-optimize",
+      "curriculumStandard": "第二学段能用数量关系和时间知识解决实际问题，未指定烙饼或沏茶算法。"
     },
     {
       "id": "cn:math:g4:meeting-speed",
@@ -4507,9 +4932,9 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 4,
-      "semester": 1,
+      "semester": 2,
       "track": "extension",
-      "textbookRef": "四年级行程专题·相遇与追及（速度和与速度差）",
+      "textbookRef": "人教版四下第一单元后·相遇与追及拓展，联系四上第四单元路程模型",
       "name": "相遇与追及中的速度和与速度差",
       "nameEn": "Closing Speeds in Meeting and Chase Problems",
       "description": "画出两人同时出发后的间距变化，相向时用速度和，同向追赶时用速度差。",
@@ -4547,12 +4972,12 @@
         {
           "id": "cn:math:g4:rates",
           "strength": "hard",
-          "reason": "按速度和时间求路程"
+          "reason": "根据速度和或速度差求相对路程"
         },
         {
           "id": "cn:math:g4:two-division",
-          "strength": "soft",
-          "reason": "速度和或速度差为两位数时，可用两位数除法求时间，也可用乘法推算"
+          "strength": "hard",
+          "reason": "算例600除以75需要两位数作除数"
         }
       ],
       "starterPromptsZh": [
@@ -4565,7 +4990,8 @@
         "Two walkers 600 m apart approach at 60 and 40 m per minute. How many minutes until they meet?",
         "Cars travel the same way at 80 and 60 km/h. How long for the faster car to close a 40 km gap?"
       ],
-      "coursePackId": "g4-meeting-speed"
+      "coursePackId": "g4-meeting-speed",
+      "curriculumStandard": "第二学段掌握路程、速度与时间的关系，未要求系统解相遇与追及。"
     },
     {
       "id": "cn:math:g4:page-digit-counting",
@@ -4576,7 +5002,7 @@
       "grade": 4,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·四年级（对接人教版四上·第一单元 大数的认识）",
+      "textbookRef": "人教版四上1·万以上数的认识的拓展",
       "name": "页码编排与数位计数",
       "nameEn": "Counting Digits in Page Numbers",
       "description": "按页码位数分段计算用掉的数字个数，按数位分类统计指定数字出现次数。",
@@ -4631,7 +5057,9 @@
         "Why can't a printer count two digits for every page number in a book?",
         "How many digits do you write to number pages 1 through 35?",
         "How many times does 1 appear from 1 through 100, and how do you count 11?"
-      ]
+      ],
+      "coursePackId": "g4-page-digit-counting",
+      "curriculumStandard": "第二学段掌握十进制和大数读写，可探索数的简单规律。"
     },
     {
       "id": "cn:math:g4:nested-operations",
@@ -4642,7 +5070,7 @@
       "grade": 4,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版四下·第一单元 四则运算",
+      "textbookRef": "人教版四下第2单元 混合运算和运算律（编者表，印本待核）",
       "name": "四则关系与中小括号运算",
       "nameEn": "Inverse Operations and Nested Grouping",
       "description": "利用加减乘除各部分关系求未知数，按括号层次确定混合运算顺序。",
@@ -4655,13 +5083,14 @@
       ],
       "evidence": [
         "从商和除数求被除数",
-        "写清含中括号算式的每一步"
+        "写清含中括号算式的每一步",
+        "分别解释0参与加减乘除时的结果，说明除数不能为0"
       ],
       "subskills": [
         {
           "id": "cn:math:g4:nested-operations#find-missing-terms",
-          "name": "求未知项",
-          "nameEn": "Find missing terms"
+          "name": "用四则关系求未知项",
+          "nameEn": "Find missing terms using inverse operations"
         },
         {
           "id": "cn:math:g4:nested-operations#handle-zero",
@@ -4686,6 +5115,11 @@
           "id": "cn:math:g4:two-division",
           "strength": "hard",
           "reason": "完成多位数乘除"
+        },
+        {
+          "id": "cn:math:g3:long-sums",
+          "strength": "soft",
+          "reason": "复习加减法各部分的关系"
         }
       ],
       "starterPromptsZh": [
@@ -4697,7 +5131,9 @@
         "How can brackets show which part of a shopping bill to calculate first?",
         "What comes first in 72 ÷ [2 × (3 + 1)]?",
         "Why can you divide zero by five but not five by zero?"
-      ]
+      ],
+      "coursePackId": "g4-nested-operations",
+      "curriculumStandard": "第二学段理解四则互逆，混合运算以两步为主、至多三步，会用小括号和中括号。"
     },
     {
       "id": "cn:math:g4:cube-views",
@@ -4705,10 +5141,10 @@
       "domain": "SolidAndAnalyticGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 4,
-      "semester": 2,
+      "grade": 5,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四下·第二单元 观察物体（二）",
+      "textbookRef": "人教版五上1·观察简单组合体",
       "name": "小正方体组合的正面、上面和左面图",
       "nameEn": "Front, Top and Left Views of Cube Stacks",
       "description": "从三个固定方向观察积木组合，按视线重合关系画出方格图。",
@@ -4740,8 +5176,8 @@
           "nameEn": "Compare cube arrangements"
         }
       ],
-      "ageRangeStart": 9,
-      "ageRangeEnd": 10,
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
       "prerequisites": [
         {
           "id": "cn:math:g2:object-views",
@@ -4763,7 +5199,9 @@
         "If I see two cubes from the front, how can I check for hidden cubes?",
         "Put three cubes side by side and one on the middle cube. How many squares show from above?",
         "Can four cubes make two stacks with matching front views but different top views?"
-      ]
+      ],
+      "coursePackId": "g4-cube-views",
+      "curriculumStandard": "第二学段从不同方向辨认简单物体。第三学段把前、侧、上面的形状图和观察方向对应。"
     },
     {
       "id": "cn:math:g4:operation-laws",
@@ -4774,7 +5212,7 @@
       "grade": 4,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版四下·第三单元 运算定律",
+      "textbookRef": "人教版四下2·混合运算和运算律（编者表，印本待核）",
       "name": "加法与乘法运算定律及简算",
       "nameEn": "Commutative, Associative and Distributive Laws",
       "description": "用交换律和结合律改变分组，用分配律展开或提取相同因数。",
@@ -4804,6 +5242,11 @@
           "id": "cn:math:g4:operation-laws#factor-a-shared-multiplier",
           "name": "逆用分配律",
           "nameEn": "Factor a shared multiplier"
+        },
+        {
+          "id": "cn:math:g4:operation-laws#symbolic-laws",
+          "name": "用字母表述五条运算律并举例验证",
+          "nameEn": "Express the five operation laws with letters and verify examples"
         }
       ],
       "ageRangeStart": 9,
@@ -4829,7 +5272,9 @@
         "Why is it easier to price 100 identical items first when buying 99?",
         "How could you rearrange 25 × 13 × 4 to make it easier?",
         "How can you work out 37 × 26 + 63 × 26 with just one multiplication?"
-      ]
+      ],
+      "coursePackId": "g4-operation-laws",
+      "curriculumStandard": "第二学段理解加、乘交换律和结合律及乘法分配律，能用字母表示并简算。"
     },
     {
       "id": "cn:math:g4:decimals",
@@ -4840,7 +5285,7 @@
       "grade": 4,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版四下·第四单元 小数的意义和性质",
+      "textbookRef": "人教版四下4·小数的认识（编者表，印本待核）",
       "name": "小数位值、性质与小数点移动",
       "nameEn": "Decimal Place Value, Equivalent Forms and Scaling",
       "description": "认识百分位和千分位，利用十进关系比较、改写和近似表示小数。",
@@ -4905,7 +5350,9 @@
         "Will a shop charge the same for 2.50 yuan and 2.5 yuan?",
         "What do you get when you multiply 0.406 by 100?",
         "Round 3.995 to two decimal places. Can you drop the final zeros and still show the precision?"
-      ]
+      ],
+      "coursePackId": "g4-decimals",
+      "curriculumStandard": "第二学段初识、比较简单小数。第三学段进一步理解小数、分数意义及计数单位。"
     },
     {
       "id": "cn:math:g4:triangles",
@@ -4913,13 +5360,13 @@
       "domain": "PlaneGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 4,
-      "semester": 2,
-      "track": "core",
-      "textbookRef": "人教版四下·第五单元 三角形",
+      "grade": 5,
+      "semester": 1,
+      "track": "extension",
+      "textbookRef": "人教版五上综合拓展·三角形的底和高，三边关系与内角和首授册次待核",
       "name": "三角形的高、分类、三边关系与内角和",
       "nameEn": "Triangle Heights, Types, Side Lengths and Angle Sum",
-      "description": "用围、折、量探索三角形的稳定性、三边关系和内角和，按边或角分类。",
+      "description": "复习按角和按边分类，尝试用小棒围三角形、画对应高、拼角并求第三角。三边关系和内角和按第三学段安排，整课作综合拓展。",
       "keywords": [
         "三角形",
         "三边关系",
@@ -4936,36 +5383,45 @@
         {
           "id": "cn:math:g4:triangles#classify-triangles",
           "name": "按边角分类",
-          "nameEn": "Classify triangles"
+          "nameEn": "Classify triangles",
+          "focusTopicId": "cn:math:g4:triangle-classification"
         },
         {
           "id": "cn:math:g4:triangles#draw-an-altitude",
           "name": "画底边上的高",
-          "nameEn": "Draw an altitude"
+          "nameEn": "Draw an altitude",
+          "track": "core"
         },
         {
           "id": "cn:math:g4:triangles#test-side-lengths",
           "name": "判断能否围成",
-          "nameEn": "Test side lengths"
+          "nameEn": "Test side lengths",
+          "track": "core"
         },
         {
           "id": "cn:math:g4:triangles#find-missing-angles",
           "name": "求未知内角",
-          "nameEn": "Find missing angles"
+          "nameEn": "Find missing angles",
+          "track": "core"
         }
       ],
-      "ageRangeStart": 9,
-      "ageRangeEnd": 10,
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
       "prerequisites": [
         {
           "id": "cn:math:g4:parallel",
           "strength": "hard",
-          "reason": "过顶点向对边作垂线"
+          "reason": "过顶点向对边或其延长线作垂线"
         },
         {
           "id": "cn:math:g4:angles",
           "strength": "hard",
           "reason": "量角并计算角度和"
+        },
+        {
+          "id": "cn:math:g4:triangle-classification",
+          "strength": "soft",
+          "reason": "复习按边、按角两种分类方法"
         }
       ],
       "starterPromptsZh": [
@@ -4977,7 +5433,9 @@
         "Why are triangles so common in bicycle frames?",
         "Can sticks measuring 3, 4 and 7 cm form a triangle?",
         "The base angles of an isosceles triangle are equal. If one angle of the triangle is 40°, what could the other two angles be?"
-      ]
+      ],
+      "coursePackId": "g4-triangles",
+      "curriculumStandard": "第二学段按角、边分类三角形。第三学段明确三边不等关系、内角和及求第三角。"
     },
     {
       "id": "cn:math:g4:decimal-sums",
@@ -4988,7 +5446,7 @@
       "grade": 4,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版四下·第六单元 小数的加法和减法",
+      "textbookRef": "人教版四下5·小数的加法和减法（编者表，印本待核）",
       "name": "小数点对齐与小数加减法",
       "nameEn": "Adding and Subtracting Decimals by Place",
       "description": "把相同计数单位对齐，小数位数不足时在末尾补零，运用加法运算律简算。",
@@ -5001,7 +5459,8 @@
       ],
       "evidence": [
         "列竖式算8减3.56",
-        "把几个小数配成整数再相加"
+        "把几个小数配成整数再相加",
+        "从一位小数加减过渡到多位小数，比较列竖式时对齐小数点与对齐末位的区别"
       ],
       "subskills": [
         {
@@ -5043,7 +5502,9 @@
         "How do I compare long jumps measured in meters and centimeters in one subtraction?",
         "How should you line up 12.5 and 3.78 for subtraction?",
         "Which pair would you add first in 1.25 + 3.6 + 2.75?"
-      ]
+      ],
+      "coursePackId": "g4-decimal-sums",
+      "curriculumStandard": "第二学段明确一位小数加减。第三学段能做简单小数四则及混算。"
     },
     {
       "id": "cn:math:g4:grid-motion",
@@ -5051,10 +5512,10 @@
       "domain": "PlaneGeometry",
       "type": "PROCEDURAL",
       "stage": "primary",
-      "grade": 4,
-      "semester": 2,
+      "grade": 5,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "人教版四下·第七单元 图形的运动（二）",
+      "textbookRef": "人教版五上第四单元·图形的运动，密铺在第六单元后",
       "name": "方格纸上补轴对称图形与平移",
       "nameEn": "Reflections and Translations on a Grid",
       "description": "利用对应点到对称轴距离相等补图，按同一方向和格数平移各顶点。",
@@ -5070,7 +5531,8 @@
       "evidence": [
         "标出对称轴另一侧的对应顶点",
         "把三角形向右平移四格并核对形状",
-        "在方格纸上平移同样的图形，检查拼出的图案是否有空隙或重叠"
+        "在方格纸上平移同样的图形，检查拼出的图案是否有空隙或重叠",
+        "用同一种图形平移或旋转设计密铺，检查缝隙和重叠，并从顶点周围角度解释"
       ],
       "subskills": [
         {
@@ -5094,8 +5556,8 @@
           "nameEn": "Design a tessellation by translation"
         }
       ],
-      "ageRangeStart": 9,
-      "ageRangeEnd": 10,
+      "ageRangeStart": 10,
+      "ageRangeEnd": 11,
       "prerequisites": [
         {
           "id": "cn:math:g2:motion",
@@ -5117,7 +5579,9 @@
         "How can I predict the other half of a folded paper decoration?",
         "A point is three squares left of a vertical mirror line. Where is its image?",
         "A shape three squares wide slides five squares right. How far does its left edge move?"
-      ]
+      ],
+      "coursePackId": "g4-grid-motion",
+      "curriculumStandard": "第二学段从现实识别运动。第三学段能在方格纸平移、旋转、补对称图并设计图案。"
     },
     {
       "id": "cn:math:g4:mean-and-grouped-bars",
@@ -5128,7 +5592,7 @@
       "grade": 4,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版四下·第八单元 平均数与条形统计图",
+      "textbookRef": "人教版四下第6单元 平均数（编者表，印本待核），复习四上复式条形统计图",
       "name": "平均数与复式条形统计图",
       "nameEn": "Arithmetic Means and Grouped Bar Charts",
       "description": "用移多补少或总数除以份数求平均数，借助图例对比两组数据。",
@@ -5138,13 +5602,12 @@
         "复式条形图",
         "图例",
         "总数",
-        "综合与实践",
-        "营养午餐"
+        "综合与实践"
       ],
       "evidence": [
         "用小棒把三堆调整到平均高度",
         "根据图例读出两队各轮得分，算出并比较场均得分",
-        "读复式条形图，按给定的能量和脂肪标准选择午餐搭配"
+        "用4、8、5、7说明平均数在最大值与最小值之间，即使没有一个原数等于平均数"
       ],
       "subskills": [
         {
@@ -5160,7 +5623,8 @@
         {
           "id": "cn:math:g4:mean-and-grouped-bars#read-grouped-bars",
           "name": "读复式条形图",
-          "nameEn": "Read grouped bars"
+          "nameEn": "Read grouped bars",
+          "focusTopicId": "cn:math:g4:bar-charts"
         },
         {
           "id": "cn:math:g4:mean-and-grouped-bars#recover-the-total",
@@ -5170,7 +5634,13 @@
         {
           "id": "cn:math:g4:mean-and-grouped-bars#compare-lunches",
           "name": "读图比较营养午餐方案",
-          "nameEn": "Compare lunch menus using a grouped bar chart"
+          "nameEn": "Compare lunch menus using a grouped bar chart",
+          "focusTopicId": "cn:math:g6:lunch-survey"
+        },
+        {
+          "id": "cn:math:g4:mean-and-grouped-bars#interpret-range",
+          "name": "解释平均数的代表性及其与最大、最小值的关系",
+          "nameEn": "Explain what the mean represents and why it lies within the data range"
         }
       ],
       "ageRangeStart": 9,
@@ -5196,7 +5666,9 @@
         "Is total skips a fair comparison for teams of different sizes?",
         "I made 4, 7 and 7 baskets in three rounds. What was the mean per round?",
         "The mean for four rounds is 8 points. The first three total 21. What was the last score?"
-      ]
+      ],
+      "coursePackId": "g4-mean-and-grouped-bars",
+      "curriculumStandard": "第二学段理解平均数反映集中趋势、处于极值之间，并用图表解决问题。第三学段可用百分数和扇形图开展营养项目。"
     },
     {
       "id": "cn:math:g4:chicken-rabbit",
@@ -5205,9 +5677,9 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 4,
-      "semester": 2,
+      "semester": 1,
       "track": "extension",
-      "textbookRef": "传统人教版四下 / 新版四上",
+      "textbookRef": "人教版四上册末·数学广角“鸡兔同笼”（选学）",
       "name": "鸡兔同笼与抬脚假设法",
       "nameEn": "Chickens and Rabbits by Counting Extra Legs",
       "description": "假设每只动物都抬起两只脚，用剩下的脚数确定兔数，再用头数求鸡数。",
@@ -5220,7 +5692,8 @@
       ],
       "evidence": [
         "用图说明每只兔多出两只脚",
-        "把求得的只数代回头数和脚数验证"
+        "把求得的只数代回头数和脚数验证",
+        "先逐行列出头数不变时的脚数，再比较列表和抬脚法"
       ],
       "subskills": [
         {
@@ -5243,9 +5716,14 @@
       "ageRangeEnd": 10,
       "prerequisites": [
         {
-          "id": "cn:math:g4:nested-operations",
+          "id": "cn:math:g2:column-sums",
           "strength": "hard",
-          "reason": "先减共同量再平均分"
+          "reason": "从脚的总数中减去共同的部分"
+        },
+        {
+          "id": "cn:math:g2:divide",
+          "strength": "hard",
+          "reason": "把剩下的脚按每两只一组分组"
         }
       ],
       "starterPromptsZh": [
@@ -5258,7 +5736,8 @@
         "Eight chickens and rabbits have 22 feet. How many feet stay down if each animal lifts two?",
         "Twelve bicycles and tricycles have 29 wheels. How can you use the extra-legs idea?"
       ],
-      "coursePackId": "g4-chicken-rabbit"
+      "coursePackId": "g4-chicken-rabbit",
+      "curriculumStandard": "第二学段借助图示和数量关系分析实际问题，未指定假设法。"
     },
     {
       "id": "cn:math:g4:inclusion-exclusion-venn",
@@ -5269,7 +5748,7 @@
       "grade": 4,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·四年级（对接人教版四下·第一单元 四则运算）",
+      "textbookRef": "人教版四下拓展·三下重叠问题的逆推应用",
       "name": "容斥原理与韦恩图逆推",
       "nameEn": "Inclusion–Exclusion with Venn Diagrams",
       "description": "把两组人数和与实际参与人数比较，求交集、并集或两项都未参加的人数。",
@@ -5283,7 +5762,8 @@
       ],
       "evidence": [
         "解释两组相加后为何减一次交集",
-        "由全班人数和未参加人数反求重叠人数"
+        "由全班人数和未参加人数反求重叠人数",
+        "另给总人数和两组人数，反求交集并验证"
       ],
       "subskills": [
         {
@@ -5326,7 +5806,8 @@
         "Swimming has 18 members and ball games 15, with 6 in both. How many joined at least one?",
         "Of 40 pupils, 5 chose neither activity. The groups have 22 and 19 pupils. How many chose both?"
       ],
-      "coursePackId": "g4-inclusion-exclusion-venn"
+      "coursePackId": "g4-inclusion-exclusion-venn",
+      "curriculumStandard": "第二学段用图表表达数量关系，可作分类推理，未要求掌握容斥公式。"
     },
     {
       "id": "cn:math:g4:sum-difference",
@@ -5337,7 +5818,7 @@
       "grade": 4,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·四年级（对接人教版四下·第一单元 四则运算）",
+      "textbookRef": "人教版四下拓展·联系四上数量模型和二下倍的意义",
       "name": "和差、和倍与差倍问题",
       "nameEn": "Totals, Differences and Multiples in Bar Models",
       "description": "用线段图把较大数和较小数整理成相同份数，根据和或差求一份量。",
@@ -5392,7 +5873,9 @@
         "Can the total and difference tell me how many sweets are in each bag?",
         "Two baskets hold 54 apples. One has eight more than the other. How many are in each?",
         "Two numbers differ by 24. One is four times the other. How do you show one unit on a bar model?"
-      ]
+      ],
+      "coursePackId": "g4-sum-difference",
+      "curriculumStandard": "第二学段用加、乘模型解释数量关系，能解决简单实际问题。"
     },
     {
       "id": "cn:math:g4:ages",
@@ -5403,7 +5886,7 @@
       "grade": 4,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·四年级（对接人教版四下·第一单元 四则运算）",
+      "textbookRef": "人教版四下拓展·年龄差与倍数变化",
       "name": "年龄问题与不变的年龄差",
       "nameEn": "Age Problems and Constant Differences",
       "description": "在时间线上同步增减两人的年龄，利用年龄差不变寻找倍数关系。",
@@ -5453,7 +5936,9 @@
         "If we both grow one year older each year, does our age gap change?",
         "A brother is 12 and his sister is 7. What will their age gap be in three years?",
         "Two people are 8 and 20 now. In how many years will the older be twice the younger?"
-      ]
+      ],
+      "coursePackId": "g4-ages",
+      "curriculumStandard": "第二学段可探索数量间的简单关系和规律，未专列年龄问题。"
     },
     {
       "id": "cn:math:g5:decimal-product",
@@ -5464,7 +5949,7 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五上·第一单元 小数乘法",
+      "textbookRef": "人教版五上第2单元 小数乘法",
       "name": "小数乘法与积的近似值",
       "nameEn": "Decimal Multiplication and Rounded Products",
       "description": "先把小数转成整数相乘，再按因数扩大倍数缩回积，按要求取近似值。",
@@ -5499,6 +5984,16 @@
           "id": "cn:math:g5:decimal-product#use-product-identities",
           "name": "应用运算律",
           "nameEn": "Use product identities"
+        },
+        {
+          "id": "cn:math:g5:decimal-product#estimate-decimal",
+          "name": "用小数倍估算上下界并判断预算",
+          "nameEn": "Use decimal multiples and bounds to check a budget"
+        },
+        {
+          "id": "cn:math:g5:decimal-product#tiered-pricing",
+          "name": "按分段单价计算总费用",
+          "nameEn": "Calculate charges under tiered pricing"
         }
       ],
       "ageRangeStart": 10,
@@ -5524,7 +6019,8 @@
         "How do I price fruit sold by the kilogram if I buy less than one kilogram?",
         "Where does the decimal point go in the product of 0.24 and 0.3?",
         "Why does multiplying a positive number by 0.8 make it smaller?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能解释小数运算，按情境选择估算方法。"
     },
     {
       "id": "cn:math:g5:ordered-pairs",
@@ -5532,10 +6028,10 @@
       "domain": "SolidAndAnalyticGeometry",
       "type": "CONCEPTUAL",
       "stage": "primary",
-      "grade": 5,
+      "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版五上 / 新版六上",
+      "textbookRef": "人教版六上第1单元 确定位置",
       "name": "用数对表示方格图中的位置",
       "nameEn": "Locating Points with Ordered Pairs",
       "description": "明确列和行的编号起点，按先列后行的约定读写数对。",
@@ -5548,7 +6044,8 @@
       ],
       "evidence": [
         "在座位图中找到第三列第五行",
-        "指出数对第一项相同的点排成什么线"
+        "指出数对第一项相同的点排成什么线",
+        "说明起点和先列后行的约定，交换数对中两个数并比较位置变化"
       ],
       "subskills": [
         {
@@ -5567,8 +6064,8 @@
           "nameEn": "Compare rows and columns"
         }
       ],
-      "ageRangeStart": 10,
-      "ageRangeEnd": 11,
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
       "prerequisites": [
         {
           "id": "cn:math:g1:position",
@@ -5590,7 +6087,8 @@
         "Would I find the same seat if I swapped the row and seat numbers on a ticket?",
         "With column first and row second, where is (4, 2)?",
         "Columns increase to the right. How does (2, 5) change after moving three squares right?"
-      ]
+      ],
+      "curriculumStandard": "第三学段用自然数组成有序数对，与方格纸上的点相互对应。"
     },
     {
       "id": "cn:math:g5:decimal-division",
@@ -5601,7 +6099,7 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五上·第三单元 小数除法",
+      "textbookRef": "人教版五上第3单元 小数除法",
       "name": "小数除法、循环小数与商的取舍",
       "nameEn": "Decimal Division, Repeating Decimals and Rounding",
       "description": "利用商不变规律化除数为整数，识别循环节，结合实际需要保留商的位数。",
@@ -5637,6 +6135,11 @@
           "id": "cn:math:g5:decimal-division#round-to-fit-the-context",
           "name": "按实际取商",
           "nameEn": "Round to fit the context"
+        },
+        {
+          "id": "cn:math:g5:decimal-division#divide-by-integer",
+          "name": "先除以整数，说明商中0的占位",
+          "nameEn": "Divide by a whole number and explain zeros in the quotient"
         }
       ],
       "ageRangeStart": 10,
@@ -5662,7 +6165,8 @@
         "How do I count full pieces of ribbon when each takes a fraction of a meter?",
         "How do you make the divisor whole in 5.4 divided by 0.12?",
         "Can you write the exact liters per cup as a terminating decimal when sharing a liter among three cups?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能解释小数除法并解决问题。分数小数互化不含循环小数化分数。"
     },
     {
       "id": "cn:math:g5:likelihood",
@@ -5673,7 +6177,7 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五上·第四单元 可能性",
+      "textbookRef": "人教版五上第7单元 可能性",
       "name": "随机事件与可能性大小",
       "nameEn": "Chance Events and Likelihood",
       "description": "用一定、可能和不可能描述事件，在等可能摸取时比较各色球的数量并记录试验结果。",
@@ -5687,7 +6191,9 @@
       ],
       "evidence": [
         "根据袋中颜色判断不可能摸到哪种球",
-        "解释球多的颜色为何也可能一次没摸到"
+        "解释球多的颜色为何也可能一次没摸到",
+        "汇总摸球记录推测袋中组成，说明少量试验为什么不一定可靠",
+        "选做，列举两枚骰子点数和并比较出现机会"
       ],
       "subskills": [
         {
@@ -5704,6 +6210,16 @@
           "id": "cn:math:g5:likelihood#record-repeated-trials",
           "name": "记录重复试验",
           "nameEn": "Record repeated trials"
+        },
+        {
+          "id": "cn:math:g5:likelihood#list-outcomes",
+          "name": "不重不漏地列举可能结果",
+          "nameEn": "List all possible outcomes exactly once"
+        },
+        {
+          "id": "cn:math:g5:likelihood#infer-from-trials",
+          "name": "依据多次试验推测并解释局限",
+          "nameEn": "Use repeated trials to draw a tentative conclusion"
         }
       ],
       "ageRangeStart": 10,
@@ -5724,7 +6240,8 @@
         "If most balls in a prize bag are red, am I certain to draw red?",
         "A bag holds four red balls and one white ball, all alike in size. Which color is more likely?",
         "With replacement and mixing, do three red draws prove there are no white balls?"
-      ]
+      ],
+      "curriculumStandard": "第三学段列全简单随机现象的可能结果，结合数据定性判断可能性。"
     },
     {
       "id": "cn:math:g5:letters",
@@ -5735,9 +6252,9 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五上·第五单元 简易方程",
-      "name": "用字母表示数与数量关系",
-      "nameEn": "Variables and Expressions for Quantities",
+      "textbookRef": "人教版五上第5单元 用字母表示数和数量关系",
+      "name": "用字母表示数和数量关系",
+      "nameEn": "Representing Numbers and Relationships with Letters",
       "description": "用字母表示变化的数和共同规律，区分两倍与平方，代入具体值计算。",
       "keywords": [
         "用字母表示数",
@@ -5748,7 +6265,8 @@
       ],
       "evidence": [
         "写出边长为a的正方形周长和面积式",
-        "代入数值检查式子与情境是否一致"
+        "代入数值检查式子与情境是否一致",
+        "选做，用字母表达百数表上两个相邻数的关系，换几个值验证"
       ],
       "subskills": [
         {
@@ -5770,6 +6288,11 @@
           "id": "cn:math:g5:letters#substitute-values",
           "name": "代入求值",
           "nameEn": "Substitute values"
+        },
+        {
+          "id": "cn:math:g5:letters#generalize",
+          "name": "用字母表示性质、公式与变化规律",
+          "nameEn": "Represent properties, formulas and patterns with letters"
         }
       ],
       "ageRangeStart": 10,
@@ -5795,7 +6318,8 @@
         "Can one expression give the price of three bags of rice as the price per bag changes?",
         "Each box holds p pencils. How would you write the total for four boxes plus two free pencils?",
         "If a equals 3, what are the values of 2a and a squared?"
-      ]
+      ],
+      "curriculumStandard": "第三学段用字母或式子概括关系、性质和规律，理解其一般性。"
     },
     {
       "id": "cn:math:g5:equations",
@@ -5806,10 +6330,10 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "《义务教育数学课程标准（2022年版）》小学核心·等量关系与等式性质 / 传统人教版五上·第五单元 简易方程（解方程为小初衔接拓展）",
-      "name": "等式的性质与解简易方程",
-      "nameEn": "Balancing and Solving Simple Equations",
-      "description": "按2022课标，小学核心是等量关系与等式性质。用天平说明等式两边同时加减同一个数或乘除同一个非零数后仍相等。正式解简易方程是传统人教版五上的核心内容，在新课标下作为小初衔接拓展。",
+      "textbookRef": "人教版五上第5单元 等式性质与数量关系，解方程为小初衔接",
+      "name": "等量关系与等式的基本性质",
+      "nameEn": "Equal Quantities and Properties of Equality",
+      "description": "在天平上说明等式两边同加、同减或同乘同一个数仍相等，同除时除数不能为0。列方程、解方程与检验作为小初衔接。",
       "keywords": [
         "简易方程",
         "等式性质",
@@ -5819,8 +6343,8 @@
       ],
       "evidence": [
         "根据天平两边的物品写出等量关系，解释两边同时取走相同质量后为何仍平衡",
-        "解出3x加5等于20并写出步骤",
-        "把求出的值代回题意核对"
+        "比较等式两边同时乘0和同时除以0，解释后者为什么没有意义",
+        "衔接选做，解出3x加5等于20并代回检验"
       ],
       "subskills": [
         {
@@ -5836,17 +6360,20 @@
         {
           "id": "cn:math:g5:equations#model-an-unknown",
           "name": "设未知数列方程（衔接拓展）",
-          "nameEn": "Extension: model an unknown with an equation"
+          "nameEn": "Extension: model an unknown with an equation",
+          "track": "extension"
         },
         {
           "id": "cn:math:g5:equations#solve-simple-equations",
           "name": "解简易方程（衔接拓展）",
-          "nameEn": "Extension: solve simple equations"
+          "nameEn": "Extension: solve simple equations",
+          "track": "extension"
         },
         {
           "id": "cn:math:g5:equations#check-a-solution",
           "name": "代入检验方程的解（衔接拓展）",
-          "nameEn": "Extension: check a solution by substitution"
+          "nameEn": "Extension: check a solution by substitution",
+          "track": "extension"
         }
       ],
       "ageRangeStart": 10,
@@ -5855,24 +6382,20 @@
         {
           "id": "cn:math:g5:letters",
           "strength": "hard",
-          "reason": "用字母表示未知量"
-        },
-        {
-          "id": "cn:math:g4:nested-operations",
-          "strength": "hard",
-          "reason": "选择消去已知数的逆运算"
+          "reason": "用字母表示等式中的数量"
         }
       ],
       "starterPromptsZh": [
         "天平两边一样重，怎样取下砝码还能保持平衡？",
-        "三盒同样多的球再加五个共二十个，怎样列方程求每盒数量？",
-        "解方程时，为什么两边不能同时除以零？"
+        "天平两边原来一样重，每边同时加一枚相同的砝码，还平衡吗？",
+        "等式两边都能乘0，为什么不能都除以0？"
       ],
       "starterPromptsEn": [
         "How can I remove weights from a balanced scale and keep it level?",
-        "Three equal boxes of balls plus five loose balls total 20. What equation finds the number per box?",
-        "Why can't you divide both sides by zero when solving an equation?"
-      ]
+        "If a scale balances, will it still balance when we add the same weight to both sides?",
+        "Why can we multiply both sides of an equality by zero but never divide by zero?"
+      ],
+      "curriculumStandard": "第三学段在情境中理解等式基本性质。第四学段系统列、解、检验一元一次方程。"
     },
     {
       "id": "cn:math:g5:polygon",
@@ -5883,7 +6406,7 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五上·第六单元 多边形的面积",
+      "textbookRef": "人教版五上第6单元 多边形的面积",
       "name": "平行四边形与三角形的面积公式",
       "nameEn": "Areas of Parallelograms and Triangles",
       "description": "用对应的底和高计算面积，理解同底等高的三角形面积是平行四边形的一半。",
@@ -5892,11 +6415,17 @@
         "三角形面积",
         "底乘高",
         "除以二",
-        "对应高"
+        "对应高",
+        "画对应高",
+        "画高",
+        "作高",
+        "对应的底和高"
       ],
       "evidence": [
         "在斜放的图中标出底和高",
-        "说明求三角形面积为何要除以二"
+        "说明求三角形面积为何要除以二",
+        "选定底边、画对应高，用剪拼推导平行四边形和三角形的面积公式",
+        "已知面积和底边，反求对应高并检查单位"
       ],
       "subskills": [
         {
@@ -5918,20 +6447,35 @@
           "id": "cn:math:g5:polygon#recover-a-height",
           "name": "逆求高",
           "nameEn": "Recover a height"
+        },
+        {
+          "id": "cn:math:g5:polygon#derive-by-rearranging",
+          "name": "用割补或拼合推导两种面积公式",
+          "nameEn": "Derive both area formulas by rearranging or doubling"
+        },
+        {
+          "id": "cn:math:g5:polygon#equal-bases-heights",
+          "name": "比较同底等高三角形的面积",
+          "nameEn": "Compare triangles with the same base and height"
         }
       ],
       "ageRangeStart": 10,
       "ageRangeEnd": 11,
       "prerequisites": [
         {
-          "id": "cn:math:g4:triangles",
-          "strength": "hard",
-          "reason": "辨认底边上的高"
-        },
-        {
           "id": "cn:math:g3:rect-area",
           "strength": "hard",
-          "reason": "转化到长方形求面积"
+          "reason": "由长方形面积推导公式"
+        },
+        {
+          "id": "cn:math:g4:parallel",
+          "strength": "hard",
+          "reason": "过顶点作垂线找出对应的高"
+        },
+        {
+          "id": "cn:math:g4:triangle-classification",
+          "strength": "soft",
+          "reason": "识别不同类型的三角形"
         }
       ],
       "starterPromptsZh": [
@@ -5943,7 +6487,9 @@
         "Are a base and a sloping side enough to find the fabric area of a triangular flag?",
         "Find the area of a parallelogram with a 12 cm base and a 7 cm height.",
         "A triangle has area 36 square centimeters and base 9 cm. What is its corresponding height?"
-      ]
+      ],
+      "curriculumStandard": "第三学段探索并运用平行四边形和三角形的面积公式。",
+      "coursePackId": "g5-area-dissection"
     },
     {
       "id": "cn:math:g5:trapezoid",
@@ -5954,7 +6500,7 @@
       "grade": 5,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五上·第六单元 多边形的面积",
+      "textbookRef": "人教版五上第6单元 梯形、组合图形面积",
       "name": "梯形面积与组合图形分解",
       "nameEn": "Trapezoid and Composite Areas",
       "description": "把两个相同梯形拼成平行四边形推导面积公式，用分割或添补计算组合图形面积。",
@@ -5968,7 +6514,9 @@
       ],
       "evidence": [
         "说明公式中两底之和对应拼图的哪条边",
-        "用两种分法计算同一个组合图形面积"
+        "用两种分法计算同一个组合图形面积",
+        "用树叶轮廓比较整格和非整格估计，解释误差",
+        "选做，比较方格纸上几个顶点都在格点的多边形面积"
       ],
       "subskills": [
         {
@@ -5985,6 +6533,11 @@
           "id": "cn:math:g5:trapezoid#subtract-added-regions",
           "name": "补形后相减",
           "nameEn": "Subtract added regions"
+        },
+        {
+          "id": "cn:math:g5:trapezoid#estimate-irregular",
+          "name": "数方格给出不规则图形的面积范围",
+          "nameEn": "Bound the area of an irregular shape using a grid"
         }
       ],
       "ageRangeStart": 10,
@@ -6010,7 +6563,8 @@
         "Which lengths on a trapezoid roof face help estimate how many tiles to buy?",
         "Find the area of a trapezoid with parallel sides 4 m and 10 m and height 5 m.",
         "A triangle is cut from a corner of a rectangle. Can you find the remaining area two ways?"
-      ]
+      ],
+      "curriculumStandard": "第三学段探索梯形面积，并估计不规则图形的面积。"
     },
     {
       "id": "cn:math:g5:loop-trees",
@@ -6020,8 +6574,8 @@
       "stage": "primary",
       "grade": 5,
       "semester": 1,
-      "track": "core",
-      "textbookRef": "人教版五上·第七单元 数学广角——植树问题",
+      "track": "extension",
+      "textbookRef": "人教版五上册末 植树问题（选学）",
       "name": "封闭路线植树与间隔模型迁移",
       "nameEn": "Spacing on Closed Loops and Open Paths",
       "description": "把植树模型迁移到围圈、锯木与楼梯，判断首尾是否重合以及间隔和操作次数的关系。",
@@ -6076,7 +6630,9 @@
         "If flags go all around a track, does the last position repeat the first?",
         "Lamps go every 12 m around a 360 m lake path. How many lamps are needed?",
         "Why don't you need eight single cuts to turn one strip of wood into eight pieces?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能用数量关系解释实际问题，未单列植树题型。",
+      "reviewTopicId": "cn:math:g3:tree-planting"
     },
     {
       "id": "cn:math:g5:train-bridge",
@@ -6087,7 +6643,7 @@
       "grade": 5,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·五年级（对接人教版五上·第三单元 小数除法）",
+      "textbookRef": "人教版五上拓展·联系路程模型和小数除法",
       "name": "火车过桥与车身长度",
       "nameEn": "Train Length and Bridge Crossings",
       "description": "跟踪车头从入桥到车尾离桥的位移，区分过桥、过杆和整车在桥上的时长。",
@@ -6143,7 +6699,8 @@
         "A 120 m train crosses a 280 m bridge at 20 m/s. How long until the tail clears it?",
         "A train passes a pole in 8 s and clears a 300 m bridge in 23 s at constant speed. How fast is it?"
       ],
-      "coursePackId": "g5-train-bridge"
+      "coursePackId": "g5-train-bridge",
+      "curriculumStandard": "第二学段已有路程模型，第三学段能综合数量关系解决实际问题。"
     },
     {
       "id": "cn:math:g5:boats",
@@ -6154,7 +6711,7 @@
       "grade": 5,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·五年级（对接人教版五上·第三单元 小数除法）",
+      "textbookRef": "人教版五上拓展·联系路程模型和小数运算",
       "name": "流水行船与顺逆水速度",
       "nameEn": "Boat Speeds Upstream and Downstream",
       "description": "把静水船速与水速合成顺水速度或逆水速度，用同程不同速求时间。",
@@ -6209,7 +6766,8 @@
         "Why might the same boat take longer to come back along a river?",
         "A boat makes 12 km/h in still water. The current is 2 km/h. Find both travel speeds.",
         "A boat travels at 18 km/h downstream and 12 km/h upstream. How fast is the current?"
-      ]
+      ],
+      "curriculumStandard": "第二学段认识路程关系，第三学段解释实际情境中的数量关系。"
     },
     {
       "id": "cn:math:g5:area-dissection",
@@ -6220,7 +6778,7 @@
       "grade": 5,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·五年级（对接人教版五上·第六单元 多边形的面积）",
+      "textbookRef": "人教版五上第6单元 多边形的面积，剪拼方法拓展",
       "name": "沿高割补与等积拼图",
       "nameEn": "Cutting and Rearranging Shapes Along Heights",
       "description": "沿高切下三角形平移拼成长方形，追踪底和高，辨别拼接时是否重复使用了原图。",
@@ -6256,9 +6814,14 @@
       "ageRangeEnd": 11,
       "prerequisites": [
         {
-          "id": "cn:math:g5:polygon",
+          "id": "cn:math:g3:rect-area",
           "strength": "hard",
-          "reason": "对应原图底高和拼图长宽"
+          "reason": "把拼出的图形转化为长方形"
+        },
+        {
+          "id": "cn:math:g4:parallel",
+          "strength": "hard",
+          "reason": "确定割补时的垂线位置"
         },
         {
           "id": "cn:math:g4:grid-motion",
@@ -6276,7 +6839,8 @@
         "Draw a parallelogram of base 8 with height 5 inside it. How can you cut along the height and rearrange it?",
         "Two identical triangles form a parallelogram. How do you recover the area of just one?"
       ],
-      "coursePackId": "g5-area-dissection"
+      "curriculumStandard": "第三学段要探索面积公式，能借图形变换说明计算方法。",
+      "reviewTopicId": "cn:math:g5:polygon"
     },
     {
       "id": "cn:math:g5:sliding-curtain",
@@ -6287,7 +6851,7 @@
       "grade": 5,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·五年级（对接人教版五上·第六单元 多边形的面积）",
+      "textbookRef": "人教版五上第6单元 三角形面积的拓展",
       "name": "拉窗帘模型与同底等高",
       "nameEn": "The Sliding Curtain Model for Equal Areas",
       "description": "固定三角形的底，让顶点沿平行于底边的直线滑动，利用垂直距离不变判断等积。",
@@ -6343,7 +6907,8 @@
         "A vertex slides on a parallel line 4 cm from a 10 cm base. What is the triangle's area?",
         "What happens to the triangle if its tip moves onto the extension of its base?"
       ],
-      "coursePackId": "g5-sliding-curtain"
+      "coursePackId": "g5-sliding-curtain",
+      "curriculumStandard": "第三学段会用对应底、高解释三角形面积。"
     },
     {
       "id": "cn:math:g5:surplus-and-shortfall",
@@ -6354,7 +6919,7 @@
       "grade": 5,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·五年级（对接人教版五上·第五单元 简易方程）",
+      "textbookRef": "人教版五上第5单元 数量关系的拓展",
       "name": "盈亏问题与两次分配",
       "nameEn": "Surpluses and Shortfalls in Sharing",
       "description": "总数和人数不变，比较两次每人分配量的差与总盈亏变化，求出人数再还原总数。",
@@ -6392,12 +6957,12 @@
         {
           "id": "cn:math:g5:equations",
           "strength": "hard",
-          "reason": "两次分配对应同一总量"
+          "reason": "比较两次分配中保持不变的总量，无需列方程"
         },
         {
           "id": "cn:math:g4:sum-difference",
           "strength": "soft",
-          "reason": "将两次分配的总差拆成相等的份"
+          "reason": "把分配的总差拆成若干相同的份"
         }
       ],
       "starterPromptsZh": [
@@ -6409,7 +6974,8 @@
         "Can a surplus one way and a shortage another tell us how many children share the sweets?",
         "Three each leaves five sweets. Five each needs three more. How many people are sharing?",
         "Four books each leaves ten. Six each leaves two. Why subtract the two surpluses?"
-      ]
+      ],
+      "curriculumStandard": "第三学段用式子、图表和数量关系解决问题。"
     },
     {
       "id": "cn:math:g5:reconstruct-cube-stacks",
@@ -6418,11 +6984,11 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 5,
-      "semester": 2,
-      "track": "extension",
-      "textbookRef": "人教版五下·第一单元 观察物体（三） / 拓展·立体切拼计数",
-      "name": "立体图形切拼与三视图还原",
-      "nameEn": "Rebuilding and Slicing Solids from Three Views",
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版五上第1单元 观察简单组合体，立体切拼为拓展",
+      "name": "从视图还原积木与检验摆法",
+      "nameEn": "Rebuilding and Checking Cube Stacks from Views",
       "description": "观察物体的核心是三视图还原。根据从上面、正面和左面看到的图形搭出一种可能的积木组合，逐面核对。拓展练习立体切拼计数，找出被遮挡的方块，判断切拼后各个视图怎样变化。",
       "keywords": [
         "三视图",
@@ -6435,7 +7001,8 @@
       ],
       "evidence": [
         "根据三幅视图搭出一种符合要求的积木组合",
-        "移去一块后指出哪些方向的视图改变"
+        "移去一块后指出哪些方向的视图改变",
+        "给出正面图搭两种积木堆，再用上面图排除一种摆法"
       ],
       "subskills": [
         {
@@ -6456,12 +7023,19 @@
         {
           "id": "cn:math:g5:reconstruct-cube-stacks#predict-views-after-cuts",
           "name": "判断切拼后的视图变化（拓展）",
-          "nameEn": "Extension: predict views after cutting and reassembling"
+          "nameEn": "Extension: predict views after cutting and reassembling",
+          "track": "extension"
         },
         {
           "id": "cn:math:g5:reconstruct-cube-stacks#count-after-cuts",
           "name": "立体切拼计数（拓展）",
-          "nameEn": "Extension: count pieces after cutting and reassembling solids"
+          "nameEn": "Extension: count pieces after cutting and reassembling solids",
+          "track": "extension"
+        },
+        {
+          "id": "cn:math:g5:reconstruct-cube-stacks#one-view-many-arrangements",
+          "name": "用一幅视图搭出不同组合体并验证",
+          "nameEn": "Build and check multiple arrangements matching a single view"
         }
       ],
       "ageRangeStart": 10,
@@ -6470,12 +7044,7 @@
         {
           "id": "cn:math:g4:cube-views",
           "strength": "hard",
-          "reason": "由画视图转向读视图"
-        },
-        {
-          "id": "cn:math:g5:ordered-pairs",
-          "strength": "soft",
-          "reason": "记录每个位置的层数"
+          "reason": "由从不同方向画视图转向按视图搭积木"
         }
       ],
       "starterPromptsZh": [
@@ -6487,7 +7056,8 @@
         "Can three views always tell me exactly how to rebuild a stack of cubes?",
         "From above two squares sit side by side. The front heights are 2 and 1. How many cubes are there?",
         "Slice a cube horizontally into equal halves. Set them side by side, bases down. How do the three views change?"
-      ]
+      ],
+      "curriculumStandard": "第三学段辨认简单物体从前、侧、上观察的形状并匹配观察方向。"
     },
     {
       "id": "cn:math:g5:factors",
@@ -6498,7 +7068,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第二单元 因数与倍数",
+      "textbookRef": "人教版五下第1单元 因数和倍数（编者表，印本待核）",
       "name": "因数、倍数与质数合数",
       "nameEn": "Factors, Multiples, Primes and Composites",
       "description": "在正整数范围内成对找因数，运用二、三、五的倍数特征，按因数个数辨认质数和合数。",
@@ -6508,11 +7078,18 @@
         "质数",
         "合数",
         "奇偶性",
-        "整除"
+        "整除",
+        "公因数",
+        "公倍数",
+        "最大公因数",
+        "最小公倍数",
+        "求最大公因数",
+        "求最小公倍数"
       ],
       "evidence": [
         "列出24的全部正因数",
-        "说明1为何既非质数也非合数"
+        "说明1为何既非质数也非合数",
+        "说明1既不是质数也不是合数，在1到100之间列举两个数的倍数并圈出公共项"
       ],
       "subskills": [
         {
@@ -6534,6 +7111,16 @@
           "id": "cn:math:g5:factors#predict-parity-of-sums",
           "name": "判断和的奇偶",
           "nameEn": "Predict parity of sums"
+        },
+        {
+          "id": "cn:math:g5:factors#list-multiples",
+          "name": "列举指定范围内的倍数与公倍数",
+          "nameEn": "List multiples and common multiples in a range"
+        },
+        {
+          "id": "cn:math:g5:factors#common-factors-multiples",
+          "name": "求最大公因数与最小公倍数",
+          "nameEn": "Find the greatest common factor and least common multiple"
         }
       ],
       "ageRangeStart": 10,
@@ -6554,7 +7141,8 @@
         "How many different rectangles can I tile with 24 identical square tiles?",
         "How can you list every positive factor of 36 without missing one?",
         "Which digits make 23□5 divisible by both 3 and 5?"
-      ]
+      ],
+      "curriculumStandard": "第三学段辨认2、3、5的倍数特征、奇偶、质合，求因数、倍数及公因数、公倍数。"
     },
     {
       "id": "cn:math:g5:box-area",
@@ -6565,7 +7153,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第三单元 长方体和正方体",
+      "textbookRef": "人教版五下第4单元 长方体和正方体（编者表，印本待核）",
       "name": "长方体、正方体的展开图与表面积",
       "nameEn": "Nets and Surface Areas of Boxes and Cubes",
       "description": "按面、棱和顶点认识长方体与正方体，从展开图确定相对面并计算外露面积。",
@@ -6578,7 +7166,8 @@
       ],
       "evidence": [
         "指出长方体中相等的三组棱",
-        "计算无盖盒子所需材料面积"
+        "计算无盖盒子所需材料面积",
+        "比较完整六面、无盖和拼接三种情形，写出正方体的表面积算法"
       ],
       "subskills": [
         {
@@ -6600,6 +7189,11 @@
           "id": "cn:math:g5:box-area#find-exposed-area",
           "name": "求外露面积",
           "nameEn": "Find exposed area"
+        },
+        {
+          "id": "cn:math:g5:box-area#total-surface-area",
+          "name": "按相对面成对求和计算完整表面积",
+          "nameEn": "Sum areas of opposite faces for total surface area"
         }
       ],
       "ageRangeStart": 10,
@@ -6625,7 +7219,8 @@
         "Why would counting all six faces overestimate the card needed for an open box?",
         "Find the surface area of a box 6 cm long, 4 cm wide and 3 cm tall.",
         "Join two matching cubes face to face. How many faces of area disappear?"
-      ]
+      ],
+      "curriculumStandard": "第三学段说出立体特征，辨认展开图并求表面积。"
     },
     {
       "id": "cn:math:g5:volume",
@@ -6636,7 +7231,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第三单元 长方体和正方体",
+      "textbookRef": "人教版五下第4单元 长方体和正方体（编者表，印本待核）",
       "name": "长方体、正方体体积与容积换算",
       "nameEn": "Box Volume, Capacity and Cubic Units",
       "description": "按每层个数乘层数推导体积公式，区分外部体积与内部容积，建立升和立方分米的联系。",
@@ -6651,7 +7246,9 @@
       ],
       "evidence": [
         "摆单位小方块说明长乘宽乘高",
-        "根据鱼缸内部尺寸算出能装多少升水"
+        "根据鱼缸内部尺寸算出能装多少升水",
+        "由立方厘米和毫升、立方分米和升的关系解释浸没物体前后水位读数的变化",
+        "调查不同自定度量单位造成的差异，查阅度量衡资料并说明统一单位的作用"
       ],
       "subskills": [
         {
@@ -6703,7 +7300,8 @@
         "Do two boxes with the same outer size always hold the same amount of water?",
         "A tank is 5 dm by 3 dm inside, with water 2 dm deep. How many liters are in it?",
         "How can a rise in water level tell you the volume of a fully submerged stone?"
-      ]
+      ],
+      "curriculumStandard": "第三学段认识体积和容积、单位及换算，推导体积公式，体验测不规则物体。"
     },
     {
       "id": "cn:math:g5:fraction-unit",
@@ -6714,7 +7312,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第四单元 分数的意义和性质",
+      "textbookRef": "人教版五下第2单元 分数的认识（编者表，印本待核）",
       "name": "单位“1”、分数单位及分数与除法的关系",
       "nameEn": "Fractional Units, Wholes and Division",
       "description": "把一个物体或一组物体看作整体，用分数表示平均分的结果，区分真分数、假分数和带分数。",
@@ -6775,7 +7373,8 @@
         "With two pizzas per box, is half a pizza the same amount as half a box?",
         "Share seven cakes equally among four people. What fraction of a cake does each get?",
         "With 12 sweets as one whole, how many quarters are in three quarters and how many sweets per quarter?"
-      ]
+      ],
+      "curriculumStandard": "第三学段理解整体、分数单位及整数除法与分数的联系。"
     },
     {
       "id": "cn:math:g5:equivalent",
@@ -6786,7 +7385,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第四单元 分数的意义和性质",
+      "textbookRef": "人教版五下第2单元 分数的认识（编者表，印本待核），复用第1单元公因数、公倍数",
       "name": "分数基本性质、约分与通分",
       "nameEn": "Equivalent Fractions, Simplifying and Common Denominators",
       "description": "用分子分母同乘或同除一个非零整数保持分数大小不变，借助公因数和公倍数约分通分。",
@@ -6806,7 +7405,8 @@
         {
           "id": "cn:math:g5:equivalent#find-the-greatest-common-factor",
           "name": "求最大公因数",
-          "nameEn": "Find the greatest common factor"
+          "nameEn": "Find the greatest common factor",
+          "focusTopicId": "cn:math:g5:factors"
         },
         {
           "id": "cn:math:g5:equivalent#reduce-to-simplest-form",
@@ -6816,7 +7416,8 @@
         {
           "id": "cn:math:g5:equivalent#find-the-least-common-multiple",
           "name": "求最小公倍数",
-          "nameEn": "Find the least common multiple"
+          "nameEn": "Find the least common multiple",
+          "focusTopicId": "cn:math:g5:factors"
         },
         {
           "id": "cn:math:g5:equivalent#compare-with-common-denominators",
@@ -6827,6 +7428,11 @@
           "id": "cn:math:g5:equivalent#convert-fractions-and-decimals",
           "name": "分数小数互化",
           "nameEn": "Convert fractions and decimals"
+        },
+        {
+          "id": "cn:math:g5:equivalent#fraction-property",
+          "name": "说明分子分母同时乘除同一个非零数时分数大小不变",
+          "nameEn": "Explain fraction equivalence by scaling numerator and denominator together"
         }
       ],
       "ageRangeStart": 10,
@@ -6852,7 +7458,8 @@
         "Why doesn't cutting each piece in half change my total share of cake?",
         "How can you reduce 18/24 to its simplest form in one step?",
         "What is the smallest common denominator for comparing 5/8 and 4/6?"
-      ]
+      ],
+      "curriculumStandard": "第三学段掌握公因数、公倍数相关求法，比较分数并做分数小数转换。"
     },
     {
       "id": "cn:math:g5:rotation",
@@ -6861,9 +7468,9 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 5,
-      "semester": 2,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "人教版五下·第五单元 图形的运动（三）",
+      "textbookRef": "人教版五上第4单元 图形的运动",
       "name": "绕点旋转的方向、角度与作图",
       "nameEn": "Drawing Rotations About a Point",
       "description": "明确旋转中心、方向和角度，按对应点到中心距离不变在方格纸上作图。",
@@ -6876,7 +7483,8 @@
       ],
       "evidence": [
         "描述指针从十二点到三点的顺时针旋转",
-        "绕指定点把三角形逆时针旋转九十度"
+        "绕指定点把三角形逆时针旋转九十度",
+        "以90°旋转为基础，把旋转与平移、轴对称组合设计图案并说明变换顺序"
       ],
       "subskills": [
         {
@@ -6918,7 +7526,8 @@
         "Does the tip of a pinwheel blade change its distance from the center as it spins?",
         "Rotate an upward arrow 90 degrees clockwise about its tail. Where does it point?",
         "What counterclockwise turn matches a 90-degree clockwise turn about the same point?"
-      ]
+      ],
+      "curriculumStandard": "第三学段在方格纸上画简单图形旋转90°后的图形，并运用运动设计图案。"
     },
     {
       "id": "cn:math:g5:fraction-sums",
@@ -6929,7 +7538,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第六单元 分数的加法和减法",
+      "textbookRef": "人教版五下第3单元 分数的加法和减法（编者表，印本待核）",
       "name": "异分母分数加减与混合简算",
       "nameEn": "Adding and Subtracting Unlike Fractions",
       "description": "先通分统一分数单位，再对分子加减，把结果约成最简分数。",
@@ -6942,7 +7551,8 @@
       ],
       "evidence": [
         "画分格图解释二分之一加三分之一",
-        "计算分数连减并约分"
+        "计算分数连减并约分",
+        "在不超过三步的混合算式中解释为什么要先统一分数单位"
       ],
       "subskills": [
         {
@@ -6989,7 +7599,8 @@
         "I drink a third then a quarter of a full bottle. Can I add the denominators?",
         "How do you find a common denominator to subtract 1/4 from 5/6?",
         "Which two terms should you combine first in 3/8 + 1/6 + 5/8?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能以相同计数单位解释加减，完成简单混合运算并说明过程。"
     },
     {
       "id": "cn:math:g5:line-charts",
@@ -7000,7 +7611,7 @@
       "grade": 5,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版五下·第七单元 折线统计图",
+      "textbookRef": "人教版五下第5单元 折线统计图（编者表，印本待核），联系六上用水调查",
       "name": "单式与复式折线统计图",
       "nameEn": "Single and Multiple Line Charts",
       "description": "按顺序描点连线，用线段的升降表示变化，在相同时间间隔内比较变化幅度。",
@@ -7016,7 +7627,8 @@
       "evidence": [
         "画出一周气温变化折线",
         "区分气温最高的一天和升温最多的一天",
-        "在“水是生命之源”活动中记录一周每天的用水量，读图提出节水建议"
+        "在“水是生命之源”活动中记录一周每天的用水量，读图提出节水建议",
+        "选择注明来源、时间与单位的公开数据改画折线图，解释预测依据和局限"
       ],
       "subskills": [
         {
@@ -7043,6 +7655,11 @@
           "id": "cn:math:g5:line-charts#track-water-use",
           "name": "绘制家庭用水量折线图",
           "nameEn": "Chart household water use over time"
+        },
+        {
+          "id": "cn:math:g5:line-charts#interpret-trends",
+          "name": "整理有来源的数据并说明预测局限",
+          "nameEn": "Use sourced data to predict trends and explain limitations"
         }
       ],
       "ageRangeStart": 10,
@@ -7051,12 +7668,7 @@
         {
           "id": "cn:math:g4:bar-charts",
           "strength": "hard",
-          "reason": "读取坐标刻度"
-        },
-        {
-          "id": "cn:math:g5:ordered-pairs",
-          "strength": "soft",
-          "reason": "按两个量确定点的位置"
+          "reason": "读取纵横轴刻度并按数据标点"
         }
       ],
       "starterPromptsZh": [
@@ -7068,7 +7680,8 @@
         "Why connect daily temperature points when looking at a week's weather?",
         "Plot three daily temperatures of 18, 23 and 20 degrees. How does the line move?",
         "If two lines meet on one day, were their values always the same?"
-      ]
+      ],
+      "curriculumStandard": "第三学段会收集数据、制图、判断和预测，并以调查制定节水方案。"
     },
     {
       "id": "cn:math:g5:balance-puzzles",
@@ -7079,10 +7692,10 @@
       "grade": 5,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·五年级（对接人教版五下·第八单元 数学广角——找次品）",
+      "textbookRef": "人教版数学广角·找次品（选学，册次待核）",
       "name": "天平找次品与三组划分",
       "nameEn": "Finding a Lighter Object with a Balance",
-      "description": "在已知只有一个次品且偏轻时，利用天平三种结果缩小范围，比较最坏情况下的称量次数。",
+      "description": "只含一件次品且已知它较轻时，用天平分组比较，解释三种结果各能排除哪些物品。",
       "keywords": [
         "找次品",
         "天平",
@@ -7134,7 +7747,8 @@
         "One of nine matching counters is lighter. How could I find it with few weighings?",
         "One of three balls is lighter. How do you find it with one balance weighing?",
         "One of eight coins is light. Can groups of three, three and two guarantee a solution in two weighings?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能用试验和推理解决问题，未规定三分称量或最少次数。"
     },
     {
       "id": "cn:math:g6:fraction-product",
@@ -7145,7 +7759,7 @@
       "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六上·第一单元 分数乘法",
+      "textbookRef": "人教版六上第2单元 分数乘法",
       "name": "分数乘法与求一个数的几分之几",
       "nameEn": "Multiplying Fractions and Finding Part of a Quantity",
       "description": "用分格图理解部分的几分之几，乘前交叉约分，辨认连续求部分时的单位“1”。",
@@ -7158,7 +7772,8 @@
       ],
       "evidence": [
         "用两次涂色表示二分之一的三分之二",
-        "指出两次打折时每次的参照量"
+        "指出两次打折时每次的参照量",
+        "从分数乘整数开始，用不超过三步的算式比较混算与简算过程"
       ],
       "subskills": [
         {
@@ -7180,6 +7795,16 @@
           "id": "cn:math:g6:fraction-product#find-part-of-a-part",
           "name": "连续求部分",
           "nameEn": "Find part of a part"
+        },
+        {
+          "id": "cn:math:g6:fraction-product#mixed-arithmetic",
+          "name": "选择分数或小数进行混算并使用运算律",
+          "nameEn": "Choose fractions or decimals and use operation laws in mixed calculations"
+        },
+        {
+          "id": "cn:math:g6:fraction-product#relative-change",
+          "name": "区分变化量与变化后的量",
+          "nameEn": "Distinguish an amount of change from the resulting amount"
         }
       ],
       "ageRangeStart": 11,
@@ -7205,7 +7830,8 @@
         "What fraction of a whole cake do I eat if I take a third of half a cake?",
         "How many pages have you read if you finish three eighths of a 120-page book?",
         "Use a quarter of a bag of rice, then a third of what remains. What fraction of the original bag is left?"
-      ]
+      ],
+      "curriculumStandard": "第三学段理解分数运算，能解释简单混合运算过程并解决实际问题。"
     },
     {
       "id": "cn:math:g6:bearings",
@@ -7216,7 +7842,7 @@
       "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六上·第二单元 位置与方向（二）",
+      "textbookRef": "人教版六上第1单元 确定位置",
       "name": "用方向、角度和距离确定位置",
       "nameEn": "Locating Places by Direction, Angle and Distance",
       "description": "从观测点按指定方向量角，用图上长度表示实际距离，并描述相对位置和行进路线。",
@@ -7229,7 +7855,8 @@
       ],
       "evidence": [
         "画出北偏东三十度方向的射线",
-        "换观测点描述另一地点的位置"
+        "换观测点描述另一地点的位置",
+        "用数对和方向距离标同一地点，更换观察点后核对路线描述"
       ],
       "subskills": [
         {
@@ -7259,12 +7886,17 @@
         {
           "id": "cn:math:g3:directions",
           "strength": "hard",
-          "reason": "确定基准方位"
+          "reason": "辨方向和返程路线"
         },
         {
           "id": "cn:math:g4:angles",
           "strength": "hard",
-          "reason": "画指定度数的角"
+          "reason": "从参照方向量出角度"
+        },
+        {
+          "id": "cn:math:g5:ordered-pairs",
+          "strength": "soft",
+          "reason": "用数对复核同一地点"
         }
       ],
       "starterPromptsZh": [
@@ -7276,7 +7908,8 @@
         "Can I locate a lighthouse exactly if I only know it is northeast of my boat?",
         "At 100 m per cm, how do you plot a tree 300 m away at 30 degrees east of north?",
         "School is 500 m from home at 20 degrees north of west. Where is home as seen from school?"
-      ]
+      ],
+      "curriculumStandard": "第三学段根据参照点、方向和距离描述位置及简单路线。"
     },
     {
       "id": "cn:math:g6:fraction-division",
@@ -7287,7 +7920,7 @@
       "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六上·第三单元 分数除法",
+      "textbookRef": "人教版六上第3单元 分数除法",
       "name": "倒数、分数除法与已知部分求整体",
       "nameEn": "Reciprocals, Fraction Division and Finding the Whole",
       "description": "从乘除互逆理解除以非零分数等于乘它的倒数，根据已知部分和对应分率求整体。",
@@ -7300,7 +7933,8 @@
       ],
       "evidence": [
         "解释零为什么没有倒数",
-        "根据已读页数及分率求书的总页数"
+        "根据已读页数及分率求书的总页数",
+        "用一条线段对照求增加量、增加后的量、反求原量三种问题"
       ],
       "subskills": [
         {
@@ -7322,6 +7956,11 @@
           "id": "cn:math:g6:fraction-division#recover-the-whole",
           "name": "反求整体",
           "nameEn": "Recover the whole"
+        },
+        {
+          "id": "cn:math:g6:fraction-division#recover-base",
+          "name": "从变化后的量反求原来的基准量",
+          "nameEn": "Recover a starting value from a fractional change"
         }
       ],
       "ageRangeStart": 11,
@@ -7342,7 +7981,8 @@
         "Why does half a liter of juice fill more than one quarter-liter cup?",
         "Two fifths of a book is 36 pages. How many pages are in the whole book?",
         "Why does dividing a positive number by two thirds give a larger result?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能解释分数除法的算理，用乘除关系解决实际问题。"
     },
     {
       "id": "cn:math:g6:ratios",
@@ -7351,9 +7991,9 @@
       "type": "CONCEPTUAL",
       "stage": "primary",
       "grade": 6,
-      "semester": 1,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版六上 / 新版六下",
+      "textbookRef": "人教版六下第1单元 比和比例关系（编者表，印本待核）",
       "name": "比的意义、化简与按比分配",
       "nameEn": "Ratios, Simplification and Sharing in a Ratio",
       "description": "用有序的比表示两个量的关系，区分比和比值，按份数分配总量。",
@@ -7414,7 +8054,8 @@
         "Will juice taste the same if I reverse the ratio of water to concentrate?",
         "Share 35 beads between red and blue in the ratio 3 to 4. How many are red?",
         "Why convert units before simplifying the ratio of one meter to forty centimeters?"
-      ]
+      ],
+      "curriculumStandard": "第三学段在情境中理解比和比例、求比值、按比例分配。"
     },
     {
       "id": "cn:math:g6:circle",
@@ -7425,7 +8066,7 @@
       "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六上·第五单元 圆",
+      "textbookRef": "人教版六上第4单元 圆·圆和扇形的认识、圆的周长",
       "name": "圆心、半径、直径与圆周长",
       "nameEn": "Circle Centers, Radii, Diameters and Circumference",
       "description": "用圆规作圆，测量周长和直径探索圆周率，区分半圆的弧长与周长。",
@@ -7435,7 +8076,8 @@
         "直径",
         "圆周率",
         "圆周长",
-        "半圆"
+        "半圆",
+        "辨识扇形"
       ],
       "evidence": [
         "通过对折找到圆心",
@@ -7461,6 +8103,11 @@
           "id": "cn:math:g6:circle#find-circumference",
           "name": "计算圆周长",
           "nameEn": "Find circumference"
+        },
+        {
+          "id": "cn:math:g6:circle#sector-parts",
+          "name": "指出圆心角、两条半径和弧围成的扇形",
+          "nameEn": "Identify a sector by its central angle, radii and arc"
         }
       ],
       "ageRangeStart": 11,
@@ -7472,9 +8119,9 @@
           "reason": "周长是边界一周的长度"
         },
         {
-          "id": "cn:math:g6:ratios",
+          "id": "cn:math:g5:decimal-division",
           "strength": "soft",
-          "reason": "用周长与直径的比认识圆周率"
+          "reason": "计算圆周长除以直径的近似值"
         }
       ],
       "starterPromptsZh": [
@@ -7486,7 +8133,8 @@
         "Why does a wheel's diameter tell me how far it rolls in one turn?",
         "A round table is 1 m across. Using 3.14 for pi, how much trim goes around it?",
         "If you cut a circle into halves, is each semicircle's perimeter half the original?"
-      ]
+      ],
+      "curriculumStandard": "第三学段会画圆，描述圆和扇形，理解周长与直径的关系及圆周率。"
     },
     {
       "id": "cn:math:g6:circle-area",
@@ -7497,7 +8145,7 @@
       "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六上·第五单元 圆",
+      "textbookRef": "人教版六上第4单元 圆·圆的面积",
       "name": "化圆为方推导圆面积与圆环面积",
       "nameEn": "Deriving Circle Area and Finding Ring Area",
       "description": "把等分的扇形交错拼排，理解拼图逐渐接近长为半周长、宽为半径的长方形，推导圆面积公式。",
@@ -7511,13 +8159,15 @@
       ],
       "evidence": [
         "指出拼图长和宽对应圆的哪些量",
-        "用外圆面积减内圆面积算出圆环面积"
+        "用外圆面积减内圆面积算出圆环面积",
+        "比较内接和外切正方形与圆的面积，核对计算中使用的是半径还是直径"
       ],
       "subskills": [
         {
           "id": "cn:math:g6:circle-area#identify-sectors",
           "name": "辨识扇形",
-          "nameEn": "Identify sectors"
+          "nameEn": "Identify sectors",
+          "focusTopicId": "cn:math:g6:circle"
         },
         {
           "id": "cn:math:g6:circle-area#trace-half-the-circumference",
@@ -7533,6 +8183,11 @@
           "id": "cn:math:g6:circle-area#subtract-concentric-disk-areas",
           "name": "求圆环面积",
           "nameEn": "Subtract concentric disk areas"
+        },
+        {
+          "id": "cn:math:g6:circle-area#estimate-circle-area",
+          "name": "数方格估计圆面积并用公式核对",
+          "nameEn": "Estimate circle area by counting squares and verify with the formula"
         }
       ],
       "ageRangeStart": 11,
@@ -7559,18 +8214,19 @@
         "What is the area of a circle of radius 3 cm using 3.14 for pi?",
         "If a circle's radius doubles, by what factors do its circumference and area change?"
       ],
-      "coursePackId": "g6-circle-area"
+      "coursePackId": "g6-circle-area",
+      "curriculumStandard": "第三学段探索圆面积公式，应用于简单问题。"
     },
     {
       "id": "cn:math:g6:percent",
       "subject": "Mathematics",
-      "domain": "NumbersAndOperations",
+      "domain": "StatisticsAndProbability",
       "type": "CONCEPTUAL",
       "stage": "primary",
       "grade": 6,
       "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六上·第六单元 百分数（一）",
+      "textbookRef": "人教版六上第5单元 百分数",
       "name": "百分数的意义、互化与增减幅度",
       "nameEn": "Percentages, Conversions and Relative Change",
       "description": "用百分数表示两个量的相对大小，明确作为比较标准的量，计算百分率与增减百分比。",
@@ -7584,7 +8240,8 @@
       ],
       "evidence": [
         "把四分之三写成小数和百分数",
-        "比较两个时期人数并指出增长率的分母"
+        "比较两个时期人数并指出增长率的分母",
+        "用两队投篮记录比较命中率，交代样本数，解释投中次数多是否一定命中率高"
       ],
       "subskills": [
         {
@@ -7606,20 +8263,25 @@
           "id": "cn:math:g6:percent#find-relative-change",
           "name": "求增减幅度",
           "nameEn": "Find relative change"
+        },
+        {
+          "id": "cn:math:g6:percent#compare-percentages",
+          "name": "解释样本量与百分率，按约定确定达标线",
+          "nameEn": "Interpret percentages against sample sizes and apply thresholds"
+        },
+        {
+          "id": "cn:math:g6:percent#recover-base",
+          "name": "根据百分率和变化后的数量反求原量",
+          "nameEn": "Recover an original value after a percentage change"
         }
       ],
       "ageRangeStart": 11,
       "ageRangeEnd": 12,
       "prerequisites": [
         {
-          "id": "cn:math:g6:ratios",
-          "strength": "hard",
-          "reason": "明确比较量和标准量"
-        },
-        {
           "id": "cn:math:g6:fraction-division",
           "strength": "hard",
-          "reason": "计算相对大小"
+          "reason": "用除法确定比较量占基准量的几分之几"
         }
       ],
       "starterPromptsZh": [
@@ -7631,7 +8293,8 @@
         "Does a higher shooting percentage always mean more baskets made?",
         "Of 40 seeds planted, 36 sprout. What percentage sprouted?",
         "Attendance rises from 80 to 100 and falls back to 80. Are the percent changes equal?"
-      ]
+      ],
+      "curriculumStandard": "第三学段把百分数放在统计与概率中，要求解释统计意义并应用数据作判断。"
     },
     {
       "id": "cn:math:g6:pie-charts",
@@ -7640,9 +8303,9 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 6,
-      "semester": 1,
+      "semester": 2,
       "track": "core",
-      "textbookRef": "传统人教版六上 / 新版六下",
+      "textbookRef": "人教版六下第2单元 扇形统计图（编者表，印本待核）",
       "name": "扇形统计图与统计图选择",
       "nameEn": "Pie Charts and Choosing Data Displays",
       "description": "用整个圆表示总体，根据扇形所占百分比读出部分与整体的关系，按目的选统计图。",
@@ -7702,7 +8365,8 @@
         "Fruit fills half of each of two pie charts. Must the weights match?",
         "A pie chart shows 25% of 40 pupils chose swimming. How many is that?",
         "Which charts show daily water use over time and the share used for each purpose?"
-      ]
+      ],
+      "curriculumStandard": "第三学段认读扇形图，理解部分与整体并按用途选图。"
     },
     {
       "id": "cn:math:g6:number-shapes",
@@ -7713,7 +8377,7 @@
       "grade": 6,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六上·第八单元 数学广角——数与形）",
+      "textbookRef": "人教版数与形拓展·新版选学册次待核",
       "name": "数形结合、数阵图与数字谜",
       "nameEn": "Dot Patterns, Number Arrays and Missing Digits",
       "description": "从方阵逐层添点发现奇数和规律，利用行列和及进位约束补出缺数。",
@@ -7774,7 +8438,8 @@
         "Why does a solid square of flowers grow by seven pots when its side goes from three to four?",
         "Each row of a square sums to 15. One row has 8 and 3. What goes in its third cell?",
         "A two-digit number plus its ones digit equals 44. Which numbers could it be?"
-      ]
+      ],
+      "curriculumStandard": "第三学段借助图示和符号解释规律，未单列数阵和进位谜题。"
     },
     {
       "id": "cn:math:g6:work-rates",
@@ -7784,11 +8449,11 @@
       "stage": "primary",
       "grade": 6,
       "semester": 1,
-      "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六上·第三单元 分数除法）",
+      "track": "core",
+      "textbookRef": "人教版六上第3单元 分数除法·合做问题，分段工程为拓展",
       "name": "工程问题与合作效率",
       "nameEn": "Work Rates and Shared Tasks",
-      "description": "把工程总量看成单位“1”，用单位时间完成的分率表示效率，按阶段累计工作量。",
+      "description": "把总工作量看成单位“1”，分别求出每天完成的分率，再合并求共同完成的时间。中途换人或分段作业可选做。",
       "keywords": [
         "工程问题",
         "工作效率",
@@ -7798,7 +8463,8 @@
       ],
       "evidence": [
         "写出单独六天完成时每天的工作量",
-        "计算先单做后合做时的剩余分率"
+        "计算先单做后合做时的剩余分率",
+        "用同一单位表示两人各自的效率，相加后求出合做时间"
       ],
       "subskills": [
         {
@@ -7814,7 +8480,8 @@
         {
           "id": "cn:math:g6:work-rates#subtract-completed-work",
           "name": "分段扣除已完成量",
-          "nameEn": "Subtract completed work"
+          "nameEn": "Subtract completed work",
+          "track": "extension"
         }
       ],
       "ageRangeStart": 11,
@@ -7840,7 +8507,8 @@
         "Why can't I add two printers' individual times to find how long they take together?",
         "Two teams need six and three days alone for a job. How long will they need together?",
         "A needs 8 days alone and B needs 4. A works for 2 days first. How many more days will both need?"
-      ]
+      ],
+      "curriculumStandard": "第三学段用分数和常见数量关系解释、解决实际问题。"
     },
     {
       "id": "cn:math:g6:mixture",
@@ -7851,7 +8519,7 @@
       "grade": 6,
       "semester": 1,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六上·第六单元 百分数（一））",
+      "textbookRef": "人教版六上第5单元 百分数的拓展",
       "name": "浓度问题与溶质守恒",
       "nameEn": "Mixture Concentrations and Solute Conservation",
       "description": "用溶质质量占溶液质量的百分比表示浓度，加水时抓住溶质不变，混合时分别累加。",
@@ -7907,7 +8575,8 @@
         "When I dilute sugar water, does the amount of sugar go down as the taste fades?",
         "How many grams of salt are in 100 g of a 12% salt solution?",
         "Mix 100 g of 10% salt solution with 200 g of 4% salt solution. What is the new concentration?"
-      ]
+      ],
+      "curriculumStandard": "第三学段理解百分数在具体情境中的意义。"
     },
     {
       "id": "cn:math:g6:trapezoid-butterfly",
@@ -7916,9 +8585,9 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 6,
-      "semester": 1,
+      "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六上·第四单元 比）",
+      "textbookRef": "人教版六下比例关系后·五上面积与比的综合拓展（编者表，印本待核）",
       "name": "梯形蝴蝶模型与等高面积比",
       "nameEn": "The Trapezoid Butterfly and Equal-Height Area Ratios",
       "description": "连接梯形两条对角线，从同底等高的三角形中减去公共部分，证明左右两翼等积，并用等高关系比较面积比。",
@@ -7948,7 +8617,8 @@
         {
           "id": "cn:math:g6:trapezoid-butterfly#convert-area-ratios-to-base-ratios",
           "name": "等高转底边比",
-          "nameEn": "Convert area ratios to base ratios"
+          "nameEn": "Convert area ratios to base ratios",
+          "track": "extension"
         }
       ],
       "ageRangeStart": 11,
@@ -7980,7 +8650,8 @@
         "The diagonals of a trapezoid form a left wing of 12 square centimeters. What is the right wing's area?",
         "Two triangles have equal heights and bases in a 3 to 5 ratio. Why are their areas in the same ratio?"
       ],
-      "coursePackId": "g6-trapezoid-butterfly"
+      "coursePackId": "g6-trapezoid-butterfly",
+      "curriculumStandard": "第三学段可综合面积和比解决问题，未单列梯形对角线模型。"
     },
     {
       "id": "cn:math:g6:negative-numbers",
@@ -7989,9 +8660,9 @@
       "type": "CONCEPTUAL",
       "stage": "primary",
       "grade": 6,
-      "semester": 2,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "传统人教版六下 / 新版六上",
+      "textbookRef": "人教版六上第3单元后 综合与实践·生活中的负数",
       "name": "负数初步与相反意义的量",
       "nameEn": "Negative Numbers and Opposite Quantities",
       "description": "选定零点和正方向，用正负数记录相反意义的量，在直线上读出相对位置。",
@@ -8005,7 +8676,8 @@
       ],
       "evidence": [
         "用正负数表示收入和支出",
-        "在标有零的直线上标出负三和正二"
+        "在标有零的直线上标出负三和正二",
+        "比较温度、海拔和收支中的零点，用图示说明跨零的温度差"
       ],
       "subskills": [
         {
@@ -8042,7 +8714,8 @@
         "Is minus three degrees warmer than minus one on a weather forecast?",
         "If east is positive, how do you record a walk of five meters west?",
         "With sea level as zero, how far apart vertically are elevations of −10 m and +6 m?"
-      ]
+      ],
+      "curriculumStandard": "第三学段在实际场景中用正负数表示意义相反的量，解释零点和符号。"
     },
     {
       "id": "cn:math:g6:discounts-tax-interest",
@@ -8051,9 +8724,9 @@
       "type": "PROCEDURAL",
       "stage": "primary",
       "grade": 6,
-      "semester": 2,
+      "semester": 1,
       "track": "core",
-      "textbookRef": "人教版六下·第二单元 百分数（二）",
+      "textbookRef": "人教版六上第5单元 百分数的应用",
       "name": "折扣、成数、税率与利率",
       "nameEn": "Discounts, Tenths, Tax Rates and Interest",
       "description": "识别原价、原产量、计税基数和本金，用百分数求折后价、增产量、税额及简单利息。",
@@ -8067,7 +8740,8 @@
       ],
       "evidence": [
         "把八五折写成原价的百分之八十五",
-        "根据给定本金年利率和年数算出单利"
+        "根据给定本金年利率和年数算出单利",
+        "比较先打九折再打八折与直接打七折的区别，指出每次的基准量"
       ],
       "subskills": [
         {
@@ -8078,12 +8752,14 @@
         {
           "id": "cn:math:g6:discounts-tax-interest#express-change-in-tenths",
           "name": "成数表示增减",
-          "nameEn": "Express change in tenths"
+          "nameEn": "Express change in tenths",
+          "track": "extension"
         },
         {
           "id": "cn:math:g6:discounts-tax-interest#calculate-tax-from-a-given-rate",
           "name": "按税率求税额",
-          "nameEn": "Calculate tax from a given rate"
+          "nameEn": "Calculate tax from a given rate",
+          "track": "extension"
         },
         {
           "id": "cn:math:g6:discounts-tax-interest#calculate-simple-interest",
@@ -8109,7 +8785,8 @@
         "When a shop charges eight tenths of the list price, do I pay 80% or save 80%?",
         "A 240-yuan bag sells for 75 percent of its original price. How much do you pay?",
         "At 2% simple interest per year on 500 yuan, how much more interest do two years earn than one?"
-      ]
+      ],
+      "curriculumStandard": "第三学段解决简单百分数问题。教学提示举出折扣、税率、利息等实例。"
     },
     {
       "id": "cn:math:g6:cylinder",
@@ -8120,7 +8797,7 @@
       "grade": 6,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版六下·第三单元 圆柱与圆锥",
+      "textbookRef": "人教版六下第3单元 圆柱与圆锥（编者表，印本待核）",
       "name": "圆柱的展开图、表面积与体积",
       "nameEn": "Cylinder Nets, Surface Area and Volume",
       "description": "沿高剪开圆柱侧面得到长方形，结合底面周长求侧面积，用底面积乘高求体积。",
@@ -8133,7 +8810,8 @@
       ],
       "evidence": [
         "画出圆柱的展开图并标出底面周长",
-        "分别算出罐头标签面积和圆柱体积"
+        "分别算出罐头标签面积和圆柱体积",
+        "展开圆柱纸盒，区分有盖、无盖及只包侧面时的用料"
       ],
       "subskills": [
         {
@@ -8150,6 +8828,16 @@
           "id": "cn:math:g6:cylinder#compute-cylinder-volume",
           "name": "计算圆柱体积",
           "nameEn": "Compute cylinder volume"
+        },
+        {
+          "id": "cn:math:g6:cylinder#total-surface-area",
+          "name": "合并侧面积和两个底面积求表面积",
+          "nameEn": "Add lateral area and both bases to find total surface area"
+        },
+        {
+          "id": "cn:math:g6:cylinder#derive-cylinder-volume",
+          "name": "把圆柱分割重排近似成长方体推导体积",
+          "nameEn": "Derive the volume by rearranging cylinder sectors"
         }
       ],
       "ageRangeStart": 11,
@@ -8175,7 +8863,8 @@
         "A label wraps once around a cylindrical can. How long is the edge that runs around the rim?",
         "Find the volume of a cylinder of radius 2 cm and height 5 cm using 3.14 for pi.",
         "Ignoring seams, how much more card does a closed cylinder need than one without a lid?"
-      ]
+      ],
+      "curriculumStandard": "第三学段识别圆柱及展开图，探索并运用表面积和体积公式。"
     },
     {
       "id": "cn:math:g6:cone",
@@ -8186,10 +8875,10 @@
       "grade": 6,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版六下·第三单元 圆柱与圆锥",
-      "name": "圆锥的体积与表面积拓展",
-      "nameEn": "Cone Volume and an Extension to Surface Area",
-      "description": "核心要求是计算圆锥体积，区分高与母线，理解圆锥体积是等底等高圆柱体积的三分之一。侧面积和表面积为拓展延伸，可把已知的侧面积与底面积相加求表面积。",
+      "textbookRef": "人教版六下第3单元 圆柱与圆锥（编者表，印本待核）",
+      "name": "圆锥的特征、高与体积",
+      "nameEn": "Cone Properties, Height and Volume",
+      "description": "找到顶点到底面的垂直高度，用等底等高的圆柱和圆锥做容积比较，探索体积关系。辨认母线和计算表面积仅作拓展。",
       "keywords": [
         "圆锥",
         "体积",
@@ -8201,15 +8890,15 @@
         "母线"
       ],
       "evidence": [
-        "指出圆锥的高与母线的区别",
+        "指出圆锥顶点到底面的垂直高度",
         "说明倒三次水装满圆柱所需的条件",
-        "把已知扇形面积与圆形底面面积相加"
+        "选做，区分母线与高，合并已知的侧面积与底面积"
       ],
       "subskills": [
         {
           "id": "cn:math:g6:cone#identify-cone-height",
-          "name": "区分圆锥的高与母线",
-          "nameEn": "Distinguish the height of a cone from its slant height"
+          "name": "辨认圆锥的垂直高度",
+          "nameEn": "Identify the perpendicular height of a cone"
         },
         {
           "id": "cn:math:g6:cone#compare-matched-volumes",
@@ -8224,7 +8913,14 @@
         {
           "id": "cn:math:g6:cone#combine-lateral-and-base-areas",
           "name": "由侧面积和底面积求表面积（拓展）",
-          "nameEn": "Extension: add lateral and base areas to find surface area"
+          "nameEn": "Extension: add lateral and base areas to find surface area",
+          "track": "extension"
+        },
+        {
+          "id": "cn:math:g6:cone#slant-height",
+          "name": "区分高与母线",
+          "nameEn": "Distinguish vertical height from slant height",
+          "track": "extension"
         }
       ],
       "ageRangeStart": 11,
@@ -8245,7 +8941,8 @@
         "Which cylinder holds exactly three full measures from a cone?",
         "Find the volume of a cone with base area 24 square centimeters and height 9 cm.",
         "A cone's curved surface unfolds to 60 square centimeters. Its base area is 20. What is its total area?"
-      ]
+      ],
+      "curriculumStandard": "第三学段认识圆锥，探索和计算体积。圆锥表面积未列为该学段要求。"
     },
     {
       "id": "cn:math:g6:proportions",
@@ -8256,10 +8953,10 @@
       "grade": 6,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版六下·第四单元 比例",
-      "name": "比例的基本性质与解比例",
-      "nameEn": "Proportions and Cross Products",
-      "description": "用两个比相等组成比例，利用内项积等于外项积求未知项并检验。",
+      "textbookRef": "人教版六下第1单元 比和比例关系（编者表，印本待核）",
+      "name": "比例的意义与求未知项",
+      "nameEn": "Understanding Proportions and Finding Missing Terms",
+      "description": "用相等比值或相同倍数关系求未知项并检验。内外项积相等的方法作为选做，正式例题待核。",
       "keywords": [
         "比例",
         "解比例",
@@ -8280,12 +8977,19 @@
         {
           "id": "cn:math:g6:proportions#identify-means-and-extremes",
           "name": "识别内外项",
-          "nameEn": "Identify means and extremes"
+          "nameEn": "Identify means and extremes",
+          "track": "extension"
         },
         {
           "id": "cn:math:g6:proportions#solve-by-cross-products",
           "name": "用积相等解比例",
-          "nameEn": "Solve by cross products"
+          "nameEn": "Solve by cross products",
+          "track": "extension"
+        },
+        {
+          "id": "cn:math:g6:proportions#use-equivalent-ratios",
+          "name": "用比值或倍数关系求未知项",
+          "nameEn": "Use equivalent ratios or scale factors to find a missing term"
         }
       ],
       "ageRangeStart": 11,
@@ -8298,13 +9002,8 @@
         },
         {
           "id": "cn:math:g5:letters",
-          "strength": "hard",
-          "reason": "用字母表示比例中的未知项"
-        },
-        {
-          "id": "cn:math:g5:equations",
           "strength": "soft",
-          "reason": "熟悉解简易方程有助于由内外项积相等求未知项"
+          "reason": "用字母表示比例中的未知项"
         }
       ],
       "starterPromptsZh": [
@@ -8316,7 +9015,8 @@
         "How can I scale up a juice recipe to a jug and keep the same taste?",
         "Do 3 to 5 and 12 to 20 form a proportion? How can you check?",
         "If 4 to 7 equals 12 to an unknown number, how can you find it?"
-      ]
+      ],
+      "curriculumStandard": "第三学段从情境理解比例和相等比值，解决简单问题。未单列形式化解比例步骤。"
     },
     {
       "id": "cn:math:g6:direct-inverse-proportion",
@@ -8327,10 +9027,10 @@
       "grade": 6,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版六下·第四单元 比例",
-      "name": "正比例、反比例与比例应用",
-      "nameEn": "Direct and Inverse Proportion",
-      "description": "正比例是2022课标小学阶段的核心要求，通过比值一定和过原点的直线图像识别正比例。反比例是传统人教版内容，也用于衔接初中函数，通过乘积一定判断反比例。",
+      "textbookRef": "人教版六下第1单元 比和比例关系、有趣的平衡（编者表，印本待核）",
+      "name": "正比例关系、图像与求值",
+      "nameEn": "Direct Proportion, Graphs and Missing Values",
+      "description": "列表求出对应量的固定比值，描点解释正比例关系和比例常数。平衡实验可观察反向变化，反比例函数留作小初衔接。",
       "keywords": [
         "正比例",
         "反比例",
@@ -8340,7 +9040,9 @@
       ],
       "evidence": [
         "从表格计算对应量的比值或积",
-        "举出同时增加却不成正比例的两种量"
+        "举出同时增加却不成正比例的两种量",
+        "用方格图表示正比例关系，解释y=kx中k的意义并互求两个量",
+        "选做，改变悬挂位置和质量，记录保持平衡时的对应数据"
       ],
       "subskills": [
         {
@@ -8351,7 +9053,8 @@
         {
           "id": "cn:math:g6:direct-inverse-proportion#check-constant-products",
           "name": "用乘积一定判断反比例（函数衔接）",
-          "nameEn": "Bridge to functions: identify inverse proportion by a constant product"
+          "nameEn": "Bridge to functions: identify inverse proportion by a constant product",
+          "track": "extension"
         },
         {
           "id": "cn:math:g6:direct-inverse-proportion#read-direct-proportion-graphs",
@@ -8362,6 +9065,17 @@
           "id": "cn:math:g6:direct-inverse-proportion#model-proportional-situations",
           "name": "列比例解决问题",
           "nameEn": "Model proportional situations"
+        },
+        {
+          "id": "cn:math:g6:direct-inverse-proportion#plot-proportion",
+          "name": "选刻度描点并解释正比例式中常数的意义",
+          "nameEn": "Plot values and explain the constant in a direct proportion"
+        },
+        {
+          "id": "cn:math:g6:direct-inverse-proportion#balance-experiment",
+          "name": "记录平衡实验中的质量与位置变化",
+          "nameEn": "Record masses and positions in a balance experiment",
+          "track": "extension"
         }
       ],
       "ageRangeStart": 11,
@@ -8379,15 +9093,16 @@
         }
       ],
       "starterPromptsZh": [
-        "骑完同一段路，平均速度加倍，用时会减半吗？",
+        "买同一种铅笔，买的支数加倍，总价也一定加倍吗？",
         "每支笔3元，买2支、4支、6支，怎样用表判断总价和数量的关系？",
         "正方形边长加倍时面积也增加，为什么不成正比例？"
       ],
       "starterPromptsEn": [
-        "If I double my average speed on the same bike route, will I halve my travel time?",
+        "If I buy twice as many identical pencils, will the total cost always double?",
         "Pens cost 3 yuan each. Make a table for 2, 4 and 6 pens. How are total price and quantity related?",
         "A square's area increases when its side doubles. Why isn't this direct proportion?"
-      ]
+      ],
+      "curriculumStandard": "第三学段认识成正比的量，能列表、作图和求值。第四学段学习反比例函数。"
     },
     {
       "id": "cn:math:g6:map-scales",
@@ -8398,7 +9113,7 @@
       "grade": 6,
       "semester": 2,
       "track": "core",
-      "textbookRef": "人教版六下·第四单元 比例",
+      "textbookRef": "人教版六下第1单元相关应用及校园平面图（编者表，印本待核）",
       "name": "比例尺与图形的放大缩小",
       "nameEn": "Map Scales and Resizing Figures",
       "description": "把图上距离与实际距离统一单位求比，按固定比例缩放图形的每条对应边。",
@@ -8415,7 +9130,8 @@
       "evidence": [
         "把数值比例尺解释为一厘米代表的实际长度",
         "按二比一画出放大后的长方形",
-        "测量操场的长和宽，选合适的比例尺画在校园平面图上"
+        "测量操场的长和宽，选合适的比例尺画在校园平面图上",
+        "按方向标画出校园多处场所，交换图纸复核两处实际距离并讨论误差"
       ],
       "subskills": [
         {
@@ -8437,6 +9153,11 @@
           "id": "cn:math:g6:map-scales#draw-campus-plan",
           "name": "按比例尺绘制校园平面图",
           "nameEn": "Draw a campus plan to scale"
+        },
+        {
+          "id": "cn:math:g6:map-scales#field-survey",
+          "name": "选定比例与方向，实测多个地点并互评",
+          "nameEn": "Choose a scale and orientation, survey several sites and review the map"
         }
       ],
       "ageRangeStart": 11,
@@ -8462,7 +9183,8 @@
         "Why can two places close together on a map take so long to walk between?",
         "On a 1 to 100,000 map, how many kilometers does 3 cm represent?",
         "If you triple both dimensions of a rectangle, what happens to its area?"
-      ]
+      ],
+      "curriculumStandard": "第三学段会用比例尺换算、缩放图形，能制定测量方案并展示和评议校园图。"
     },
     {
       "id": "cn:math:g6:pigeon",
@@ -8471,9 +9193,9 @@
       "type": "STRATEGIC",
       "stage": "primary",
       "grade": 6,
-      "semester": 2,
+      "semester": 1,
       "track": "extension",
-      "textbookRef": "传统人教版六下 / 新版六上",
+      "textbookRef": "人教版六上册末 数学广角·鸽巢问题（选学）",
       "name": "抽屉原理与最坏情况保证",
       "nameEn": "The Pigeonhole Principle and Guaranteed Counts",
       "description": "先按尽量平均的方式分配，再判断至少有一组必有多少个，区分可能与一定。",
@@ -8486,7 +9208,8 @@
       ],
       "evidence": [
         "用摆放演示五个球入四盒必有两球同盒",
-        "给出少取一个时结论不成立的例子"
+        "给出少取一个时结论不成立的例子",
+        "用小量摆放比较整除和有余数时的情形，说明为什么至少有一个抽屉达到给定数量"
       ],
       "subskills": [
         {
@@ -8528,7 +9251,8 @@
         "With three sock colors, how many socks guarantee a matching color pair without looking?",
         "Put 13 pens into four cups. How many pens must at least one cup hold?",
         "How many pupils guarantee that at least three have birthdays in the same month?"
-      ]
+      ],
+      "curriculumStandard": "第三学段能在实际问题中用推理说明结论，未要求通用抽屉原理证明。"
     },
     {
       "id": "cn:math:g6:shortest-grid-paths",
@@ -8539,7 +9263,7 @@
       "grade": 6,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六下·第四单元 比例）",
+      "textbookRef": "人教版六下拓展·联系六上确定位置与有序枚举",
       "name": "方格最短路线与枚举计数",
       "nameEn": "Counting Shortest Paths on a Grid",
       "description": "在方格路网上先确定最少步数，再用有序列举或相邻点计数相加求最短走法数。",
@@ -8594,7 +9318,8 @@
         "Is there always just one shortest walk to school along a grid of streets?",
         "On a grid you need two right steps and two up steps. How many shortest routes are there?",
         "The center crossing of a two-by-two grid closes. How many shortest corner-to-corner routes remain?"
-      ]
+      ],
+      "curriculumStandard": "第三学段描述路线和位置，未单列最短路径总数或递推方法。"
     },
     {
       "id": "cn:math:g6:profit-and-discounts",
@@ -8605,7 +9330,7 @@
       "grade": 6,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六下·第二单元 百分数（二））",
+      "textbookRef": "人教版六下选做·六上百分数的连续变化与商业应用",
       "name": "利润率、加价与连续折扣",
       "nameEn": "Profit Rates, Markups and Successive Discounts",
       "description": "区分成本、标价和售价，以成本为基准求利润率，按每一步的实际价格处理连续折扣。",
@@ -8635,7 +9360,8 @@
         {
           "id": "cn:math:g6:profit-and-discounts#combine-successive-discounts",
           "name": "合成连续折扣",
-          "nameEn": "Combine successive discounts"
+          "nameEn": "Combine successive discounts",
+          "focusTopicId": "cn:math:g6:discounts-tax-interest"
         }
       ],
       "ageRangeStart": 11,
@@ -8656,7 +9382,8 @@
         "Does a 20% markup followed by 20% off restore the original price?",
         "An item costs 80 yuan and lists at 120. What is the profit after 20% off the list price?",
         "What multiple of cost should the list price be to earn 20% on cost after a 20% discount?"
-      ]
+      ],
+      "curriculumStandard": "第三学段用百分数解释实际问题中的基准量及变化。"
     },
     {
       "id": "cn:math:g6:multi-equation",
@@ -8667,7 +9394,7 @@
       "grade": 6,
       "semester": 2,
       "track": "extension",
-      "textbookRef": "小学数学思维专题·六年级（对接人教版六下·第六单元 整理和复习）",
+      "textbookRef": "人教版小初衔接·多步方程应用（选做）",
       "name": "列方程解复杂应用题与多重关系",
       "nameEn": "Modeling Multi-Step Word Problems with Equations",
       "description": "用一个未知数表示互相关联的数量，从总量或不变关系中列方程，结合实际条件检验解。",
@@ -8680,7 +9407,8 @@
       ],
       "evidence": [
         "把两个未知数量写成含同一字母的式子",
-        "解出人数后核对票数与总价"
+        "解出人数后核对票数与总价",
+        "先画线段图尝试算术解法，再用方程表示同一关系并代回检查"
       ],
       "subskills": [
         {
@@ -8722,7 +9450,474 @@
         "Can I find each ticket count from the total count, total cost and two different ticket prices?",
         "Adult tickets cost 20 yuan and child tickets 12. Ten tickets cost 152. How many are adult tickets?",
         "Two boxes hold 84 books. After six move from A to B, A has twice as many as B. What were the starting counts?"
-      ]
+      ],
+      "curriculumStandard": "第三学段用字母表达关系。第四学段系统建方程并检查解的合理性。"
+    },
+    {
+      "id": "cn:math:g1:additive-comparison",
+      "subject": "Mathematics",
+      "domain": "EquationsAndFunctions",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 1,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版一下第六单元·数量间的加减关系",
+      "name": "比较求差、求较大或较小的量与连续两问",
+      "nameEn": "Comparing Quantities and Solving Linked Questions",
+      "description": "把两排物品对齐，找出相同部分和多出的部分。先算出相差数，再把第一问的结果用到第二问。",
+      "keywords": [
+        "比较求差",
+        "多几",
+        "少几",
+        "相差",
+        "连续两问"
+      ],
+      "evidence": [
+        "用两排圆片说明13比8多几",
+        "已知一队有9人，另一队多4人，先求另一队人数再求总人数"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g1:additive-comparison#compare",
+          "name": "对齐求相差数",
+          "nameEn": "Compare matched quantities"
+        },
+        {
+          "id": "cn:math:g1:additive-comparison#recover-quantity",
+          "name": "已知差求较大或较小的量",
+          "nameEn": "Find either quantity from a difference"
+        },
+        {
+          "id": "cn:math:g1:additive-comparison#link-results",
+          "name": "用第一问的结果回答第二问",
+          "nameEn": "Use one result in the next question"
+        }
+      ],
+      "ageRangeStart": 6,
+      "ageRangeEnd": 7,
+      "prerequisites": [
+        {
+          "id": "cn:math:g1:count-and-compare",
+          "strength": "hard",
+          "reason": "把两组物品配对找出相差部分"
+        },
+        {
+          "id": "cn:math:g1:mental-sums-to-100",
+          "strength": "hard",
+          "reason": "用加减法求相差数或两组总数"
+        }
+      ],
+      "starterPromptsZh": [
+        "把两条彩带的一头对齐，怎样看出长的多出多少？",
+        "小明有12张卡片，小红比他少5张。小红有几张？",
+        "甲盒有8颗珠子，乙盒多3颗。先求乙盒有几颗，再求两盒一共有几颗。"
+      ],
+      "starterPromptsEn": [
+        "How can I line up two ribbons to see how much longer one is?",
+        "Ming has 12 cards and Hong has 5 fewer. How many does Hong have?",
+        "Box A has 8 beads and B has 3 more. How many are in B, and how many are there altogether?"
+      ],
+      "curriculumStandard": "第一学段用加减法比较数量，解释实际问题中每一步求出的量。"
+    },
+    {
+      "id": "cn:math:g2:cardinal-directions",
+      "subject": "Mathematics",
+      "domain": "PlaneGeometry",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 2,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版二上·校园小导游",
+      "name": "东南西北与校园导览",
+      "nameEn": "Cardinal Directions on a School Walk",
+      "description": "站在固定地点，借一个已知方向辨出另外三方。画出方向标，沿实际路线说清每一段朝哪边走。",
+      "keywords": [
+        "东南西北",
+        "四个方向",
+        "校园小导游",
+        "方向标",
+        "参照点",
+        "辨认东南西北四个基本方向"
+      ],
+      "evidence": [
+        "面向北指出东、西、南",
+        "以校门为起点标出教室位置，请同伴按描述找到教室"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g2:cardinal-directions#orient",
+          "name": "由一方确定另外三方",
+          "nameEn": "Use one direction to find the other three"
+        },
+        {
+          "id": "cn:math:g2:cardinal-directions#locate",
+          "name": "按参照点标出实地位置",
+          "nameEn": "Mark locations from a reference point"
+        },
+        {
+          "id": "cn:math:g2:cardinal-directions#guide",
+          "name": "口述并核对路线",
+          "nameEn": "Describe and check a route"
+        }
+      ],
+      "ageRangeStart": 7,
+      "ageRangeEnd": 8,
+      "prerequisites": [
+        {
+          "id": "cn:math:g1:position",
+          "strength": "hard",
+          "reason": "明确观察者站的位置和面朝的方向"
+        }
+      ],
+      "starterPromptsZh": [
+        "站在校门口面向北，怎样告诉同伴东边在哪儿？",
+        "操场在教学楼的南面，教学楼在操场的哪面？",
+        "从校门先向东再向北到图书馆，回去要按什么顺序走？"
+      ],
+      "starterPromptsEn": [
+        "At the school gate facing north, how can I point east?",
+        "If the field is south of the classrooms, where are the classrooms from the field?",
+        "I went east and then north to the library. Which directions take me back?"
+      ],
+      "curriculumStandard": "第一学段从已知方向辨认东南西北，结合实地观察说明位置。"
+    },
+    {
+      "id": "cn:math:g3:number-codes",
+      "subject": "Mathematics",
+      "domain": "MathThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 3,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版三上第四单元后·数字编码",
+      "name": "解读、设计与检验数字编码",
+      "nameEn": "Reading and Designing Number Codes",
+      "description": "按约定把年级、班级、序号分段表示。约定每段位数并补零，核对同一编号是否会表示两个对象。",
+      "keywords": [
+        "数字编码",
+        "学号",
+        "日期编码",
+        "补零",
+        "查重",
+        "用数字编码表示日期"
+      ],
+      "evidence": [
+        "按年、月、日分段读出活动日期",
+        "给虚构班级编学号，用相邻班级和同序号同学检验重号"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g3:number-codes#read",
+          "name": "分段读出编码信息",
+          "nameEn": "Read the fields of a code"
+        },
+        {
+          "id": "cn:math:g3:number-codes#design",
+          "name": "设计定长编码并补零",
+          "nameEn": "Design fixed-width fields with leading zeros"
+        },
+        {
+          "id": "cn:math:g3:number-codes#check",
+          "name": "检验重号和歧义",
+          "nameEn": "Check for duplicates and ambiguity"
+        }
+      ],
+      "ageRangeStart": 8,
+      "ageRangeEnd": 9,
+      "prerequisites": [
+        {
+          "id": "cn:math:g2:thousands",
+          "strength": "hard",
+          "reason": "理解每一位数字所处的位置和0的作用"
+        }
+      ],
+      "starterPromptsZh": [
+        "图书馆给每本书编号，怎样从编号里读出书架号？",
+        "两位数表示班级，两位数表示序号，3班7号怎么写？",
+        "1班23号和12班3号都写成123，怎样改规则才能分清？"
+      ],
+      "starterPromptsEn": [
+        "How could a book code tell me its shelf number?",
+        "How do I encode class 3, number 7 using two digits for each part?",
+        "Class 1 number 23 and class 12 number 3 both become 123. How could we change the rule?"
+      ],
+      "curriculumStandard": "第二学段能读出编码中数字所表示的特征，制定并说明简单的编码规则。"
+    },
+    {
+      "id": "cn:math:g4:triangle-classification",
+      "subject": "Mathematics",
+      "domain": "PlaneGeometry",
+      "type": "CONCEPTUAL",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版四下第3单元 三角形（编者表，印本待核）",
+      "name": "按角和按边给三角形分类",
+      "nameEn": "Classifying Triangles by Angles and Sides",
+      "description": "用最大角辨认锐角、直角和钝角三角形，再按相等的边分组。两种分法可以同时描述一个三角形。",
+      "keywords": [
+        "三角形分类",
+        "锐角三角形",
+        "等腰三角形",
+        "等边三角形",
+        "直角三角形",
+        "按边角分类",
+        "按边分类",
+        "按角分类",
+        "按边和角分类"
+      ],
+      "evidence": [
+        "量出最大角，说明为什么只看一个锐角不够",
+        "找出两条等长边，并说明一个三角形能否同时为等腰三角形和直角三角形"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g4:triangle-classification#angles",
+          "name": "根据最大角分类",
+          "nameEn": "Classify by the largest angle"
+        },
+        {
+          "id": "cn:math:g4:triangle-classification#sides",
+          "name": "按边长是否相等分类",
+          "nameEn": "Classify by equal sides"
+        },
+        {
+          "id": "cn:math:g4:triangle-classification#combine",
+          "name": "用两种标准描述同一图形",
+          "nameEn": "Combine the two classifications"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:math:g4:angles",
+          "strength": "hard",
+          "reason": "比较最大角与直角的大小"
+        },
+        {
+          "id": "cn:math:g2:measuring-length",
+          "strength": "hard",
+          "reason": "测量并比较三边的长度"
+        }
+      ],
+      "starterPromptsZh": [
+        "看到三角板的一个锐角，就知道它是哪种三角形了吗？",
+        "三条边分别长5、5、6厘米，按边分是哪一类？",
+        "用两条同样长的直角边画三角形，按角和按边分别怎么分？"
+      ],
+      "starterPromptsEn": [
+        "Does seeing an acute angle tell me what type of triangle I have?",
+        "How would you classify a triangle with sides of 5, 5 and 6 cm?",
+        "Draw a right triangle with equal legs. How do its angles and its sides classify it?"
+      ],
+      "curriculumStandard": "第二学段按角、按边分别对三角形分类，第三学段再探究三边关系和内角和。"
+    },
+    {
+      "id": "cn:math:g4:day-trip",
+      "subject": "Mathematics",
+      "domain": "MathThinking",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 4,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版四下综合与实践·制订旅游计划（编者表，印本待核）",
+      "name": "一日游的路线、时间与预算",
+      "nameEn": "Planning a Day Trip on a Budget",
+      "description": "根据开放时段、车程和票价比较两条路线，列出时间表与费用，交换检查是否满足约定。",
+      "keywords": [
+        "旅游计划",
+        "一日游",
+        "路线",
+        "预算",
+        "时间表"
+      ],
+      "evidence": [
+        "从票价表和时刻表中选出同一天适用的数据",
+        "把往返车程、参观时间和门票列成表，并按预算调整路线"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g4:day-trip#choose-data",
+          "name": "筛选交通和票价信息",
+          "nameEn": "Select timetable and price data"
+        },
+        {
+          "id": "cn:math:g4:day-trip#schedule",
+          "name": "核算行程与总费用",
+          "nameEn": "Check times and total cost"
+        },
+        {
+          "id": "cn:math:g4:day-trip#compare",
+          "name": "比较并调整备选方案",
+          "nameEn": "Compare and revise plans"
+        }
+      ],
+      "ageRangeStart": 9,
+      "ageRangeEnd": 10,
+      "prerequisites": [
+        {
+          "id": "cn:math:g3:calendar",
+          "strength": "hard",
+          "reason": "对照时刻表求往返时间"
+        },
+        {
+          "id": "cn:math:g4:rates",
+          "strength": "hard",
+          "reason": "按人数计算交通费和票价"
+        }
+      ],
+      "starterPromptsZh": [
+        "几个景点开放时间不同，怎样选游览顺序？",
+        "9时出发，单程40分钟，参观2小时，原路返回最早几点到？",
+        "每人车费16元、门票22元，三人带100元够吗？门票打包买60元呢？"
+      ],
+      "starterPromptsEn": [
+        "How can we visit places with different opening hours?",
+        "Leaving at 9, we travel 40 minutes each way and visit for two hours. When can we be back?",
+        "Fares are 16 yuan and tickets 22 yuan per person. Is 100 enough for three people? What if tickets cost 60 in total?"
+      ],
+      "curriculumStandard": "第二学段在时间、交通、费用等实际限制下选取数据、制订计划并说明选择。"
+    },
+    {
+      "id": "cn:math:g6:water-survey",
+      "subject": "Mathematics",
+      "domain": "StatisticsAndProbability",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 1,
+      "track": "core",
+      "textbookRef": "人教版六上第五单元后·水是生命之源",
+      "name": "用水调查、节水方案与复测",
+      "nameEn": "Measuring Water Use and Testing a Conservation Plan",
+      "description": "记录相同时间段内的用水量，核对单位与人数，比较实施节水措施前后的数据并说明判断的局限。",
+      "keywords": [
+        "用水调查",
+        "节水方案",
+        "复测",
+        "用水量",
+        "水是生命之源"
+      ],
+      "evidence": [
+        "记录水表起止读数与人数，说明数据来源",
+        "比较两周人均用水量，计算变化百分比并说明其他可能影响"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g6:water-survey#measure",
+          "name": "设计测量并记录用水量",
+          "nameEn": "Plan and record water measurements"
+        },
+        {
+          "id": "cn:math:g6:water-survey#normalize",
+          "name": "按相同口径比较变化率",
+          "nameEn": "Compare percentage changes on a consistent basis"
+        },
+        {
+          "id": "cn:math:g6:water-survey#verify",
+          "name": "实施方案并复测说明效果",
+          "nameEn": "Test a plan and explain the outcome"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:math:g5:line-charts",
+          "strength": "hard",
+          "reason": "用折线图展示测量值的变化"
+        },
+        {
+          "id": "cn:math:g6:percent",
+          "strength": "hard",
+          "reason": "确定基准量并比较变化百分比"
+        }
+      ],
+      "starterPromptsZh": [
+        "两家的用水总量不同，怎样比较才公平？",
+        "两周人数相同，用水从500升降到425升，少了百分之几？",
+        "换了节水龙头后正好有人出差，能把用水下降全算作龙头的功劳吗？"
+      ],
+      "starterPromptsEn": [
+        "How can we compare water use fairly between two households?",
+        "With the same number of people, water use fell from 500 to 425 litres. What was the percentage decrease?",
+        "If someone was away after we installed a new tap, can all the savings be credited to the tap?"
+      ],
+      "curriculumStandard": "第三学段采集并比较用水数据，用百分数说明节水方案的实际效果。"
+    },
+    {
+      "id": "cn:math:g6:lunch-survey",
+      "subject": "Mathematics",
+      "domain": "StatisticsAndProbability",
+      "type": "STRATEGIC",
+      "stage": "primary",
+      "grade": 6,
+      "semester": 2,
+      "track": "core",
+      "textbookRef": "人教版六下第2单元后·营养午餐（编者表，印本待核）",
+      "name": "午餐调查、统计与一周菜单比较",
+      "nameEn": "Lunch Surveys and Comparing Weekly Menus",
+      "description": "依据题目给的营养数据和标准整理备选菜单，用百分数和扇形统计图呈现调查结果，再比较两份一周方案。",
+      "keywords": [
+        "营养午餐",
+        "一周菜单",
+        "调查",
+        "百分数",
+        "扇形图",
+        "读图比较营养午餐方案"
+      ],
+      "evidence": [
+        "核对题设标准与表中每份的单位",
+        "用扇形统计图表示选择比例，说明如何按两项给定标准改进一周菜单"
+      ],
+      "subskills": [
+        {
+          "id": "cn:math:g6:lunch-survey#check-data",
+          "name": "按题设标准核对数据与单位",
+          "nameEn": "Check units and supplied criteria"
+        },
+        {
+          "id": "cn:math:g6:lunch-survey#show-results",
+          "name": "用扇形图表示调查结果",
+          "nameEn": "Show survey results in a pie chart"
+        },
+        {
+          "id": "cn:math:g6:lunch-survey#evaluate",
+          "name": "比较并评议一周菜单",
+          "nameEn": "Evaluate alternative weekly menus"
+        }
+      ],
+      "ageRangeStart": 11,
+      "ageRangeEnd": 12,
+      "prerequisites": [
+        {
+          "id": "cn:math:g6:pie-charts",
+          "strength": "hard",
+          "reason": "用扇形图表达调查中的部分与整体"
+        },
+        {
+          "id": "cn:math:g4:mean-and-grouped-bars",
+          "strength": "soft",
+          "reason": "读懂不同方案的分组数据"
+        }
+      ],
+      "starterPromptsZh": [
+        "同学最喜欢的午餐符合题目给的两项标准吗？",
+        "40人中有16人选菜单甲，扇形图上所占比例是多少？",
+        "两组调查人数不同，如何比较选择比例，再根据给定标准修改一周菜单？"
+      ],
+      "starterPromptsEn": [
+        "Does the most popular lunch meet both criteria in the problem?",
+        "If 16 out of 40 choose menu A, what percentage does it occupy on a pie chart?",
+        "How can we compare two groups of different sizes and use the given criteria to revise a weekly menu?"
+      ],
+      "curriculumStandard": "第三学段依据给定标准和调查数据，用百分数与统计图比较备选方案。"
     }
   ]
 }

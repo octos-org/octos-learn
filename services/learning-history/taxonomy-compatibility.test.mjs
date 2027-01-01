@@ -144,6 +144,7 @@ function deliveryFixture(t) {
   return { store, repeat, save };
 }
 
+const priorPackSplit = "8eb349d45c8ce901f53027cb04a407c09bd0f4dfb718964412477be660f095a6";
 const priorCnK12 = "1ff60d445425bf60ab0e5b4cafaef499b596bf1ca010168c25034ff864a4cd5e";
 
 test("pre-decoupling CN-K12 playback still appears in history, run coverage and the Star Atlas", t => {
@@ -158,6 +159,30 @@ test("pre-decoupling CN-K12 playback still appears in history, run coverage and 
   save(TOPIC_TAXONOMY.catalog_sha256, 4, []);
   assert.deepEqual(queryLearningMap(store, owner).topics, []);
   assert.equal(queryTopic(store, owner, slope, { analysis_through: cursor }).automatic.counts.played_beats, 1);
+});
+
+test("grade changes preserve prior playback evidence, without awarding mastery or unrelated topics", t => {
+  const { store, save } = deliveryFixture(t);
+  const seconds = "cn:math:g3:seconds";
+  const cursor = save(priorPackSplit, 2, [seconds, disabled, "cn:math:g3:removed"]);
+  const map = () => queryLearningMap(store, owner).topics.map(row => [row.topic_id, row.state, row.evidence.played_beats]);
+  assert.deepEqual(map(), [[seconds, "explored", 1]]);
+  assert.deepEqual(queryRunCoverage(store, owner, "run").automatic_topics.map(row => row.topic_id), [seconds]);
+  assert.equal(queryTopic(store, owner, seconds).automatic.counts.played_beats, 1);
+  save(TOPIC_TAXONOMY.catalog_sha256, 3, []);
+  assert.deepEqual(map(), []);
+  assert.equal(queryTopic(store, owner, seconds, { analysis_through: cursor }).automatic.counts.played_beats, 1);
+});
+
+test("pending material is refreshed once when its historical catalog no longer matches Coach", t => {
+  const { store } = deliveryFixture(t);
+  const analysis = new TopicAnalysisStore(store);
+  store.db.prepare("UPDATE topic_analysis_jobs SET taxonomy_sha256=?,input_json=?")
+    .run(priorPackSplit, JSON.stringify({ taxonomy: { catalog_sha256: priorPackSplit } }));
+  analysis.seed(owner);
+  const { tasks } = analysis.claim(owner);
+  assert.equal(tasks[0].input.taxonomy.catalog_sha256, TOPIC_TAXONOMY.catalog_sha256);
+  assert.equal(store.db.prepare("SELECT COUNT(*) AS n FROM topic_analysis_jobs").get().n, 1);
 });
 
 test("compatible analysis jobs survive backfill and share the current revision sequence", t => {
@@ -213,8 +238,8 @@ test("a native result supersedes even a higher legacy revision, with replay at p
   assert.deepEqual(queryRunCoverage(store, owner, "run").automatic_topics.map(t => t.topic_id), [slope]);
   for (const id of [slope, old]) {
     const automatic = queryTopic(store, owner, id).automatic;
-    assert.deepEqual(automatic.taxonomy.subjects, { Mathematics: 245 });
-    assert.equal(automatic.taxonomy.topic_count, 245);
+    assert.deepEqual(automatic.taxonomy.subjects, { Mathematics: TOPIC_TAXONOMY.subjects.Mathematics });
+    assert.equal(automatic.taxonomy.topic_count, TOPIC_TAXONOMY.enabled_topic_count);
     assert.equal(automatic.taxonomy.commit, TOPIC_TAXONOMY.commit);
     assert.equal(automatic.taxonomy.catalog_sha256, TOPIC_TAXONOMY.catalog_sha256);
     assert.equal(automatic.counts.played_beats, 1);

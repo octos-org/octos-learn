@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Clock3, Headphones, SlidersHorizontal } from "lucide-react";
 import { tr } from "@/i18n";
+import { useLocale } from "@/i18n/use-locale";
 import { portraitAsset } from "./teachers/teacher-portrait-state";
 import { TEACHERS, useSelectedTeacher } from "./teachers/teachers";
+import { CourseDetailsButton } from "./course-pack/course-details";
+import { isReviewedPack } from "./course-pack/course-objectives";
 import {
   courseLink, gradeLabel, gradeNames, gradeOf, normalizeSubject, type CoursePackCatalogEntry, type GradeStage,
 } from "./course-pack/course-pack-catalog";
@@ -40,6 +43,36 @@ function filterLabels() {
   return { stages, subjects };
 }
 
+/** Move focus without committing a new teacher or filter until Enter is pressed. */
+function moveChoice(event: KeyboardEvent<HTMLElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const choice = event.target;
+  if (!(choice instanceof HTMLElement) || !event.currentTarget.contains(choice)) return;
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    const rows = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("#showcase-title, [role='group']"));
+    const row = rows.findIndex(item => item.contains(choice));
+    if (row === -1) return;
+    const next = row + (event.key === "ArrowDown" ? 1 : -1);
+    const target = next === rows.length
+      ? event.currentTarget.querySelector<HTMLElement>(".showcase-grid .course-collection-card, .showcase-grid .course-launcher-start")
+      : rows[next]?.querySelector<HTMLElement>("button[aria-pressed='true']") ?? rows[next];
+    if (target) {
+      event.preventDefault();
+      target.focus();
+    }
+    return;
+  }
+  if (!(choice instanceof HTMLButtonElement)) return;
+  const group = choice.closest('[role="group"]');
+  if (!group) return;
+  const options = Array.from(group.querySelectorAll("button"));
+  const index = options.indexOf(choice);
+  const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: options.length - 1 }[event.key];
+  if (next === undefined || !options[next]) return;
+  event.preventDefault();
+  options[next].focus();
+}
+
 export function CourseShowcase({ packs, filterBy, children }: {
   packs: CoursePackCatalogEntry[];
   filterBy: "subject" | "topic";
@@ -74,8 +107,11 @@ export function CourseShowcase({ packs, filterBy, children }: {
         <button type="button" key={key} aria-pressed={selected === key} onClick={() => change(key)}>{name}</button>)}
     </div>;
   }
-  return <section className="showcase" aria-labelledby="showcase-title">
-    <h2 id="showcase-title">{tr("互动精品课")}</h2>
+  return <section className="showcase" aria-labelledby="showcase-title" onKeyDown={moveChoice}>
+    <div className="showcase-heading">
+      <h2 id="showcase-title" tabIndex={-1}>{tr("互动精品课")}</h2>
+      <span aria-live="polite">{visible.length} / {packs.length} {tr("节课")}</span>
+    </div>
     <CourseTeacherPicker />
     <div className="showcase-options">
       {filters(tr("学段"), Object.entries(stages).filter(([key]) => !byTopic || key !== "general"),
@@ -89,6 +125,7 @@ export function CourseShowcase({ packs, filterBy, children }: {
 }
 
 export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
+  useLocale();
   const { stages, subjects } = filterLabels();
   function metadata(pack: CoursePackCatalogEntry) {
     const level = gradeLabel(pack) ?? stages[stageOf(pack)];
@@ -99,9 +136,14 @@ export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
       {pack.featured && <span className="showcase-featured">{tr("热门")}</span>}
     </div>;
   }
-  return <CourseShowcase packs={packs} filterBy="subject">
-    {visible => <div className="showcase-grid">
-      {visible.map(pack => <Link className="course-collection-card" key={pack.packId} to={courseLink(pack)}>
+  function card(pack: CoursePackCatalogEntry) {
+    const reviewed = isReviewedPack(pack.packId);
+    const offline = pack.capabilities.offlineNarration && <span className="showcase-offline">
+      <Headphones size={15} aria-hidden="true" />{tr("可离线试听")}
+    </span>;
+    const start = <>{tr("开始互动")} <ArrowRight size={16} aria-hidden="true" /></>;
+    return <article key={pack.packId} className={reviewed ? "showcase-lesson has-details" : "showcase-lesson"}>
+      <Link className="course-collection-card" to={courseLink(pack)}>
         <img src={pack.thumbnailUrl} loading="lazy" alt="" />
         <div className="course-launcher-card-body">
           {metadata(pack)}
@@ -111,15 +153,20 @@ export function GuestShowcase({ packs }: { packs: CoursePackCatalogEntry[] }) {
             <span><Clock3 size={14} aria-hidden="true" />{pack.durationMinutes ?? Math.ceil(pack.durationSeconds / 60)} {tr("分钟")}</span>
             {(pack.hasInteractiveWidget ?? pack.capabilities.interactiveWhiteboard) &&
               <span><SlidersHorizontal size={14} aria-hidden="true" />{tr("互动微件")}</span>}
+            {reviewed && offline}
           </div>
           <div className="course-launcher-card-footer course-launcher-actions">
-            {pack.capabilities.offlineNarration && <span className="showcase-offline">
-              <Headphones size={15} aria-hidden="true" />{tr("可离线试听")}
-            </span>}
-            <span className="course-launcher-start">{tr("开始互动")} <ArrowRight size={16} aria-hidden="true" /></span>
+            {!reviewed && offline}
+            <span className="course-launcher-start">{start}</span>
           </div>
         </div>
-      </Link>)}
-    </div>}
+      </Link>
+      <CourseDetailsButton entry={pack} action={
+        <Link className="course-launcher-start" to={courseLink(pack)}>{start}</Link>
+      } />
+    </article>;
+  }
+  return <CourseShowcase packs={packs} filterBy="subject">
+    {visible => <div className="showcase-grid">{visible.map(card)}</div>}
   </CourseShowcase>;
 }

@@ -1,9 +1,9 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeAuthoringLesson } from "octos-lesson-language";
-import { BrowserLessonSession } from "octos-lesson-language/web-runtime";
+import { BrowserLessonSession, type TeachingStep } from "octos-lesson-language/web-runtime";
 import { componentControlPlans } from "./component-control-plans";
-import { plannedControlHeights, stepPlanningEnabled, useInkLayout, usePlanningScreen, type PlanningScreen } from "./step-planning";
+import { plannedControlHeights, stepPlanningEnabled, useInkLayout, usePlanningScreen, withComparisons, type PlanningScreen } from "./step-planning";
 
 const stored = vi.hoisted(() => new Set<string>());
 vi.mock("../learning-document-store", () => ({ hasStoredInk: (key: string) => stored.has(key) }));
@@ -83,5 +83,32 @@ describe("whole-Step planning in Learn", () => {
     const [plan] = componentControlPlans(steps[0].end, topic, regionId, () => false);
     expect(plan.height).toBeGreaterThan(0);
     expect(plannedControlHeights(steps, [topic], () => regionId)).toEqual({ [regionId]: { [plan.nodeId]: plan.height } });
+    // Put away, they take no room in the plan either, unless practice will be done with them.
+    const room = (docked: (nodeId: string) => boolean) => plannedControlHeights(steps, [topic], () => regionId, docked);
+    expect(room(() => false)).toEqual({ [regionId]: {} });
+    expect(room((nodeId) => nodeId === plan.nodeId)).toEqual({ [regionId]: { [plan.nodeId]: plan.height } });
+  });
+
+  it("asks for the picture a new one is compared with, as context, and changes nothing else", () => {
+    const node = (component?: string) => ({ content: component ? { component } : {} });
+    const step = (types: Record<string, string | undefined>, beats: TeachingStep["beats"]) => ({
+      id: "s", regionId: "r", created: Object.keys(types), beats, states: [],
+      end: { nodes: Object.fromEntries(Object.entries(types).map(([id, type]) => [id, node(type)])) },
+    } as unknown as TeachingStep);
+    const beat = (id: string, visuals: string[], cards: string[] = []) => ({ id, visuals, cards });
+    const bars = "shared/bar_chart@1";
+    const charts = step({ week: bars, fortnight: bars, note: undefined },
+      [beat("1", ["week"]), beat("2", ["fortnight"]), beat("3", ["fortnight"], ["note"])]);
+    const shaped = withComparisons([charts]);
+    expect(shaped[0]!.beats).toEqual([charts.beats[0], charts.beats[1],
+      { id: "3", visuals: ["week", "fortnight"], cards: ["fortnight", "note"], implied: true }]);
+    expect(withComparisons([charts])[0]).toBe(shaped[0]);
+    // Another type of picture, one already written about, and a picture on its own are no comparison.
+    for (const other of [
+      step({ dots: "math/equal_groups@1", line: "math/number_line_steps@1", eq: undefined }, [beat("1", ["dots"]), beat("2", ["line"], ["eq"])]),
+      step({ a: bars, b: bars, x: undefined, y: undefined }, [beat("1", ["a"], ["x"]), beat("2", ["b"], ["y"])]),
+      step({ a: bars, x: undefined }, [beat("1", ["a"]), beat("2", ["a"], ["x"])]),
+      step({ a: undefined, b: undefined, x: undefined }, [beat("1", ["a"]), beat("2", ["b"], ["x"])]),
+    ]) expect(withComparisons([other])[0]).toBe(other);
   });
 });

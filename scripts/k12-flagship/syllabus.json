@@ -1,14 +1,14 @@
 [
   {
     "packId": "g3-seconds",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 1,
     "title": "秒的认识与跨时段计时：先凑整分整时不出错",
     "description": "跟着秒针跨过12，分两段算出一共过了多少秒。",
     "locale": "zh-CN",
     "subject": "math",
-    "grade": "grade-3",
-    "gradeLabel": "三年级",
+    "grade": "grade-2",
+    "gradeLabel": "二年级",
     "gradeStage": "primary",
     "topicCategory": "数与代数",
     "topics": [
@@ -39,7 +39,7 @@
   },
   {
     "packId": "g3-metric",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 3,
     "title": "毫米、分米、千米：相邻十倍阶梯与千米特例",
     "description": "用尺子数十小格，再到跑道上看看一千米有多远。",
@@ -58,10 +58,10 @@
   },
   {
     "packId": "g3-tonnes",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "order": 4,
     "title": "吨与货车装车实验：1吨＝1000千克与满载方案",
-    "description": "把不同重量的货物装上车，想办法刚好装满一吨。",
+    "description": "限重 3 吨的货车，能一次运走两批各 1600 千克的货吗？",
     "locale": "zh-CN",
     "subject": "math",
     "grade": "grade-3",
@@ -73,18 +73,18 @@
       "质量换算"
     ],
     "featured": false,
-    "learnerRequest": "用条形图表示货车的1吨载重，让我试着组合250千克和500千克的货箱，算出剩余载重，找出几种刚好装满的方案。"
+    "learnerRequest": "先称20袋各50千克的大米，看看一吨有多重。再判断限重3吨的车能否一次运走两批各1600千克的货，最后用3吨和2吨的车找出刚好装满8吨煤的方案。"
   },
   {
     "packId": "g3-long-sums",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 5,
     "title": "403减158怎么借？隔零退位一眼看穿",
     "description": "十位是零，个位不够减，拆开一个百看看怎么退位。",
     "locale": "zh-CN",
     "subject": "math",
-    "grade": "grade-3",
-    "gradeLabel": "三年级",
+    "grade": "grade-2",
+    "gradeLabel": "二年级",
     "gradeStage": "primary",
     "topicCategory": "数与代数",
     "topics": [
@@ -96,14 +96,14 @@
   },
   {
     "packId": "g3-multiplicative-comparison",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "order": 6,
     "title": "认识“倍”：先圈1份，再数有几份",
     "description": "把两颗珠子圈成一份，看看六颗里面有几份。",
     "locale": "zh-CN",
     "subject": "math",
-    "grade": "grade-3",
-    "gradeLabel": "三年级",
+    "grade": "grade-2",
+    "gradeLabel": "二年级",
     "gradeStage": "primary",
     "topicCategory": "数与代数",
     "topics": [
@@ -115,7 +115,7 @@
   },
   {
     "packId": "g3-single-product",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 7,
     "title": "多位数乘一位数：0在中间和末尾，结果差在哪",
     "description": "把零换个位置，比一比两道乘法里进位去了哪一位。",
@@ -153,7 +153,7 @@
   },
   {
     "packId": "g3-fractions",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 9,
     "title": "认识分数：平均分、比大小与简单加减",
     "description": "把同样大的饼分成两份和四份，看看哪一块大。",
@@ -209,14 +209,14 @@
   },
   {
     "packId": "g3-directions",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 12,
     "title": "八个方向与路线图：换个位置看，方向会怎样变？",
-    "description": "站在学校找公园，再站在公园找学校，看看方向怎么变。",
+    "description": "从校门走到图书馆，原路返回时方向怎样变？",
     "locale": "zh-CN",
     "subject": "math",
-    "grade": "grade-3",
-    "gradeLabel": "三年级",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
     "gradeStage": "primary",
     "topicCategory": "几何模型",
     "topics": [
@@ -228,10 +228,10 @@
   },
   {
     "packId": "g3-single-division",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 13,
     "title": "一位数除多位数：商中间的0为什么不能丢",
-    "description": "把六百零九分成三份，看看商的十位该写什么。",
+    "description": "把 216 块积木平均分给两个班，商的十位为什么要写 0？",
     "locale": "zh-CN",
     "subject": "math",
     "grade": "grade-3",
@@ -247,7 +247,7 @@
   },
   {
     "packId": "g3-double-table",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 14,
     "title": "复式统计表：两表一键合体，一眼比高低",
     "description": "把两个班的统计表拼在一起，找出同一项目相差几人。",
@@ -266,14 +266,14 @@
   },
   {
     "packId": "g3-two-product",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 15,
     "title": "两位数乘两位数：竖式第二行为什么要错一位",
     "description": "把十二行方格拆成十行和两行，看看竖式第二行算的是什么。",
     "locale": "zh-CN",
     "subject": "math",
-    "grade": "grade-3",
-    "gradeLabel": "三年级",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
     "gradeStage": "primary",
     "topicCategory": "数与代数",
     "topics": [
@@ -285,7 +285,7 @@
   },
   {
     "packId": "g3-area",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 16,
     "title": "面积与平方换算：1平方分米里能铺多少个小方格？",
     "description": "用一平方厘米的小方格铺满一平方分米，数数一共用了多少格。",
@@ -304,7 +304,7 @@
   },
   {
     "packId": "g3-rect-area",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "order": 17,
     "title": "长方形和正方形面积：每行铺几个 × 一共几行",
     "description": "用小方砖铺满长方形，试试不逐块数也能算出总数。",
@@ -323,7 +323,7 @@
   },
   {
     "packId": "g3-calendar",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "order": 18,
     "title": "年月日、闰年与24时计时法：双圈钟与闰年检验仪",
     "description": "转动双圈钟读出下午的时刻，再翻翻不同年份的二月。",
@@ -342,10 +342,10 @@
   },
   {
     "packId": "g3-tenths",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "order": 19,
     "title": "一位小数：米尺十等分、比大小与对齐加减",
-    "description": "把一米分成十格，用两段彩带比长短、算总长。",
+    "description": "把一米分成十等份，再用元和角看懂小数加减为什么要对齐。",
     "locale": "zh-CN",
     "subject": "math",
     "grade": "grade-3",
@@ -361,10 +361,10 @@
   },
   {
     "packId": "g3-outfits",
-    "version": "1.0.0",
+    "version": "1.0.2",
     "order": 20,
     "title": "分步搭配与有序枚举：怎么配才不重不漏",
-    "description": "三件上衣和两条裤子，怎样把每种穿法都找出来？",
+    "description": "三件上衣和四条裤子，怎样把每种穿法都找出来？",
     "locale": "zh-CN",
     "subject": "math",
     "grade": "grade-3",
@@ -416,9 +416,389 @@
     "learnerRequest": "请用带箭头的运算图表示一个数先加4再乘2得到18。让我倒着走，先除以2再减4，找到起点后顺算检验。"
   },
   {
-    "packId": "g4-chicken-rabbit",
-    "version": "1.0.0",
+    "packId": "g4-large-numbers",
+    "version": "1.0.1",
     "order": 23,
+    "title": "万级与亿级大数：四位分级读数与改写近似数",
+    "description": "给长长的数字分组，读出藏在中间的零，再试着估一估。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "大数读写",
+      "近似数"
+    ],
+    "featured": false,
+    "learnerRequest": "我想读懂人口表里的大数。遇到好几个零该怎么读？什么时候用万或亿来表示，怎样看出是不是近似数？"
+  },
+  {
+    "packId": "g4-land",
+    "version": "1.0.1",
+    "order": 24,
+    "title": "公顷与平方千米：百米方阵里的土地面积进率",
+    "description": "在地图上拼一拼百米见方的田块，看看一平方千米有多大。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "公顷",
+      "平方千米"
+    ],
+    "featured": false,
+    "learnerRequest": "学校的操场和郊外的农场各有多大？请用方格图帮我认识公顷和平方千米，看看它们和平方米有什么关系。"
+  },
+  {
+    "packId": "g4-angles",
+    "version": "1.0.1",
+    "order": 25,
+    "title": "直线、射线、线段与角的度量：量角器双圈怎么读？",
+    "description": "找一找线的端点，转动角的一条边，试着读出角的度数。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "线的种类",
+      "量角器"
+    ],
+    "featured": false,
+    "learnerRequest": "直线、射线和线段看起来很像，怎么区分它们？我还想试着量几个朝向不同的角，学会选量角器上的刻度。"
+  },
+  {
+    "packId": "g4-wide-product",
+    "version": "1.0.1",
+    "order": 26,
+    "title": "三位数乘两位数：拆分算理与积的变化规律",
+    "description": "给一排排座位分块，看看乘法竖式里每一行算的是什么。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "三位数乘两位数",
+      "积的变化"
+    ],
+    "featured": false,
+    "learnerRequest": "礼堂每排有同样多的座位，怎么用三位数乘两位数算座位总数？如果排数变了，座位总数会怎么变？"
+  },
+  {
+    "packId": "g4-rates",
+    "version": "1.0.1",
+    "order": 27,
+    "title": "单价、数量、总价与路程、速度、时间",
+    "description": "买本子算总价，坐大巴算路程，两道题有什么相同之处？",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "单价与总价",
+      "速度与路程"
+    ],
+    "featured": false,
+    "learnerRequest": "我想算买几本同价笔记本要花多少钱，也想算匀速骑车能走多远。两道题里的数量各有什么关系？"
+  },
+  {
+    "packId": "g4-parallel",
+    "version": "1.0.1",
+    "order": 28,
+    "title": "平行、垂直与四边形家族：拉动边框看分类",
+    "description": "拉一拉活动边框，找出平行的边和直角，给四边形分分类。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "平行与垂直",
+      "四边形分类"
+    ],
+    "featured": false,
+    "learnerRequest": "请让我拖动四边形的顶点，观察哪些边平行、哪些边垂直。怎样判断变出来的图形属于哪一类？"
+  },
+  {
+    "packId": "g4-two-division",
+    "version": "1.0.1",
+    "order": 29,
+    "title": "除数是两位数的除法：试商调商与商不变规律",
+    "description": "把卡片分成等份，试一试商写几合适，再换一组数比一比。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "试商调商",
+      "商不变规律"
+    ],
+    "featured": false,
+    "learnerRequest": "除数是两位数时，怎样判断试的商是否合适？我还想换几个被除数和除数，看看什么时候商会一样。"
+  },
+  {
+    "packId": "g4-bar-charts",
+    "version": "1.0.1",
+    "order": 30,
+    "title": "条形统计图：一格代表几，看图一眼懂",
+    "description": "同样高的七格，怎么有时表示 14 本书，有时表示 70 本？",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "概率统计",
+    "topics": [
+      "条形统计图",
+      "刻度选择"
+    ],
+    "featured": false,
+    "learnerRequest": "班里投票选最喜欢的运动，我想把结果画成条形统计图。一格代表几票合适？怎样从图上读出相差几票？"
+  },
+  {
+    "packId": "g4-optimize",
+    "version": "1.0.1",
+    "order": 31,
+    "title": "沏茶与烙饼问题：怎么安排最省时间？",
+    "description": "给沏茶和烙饼排个时间表，比一比哪种安排让客人等得最短。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "沏茶问题",
+      "烙饼问题"
+    ],
+    "featured": false,
+    "learnerRequest": "客人快到了，我想知道沏好茶最少需要几分钟。锅里一次只能放两张饼，烙三张饼又该怎么安排？"
+  },
+  {
+    "packId": "g4-page-digit-counting",
+    "version": "1.0.1",
+    "order": 32,
+    "title": "页码与数位计数：分段算字数，按位找数字",
+    "description": "翻过第九页和第九十九页，数数写页码一共要用多少个数字。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "页码计数",
+      "数字出现次数"
+    ],
+    "featured": false,
+    "learnerRequest": "给一本故事书从第1页开始编页码，一共要写多少个数字？如果只想知道数字2出现了几次，该怎么数？"
+  },
+  {
+    "packId": "g4-nested-operations",
+    "version": "1.0.1",
+    "order": 33,
+    "title": "四则关系与括号层次：小括号、中括号谁先算？",
+    "description": "给同一个算式换换括号，看看计算顺序和结果会怎样变化。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "四则关系",
+      "运算顺序"
+    ],
+    "featured": false,
+    "learnerRequest": "一个算式里既有小括号又有中括号，我该从哪里算起？请让我试着换一换括号的位置，再想办法检验结果。"
+  },
+  {
+    "packId": "g4-cube-views",
+    "version": "1.0.1",
+    "order": 34,
+    "title": "观察物体：小正方体组合的三视图",
+    "description": "搭一座积木小楼，换三个方向看一看，画出各自看到的方格。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "积木组合",
+      "三视图"
+    ],
+    "featured": false,
+    "learnerRequest": "用几个小正方体搭一座小楼，从正面、上面和左面分别能看到什么？我想先猜一猜，再转过去看看。"
+  },
+  {
+    "packId": "g4-operation-laws",
+    "version": "1.0.1",
+    "order": 35,
+    "title": "运算定律与简算：拆数凑整的几何密码",
+    "description": "把方格剪开再拼起来，找找加法和乘法里能让计算变简单的规律。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "运算定律",
+      "简便计算"
+    ],
+    "featured": false,
+    "learnerRequest": "请用方格图带我比较几种加法和乘法的算法。怎样判断两种算法的结果是否相同，哪一种算起来更方便？"
+  },
+  {
+    "packId": "g4-decimals",
+    "version": "1.0.1",
+    "order": 36,
+    "title": "小数的意义与小数点移动：百格图里的十分与百分",
+    "description": "给百格图涂色，比一比小数点换了位置，涂色面积会怎样变。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "小数位值",
+      "小数点移动"
+    ],
+    "featured": false,
+    "learnerRequest": "我想在百格图上画出零点三和零点零三。它们有什么不同？小数点换到别的位置，数的大小会怎样变？"
+  },
+  {
+    "packId": "g4-triangles",
+    "version": "1.0.1",
+    "order": 37,
+    "title": "三角形的秘密：三边关系、高与内角和",
+    "description": "用三根小棒试着围三角形，画一条高，再把三个角拼一拼。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "三边关系",
+      "三角形内角和"
+    ],
+    "featured": false,
+    "learnerRequest": "随便选三根小棒都能围成三角形吗？我还想给不同的三角形画高，量一量三个内角加起来各是多少度。"
+  },
+  {
+    "packId": "g4-decimal-sums",
+    "version": "1.0.1",
+    "order": 38,
+    "title": "小数加减法：为什么必须把小数点对齐？",
+    "description": "算 1.2 加 0.35，为什么不能把 2 和 5 对齐？",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "数与代数",
+    "topics": [
+      "小数加减",
+      "数位对齐"
+    ],
+    "featured": false,
+    "learnerRequest": "两件文具的标价一个有一位小数，一个有两位小数。算总价和找零时，竖式里的数字应该怎么排？"
+  },
+  {
+    "packId": "g4-grid-motion",
+    "version": "1.0.1",
+    "order": 39,
+    "title": "轴对称补图与方格平移：数格子找对应点",
+    "description": "补出蝴蝶的另一半，再盯住小船上的一个点，数它平移了几格。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-5",
+    "gradeLabel": "五年级",
+    "gradeStage": "primary",
+    "topicCategory": "几何模型",
+    "topics": [
+      "轴对称",
+      "平移"
+    ],
+    "featured": false,
+    "learnerRequest": "方格纸上只有半只蝴蝶，另一半的翅膀该画在哪里？如果让整只蝴蝶向右平移，我该怎样确定新的位置？"
+  },
+  {
+    "packId": "g4-mean-and-grouped-bars",
+    "version": "1.0.1",
+    "order": 40,
+    "title": "平均数与复式条形统计图：移多补少看均衡",
+    "description": "把四摞书移平找平均数，再比比图上同一个班的两根直条。",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "概率统计",
+    "topics": [
+      "平均数",
+      "复式条形统计图"
+    ],
+    "featured": false,
+    "learnerRequest": "两队参加了几轮投篮比赛，请带我把每轮得分画在同一张图上。怎样看出哪队平均每轮进球更多？"
+  },
+  {
+    "packId": "g4-sum-difference",
+    "version": "1.0.1",
+    "order": 41,
+    "title": "和差、和倍与差倍问题：画线段图找“一份量”",
+    "description": "两袋弹珠共 36 颗，相差 6 颗，每袋各有几颗？",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "和差问题",
+      "和倍与差倍"
+    ],
+    "featured": false,
+    "learnerRequest": "两盒彩笔各有多少支？如果知道总数、相差的支数和倍数关系中的两个条件，分别可以怎样画图来想？"
+  },
+  {
+    "packId": "g4-ages",
+    "version": "1.0.1",
+    "order": 42,
+    "title": "年龄问题：时间一起走，年龄差会怎么变？",
+    "description": "小明和妈妈每年都长一岁，年龄差和倍数会怎么变？",
+    "locale": "zh-CN",
+    "subject": "math",
+    "grade": "grade-4",
+    "gradeLabel": "四年级",
+    "gradeStage": "primary",
+    "topicCategory": "应用题",
+    "topics": [
+      "年龄差",
+      "年龄倍数"
+    ],
+    "featured": false,
+    "learnerRequest": "姐姐今年十二岁，弟弟今年六岁。几年前和几年后，他们的年龄相差多少？姐姐的年龄又是弟弟的几倍？"
+  },
+  {
+    "packId": "g4-chicken-rabbit",
+    "version": "1.0.2",
+    "order": 43,
     "title": "鸡兔同笼·抬脚法：不用方程，怎么一眼看出有几只兔？",
     "description": "让每只动物都抬起两只脚，看看剩下的脚属于谁。",
     "locale": "zh-CN",
@@ -435,10 +815,10 @@
   },
   {
     "packId": "g4-inclusion-exclusion-venn",
-    "version": "1.0.0",
-    "order": 24,
-    "title": "容斥原理·韦恩图：为什么总人数要减掉重叠部分？",
-    "description": "用两种颜色标出被数了两遍的人，再用三个互斥区域验算。",
+    "version": "1.0.2",
+    "order": 44,
+    "title": "容斥原理·韦恩图：两张名单合起来一共有几人？",
+    "description": "两张名单上都有小雨，怎样知道一共有多少人参加？",
     "locale": "zh-CN",
     "subject": "math",
     "grade": "grade-4",
@@ -454,7 +834,7 @@
   {
     "packId": "g4-meeting-speed",
     "version": "1.0.0",
-    "order": 25,
+    "order": 45,
     "title": "相向而行相遇问题：相遇时间 = 总路程 ÷ 速度和",
     "description": "观察两人每分钟一起缩短多少距离，预测相遇时刻。",
     "locale": "zh-CN",
@@ -471,9 +851,9 @@
   },
   {
     "packId": "g5-train-bridge",
-    "version": "1.0.0",
-    "order": 26,
-    "title": "火车过桥问题：为什么总路程必须加上车身长度？",
+    "version": "1.0.2",
+    "order": 46,
+    "title": "火车过桥问题：怎么算火车完全通过大桥的路程？",
     "description": "从车头上桥到车尾离桥，跟着车头量出实际路程。",
     "locale": "zh-CN",
     "subject": "math",
@@ -485,12 +865,12 @@
       "火车过桥问题"
     ],
     "featured": false,
-    "learnerRequest": "给五年级学生讲「火车过桥问题：为什么总路程必须加上车身长度？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。用矩形车身和水平桥，拖动100米列车通过300米桥，标车头、车尾及起点虚线。比较车头刚到对岸和完全过桥，在20米每秒下计算20秒，并对照过电杆。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
+    "learnerRequest": "给五年级学生讲「火车过桥问题：怎么算火车完全通过大桥的路程？」。第一拍展示可直接拖动的 sandbox_widget，无需点击解锁。用矩形车身和水平桥，拖动100米列车通过300米桥，标车头、车尾及起点虚线。比较车头刚到对岸和完全过桥，在20米每秒下计算20秒，并对照过电杆。 用短句引导先猜、再拖、最后解释。保留可触控的原生滑块，图形随手势实时变化，数值合理取整或保留必要小数，480×313内图文不遮挡。"
   },
   {
     "packId": "g5-area-dissection",
     "version": "1.0.0",
-    "order": 27,
+    "order": 47,
     "title": "平行四边形与三角形面积：沿高割补动态拼长方形",
     "description": "移动一个角，再复制一个三角形，理解面积公式中的一半。",
     "locale": "zh-CN",
@@ -508,7 +888,7 @@
   {
     "packId": "g5-sliding-curtain",
     "version": "1.0.0",
-    "order": 28,
+    "order": 48,
     "title": "拉窗帘等积变形：同底等高顶点随便滑，面积为什么不变？",
     "description": "把顶点滑到底边外侧，追踪垂直高度与面积。",
     "locale": "zh-CN",
@@ -526,7 +906,7 @@
   {
     "packId": "g6-trapezoid-butterfly",
     "version": "1.0.0",
-    "order": 29,
+    "order": 49,
     "title": "小升初几何蝴蝶模型：梯形左右翅膀面积为什么相等？",
     "description": "从两个等积的大三角形里减掉同一块，留下两只翅膀。",
     "locale": "zh-CN",
@@ -544,7 +924,7 @@
   {
     "packId": "g6-circle-area",
     "version": "1.0.0",
-    "order": 30,
+    "order": 50,
     "title": "化圆为方：把圆越切越细，如何拼出长方形推出 πr²？",
     "description": "交错排列扇形，观察半周长和半径怎样变成长与宽。",
     "locale": "zh-CN",
@@ -562,7 +942,7 @@
   {
     "packId": "g7-absolute-distance",
     "version": "1.0.0",
-    "order": 31,
+    "order": 51,
     "title": "绝对值的几何意义：|x-a|+|x-b| 最小值「奇点偶段」",
     "description": "在数轴上移动一点，寻找距离和保持最小的整段位置。",
     "locale": "zh-CN",
@@ -579,8 +959,8 @@
   },
   {
     "packId": "g7-parallel-bend",
-    "version": "1.0.0",
-    "order": 32,
+    "version": "1.0.1",
+    "order": 52,
     "title": "平行线拐点模型（猪蹄/铅笔模型）：过拐点作平行线拆分",
     "description": "过折线拐点添一条平行线，把陌生角拆成两个熟悉的角。",
     "locale": "zh-CN",
@@ -598,7 +978,7 @@
   {
     "packId": "g8-general-horse-shortest-path",
     "version": "1.0.0",
-    "order": 33,
+    "order": 53,
     "title": "将军饮马最短路径：河岸轴对称把折线拉直",
     "description": "沿河岸移动饮马点，把两段路换成一条可以比较的直线。",
     "locale": "zh-CN",
@@ -616,7 +996,7 @@
   {
     "packId": "g8-pythagorean-dissection",
     "version": "1.0.0",
-    "order": 34,
+    "order": 54,
     "title": "勾股定理·赵爽弦图：旋转割补动态拼出 a²+b²=c²",
     "description": "四个全等直角三角形围成正方形，从两种面积算法推出勾股定理。",
     "locale": "zh-CN",
@@ -633,8 +1013,8 @@
   },
   {
     "packId": "g8-rotation-congruence",
-    "version": "1.0.0",
-    "order": 35,
+    "version": "1.0.2",
+    "order": 55,
     "title": "手拉手旋转全等：共顶点等边三角形与 60° 夹角之谜",
     "description": "把一组连线绕公共顶点旋转，找出对应边和夹角。",
     "locale": "zh-CN",
@@ -652,7 +1032,7 @@
   {
     "packId": "g8-linear-functions",
     "version": "1.0.0",
-    "order": 36,
+    "order": 56,
     "title": "一次函数 y=kx+b：拖动 k,b 看透斜率、平移与方程组交点",
     "description": "改变斜率和截距，观察两条直线交点与方程组解的关系。",
     "locale": "zh-CN",
@@ -670,7 +1050,7 @@
   {
     "packId": "g9-inscribed-angle",
     "version": "1.0.0",
-    "order": 37,
+    "order": 57,
     "title": "圆周角与圆心角定理：同弧所对圆周角为什么总等于一半？",
     "description": "固定一条弧，沿对面的弧移动顶点，比较两种角的度数。",
     "locale": "zh-CN",
@@ -687,8 +1067,8 @@
   },
   {
     "packId": "g9-linked-locus",
-    "version": "1.0.0",
-    "order": 38,
+    "version": "1.0.2",
+    "order": 58,
     "title": "瓜豆原理（主从联动）：母点走直线/圆，子点轨迹一秒看穿",
     "description": "通过固定中心的旋转和缩放，把母点轨迹映射到子点轨迹。",
     "locale": "zh-CN",
@@ -705,8 +1085,8 @@
   },
   {
     "packId": "g9-weighted-shortest-path",
-    "version": "1.0.0",
-    "order": 39,
+    "version": "1.0.1",
+    "order": 59,
     "title": "胡不归最短路径：带系数 PA + k·PB 最值的三角函数转化",
     "description": "用直角三角形把带系数的距离换成垂线段，检查等号何时成立。",
     "locale": "zh-CN",
@@ -724,7 +1104,7 @@
   {
     "packId": "g9-quadratic-triangle-area",
     "version": "1.0.0",
-    "order": 40,
+    "order": 60,
     "title": "中考压轴：铅垂高 × 水平宽秒求二次函数三角形最大面积",
     "description": "把三角形沿竖线拆开，让动点面积变成可求最大值的二次函数。",
     "locale": "zh-CN",
@@ -742,7 +1122,7 @@
   {
     "packId": "g10-sine-transform",
     "version": "1.0.0",
-    "order": 41,
+    "order": 61,
     "title": "y = A sin(ωx + φ)：拖动参数彻底告别「左加右减」死记硬背",
     "description": "跟踪正弦曲线的同一个零点，分清振幅、周期与相位移动。",
     "locale": "zh-CN",
@@ -760,7 +1140,7 @@
   {
     "packId": "g10-exponential-inverse",
     "version": "1.0.0",
-    "order": 42,
+    "order": 62,
     "title": "指数与对数函数互为反函数：沿 y=x 对称折叠与单调性突变",
     "description": "交换一对坐标，观察底数跨过 1 前后两条曲线的变化。",
     "locale": "zh-CN",
@@ -777,8 +1157,8 @@
   },
   {
     "packId": "g11-conic-eccentricity",
-    "version": "1.0.0",
-    "order": 43,
+    "version": "1.0.2",
+    "order": 63,
     "title": "圆锥曲线离心率统一演化：拖动 e 看穿圆、椭圆、抛物线与双曲线",
     "description": "保持焦点和通径参数固定，观察离心率怎样改变曲线形状。",
     "locale": "zh-CN",
@@ -796,7 +1176,7 @@
   {
     "packId": "g11-derivative-secant-tangent",
     "version": "1.0.0",
-    "order": 44,
+    "order": 64,
     "title": "导数的几何意义：Δx → 0 时割线一步步逼近切线",
     "description": "从左右两侧把动点拉向定点，观察割线斜率怎样趋近导数。",
     "locale": "zh-CN",
@@ -813,9 +1193,9 @@
   },
   {
     "packId": "g11-derivative-zeros",
-    "version": "1.0.0",
-    "order": 45,
-    "title": "导数与含参函数零点：拖动参数 a 直观秒杀分类讨论",
+    "version": "1.0.2",
+    "order": 65,
+    "title": "导数与含参函数零点：从极值符号到严谨分类",
     "description": "让三次函数上下平移，借两个极值点数清不同实根。",
     "locale": "zh-CN",
     "subject": "math",
@@ -827,12 +1207,12 @@
       "导数与含参函数零点"
     ],
     "featured": false,
-    "learnerRequest": "给高二学生讲「导数与含参函数零点：拖动参数 a 直观秒杀分类讨论」。优先用内置图形和公式分步讲解。在坐标系画f(x)=x³-3x+a，拖动a滑块吸附±2，标极值位置±1和零点。联动导数符号、极值及与横轴交点，说明临界相切时重根只算一个不同零点。用短句引导先猜、再操作、最后解释。只有内置工具无法表现的联动才用自定义交互图，配触控滑块，确保480×313内图文不遮挡。"
+    "learnerRequest": "给高二学生讲「导数与含参函数零点：从极值符号到严谨分类」。优先用内置图形和公式分步讲解。在坐标系画f(x)=x³-3x+a，拖动a滑块吸附±2，标极值位置±1和零点。联动导数符号、极值及与横轴交点，说明临界相切时重根只算一个不同零点。用短句引导先猜、再操作、最后解释。只有内置工具无法表现的联动才用自定义交互图，配触控滑块，确保480×313内图文不遮挡。"
   },
   {
     "packId": "g12-galton-board",
-    "version": "1.0.0",
-    "order": 46,
+    "version": "1.0.2",
+    "order": 66,
     "title": "高尔顿钉板模拟：从随机落球一眼看懂二项分布逼近正态分布",
     "description": "追踪单球向右的次数，再比较大量落球的频率与钟形曲线。",
     "locale": "zh-CN",

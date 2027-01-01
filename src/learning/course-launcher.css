@@ -261,23 +261,27 @@
   .course-launcher-session-grid, [data-runtime-platform="android"] .course-launcher-session-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.guest-home .sample-actions a.sample-primary {
-  background: var(--teal);
-  color: white;
-  min-height: 50px;
-}
-.guest-home .sample-actions a.sample-primary:hover { background: #094e5b; }
-.showcase-kicker { display: block; color: var(--teal); margin-bottom: 14px; }
 .showcase { margin: 28px 0 80px; }
-.showcase h2 { font-size: 26px; font-weight: 650; margin-bottom: 16px; }
-.academy-wide .showcase { --teal: #126977; margin-bottom: 44px; }
-.academy-wide .showcase h2 {
+.showcase h2 { font-size: 26px; font-weight: 650; }
+.showcase-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid rgba(181, 138, 44, .2);
+}
+.showcase-heading span { color: #546a70; font-size: 14px; font-variant-numeric: tabular-nums; }
+.academy-wide .showcase { --teal: #126977; margin-bottom: 44px; }
+.academy-wide .showcase h2 {
   color: #1b2457;
   font: 400 clamp(26px, 2.6vw, 32px)/1.2 "ZCOOL XiaoWei", "Songti SC", "STSong", serif;
   letter-spacing: .06em;
+  scroll-margin-top: 20px;
 }
+.showcase h2:focus-visible { outline: 3px solid #238c98; outline-offset: 4px; }
 .academy-wide .showcase-options { display: grid; gap: 2px; }
 .academy-wide .showcase-filters { flex-wrap: wrap; overflow: visible; }
 .academy-wide .showcase-filters strong { min-width: 4em; }
@@ -287,6 +291,20 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
 .academy-wide .showcase .course-launcher-actions { flex-wrap: wrap; }
+/* Keep the preview a single link across the guest card, with a separate
+   details button and its own keyboard stop. The dialog lives in a portal. */
+.showcase-grid .course-launcher-card { position: relative; min-width: 0; }
+.course-launcher-card .course-launcher-play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.course-launcher-card .course-launcher-play:hover::after,
+.course-launcher-card .course-launcher-play:focus-visible::after {
+  box-shadow: inset 0 0 0 2px #238c98;
+}
+.course-launcher-actions .course-details-button { z-index: 1; }
 .course-teachers {
   display: grid;
   grid-template-columns: auto repeat(3, minmax(0, 1fr));
@@ -334,7 +352,7 @@
 }
 .course-launcher:has(.showcase) { touch-action: auto; }
 .showcase-filters strong { margin-right: 10px; }
-.showcase-filters button { min-height: 38px; border-radius: 24px; padding: 0 14px; }
+.showcase-filters button { min-height: 44px; border-radius: 24px; padding: 0 14px; }
 .showcase-filters button[aria-pressed="true"] { color: white; background: var(--teal); }
 .showcase-filters button:hover:not([aria-pressed="true"]) { background: #e5ece5; }
 .showcase-grid {
@@ -349,8 +367,17 @@
 .showcase-grid .course-launcher-card-meta span { border-radius: 20px; padding: 3px 10px; }
 .showcase-topic { background: #f1efe8; color: #635e52; }
 .showcase-featured { margin-left: auto; background: #ffedd3; color: #974b13; }
-.showcase-grid h3, .showcase-grid p { word-break: keep-all; overflow-wrap: anywhere; }
-.showcase-grid h3 { text-wrap: balance; font-size: 20px; line-height: 1.45; font-weight: 650; margin: 12px 0 8px; }
+.showcase-grid p { word-break: keep-all; overflow-wrap: anywhere; }
+.showcase-grid h3 {
+  word-break: normal;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: 20px;
+  line-height: 1.45;
+  font-weight: 650;
+  margin: 12px 0 8px;
+}
 .showcase-grid p {
   text-wrap: balance;
   display: -webkit-box;
@@ -366,6 +393,14 @@
 .showcase-offline { display: inline-flex; align-items: center; gap: 6px; color: #547274; font-size: 12px; }
 .showcase-grid .course-launcher-start { padding: 0 18px; border-radius: 24px; font-size: 14px; }
 .showcase-grid a:is(:hover, :focus-visible) .course-launcher-start { background: #105664; }
+.showcase-grid .course-launcher-card p { display: block; overflow: visible; }
+.showcase-grid .course-launcher-card .course-launcher-facts { gap: 8px 12px; }
+@media (min-width: 800px) and (max-width: 1040px) {
+  .academy-wide .showcase .course-launcher-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .showcase-grid .course-launcher-card-body { padding: 14px; }
+  .showcase-grid .course-launcher-actions { gap: 6px; }
+  .showcase-grid .course-launcher-start, .showcase-grid .course-launcher-preview { padding-inline: 9px; }
+}
 @media (max-width: 980px) {
   .course-teachers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .course-teachers > strong { grid-column: 1 / -1; }
@@ -378,7 +413,8 @@
   .course-teachers svg { position: absolute; top: 5px; right: 5px; width: 17px; height: 17px; }
 }
 @media (max-width: 540px) {
-  .guest-home .academy-brand span { display: none; }
-  .guest-home .academy-account { flex-wrap: wrap; }
+  .showcase-grid .course-launcher-card-body { padding: 16px; }
+  .showcase-grid .course-launcher-actions { gap: 6px; }
+  .showcase-grid .course-launcher-start, .showcase-grid .course-launcher-preview { padding-inline: 10px; }
   .showcase-filters button { padding: 0 10px; }
 }

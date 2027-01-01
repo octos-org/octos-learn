@@ -6,6 +6,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CourseLauncher } from "./course-launcher";
+import { clearGuestProgress, noteGuestCourse } from "./academy/guest-progress";
+import syllabus from "../../scripts/k12-flagship/syllabus.json";
 import {
   adoptLearningSession,
   createProvisionalLearningSession,
@@ -94,6 +96,7 @@ describe("shared course launcher", () => {
   });
 
   it("pages saved boards without dropping the last record", async () => {
+    auth.token = "signed-in";
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(catalog([]))));
     for (let i = 0; i < 32; i++) {
       adoptLearningSession({ id: "learn-" + i, status: "paused", title: "Board " + i, createdAt: i + 1, updatedAt: i + 1 });
@@ -112,22 +115,41 @@ describe("shared course launcher", () => {
     cleanup();
     delete document.documentElement.dataset.runtimePlatform;
     localStorage.clear();
+    sessionStorage.clear();
+    clearGuestProgress();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
 
-  it("always offers a blank whiteboard while no packs are published", async () => {
+  it("offers trial access and the three local exercises while no packs are published", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(catalog([])), { status: 200 })));
     showLauncher("/");
-    expect(screen.getByRole("link", { name: new RegExp(tr("新建空白白板").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") }).getAttribute("href")).toBe("/board?new-board=1");
-    await waitFor(() => expect(storage.list).toHaveBeenCalled());
+    const ask = screen.getByRole("link", { name: tr("向 AI 老师提问") });
+    expect(ask.getAttribute("href")).toBe("/board?new-board=1");
+    expect(ask.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(screen.queryByRole("link", { name: tr("新建空白白板") })).toBeNull();
+    expect(await screen.findByRole("slider")).toBeTruthy();
+    expect(storage.list).not.toHaveBeenCalled();
     expect(screen.queryByText(tr("课程包还在准备中"))).toBeNull();
-    expect(screen.getByRole("slider")).toBeTruthy();
-    expect(screen.getByText(tr("探索 K–12 知识"))).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: tr("立即免费试听") }));
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(document.querySelector(".academy-greeting-art")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: tr("体验示例课") }));
     expect(screen.getByText(tr("返回首页"))).toBeTruthy();
     const samples = screen.getByRole("region", { name: tr("互动示例课") });
     expect(within(samples).getAllByRole("button")).toHaveLength(3);
+    const show = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true, value(this: HTMLDialogElement) { this.open = true; },
+    });
+    try {
+      fireEvent.click(ask);
+      const trial = within(screen.getByRole("dialog", { name: tr("输入体验码免费试用") }));
+      expect(trial.getByRole("link", { name: tr("登录账号") }).getAttribute("href"))
+        .toBe("/login?redirect=%2Fboard%3Fnew-board%3D1");
+    } finally {
+      if (show) Object.defineProperty(HTMLDialogElement.prototype, "showModal", show);
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    }
   });
 
   it.each(["empty", "matching", "featured newer", "all newer"])("keeps all nine reviewed versions with a %s public library", async variant => {
@@ -141,7 +163,7 @@ describe("shared course launcher", () => {
     showLauncher("/");
     const check = () => {
       expect(document.querySelectorAll(".showcase-grid a")).toHaveLength(9);
-      expect(screen.getByRole("link", { name: tr("立即免费试听") }).getAttribute("href")).toBe("/course/course-5?version=0.1.3");
+      expect(screen.getByRole("link", { name: /开始互动学习.*course-5/u }).getAttribute("href")).toBe("/course/course-5?version=0.1.3");
     };
     await waitFor(check);
     await act(async () => publish(Response.json(catalog(packs))));
@@ -168,6 +190,79 @@ describe("shared course launcher", () => {
     expect(screen.getByRole("link", { name: /g3-math/u }).getAttribute("href")).toBe("/course/g3-math?version=1.0.0");
   });
 
+  it.each(["web", "android"])("shares the reviewed hall and filters on %s without exposing account data to guests", async platform => {
+    document.documentElement.dataset.runtimePlatform = platform;
+    const packs = syllabus.map(lesson => {
+      const entry = showcaseEntry(lesson.packId, lesson.version);
+      return { ...entry, ...lesson, capabilities: { ...entry.capabilities, liveAi: "none" } };
+    });
+    const featured = packs.find(pack => pack.featured)!;
+    const tree = packs.find(pack => pack.packId === "g3-tree-planting")!;
+    localStorage.setItem("selected_profile", "former-student");
+    const instance = createCoursePackLearningInstance(tree, "private lesson");
+    adoptLearningSession({ id: "learn-private", title: "private board", createdAt: 10, updatedAt: 10, status: "paused" });
+    const lookup = vi.fn(async (url: string) => {
+      if (url === "/api/learn/course-packs") return Response.json(catalog(packs));
+      if (url === "/api/trial/status") return Response.json({ active: false, enabled: true });
+      return new Response(null, { status: 404 });
+    });
+    vi.stubGlobal("fetch", lookup);
+    const view = showLauncher("/");
+    const region = await screen.findByRole("region", { name: "互动精品课" });
+    const hall = within(region);
+    const cards = () => document.querySelectorAll(".showcase-grid .course-launcher-card");
+    expect(cards()).toHaveLength(packs.length);
+    expect(region.querySelectorAll(".course-details-button")).toHaveLength(packs.length);
+    expect(document.querySelector(".academy-primary")?.getAttribute("href"))
+      .toBe(`/course/${featured.packId}?version=${featured.version}`);
+    expect(document.querySelector(".sample-stage, .guest-home")).toBeNull();
+    expect(document.querySelector(".academy-greeting-art img")?.getAttribute("src")).toContain("hall-wide");
+    expect(screen.queryByText(/private board|private lesson/u)).toBeNull();
+    expect(region.querySelector(".course-launcher-more, .course-launcher-progress")).toBeNull();
+    expect(screen.getByText(tr("访客的学习足迹只在当前标签页保留。"))).toBeTruthy();
+    expect(sessionApi.list).not.toHaveBeenCalled();
+    expect(storage.list).not.toHaveBeenCalled();
+    expect(lookup.mock.calls.every(([url]) => [
+      "/course-packs/embedded/catalog.json", "/api/learn/course-packs", "/api/trial/status",
+    ].includes(url))).toBe(true);
+
+    fireEvent.click(document.querySelector(".academy-browse")!);
+    expect(document.activeElement).toBe(hall.getByRole("heading", { name: "互动精品课" }));
+    const choose = (group: string, name: string) =>
+      fireEvent.click(within(hall.getByRole("group", { name: group })).getByRole("button", { name }));
+    choose("选择陪学老师", "苏绯");
+    expect(document.querySelector(".academy-greeting-art img")?.getAttribute("src")).toContain("/sufei/");
+    choose("学段", "小学");
+    choose("年级", "三年级");
+    choose("专题分类", "应用题");
+    const trigger = hall.getByRole("button", { name: tr("课程详情 · {{title}}", { title: tree.title }) });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const details = within(screen.getByRole("dialog", { name: tree.title }));
+    expect(await details.findByText("课标依据与本课范围")).toBeTruthy();
+    expect(details.getByRole("link").getAttribute("href")).toBe(`/course/${tree.packId}?version=${tree.version}`);
+    fireEvent.click(details.getByRole("button", { name: "关闭课程详情" }));
+    expect(document.activeElement).toBe(trigger);
+    expect(hall.getByRole("button", { name: "三年级" }).getAttribute("aria-pressed")).toBe("true");
+
+    act(() => noteGuestCourse({ ...tree, completed: false }));
+    expect(document.querySelector(".academy-primary")?.textContent).toContain(tr("重新打开上节课"));
+    expect(document.querySelector(".academy-primary")?.getAttribute("href")).toBe(`/course/${tree.packId}?version=${tree.version}`);
+    expect(getLearningSession(instance.id)?.title).toBe("private lesson");
+
+    auth.token = "signed-in";
+    view.rerender(<MemoryRouter><CourseLauncher /><LocationProbe /></MemoryRouter>);
+    await waitFor(() => expect(cards()).toHaveLength(packs.length));
+    expect(document.querySelectorAll(".showcase-grid .course-details-button")).toHaveLength(packs.length);
+    expect(document.querySelector(".academy-primary")?.textContent).toContain("private lesson");
+    expect(screen.queryByText(tr("访客的学习足迹只在当前标签页保留。"))).toBeNull();
+    auth.token = null;
+    view.rerender(<MemoryRouter><CourseLauncher /><LocationProbe /></MemoryRouter>);
+    await waitFor(() => expect(cards()).toHaveLength(packs.length));
+    expect(screen.queryByText(/private board|private lesson/u)).toBeNull();
+    expect(document.querySelector(".course-launcher-more, .course-launcher-progress")).toBeNull();
+  });
+
   it.each(["offlinePlayback", "offlineNarration"])(
     "shows only the eligible hosted guest lesson in a mixed catalog including a pack without %s",
     async offlineCapability => {
@@ -188,7 +283,8 @@ describe("shared course launcher", () => {
         ? Response.json(catalog(packs)) : new Response(null, { status: 404 })));
 
       showLauncher("/");
-      await screen.findByRole("link", { name: /eligible/u });
+      const courses = await screen.findByRole("region", { name: tr("互动精品课") });
+      expect(within(courses).getByRole("link", { name: /eligible/u })).toBeTruthy();
       const links = document.querySelectorAll(".showcase-grid a");
       expect(Array.from(links, link => link.getAttribute("href"))).toEqual(["/course/eligible?version=1.0.0"]);
     },
@@ -201,14 +297,14 @@ describe("shared course launcher", () => {
       thumbnailUrl: release.thumbnailUrl.replace("grade-3-math", "motion") }]);
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(embedded)));
     showLauncher("/");
-    const link = await screen.findByRole("link", { name: tr("立即免费试听") });
+    const link = await screen.findByRole("link", { name: /开始互动学习.*Motion/u });
     expect(link.getAttribute("href")).toBe("/course/motion?version=1.0.0");
     fireEvent.click(screen.getByRole("button", { name: tr("小学") }));
-    expect(screen.queryByText("Motion")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Motion" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: tr("物理") }));
     expect(screen.getByText(tr("这个分类的课程正在准备中，敬请期待。"))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: tr("高中") }));
-    expect(screen.getByText("Motion")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Motion" })).toBeTruthy();
   });
 
   it("filters signed-in lessons by stage, grade and topic without losing progress or legacy collections", async () => {
@@ -246,6 +342,12 @@ describe("shared course launcher", () => {
     const resume = hall.getByRole("link", { name: "继续学习" }).getAttribute("href");
     expect(resume).toContain("instance=" + instance.id);
     expect(resume).not.toContain("collection=");
+    fireEvent.click(hall.getByRole("button", { name: /课程详情/u }));
+    const details = within(screen.getByRole("dialog", { name: tree.title }));
+    expect(await details.findByText("课标依据与本课范围")).toBeTruthy();
+    expect(details.getByRole("link", { name: "继续学习" }).getAttribute("href")).toBe(resume);
+    fireEvent.click(details.getByRole("button", { name: "关闭课程详情" }));
+    expect(titles()).toEqual([tree.title]);
     expect(hall.getByRole("link", { name: "预览" }).getAttribute("href")).toContain("mode=preview");
     fireEvent.click(hall.getByLabelText(/更多操作/u));
     expect(hall.getByRole("button", { name: "重新开始" })).toBeTruthy();
@@ -337,7 +439,7 @@ describe("shared course launcher", () => {
     expect(screen.getByText("三年级数学")).toBeTruthy();
   });
 
-  it("offers Android embedded courses offline without claiming a download", async () => {
+  it("offers Android embedded courses offline as guest previews without claiming a download", async () => {
     document.documentElement.dataset.runtimePlatform = "android";
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
@@ -357,8 +459,8 @@ describe("shared course launcher", () => {
       expect.objectContaining({ cache: "no-store" }),
     );
     fireEvent.click(screen.getByRole("button", { name: new RegExp(tr("开始互动").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u") }));
-    expect(localStorage.getItem("octos_learning_sessions_v2:anonymous"))
-      .toContain('"mode":"instance"');
+    expect(screen.getByTestId("location").textContent).toContain("mode=preview");
+    expect(localStorage.getItem("octos_learning_sessions_v2:anonymous")).toBeNull();
   });
 
   it("opens a web guest collection as a preview without claiming offline installation", async () => {
@@ -444,6 +546,7 @@ describe("shared course launcher", () => {
   });
 
   it("opens an installed pinned version when the catalog is offline", async () => {
+    auth.token = "signed-in";
     localStorage.setItem("octos:course-pack-catalog:v1", JSON.stringify(catalog([release])));
     storage.list.mockResolvedValue([{
       identity: "grade-3-math@1.0.0",
@@ -463,6 +566,7 @@ describe("shared course launcher", () => {
   });
 
   it("keeps an installed course discoverable without the localStorage catalog", async () => {
+    auth.token = "signed-in";
     storage.list.mockResolvedValue([{
       identity: "grade-3-math@1.0.0",
       packId: "grade-3-math",
@@ -547,7 +651,8 @@ describe("shared course launcher", () => {
     expect(getLearningSession("learn-1")).toMatchObject({ title: "同一块白板" });
   });
 
-  it("keeps a course instance when its deletion cannot be persisted without a login", async () => {
+  it("keeps a member's course instance when the login expires before deletion can be persisted", async () => {
+    auth.token = "signed-in";
     const instance = createCoursePackLearningInstance({
       packId: release.packId, version: release.version, archiveSha256: release.archiveSha256,
     }, release.title);

@@ -400,6 +400,6 @@ export function mergePublishedCoursePacks(published: CoursePackCatalogEntry[], e
   return { packs, publishedIds };
 }
 
-export function courseLink(pack: CoursePackCatalogEntry) {
+export function courseLink(pack: Pick<CoursePackCatalogEntry, "packId" | "version">) {
   return `/course/${pack.packId}?version=${pack.version}`;
 }

@@ -45,6 +45,20 @@ describe("component control plans", () => {
     expect(plans.every((plan) => plan.shown)).toBe(true);
   });
 
+  it("keeps no room for a panel that is put away, and measures it anew when practice docks it", () => {
+    const board = boardWith(chart, ray);
+    const [bar, line] = Object.keys(board.nodes);
+    const plans = (docked: (nodeId: string) => boolean) => componentControlPlans(board, { nodeIds: [bar!, line!] }, "unused", () => false, docked);
+    const away = plans(() => false), practised = plans((nodeId) => nodeId === line);
+    expect(away.map(({ shown, height }) => [shown, height])).toEqual([[false, 0], [false, 0]]);
+    // Its controls are still known: they are what the learner opens after the lesson.
+    expect(away[0]!.models.map((model) => model.path)).toContain("shown");
+    expect(practised.map(({ shown }) => shown)).toEqual([false, true]);
+    expect(practised[1]!.height).toBe(plans(() => true)[1]!.height);
+    // A size measured while the panel was docked is never used for one that is put away.
+    expect(away[1]!.signature).not.toBe(practised[1]!.signature);
+  });
+
   it("gives the data-chart family's cards (OLL decision 0034) their panels: 30 dot values behind one closed line", () => {
     const dots = { component: "shared/dot_plot@1", args: { value_label: "Score", values: Array.from({ length: 30 }, (_, index) => ({ value: (index * 7) % 101 })) } };
     const line = { component: "shared/line_graph@1", args: { value_label: "°C", points: [{ label: "Mon", value: 18 }, { label: "Tue", value: 21 }, { label: "Wed", value: 19 }] } };

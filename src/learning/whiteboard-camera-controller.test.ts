@@ -445,3 +445,31 @@ describe("WhiteboardCameraController: a card framed at natural size", () => {
     });
   });
 });
+
+describe("WhiteboardCameraController: a picture changed after the lesson", () => {
+  const close = { key: "explore:1", rect, exact: { scale: 1.1 } };
+
+  it("goes exactly there and drops a course overview still waiting", () => {
+    const probe = controllerProbe();
+    probe.controller.request(request("course-end", "end-2"));
+    expect(probe.controller.explore(close)).toBe(true);
+    probe.flush();
+    expect(probe.apply).toHaveBeenCalledTimes(1);
+    expect(probe.apply).toHaveBeenCalledWith(expect.objectContaining({ ...close, source: "explore" }));
+  });
+
+  it("moves for a learner who holds the camera, and leaves them the hold", () => {
+    const probe = controllerProbe();
+    probe.hold.held = true;
+    probe.controller.explore(close);
+    probe.flush();
+    expect(probe.apply).toHaveBeenCalledTimes(1);
+    expect(probe.hold).toEqual({ held: true, releases: 0 });
+    // One the learner moved the board before is not replayed later.
+    probe.controller.explore({ ...close, key: "explore:2" });
+    probe.controller.learnerTookCamera();
+    probe.flush();
+    expect(probe.apply).toHaveBeenCalledTimes(1);
+    expect(probe.controller.heldBackFrameTime()).toBeNull();
+  });
+});

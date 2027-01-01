@@ -318,8 +318,8 @@ test("catalog endpoints resolve and deduplicate legacy IDs and expose only enabl
   const native = "cn:math:g8:linear-functions";
   for (const [path, key] of [["/topics", "q"], ["/analysis/catalog", "query"]]) {
     const { taxonomy } = await (await call(path + "?" + key + "=斜率")).json();
-    assert.deepEqual(taxonomy.subjects, { Mathematics: 245 });
-    assert.equal(taxonomy.topic_count, 245);
+    assert.deepEqual(taxonomy.subjects, { Mathematics: TOPIC_TAXONOMY.subjects.Mathematics });
+    assert.equal(taxonomy.topic_count, TOPIC_TAXONOMY.enabled_topic_count);
     assert.equal(taxonomy.commit, TOPIC_TAXONOMY.commit);
     assert.equal(taxonomy.catalog_sha256, TOPIC_TAXONOMY.catalog_sha256);
     const get = async query => (await (await call(path + "?" + query)).json()).topics;

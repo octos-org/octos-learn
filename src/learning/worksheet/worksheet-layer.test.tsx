@@ -451,18 +451,20 @@ describe("a worksheet of pages", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(Array(3).fill("爬塔 · 第 2 层"));
     expect(screen.getByTestId("worksheet-score").textContent).toBe("答对 4 题就闯过这一层。");
   });
-  it("marks with the pen of the teacher chosen, a mistake circled and an open question in no red", () => {
-    const tips = { alan: "brush", doudou: "crayon", sufei: "fountain", someone: "brush" };
-    for (const [teacher, tip] of Object.entries(tips)) {
-      localStorage.setItem("octos-learn-teacher", teacher);
+  it.each([
+    ["alan", "brush"], ["doudou", "crayon"], ["sufei", "fountain"], ["someone", "brush"],
+  ])("marks with the selected guest teacher %s's %s pen and leaves open questions out of red", (teacher, tip) => {
+    const key = "octos-learn-guest-teacher";
+    sessionStorage.setItem(key, teacher);
+    try {
       marked([...right("w1"), { item_id: "w2", status: "incorrect" }, { item_id: "q1", status: "unanswered" }, { item_id: "q2", status: "unclear" }]);
       const marks = [...document.querySelectorAll<SVGElement>(".learning-worksheet-mark")];
       expect(marks.map((mark) => [mark.dataset.mark, mark.getAttribute("aria-label"), mark.dataset.pen])).toEqual([["right", "答对了", tip], ["wrong", "还不对", tip], ["wrong", "还没有作答", tip], ["open", "还要你确认", tip]]);
       expect(marks[3]!.style.color).not.toBe(marks[0]!.style.color);
       expect(document.querySelector("[data-pen-state='drawing']")).toBeNull();
-      cleanup();
+    } finally {
+      sessionStorage.removeItem(key);
     }
-    localStorage.removeItem("octos-learn-teacher");
   });
   it("shows what the learner put right over their own strokes, only in the blanks they put right", () => {
     const at = (part: number) => screen.queryByTestId(`worksheet-corrected-q2-${part}`);
