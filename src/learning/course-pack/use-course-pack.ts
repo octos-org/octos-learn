@@ -59,36 +59,39 @@ export function useCoursePack(
 // Keep the archive and lesson session alive across a teacher change. Retain at
 // most the current alternate beat and never start it with the archive's timing.
 export function useCoursePackNarration(source: CoursePackPlaybackSource | undefined,
-  teacherId: TeacherDefinition["id"], beatId: string | undefined, active: boolean) {
+  teacherId: TeacherDefinition["id"], beatId: string | undefined, active: boolean, playbackKey?: number) {
   const [loaded, setLoaded] = useState<{
     source: CoursePackPlaybackSource;
     teacherId: TeacherDefinition["id"];
     beatId: string;
+    playbackKey?: number;
     clip: Awaited<ReturnType<typeof coursePackRecording>>;
   }>();
   const segment = source?.pack.manifest.narration.segments.find(beat => beat.beatId === beatId);
   const alternate = source && segment && alternateVoice(source, teacherId);
-  const match = loaded && loaded.source === source && loaded.teacherId === teacherId && loaded.beatId === beatId;
+  const match = loaded && loaded.source === source && loaded.teacherId === teacherId && loaded.beatId === beatId
+    && (Boolean(loaded.clip?.audio) || loaded.playbackKey === playbackKey);
   useEffect(() => {
     if (!active || !source || !alternate || !beatId || match) return;
     const request = new AbortController();
     void coursePackRecording(source, teacherId, beatId, request.signal).then(clip => {
-      if (!request.signal.aborted) setLoaded({ source, teacherId, beatId, clip });
+      if (!request.signal.aborted) setLoaded({ source, teacherId, beatId, playbackKey, clip });
     }).catch(() => {
-      if (!request.signal.aborted) setLoaded({ source, teacherId, beatId, clip: null });
+      if (!request.signal.aborted) setLoaded({ source, teacherId, beatId, playbackKey, clip: null });
     });
     return () => request.abort();
-  }, [active, source, alternate, teacherId, beatId, match]);
+  }, [active, source, alternate, teacherId, beatId, playbackKey, match]);
 
   const clip = match ? loaded.clip : null;
   const resolveAudio = useCallback((id: string) => {
-    if (clip && id === beatId) return clip.audio;
+    if (alternate) return id === beatId ? clip?.audio ?? null : null;
     return source ? coursePackNarrationBlob(source, id) : null;
-  }, [source, clip, beatId]);
+  }, [source, clip, beatId, alternate]);
   return {
     resolveAudio,
     pending: Boolean(alternate && !match),
     recordingDurationMs: clip?.durationMs ?? segment?.durationMs,
-    recordedTeacher: clip?.teacherId ?? source?.defaultTeacher,
+    recordedTeacher: alternate ? teacherId : source?.defaultTeacher,
+    missingRecording: Boolean(alternate && match && !clip?.audio),
   };
 }

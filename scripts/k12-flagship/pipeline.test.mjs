@@ -37,28 +37,31 @@ afterEach(() => {
 
 it("locks all approved titles, grades, IDs, stages and voices in order", () => {
   expect(TEACHER_VOICES).toEqual(Object.fromEntries(TEACHERS.map(t => [t.id, t.voices["seed-tts-2.0"].id])));
-  expect(syllabus).toHaveLength(46);
+  expect(syllabus).toHaveLength(66);
   expect(new Set(syllabus.map(row => row.packId)).size).toBe(syllabus.length);
   expect(syllabus.filter(c => c.featured).map(c => [c.packId, c.order])).toEqual([
-    ["g4-chicken-rabbit", 23],
-    ["g5-sliding-curtain", 28],
-    ["g8-general-horse-shortest-path", 33],
-    ["g9-quadratic-triangle-area", 40],
-    ["g11-conic-eccentricity", 43],
-    ["g11-derivative-secant-tangent", 44],
+    ["g4-chicken-rabbit", 43],
+    ["g5-sliding-curtain", 48],
+    ["g8-general-horse-shortest-path", 53],
+    ["g9-quadratic-triangle-area", 60],
+    ["g11-conic-eccentricity", 63],
+    ["g11-derivative-secant-tangent", 64],
   ]);
-  const titles = syllabus.map(c => [c.order, c.grade, c.title]);
-  expect(sha256(JSON.stringify(titles))).toBe("9383cfcc1c2b2e6a53c2e5b3ca1450d526ae3de00076bbf23d49d5e947e1c307");
+  // A pack ID survives a grade change. Pin both together to preserve old URLs.
+  const links = syllabus.map(c => [c.order, c.packId, c.grade, c.title]);
+  expect(sha256(JSON.stringify(links))).toBe("6fdac763262bafe67a537b48791e66c8055b20cf4f5ab686ba1928def2216a4a");
+  // Published archives and voice tracks are immutable within a pack version.
+  const versions = syllabus.map(c => [c.packId, c.version]);
+  expect(sha256(JSON.stringify(versions))).toBe("2308b969ad1188099a2697a63a0a5778544cddb61f8959ee3b23c9522bf521dd");
   const labels = ["一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "七年级", "八年级", "九年级", "高一", "高二", "高三"];
   for (const [i, row] of syllabus.entries()) {
     const n = labels.indexOf(row.gradeLabel) + 1;
     const stage = n <= 6 ? "primary" : n <= 9 ? "middle" : "high";
     expect(n).toBeGreaterThanOrEqual(1);
-    expect(row).toMatchObject({ version: "1.0.0", locale: "zh-CN", subject: "math", order: i + 1,
+    expect(row).toMatchObject({ version: expect.stringMatching(/^1\.0\.[0-2]$/u), locale: "zh-CN", subject: "math", order: i + 1,
       gradeStage: stage, grade: "grade-" + n, featured: expect.any(Boolean) });
     expect(row).not.toHaveProperty("teacherVoice");
     expect(row.packId).toMatch(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u);
-    expect(row.packId.startsWith("g" + n + "-")).toBe(true);
     expect(row.description.length).toBeGreaterThan(10);
     expect(row.topicCategory).toBeTruthy();
     expect(row.learnerRequest.trim().length).toBeGreaterThan(20);

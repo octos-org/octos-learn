@@ -9,21 +9,21 @@
  * Instead we route playback through a single Web Audio `AudioContext` that we
  * `resume()` during the user's ENTRY gesture (`unlockAudio`). Once unlocked,
  * the context plays decoded buffers at any later time with no per-play gesture
- * required.
+ * required. Speed-adjustable recordings instead reuse a pitch-preserving
+ * media element, unlocked by playing the blocked clip inside a gesture.
  */
 
 let ctx: AudioContext | null = null;
 let current: AudioBufferSourceNode | null = null;
-let currentMedia: HTMLAudioElement | null = null;
-let currentMediaUrl: string | null = null;
-let currentMediaOnEnded: (() => void) | null = null;
+// Safari grants autoplay to an element. Keep that element, but give each
+// recording its own lifetime so old clocks and callbacks cannot affect a new clip.
+let recordingMedia: HTMLAudioElement | null = null;
+let stopCurrentMedia: (() => void) | null = null;
 // Completion callback for `current`, kept alongside it so `stopAudio` can
 // fire it on interrupt. `playOne` (use-voice-conversation.ts) awaits this
 // callback; orphaning it wedges the reply drain loop's `playingRef` latch
 // and permanently silences every later reply.
 let currentOnEnded: (() => void) | null = null;
-// Cancels the current Android clip's metadata and seek waits when it is stopped or replaced.
-let currentMediaCancel: AbortController | null = null;
 // A clip asked to start at or past its end ends on the next turn: `stopAudio` ends it at once (its `onEnded`, once),
 // an abort of its request drops it.
 let pendingEnd: { timer: ReturnType<typeof setTimeout>; onEnded: () => void; signal?: AbortSignal; onAbort: () => void } | null = null;
@@ -52,10 +52,14 @@ export interface AudioPlaybackClock {
  * at 0 and says so; one asked to start at or past its end says where it was asked, and ends at once. */
 export interface AudioStart {
   offsetMs: number;
+  /** Recorded lessons can change speed even when starting at 1×. They need a pitch-preserving decoder. */
+  playbackRate?: number;
+  /** True only while the browser requires a gesture to start this clip. */
+  onGestureWait?: (waiting: boolean) => void;
   onStarted?: (actualOffsetMs: number) => void;
 }
 
-/** How long Android's media element may take to load metadata or seek before the clip starts from 0 instead. */
+/** How long a media element may take to load metadata or seek before the clip starts from 0 instead. */
 export const MEDIA_SEEK_TIMEOUT_MS = 1500;
 
 function reportStart(start: AudioStart | undefined, actualOffsetMs: number): void {
@@ -83,11 +87,11 @@ function mediaEvent(media: HTMLAudioElement, name: "loadedmetadata" | "seeked", 
 }
 
 /**
- * Android: before audible playback, the element's metadata must say how long the clip is and that the offset can be
+ * Before audible playback, the element's metadata must say how long the clip is and that the offset can be
  * reached; then it seeks there. Anything else (no metadata in time, no seekable range, a failed or cancelled seek)
  * starts the clip from 0. Returns where it starts, or null when the clip should not play (at or past its end, aborted).
  */
-async function seekAndroidMedia(media: HTMLAudioElement, offsetMs: number, signal: AbortSignal): Promise<number | null> {
+async function seekMedia(media: HTMLAudioElement, offsetMs: number, signal: AbortSignal): Promise<number | null> {
   if (media.readyState < 1 && !(await mediaEvent(media, "loadedmetadata", signal))) return signal.aborted ? null : 0;
   if (signal?.aborted) return null;
   const durationMs = media.duration * 1000;
@@ -125,28 +129,61 @@ function shouldUseAndroidMediaPipeline(): boolean {
   return document.documentElement.dataset.runtimePlatform === "android";
 }
 
-function releaseCurrentMedia(invokeEnded: boolean): void {
-  if (!currentMedia) return;
-  const media = currentMedia;
-  const url = currentMediaUrl;
-  const onEnded = currentMediaOnEnded;
-  currentMedia = null;
-  currentMediaUrl = null;
-  currentMediaOnEnded = null;
-  media.onended = null;
-  media.onerror = null;
-  currentMediaCancel?.abort();
-  currentMediaCancel = null;
-  try {
-    media.pause();
-  } catch {
-    // already stopped / detached
-  }
-  if (url) URL.revokeObjectURL(url);
-  if (invokeEnded) onEnded?.();
+function preserveRecordingPitch(media: HTMLAudioElement & { webkitPreservesPitch?: boolean }): boolean {
+  if (typeof media.preservesPitch === "boolean") media.preservesPitch = true;
+  if (typeof media.webkitPreservesPitch === "boolean") media.webkitPreservesPitch = true;
+  return media.preservesPitch === true || media.webkitPreservesPitch === true;
 }
 
-async function playWithAndroidMediaPipeline(
+/** A native-only WebView must keep both the lesson and its recording at 1×.
+ * Probe a detached element before offering any of the speed choices. */
+export function supportsRecordedPlaybackRates(rates: readonly number[]): boolean {
+  try {
+    const media = new Audio();
+    if (typeof media.playbackRate !== "number" || !preserveRecordingPitch(media)) return false;
+    return rates.every(rate => {
+      media.defaultPlaybackRate = rate;
+      media.playbackRate = rate;
+      return Math.abs(media.playbackRate - rate) < 0.0001;
+    });
+  } catch {
+    return false;
+  }
+}
+
+// An autoplaying deep link can reach its first beat before the browser has
+// received a gesture. Keep the stage waiting, just as a suspended AudioContext
+// does. A pause, jump or replacement must never start this clip later.
+async function playMedia(media: HTMLAudioElement, signal: AbortSignal, onGestureWait?: AudioStart["onGestureWait"]): Promise<void> {
+  if (signal.aborted) return;
+  try {
+    await media.play();
+  } catch (error) {
+    // Sticky page activation says nothing about permission for this element.
+    if (signal.aborted) return;
+    if ((error as { name?: string } | null)?.name !== "NotAllowedError") throw error;
+    await new Promise<void>((resolve) => {
+      const cleanup = () => {
+        document.removeEventListener("click", resume, true);
+        document.removeEventListener("keydown", resume, true);
+        signal.removeEventListener("abort", cancel);
+        onGestureWait?.(false);
+      };
+      const cancel = () => { cleanup(); resolve(); };
+      const resume = () => {
+        cleanup();
+        // Retry inside the gesture. A second denial must wait again, too.
+        resolve(playMedia(media, signal, onGestureWait));
+      };
+      document.addEventListener("click", resume, true);
+      document.addEventListener("keydown", resume, true);
+      signal.addEventListener("abort", cancel, { once: true });
+      onGestureWait?.(true);
+    });
+  }
+}
+
+async function playWithMediaPipeline(
   blob: Blob,
   onEnded: () => void,
   signal?: AbortSignal,
@@ -155,68 +192,85 @@ async function playWithAndroidMediaPipeline(
 ): Promise<boolean> {
   if (signal?.aborted) return false;
   stopAudio();
-  const url = URL.createObjectURL(blob);
-  const media = new Audio();
+  const media = start?.playbackRate === undefined ? new Audio() : (recordingMedia ??= new Audio());
   media.preload = "auto";
-  media.src = url;
-  currentMedia = media;
-  currentMediaUrl = url;
-  currentMediaOnEnded = onEnded;
-  // Stopped, replaced or its request aborted: the metadata and seek waits end at once.
+  const setRate = (rate: number) => {
+    if (!(rate >= .5 && rate <= 2)) return;
+    preserveRecordingPitch(media);
+    media.defaultPlaybackRate = rate;
+    media.playbackRate = rate;
+  };
+  const url = URL.createObjectURL(blob);
   const cancel = new AbortController();
-  currentMediaCancel = cancel;
-  const forwardAbort = () => cancel.abort();
-  signal?.addEventListener("abort", forwardAbort, { once: true });
-  media.onended = () => {
-    if (currentMedia !== media) return;
-    releaseCurrentMedia(false);
-    onEnded();
+  let started = false;
+  const release = (invokeEnded: boolean) => {
+    if (cancel.signal.aborted) return;
+    stopCurrentMedia = null;
+    signal?.removeEventListener("abort", onAbort);
+    media.onended = null;
+    media.onerror = null;
+    cancel.abort();
+    try {
+      media.pause();
+      media.removeAttribute("src");
+      // Cancel pending media events and reset the playhead before reusing it.
+      media.load();
+    } catch {
+      // A detached decoder may already have stopped.
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    if (invokeEnded) onEnded();
   };
-  media.onerror = () => {
-    if (currentMedia !== media) return;
-    releaseCurrentMedia(false);
-    onEnded();
-  };
+  const onAbort = () => release(started);
+  const finish = () => release(true);
+  stopCurrentMedia = finish;
+  signal?.addEventListener("abort", onAbort, { once: true });
 
   let actualOffsetMs = 0;
-  if (start && start.offsetMs > 0) {
-    const reached = await seekAndroidMedia(media, start.offsetMs, cancel.signal);
-    if (currentMedia !== media || signal?.aborted) {
-      signal?.removeEventListener("abort", forwardAbort);
-      if (currentMedia === media) releaseCurrentMedia(false);
-      return false;
-    }
-    if (reached === null) {
-      // Asked to start at or past its end: nothing is left to say.
-      signal?.removeEventListener("abort", forwardAbort);
-      releaseCurrentMedia(false);
-      reportStart(start, start.offsetMs);
-      endSoon(onEnded, signal);
-      return true;
-    }
-    actualOffsetMs = reached;
-  }
   try {
+    media.src = url;
+    if (start?.playbackRate !== undefined) setRate(start.playbackRate);
+    if (start && start.offsetMs > 0) {
+      const reached = await seekMedia(media, start.offsetMs, cancel.signal);
+      if (cancel.signal.aborted) return false;
+      if (reached === null) {
+        // Asked to start at or past its end: nothing is left to say.
+        release(false);
+        reportStart(start, start.offsetMs);
+        endSoon(onEnded, signal);
+        return true;
+      }
+      actualOffsetMs = reached;
+    }
     // Android's native media pipeline can decode the response incrementally.
     // This avoids Blob.arrayBuffer() + decodeAudioData(), both expensive (and
     // the former absent) on Chromium-era Android 8 System WebViews.
-    await Promise.resolve(media.play());
+    media.onended = finish;
+    await playMedia(media, cancel.signal, start?.onGestureWait);
+    if (cancel.signal.aborted) return false;
+    if (start?.playbackRate !== undefined && Math.abs(media.playbackRate - start.playbackRate) >= 0.0001) {
+      throw new Error("Recording playback rate unavailable");
+    }
   } catch (error) {
-    signal?.removeEventListener("abort", forwardAbort);
-    if (currentMedia === media) releaseCurrentMedia(false);
+    if (cancel.signal.aborted) return false;
+    release(false);
     throw error;
   }
-  signal?.removeEventListener("abort", forwardAbort);
-  // Stopped or replaced while it was starting: it did not start for this request.
-  if (currentMedia !== media || signal?.aborted) {
-    if (currentMedia === media) releaseCurrentMedia(false);
-    return false;
-  }
+  // Before play() resolves, a decoding error rejects it and lets the lesson
+  // use its timed caption. Do not report completion for an unstarted clip.
+  started = true;
+  media.onerror = finish;
   reportStart(start, actualOffsetMs);
-  if (onClock) publishClock(onClock, { read: () => {
-    if (currentMedia !== media || signal?.aborted || !Number.isFinite(media.duration) || media.duration <= 0 || !Number.isFinite(media.currentTime)) return null;
-    return { positionMs: Math.max(0, Math.min(media.duration, media.currentTime)) * 1000, durationMs: media.duration * 1000 };
-  } });
+  if (onClock) publishClock(onClock, {
+    setRate(next) {
+      if (!cancel.signal.aborted && next !== media.playbackRate) setRate(next);
+    },
+    read: () => {
+      if (cancel.signal.aborted || !Number.isFinite(media.duration) || media.duration <= 0 || !Number.isFinite(media.currentTime)) return null;
+      return { positionMs: Math.max(0, Math.min(media.duration, media.currentTime)) * 1000, durationMs: media.duration * 1000 };
+    },
+  });
   return true;
 }
 
@@ -284,8 +338,8 @@ export function stopAudio(): void {
     ending.signal?.removeEventListener("abort", ending.onAbort);
     ending.onEnded();
   }
-  if (currentMedia) {
-    releaseCurrentMedia(true);
+  if (stopCurrentMedia) {
+    stopCurrentMedia();
     return;
   }
   if (!current) return;
@@ -318,8 +372,10 @@ export async function playAudioBlob(
   start?: AudioStart,
 ): Promise<boolean> {
   if (signal?.aborted) return false;
-  if (shouldUseAndroidMediaPipeline()) {
-    return playWithAndroidMediaPipeline(blob, onEnded, signal, onClock, start);
+  // AudioBufferSourceNode resamples speech when its playbackRate changes.
+  // Stay on one media element through every speed change, including 1×.
+  if (start?.playbackRate !== undefined || shouldUseAndroidMediaPipeline()) {
+    return playWithMediaPipeline(blob, onEnded, signal, onClock, start);
   }
   const c = getCtx();
   if (!c) return false;
@@ -356,23 +412,14 @@ export async function playAudioBlob(
   };
   current = src;
   currentOnEnded = onEnded;
-  let anchor = c.currentTime;
-  let position = offsetSeconds;
-  let rate = 1;
-  const elapsed = () => position + (c.currentTime - anchor) * rate;
+  const anchor = c.currentTime;
   src.start(0, offsetSeconds);
   reportStart(start, offsetSeconds * 1000);
   if (onClock) publishClock(onClock, {
-    setRate(next) {
-      if (current !== src || next === rate || !(next >= .5 && next <= 2)) return;
-      position = elapsed();
-      anchor = c.currentTime;
-      rate = next;
-      src.playbackRate.value = next;
-    },
     read: () => {
       if (current !== src || signal?.aborted || c.state === "closed" || !Number.isFinite(audioBuf.duration) || !Number.isFinite(c.currentTime)) return null;
-      return { positionMs: Math.max(0, Math.min(audioBuf.duration, elapsed())) * 1000, durationMs: audioBuf.duration * 1000 };
+      const position = offsetSeconds + (c.currentTime - anchor);
+      return { positionMs: Math.max(0, Math.min(audioBuf.duration, position)) * 1000, durationMs: audioBuf.duration * 1000 };
     },
   });
   return true;

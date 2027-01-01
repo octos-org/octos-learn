@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AuthGuard } from "./auth-guard";
 import { resetEmbeddedCoursePackCatalogCache } from "@/learning/course-pack/course-pack-catalog";
+import { showcaseEntry } from "@/test/showcase-catalog";
 
 const authMocks = vi.hoisted(() => ({
   token: null as string | null,
@@ -42,6 +43,7 @@ describe("AuthGuard", () => {
     authMocks.token = null;
     authMocks.loading = false;
     resetEmbeddedCoursePackCatalogCache();
+    delete document.documentElement.dataset.runtimePlatform;
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -107,5 +109,26 @@ describe("AuthGuard", () => {
   it("still protects blank boards without a token", () => {
     renderGuard("/board?new-board=1");
     expect(screen.getByTestId("login-probe").textContent).toContain("/login?redirect=");
+  });
+
+  it.each(["web", "android"])("admits a pinned public recording on %s", async platform => {
+    document.documentElement.dataset.runtimePlatform = platform;
+    const release = showcaseEntry("hosted-lesson", "1.0.0");
+    release.capabilities.liveAi = "none";
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+      ? Response.json({ schemaVersion: 1, generatedAt: "test", packs: [release] })
+      : new Response(null, { status: 404 })));
+    renderGuard("/board?course-pack=hosted-lesson&course-version=1.0.0");
+    expect(await screen.findByText("board page")).toBeTruthy();
+  });
+
+  it.each(["web", "android"])("keeps the sign-in boundary on %s for hosted packs with live services", async platform => {
+    document.documentElement.dataset.runtimePlatform = platform;
+    const destination = "/board?course-pack=live-lesson&course-version=1.0.0&course-mode=learn";
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url === "/api/learn/course-packs"
+      ? Response.json({ schemaVersion: 1, generatedAt: "test", packs: [showcaseEntry("live-lesson", "1.0.0")] })
+      : new Response(null, { status: 404 })));
+    renderGuard(destination);
+    expect((await screen.findByTestId("login-probe")).textContent).toBe(`/login?redirect=${encodeURIComponent(destination)}`);
   });
 });

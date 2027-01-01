@@ -52,6 +52,7 @@ const historyRecordingMock = vi.hoisted(() => {
 });
 import { getSelectedProfileId, setSelectedProfileId, setToken } from "@/api/client";
 import { awardsHeld } from "./academy/award-events";
+import * as guestProgress from "./academy/guest-progress";
 import { getTeacher, teacherReactions } from "./teachers/teachers";
 
 vi.mock("./history/use-learning-history", () => ({
@@ -169,7 +170,9 @@ vi.mock("./history/history-api", async (importOriginal) => ({
   ...await importOriginal<typeof import("./history/history-api")>(),
   openHistoryApi: vi.fn(async () => ({ runs: backgroundMock.runs, learningMap: backgroundMock.learningMap, achievements: backgroundMock.achievements })),
 }));
-vi.mock("@/home/voice/audio-playback", () => ({ unlockAudio: vi.fn() }));
+vi.mock("@/home/voice/audio-playback", async importOriginal => ({
+  ...await importOriginal<typeof import("@/home/voice/audio-playback")>(), unlockAudio: vi.fn(),
+}));
 vi.mock("@/home/voice/camera-preview", () => ({
   CameraPreview: () => <canvas data-testid="camera-preview" />,
 }));
@@ -347,6 +350,8 @@ describe("LearningWorkspace", () => {
 
   afterEach(() => {
     cleanup();
+    guestProgress.clearGuestProgress();
+    delete document.documentElement.dataset.runtimePlatform;
     vi.useRealTimers();
     localStorage.clear();
     vi.unstubAllGlobals();
@@ -527,7 +532,7 @@ describe("LearningWorkspace", () => {
     await renderLearning(<LearningWorkspace sessionId="guest-pack" courseAccessMode="instance" onBack={vi.fn()}
       coursePack={{ isEmbedded, id: "math-two-points", pack: {
         archiveSha256: "a".repeat(64), events: parseCanonicalJsonl(mathTwoPointsSource),
-        manifest: { packId: "math-two-points", version: "1.0.0", narration: { segments: [] } },
+        manifest: { packId: "math-two-points", version: "1.0.0", title: "两点", narration: { segments: [] } },
       } } as never} />);
     expect(await screen.findByText(tr("问老师"))).toBeTruthy();
     expect(checkpoints).not.toHaveBeenCalled();
@@ -536,12 +541,153 @@ describe("LearningWorkspace", () => {
     expect(screen.queryByText(/API Key|TTS|ASR/u)).toBeNull();
     expect(document.querySelector(".learning-runtime-warning")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(sessionFilesMock.listSkillActions).not.toHaveBeenCalled();
+    expect(sessionFilesMock.getSessionFiles).not.toHaveBeenCalled();
+    expect(conversationMock.start).not.toHaveBeenCalled();
+  });
+
+  function publicCourse() {
+    const events = parseCanonicalJsonl(mathTwoPointsSource);
+    const beatId = events[1].step!.beats[0].id;
+    const track = (id: string) => ({
+      manifestUrl: `/api/learn/course-packs/math-two-points/1.0.0/voices/${id}/manifest.json`,
+      manifestSha256: "c".repeat(64),
+    });
+    return {
+      id: "math-two-points", defaultTeacher: "alan", voiceTracks: { doudou: track("doudou"), sufei: track("sufei") },
+      pack: {
+        archiveSha256: "a".repeat(64), events, files: new Map([["one.mp3", new Uint8Array([1])]]),
+        manifest: {
+          packId: "math-two-points", version: "1.0.0", title: "两点",
+          capabilities: { offlinePlayback: true, offlineNarration: true, interactiveWhiteboard: true, liveAi: "none" },
+          narration: { segments: [{ beatId, file: "one.mp3", durationMs: 1100 }] },
+        },
+      },
+    };
+  }
+
+  it.each(["web", "android"])("offers all verified teachers and temporary guest ink on %s without private services", async platform => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.runtimePlatform = platform;
+    if (platform === "android") {
+      vi.stubGlobal("OctosNativeTts", { playAudio: vi.fn() });
+      vi.stubGlobal("Audio", vi.fn(() => ({ playbackRate: 1, preservesPitch: false })));
+    }
+    const request = vi.fn(async () => new Response(null, { status: 404 }));
+    vi.stubGlobal("fetch", request);
+    const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+    const saved = vi.spyOn(documents.indexedInkStore, "save");
+    const source = publicCourse();
+    await renderLearning(<LearningWorkspace sessionId="guest-play" onBack={vi.fn()} coursePack={source as never} />);
+    const speed = screen.getByLabelText(tr("播放速度")) as HTMLSelectElement;
+    expect(speed.value).toBe("0.85");
+    const picker = screen.getByLabelText(tr("选择陪学老师")) as HTMLSelectElement;
+    expect([...picker.options].map(item => item.value)).toEqual(["alan", "doudou", "sufei"]);
+    expect(screen.getByRole("button", { name: tr("书写笔迹") })).toBeTruthy();
+    expect(screen.getByText(/仅本次课堂可见|This lesson only/u)).toBeTruthy();
+    const props = board.mock.calls.at(-1)![0];
+    expect(props.learnerCameraHold).toBe(true);
+    expect(props.onClassifyInkSelection).toBeUndefined();
+    expect(props.onAskInkSelection).toBeUndefined();
+    expect(props.onRetryDegradedVisual).toBeUndefined();
+    expect(props.onInkActivity).toBeUndefined();
+    const { store, storageKey } = inkRuntimeMock.mountInkRuntime.mock.calls.at(-1)![0];
+    const stroke = { content_revision: 1 };
+    await store.save(storageKey, stroke);
+    expect(await store.load(storageKey)).toEqual(stroke);
+    expect(saved).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(narrationTtsMock.useOllNarrationTts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ playing: true, recordedOnly: true, adjustableRecording: true, playbackRate: 0.85, prefetchEnabled: false }));
+    fireEvent.change(speed, { target: { value: "1" } });
+    for (const id of ["doudou", "sufei"] as const) {
+      await act(async () => { fireEvent.change(picker, { target: { value: id } }); });
+      expect(picker.value).toBe(id);
+      expect(request).toHaveBeenCalledWith(
+        source.voiceTracks[id].manifestUrl, expect.objectContaining({ redirect: "error" }));
+    }
+    fireEvent.change(picker, { target: { value: "alan" } });
+    expect(picker.value).toBe("alan");
+    expect(speed.value).toBe("1");
+    expect(board.mock.calls.at(-1)![0].runtime?.playbackSpeed).toBe(1);
+    expect(narrationTtsMock.useOllNarrationTts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ adjustableRecording: true, playbackRate: 1 }));
+    expect(request.mock.calls.every(([url]) => String(url).startsWith("/api/learn/course-packs/"))).toBe(true);
+    expect(narrationTtsMock.useOllNarrationTts.mock.calls.every(([options]) => options.recordedOnly)).toBe(true);
+    expect(sessionFilesMock.listSkillActions).not.toHaveBeenCalled();
+    expect(sessionFilesMock.invokeSkillAction).not.toHaveBeenCalled();
+    expect(sessionFilesMock.getSessionFiles).not.toHaveBeenCalled();
+    expect(conversationMock.start).not.toHaveBeenCalled();
+    expect(historyRecordingMock.stage).not.toHaveBeenCalled();
+  });
+
+  it("shows the recording play button only during a blocked course and leaves the lesson playing on click", async () => {
+    vi.useFakeTimers();
+    const course = publicCourse();
+    const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+    const lesson = () => <LearningWorkspace sessionId="guest-autoplay" onBack={vi.fn()} coursePack={course as never} />;
+    const view = await renderLearning(lesson());
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    const button = () => screen.queryByRole("button", { name: tr("播放课程") });
+    expect(button()).toBeNull();
+    const blocked = { error: null, preparing: false, waitingForGesture: true };
+    narrationTtsMock.useOllNarrationTts.mockReturnValue(blocked);
+    view.rerender(lesson());
+    expect(button()).not.toBeNull();
+    expect(screen.queryByRole("button", { name: tr("暂停 OLL 课程") })).toBeNull();
+    expect(document.querySelector(".octos-teacher-avatar")?.getAttribute("data-state")).toBe("idle");
+    expect(document.querySelector(".octos-teacher-state")?.textContent).toBe(tr("准备好了"));
+    fireEvent.click(button()!);
+    expect(board.mock.calls.at(-1)![0].runtime?.playing).toBe(true);
+    narrationTtsMock.useOllNarrationTts.mockReturnValue({ error: null, preparing: false });
+    view.rerender(lesson());
+    expect(button()).toBeNull();
+    expect(screen.getByRole("button", { name: tr("暂停 OLL 课程") })).toBeTruthy();
+    expect(document.querySelector(".octos-teacher-avatar")?.getAttribute("data-state")).toBe("speaking");
+    expect(document.querySelector(".octos-teacher-state")?.textContent).toBe(tr("课程播放中"));
+  });
+
+  it.each(["live", "review"] as const)("marks the guest course on %s playback only, once per start and real end, never on a seek", async mode => {
+    const note = vi.spyOn(guestProgress, "noteGuestCourse");
+    const board = vi.spyOn(boardRuntime, "LearningWhiteboard");
+    const runtime = () => board.mock.calls.at(-1)![0].runtime!;
+    const audio = () => narrationTtsMock.useOllNarrationTts.mock.calls.at(-1)![0]!;
+    const course = publicCourse();
+    vi.useFakeTimers();
+    await renderLearning(<LearningWorkspace sessionId="guest-evidence" playbackMode={mode} onBack={vi.fn()} coursePack={course as never} />);
+    if (mode === "review") {
+      expect(runtime().playing).toBe(false);
+      expect(note).not.toHaveBeenCalled();
+      act(() => runtime().restart());
+    }
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    const pack = { packId: "math-two-points", version: "1.0.0", title: "两点" };
+    expect(note).toHaveBeenCalledExactlyOnceWith({ ...pack, completed: false });
+    if (mode === "review") {
+      act(() => runtime().viewStep(runtime().outline[0].steps[0].id));
+      expect(note).toHaveBeenCalledOnce();
+      act(() => runtime().restart());
+    }
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(audio().playing).toBe(true);
+    act(() => audio().onPlaybackStart(audio().narrationId));
+    act(() => audio().onPlaybackEnd(audio().narrationId, "ended"));
+    act(() => audio().onPlaybackComplete(audio().narrationId, audio().playbackKey));
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(runtime().deliverySettled).toBe(true);
+    expect(note).toHaveBeenCalledTimes(2);
+    expect(note).toHaveBeenLastCalledWith({ ...pack, completed: true });
+    act(() => runtime().restart());
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(note).toHaveBeenCalledTimes(2);
   });
 
   it.each([
     ["web", true, true],
     ["android", true, false],
     ["native bridge", true, false],
+    ["modern Android", true, true],
     ["legacy", false, false],
     ["missing recording", false, false],
     ["guest missing recording", true, false],
@@ -555,24 +701,32 @@ describe("LearningWorkspace", () => {
     if (mode === "missing beat") segments.pop();
     const files = new Map(segments.map(segment => [segment.file, new Uint8Array([1])]));
     if (mode.endsWith("missing recording")) files.clear();
-    if (mode === "native bridge") vi.stubGlobal("OctosNativeTts", { playAudio: vi.fn() });
-    if (mode === "android") document.documentElement.dataset.runtimePlatform = "android";
+    if (mode === "native bridge" || mode === "modern Android") vi.stubGlobal("OctosNativeTts", { playAudio: vi.fn() });
+    if (mode === "android" || mode === "modern Android") document.documentElement.dataset.runtimePlatform = "android";
+    if (mode === "modern Android") vi.stubGlobal("Audio", vi.fn(() => ({ playbackRate: 1, webkitPreservesPitch: false })));
+    if (mode === "native bridge" || mode === "android") vi.stubGlobal("Audio", vi.fn(() => ({ playbackRate: 1 })));
     try {
       await renderLearning(<LearningWorkspace sessionId="pack-speed" courseAccessMode="preview" onBack={vi.fn()}
         coursePack={{ isEmbedded: mode === "guest missing recording", id: "math-two-points", pack: {
           archiveSha256: "a".repeat(64), events, files,
-          manifest: { packId: "math-two-points", version: "1.0.0", narration: { segments },
+          manifest: { packId: "math-two-points", version: "1.0.0", title: "两点", narration: { segments },
             capabilities: { offlineNarration: mode !== "legacy" } },
         } } as never} />);
       fireEvent.click(await screen.findByRole("button", { name: tr("重新播放 OLL 课程") }));
-      const selector = screen.queryByLabelText(tr("播放速度"));
+      const selector = screen.queryByLabelText<HTMLSelectElement>(tr("播放速度"));
       expect(Boolean(selector)).toBe(adjustable);
-      if (selector) fireEvent.change(selector, { target: { value: "2" } });
+      if (selector) {
+        expect(selector.value).toBe("0.85");
+        expect([...selector.options].map(option => option.value)).toEqual(["0.75", "0.85", "1", "1.25", "1.5", "2"]);
+        expect(narrationTtsMock.useOllNarrationTts).toHaveBeenLastCalledWith(
+          expect.objectContaining({ adjustableRecording: true, playbackRate: 0.85 }));
+        fireEvent.change(selector, { target: { value: "2" } });
+      }
       await waitFor(() => expect(narrationTtsMock.useOllNarrationTts).toHaveBeenLastCalledWith(
-        expect.objectContaining({ enabled: true, recordedOnly, playbackRate: adjustable ? 2 : 1, resolveAudio: expect.any(Function) }),
+        expect.objectContaining({ enabled: true, recordedOnly, adjustableRecording: adjustable, playbackRate: adjustable ? 2 : 1, resolveAudio: expect.any(Function) }),
       ));
     } finally {
-      if (mode === "android") delete document.documentElement.dataset.runtimePlatform;
+      if (mode === "android" || mode === "modern Android") delete document.documentElement.dataset.runtimePlatform;
     }
   });
 
@@ -608,6 +762,8 @@ describe("LearningWorkspace", () => {
     expect(follow.questionId).toBeTruthy();
     vi.useFakeTimers();
     act(() => runtime().playStep(pack.steps[0].id));
+    expect(runtime().playbackSpeed).toBe(0.85);
+    expect(audio()).toMatchObject({ playbackRate: 0.85, recordedOnly: true, adjustableRecording: true });
     fireEvent.change(screen.getByLabelText(tr("播放速度")), { target: { value: "2" } });
     const check = (speed: number) => {
       expect(clock).toHaveBeenLastCalledWith(speed);
@@ -618,7 +774,8 @@ describe("LearningWorkspace", () => {
     act(() => runtime().playStep(follow.steps[0].id));
     expect(clock).toHaveBeenLastCalledWith(6);
     expect(runtime().playbackSpeed).toBe(6);
-    expect(audio()).toMatchObject({ playbackRate: 1, recordedOnly: false });
+    expect(audio()).toMatchObject({ playbackRate: 1, recordedOnly: false, adjustableRecording: false });
+    expect(screen.queryByLabelText(tr("播放速度"))).toBeNull();
     await act(() => vi.advanceTimersByTimeAsync(600));
     expect(audio().text).toBe("再看一次。");
     check(1);

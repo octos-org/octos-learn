@@ -217,14 +217,20 @@ try {
         let movement, figureDrag;
         if (widget) {
           const frame = visual.contentFrame();
-          const slider = frame.locator('input[type="range"]:visible').first();
-          await slider.waitFor();
-          const bounds = await slider.boundingBox();
+          // Choice buttons can be hidden until a later beat. At the opening clip
+          // inspect their whole panel. Per-state clicks are covered by reviewWidgets.
+          await frame.locator('input[type="range"], button, input[type="button"]').first().waitFor({ state: "attached" });
+          const hasRange = await frame.locator('input[type="range"]').count();
+          const target = hasRange ? frame.locator('input[type="range"]:visible').first() : frame.locator("body");
+          await target.waitFor();
+          const bounds = await target.boundingBox();
           const panel = await caption.boundingBox();
           assert.ok(bounds.y + bounds.height <= panel.y || bounds.x + bounds.width <= panel.x,
-            "Narration covers widget slider: " + JSON.stringify({ bounds, panel }));
-          movement = await drag(page, frame);
-          figureDrag = await dragFigure(page, frame, packId);
+            "Narration covers widget " + (hasRange ? "slider" : "panel") + ": " + JSON.stringify({ bounds, panel }));
+          if (hasRange) {
+            movement = await drag(page, frame);
+            figureDrag = await dragFigure(page, frame, packId);
+          }
         } else {
           assert.ok(await visual.locator("path,rect,line,circle,polygon,polyline,ellipse,use,text").count(), "Empty native picture");
         }

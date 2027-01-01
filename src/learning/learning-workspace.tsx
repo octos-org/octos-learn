@@ -15,8 +15,9 @@ import { lessonContextSupport, type LessonContextField } from "./teachers/lesson
 import { classroomTeacher } from "./teachers/classroom-teacher";
 import { useLessonTeachers } from "./teachers/lesson-teachers";
 import { narrationTeacher } from "./teachers/narration-teacher";
-import { NEUTRAL_REACTIONS, teacherProfile, teacherReactions, teacherStoredName, useSelectedTeacher, type TeacherDefinition } from "./teachers/teachers";
+import { NEUTRAL_REACTIONS, TEACHERS, isTeacherId, teacherProfile, teacherReactions, teacherStoredName, useSelectedTeacher, type TeacherDefinition } from "./teachers/teachers";
 import { acquireAwardHold, muteAwardVoice } from "./academy/award-events";
+import { guestPlaybackBinding, noteGuestCourse } from "@/learning/academy/guest-progress";
 import { getMyMemory } from "../settings/settings-api";
 import { recordDeliveredLesson, recordFailedRequest, recordTeacherText } from "./history/delivered-material";
 import type { PlaybackHistoryBinding, PlaybackHistoryContext } from "./history/playback-recorder";
@@ -57,7 +58,7 @@ import { sendMessage } from "@/runtime/ui-protocol-send";
 import { BridgeTimeoutError } from "@/runtime/ui-protocol-bridge";
 import { getAnyConnectedBridge } from "@/runtime/ui-protocol-runtime";
 import { SelectionRequestState } from "./selection-request-state";
-import { unlockAudio } from "@/home/voice/audio-playback";
+import { supportsRecordedPlaybackRates, unlockAudio } from "@/home/voice/audio-playback";
 import { CameraPreview } from "@/home/voice/camera-preview";
 import {
   DEFAULT_CAMERA_FRAME_SETTINGS,
@@ -111,7 +112,7 @@ import {
   type OllFixture,
 } from "./oll/oll-playback-storage";
 import { nativePackagedAudioAvailable } from "@/home/voice/native-tts";
-import { hasCompleteCoursePackNarration, type CoursePackPlaybackSource } from "./course-pack/course-pack-loader";
+import { alternateVoice, hasCompleteCoursePackNarration, type CoursePackPlaybackSource } from "./course-pack/course-pack-loader";
 import { useCoursePackNarration } from "./course-pack/use-course-pack";
 import { useOllLessonRuntime, type OllLessonTopicDefinition } from "./oll/use-oll-lesson-runtime";
 import {
@@ -209,6 +210,8 @@ const DELIVERABLE_ARTIFACT_SUFFIXES = [
 ] as const;
 
 export const LESSON_COMPLETION_SPEECH = NEUTRAL_REACTIONS.lessonComplete;
+const DEFAULT_RECORDED_SPEED = 0.85;
+const RECORDING_RATES = [0.75, DEFAULT_RECORDED_SPEED, 1, 1.25, 1.5, 2];
 const INTERRUPT_CAPTION_MS = 3_000;
 export const LESSON_COMPLETION_BUBBLE_DURATION_MS = 6_000;
 
@@ -476,7 +479,7 @@ export function LearningWorkspace({
   initialDraft,
   sessionId,
   playbackMode = "live",
-  voiceEnabled = true,
+  voiceEnabled: voiceRequested = true,
   onUseTextMode,
   onUseVoiceMode,
   onLearnerInput,
@@ -500,14 +503,18 @@ export function LearningWorkspace({
   useLocale();
   const { isJevDebuggerVisible, isTraceInspectorVisible } = useDebugSettings();
   const signedIn = useSignedInToken();
-  const guestCourse = Boolean(coursePack && !signedIn && !isAndroidRuntime());
+  const guestCourse = Boolean(coursePack && !signedIn);
   const coursePreview = guestCourse || Boolean(coursePack && courseAccessMode === "preview");
+  const previewInk = coursePreview && coursePack?.pack.manifest.capabilities?.interactiveWhiteboard === true;
+  const voiceEnabled = !coursePreview && voiceRequested;
   const [trialOpen, setTrialOpen] = useState(false);
   const [showHint, setShowHint] = useState(true);
-  const [selectedSpeed, setCourseSpeed] = useState(1);
+  const [selectedSpeed, setCourseSpeed] = useState(DEFAULT_RECORDED_SPEED);
   const fullyRecorded = useMemo(() => Boolean(coursePack && hasCompleteCoursePackNarration(coursePack)), [coursePack]);
-  // Only the recorded Web Audio clock can follow changes to the board speed.
-  const canChangeSpeed = fullyRecorded && !isAndroidRuntime() && !nativePackagedAudioAvailable();
+  // Only the HTML decoder can follow the board through an in-place speed change.
+  const canChangeSpeed = useMemo(() => fullyRecorded && (
+    (!isAndroidRuntime() && !nativePackagedAudioAvailable()) || supportsRecordedPlaybackRates(RECORDING_RATES)
+  ), [fullyRecorded]);
   const courseSpeed = canChangeSpeed ? selectedSpeed : 1;
   const history = useLearningHistoryRecorder(sessionId, !coursePreview && !ollFixture);
   const historyRecorder = history.recorder;
@@ -521,7 +528,10 @@ export function LearningWorkspace({
     historyRecorder?.record({ kind: "question_routed", runKey: `question:${id}`, questionId: id, stableKey: `route:${id}`,
       data: { conversation_route: route, media, ...(teacher ? { teacher_id: teacher.id, teacher_name: teacherStoredName(teacher.id) } : {}) } });
   }, [historyRecorder]);
-  const { teacher } = useSelectedTeacher();
+  const { teacher, setTeacherId } = useSelectedTeacher();
+  const recordedTeachers = useMemo(() => coursePack
+    ? TEACHERS.filter(({ id }) => id === coursePack.defaultTeacher || alternateVoice(coursePack, id))
+    : [], [coursePack]);
   // Who taught each lesson on this board. A lesson keeps its teacher when it
   // is replayed, whoever is chosen now.
   const { teacherOf: lessonTeacherOf, remember: rememberLessonTeacher, settled: lessonTeachersSettled } = useLessonTeachers(sessionId);
@@ -609,7 +619,7 @@ export function LearningWorkspace({
   const [ollGenerationSessionId, setOllGenerationSessionId] = useState<
     string | null
   >(null);
-  const pendingLessonJobsRef = useRef(loadPendingLessonJobs(sessionId));
+  const pendingLessonJobsRef = useRef(guestCourse ? new Map<string, PendingLessonJobRecord>() : loadPendingLessonJobs(sessionId));
   const [rejectedOllArtifactIds, setRejectedOllArtifactIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
@@ -683,9 +693,9 @@ export function LearningWorkspace({
     useState<ComposerBoardReference[]>([]);
   const [whiteboardQuestions, setWhiteboardQuestions] = useState<
     WhiteboardQuestionRecord[]
-  >(() => loadWhiteboardQuestions(sessionId));
+  >(() => guestCourse ? [] : loadWhiteboardQuestions(sessionId));
   const [courseRegions, setCourseRegions] = useState<CourseRegionRecord[]>(
-    () => loadCourseRegions(sessionId),
+    () => guestCourse ? [] : loadCourseRegions(sessionId),
   );
   // The subjects of this board's latest lesson: the context fallback for the
   // subject signal when Jev is unavailable or unsure (subject plan §5.2).
@@ -698,11 +708,11 @@ export function LearningWorkspace({
     return latest?.lessonPlugins ? Object.keys(latest.lessonPlugins) : [];
   }, []);
   useEffect(() => {
-    saveWhiteboardQuestions(sessionId, whiteboardQuestions);
-  }, [sessionId, whiteboardQuestions]);
+    if (!guestCourse) saveWhiteboardQuestions(sessionId, whiteboardQuestions);
+  }, [guestCourse, sessionId, whiteboardQuestions]);
   useEffect(() => {
-    saveCourseRegions(sessionId, courseRegions);
-  }, [courseRegions, sessionId]);
+    if (!guestCourse) saveCourseRegions(sessionId, courseRegions);
+  }, [courseRegions, guestCourse, sessionId]);
   // The worksheet beside the lessons, if this board has one, and whether the learner went back to it.
   const worksheet = useWorksheet({ sessionId, request: worksheetRequest, initialItem: worksheetItem, onStarted: onWhiteboardActivity });
   const { worksheetFocus, autoPlayHeld, enterWorksheet, leaveWorksheet } = useWorksheetFocus(worksheetItem !== undefined);
@@ -1062,7 +1072,10 @@ export function LearningWorkspace({
     if (snapshotJson === undefined) { snapshotJson = JSON.stringify(events); deliveredHistorySnapshots.current.set(events, snapshotJson); }
     return snapshotJson;
   }, []);
+  const guestProgress = useRef({ started: false, completed: false });
+  const [lastGuestBeat, setLastGuestBeat] = useState("");
   const playbackHistory = useMemo<PlaybackHistoryBinding | undefined>(() => {
+    if (guestCourse && coursePack) return guestPlaybackBinding(coursePack.pack.manifest, setLastGuestBeat);
     if (!historyRecorder) return undefined;
     const context = (topic: OllLessonTopicDefinition | undefined): PlaybackHistoryContext | undefined => {
       if (topic?.questionId) {
@@ -1090,7 +1103,7 @@ export function LearningWorkspace({
         return sourceTaskId ? { ...binding, sourceTaskId } : { ...binding, sourceSnapshotJson: undefined };
       },
     };
-  }, [historyRecorder, activeOllTopics, coursePack, deliveredOllLessons, deliveredOllQuestionIds, historySnapshotOf]);
+  }, [guestCourse, historyRecorder, activeOllTopics, coursePack, deliveredOllLessons, deliveredOllQuestionIds, historySnapshotOf]);
   useEffect(() => {
     if (!historyRecorder) return;
     deliveredOllLessons.forEach((events, index) => {
@@ -1140,7 +1153,7 @@ export function LearningWorkspace({
     return !loadedOllArtifacts[identity] && !rejectedOllArtifactIds.has(identity);
   });
   const [ollRestoreReady, setOllRestoreReady] = useState(false);
-  if (!ollRestoreReady && ollArtifactListChecked && !ollArtifactsLoading) {
+  if (!ollRestoreReady && (guestCourse || (ollArtifactListChecked && !ollArtifactsLoading))) {
     setOllRestoreReady(true);
   }
   const ollLesson = useOllLessonRuntime({
@@ -1250,6 +1263,24 @@ export function LearningWorkspace({
     && !hasUndeliveredOllEvents
     && deliveryReachedCurrentEnd,
   );
+  // An incremental classroom stays open at the end. A seek can put it at
+  // that same cursor, so require evidence that the last beat really played.
+  useEffect(() => {
+    if (!guestCourse || !coursePack || !ollLesson || ollLesson.failure || !packLesson) return;
+    const progress = guestProgress.current;
+    if (progress.completed) return;
+    const { packId, version, title } = coursePack.pack.manifest;
+    if (!progress.started && (ollLesson.playing && ollLesson.currentBeatId || lastGuestBeat)) {
+      progress.started = true;
+      noteGuestCourse({ packId, version, title, completed: false });
+    }
+    const finalBeat = ollLesson.outline[0]?.steps.at(-1)?.beats.at(-1)?.id;
+    if (progress.started && lessonDeliverySettled && !ollLesson.playing && reachedAllOperations
+      && finalBeat && lastGuestBeat === finalBeat) {
+      progress.completed = true;
+      noteGuestCourse({ packId, version, title, completed: true });
+    }
+  }, [coursePack, guestCourse, lastGuestBeat, lessonDeliverySettled, ollLesson, packLesson, reachedAllOperations]);
   const replayingWithoutStudentAdditions = inkMergeSourceSessionId !== null;
   const setOllDeliverySettled = ollLesson?.setDeliverySettled;
   useEffect(() => {
@@ -1271,6 +1302,7 @@ export function LearningWorkspace({
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendErrorCode, setSendErrorCode] = useState<string | undefined>();
   const [completionPromptDismissed, setCompletionPromptDismissed] = useState(false);
+  const [boardAdjustable, setBoardAdjustable] = useState(false);
   // A background job can be generating before there is an OLL player at all.
   // Do not treat that first-artifact wait as idle maintenance time.
   // Each played beat saves within milliseconds; only a save that is still
@@ -1311,6 +1343,7 @@ export function LearningWorkspace({
   // session bridge may not be connected on mount; then the connection event
   // supplies it. Only the latest read may apply.
   useEffect(() => {
+    if (guestCourse) return;
     let cancelled = false, latest = 0;
     const lists: Record<string, SkillActionDefinition[]> = {};
     const readSupport = () => {
@@ -1355,7 +1388,7 @@ export function LearningWorkspace({
     readSupport();
     window.addEventListener("crew:bridge_connected", onConnected);
     return () => { cancelled = true; window.removeEventListener("crew:bridge_connected", onConnected); };
-  }, [historyRecorder, learnerBackground, sessionId]);
+  }, [guestCourse, historyRecorder, learnerBackground, sessionId]);
   useEffect(() => {
     classroomBusyRef.current = historyClassroomBusy;
     if (historyClassroomBusy || !historyRecorder) return;
@@ -2199,12 +2232,13 @@ export function LearningWorkspace({
   }, [ollArtifacts, plainReply, selectionArtifacts, threads]);
 
   useEffect(() => {
+    if (guestCourse) return;
     let cancelled = false;
     let requestVersion = 0;
     const loadPersistedArtifacts = async () => {
       const version = ++requestVersion;
       try {
-        const files = guestCourse ? [] : await getSessionFiles(sessionId);
+        const files = await getSessionFiles(sessionId);
         if (cancelled || version !== requestVersion) return;
         setPersistedOllArtifacts(collectPersistedOllLessonArtifacts(files));
         setPersistedSelectionArtifacts(
@@ -2439,6 +2473,7 @@ export function LearningWorkspace({
     setLoadedSelectionArtifacts({});
   }
   useEffect(() => {
+    if (guestCourse) return;
     let cancelled = false;
     for (const controller of selectionArtifactRequestsRef.current.values()) {
       controller.abort();
@@ -2454,7 +2489,7 @@ export function LearningWorkspace({
     return () => {
       cancelled = true;
     };
-  }, [sessionId]);
+  }, [guestCourse, sessionId]);
 
   useEffect(() => {
     if (!voiceEnabled) {
@@ -2757,7 +2792,7 @@ export function LearningWorkspace({
     completeOllNarration(narrationId, playbackKey);
   }, [completeOllNarration]);
   const packNarration = useCoursePackNarration(coursePack, teacher.id, ollLesson?.currentBeatId,
-    packLesson && lessonOwnsNarration && ollNarrationActive && narrationAudioEnabled);
+    packLesson && lessonOwnsNarration && ollNarrationActive && narrationAudioEnabled, stageNarration.playbackKey);
   // Award ceremonies wait while the teacher is busy: a lesson from generation
   // until it has played to the end (also while paused, not once it failed), a
   // spoken question being answered, or a reply that is still being read. They stay quiet while the learner
@@ -2788,7 +2823,8 @@ export function LearningWorkspace({
   const ollNarrationTts = useOllNarrationTts({
     // A missing guest clip uses the caption clock for this beat only. Never
     // allow synthesis or prefetch, even while narration ownership changes.
-    recordedOnly: guestCourse || (fullyRecorded && packLesson && lessonOwnsNarration),
+    recordedOnly: guestCourse || ((fullyRecorded || packNarration.missingRecording) && packLesson && lessonOwnsNarration),
+    adjustableRecording: canChangeSpeed && packLesson && lessonOwnsNarration,
     playbackRate: packLesson && lessonOwnsNarration ? ollLesson.playbackSpeed : 1,
     recordingDurationMs: packLesson ? packNarration.recordingDurationMs : undefined,
     language: lessonOwnsNarration ? ollLesson?.language : undefined,
@@ -3872,11 +3908,12 @@ export function LearningWorkspace({
         : ollLesson
           ? ollLesson.activeSpeech ||
             (lessonDeliverySettled && !completionPromptDismissed
-              ? lessonReactions.lessonComplete
+              ? lessonReactions.lessonComplete + (boardAdjustable ? tr("点一下图，可以自己动手调整。") : "")
               : "")
           : conv.state === "thinking" && conv.answering
             ? teacherReactions(teacher).preparing
             : "");
+  const waitingForPlayback = packLesson && lessonOwnsNarration && ollNarrationTts.waitingForGesture;
   const teacherState = selectionPending || textTurnPending
     ? "thinking"
     : lessonOwnsNarration
@@ -3963,7 +4000,8 @@ export function LearningWorkspace({
     : null;
 
   return (
-    <div className={atWorksheetPage ? "learning-workspace is-at-worksheet-page" : atWorksheet ? "learning-workspace is-at-worksheet" : "learning-workspace"}>
+    <div className={atWorksheetPage ? "learning-workspace is-at-worksheet-page" : atWorksheet ? "learning-workspace is-at-worksheet" : "learning-workspace"}
+      data-pack-lesson={packLesson || undefined} data-no-dock={coursePreview || undefined}>
       {historyRecorder && <div className="learning-history-sync-status" data-learning-board-occlusion={atWorksheet ? undefined : ""} data-oll-ink-input="ignore" role="status">
         {history.localStatus.error || history.status.error || (historySavingShown ? tr("课堂记录保存中…") : history.status.syncing ? tr("学习记录同步中…") : history.status.pending ? tr("学习记录已保存在本机，等待同步") : history.status.conversationPending ? tr("学习记录已同步，问答仍待交给老师") : !history.status.checked ? tr("正在确认记录同步状态…") : tr("学习记录已同步"))}
         {(history.localStatus.error || history.status.error || history.status.pending || history.status.conversationPending > 0) && <button onClick={() => { void history.coordinator?.retry(); }}>{tr("重试同步")}</button>}
@@ -3971,6 +4009,7 @@ export function LearningWorkspace({
       <header
         className="learning-workspace-topbar"
         data-learning-board-occlusion=""
+        data-course-controls={packLesson || undefined}
       >
         <div>
           <span>{tr("Octos Learning Canvas")}</span>
@@ -3979,19 +4018,21 @@ export function LearningWorkspace({
         {backToWorksheet && !ollLesson ? <div className="learning-demo-controls">{backToWorksheet}</div> : null}
         {ollLesson ? (
           <div className="learning-demo-controls" data-testid="oll-controls">
-            <button
-              type="button"
-              onClick={() => {
-                unlockAudio();
-                if (guestCourse && lessonDeliverySettled) controlledOllLesson?.restart();
-                else if (controlledOllLesson?.playing) controlledOllLesson.pause();
-                else controlledOllLesson?.play();
-              }}
-              aria-label={ollLesson.playing ? tr("暂停 OLL 课程") : tr("播放 OLL 课程")}
-              disabled={!guestCourse && lessonDeliverySettled}
-            >
-              {ollLesson.playing ? <Pause size={17} /> : <Play size={17} />}
-            </button>
+            {!waitingForPlayback && (
+              <button
+                type="button"
+                onClick={() => {
+                  unlockAudio();
+                  if (guestCourse && lessonDeliverySettled) controlledOllLesson?.restart();
+                  else if (controlledOllLesson?.playing) controlledOllLesson.pause();
+                  else controlledOllLesson?.play();
+                }}
+                aria-label={ollLesson.playing ? tr("暂停 OLL 课程") : tr("播放 OLL 课程")}
+                disabled={!guestCourse && lessonDeliverySettled}
+              >
+                {ollLesson.playing ? <Pause size={17} /> : <Play size={17} />}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -4032,8 +4073,18 @@ export function LearningWorkspace({
             </button>
             {packLesson && canChangeSpeed && <select aria-label={tr("播放速度")} value={courseSpeed}
               onChange={event => setCourseSpeed(Number(event.target.value))}>
-              {[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+              {RECORDING_RATES.map(rate => <option key={rate} value={rate}>{rate}×</option>)}
             </select>}
+            {packLesson && recordedTeachers.length > 1 && (
+              <select data-testid="course-teacher" aria-label={tr("选择陪学老师")}
+                value={recordedTeachers.some(item => item.id === teacher.id) ? teacher.id : coursePack?.defaultTeacher}
+                onChange={event => {
+                  const id = event.target.value;
+                  if (isTeacherId(id)) setTeacherId(id);
+                }}>
+                {recordedTeachers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            )}
             {backToWorksheet}
             {learnerCameraHeld || worksheetFocus.active ? (
               <button
@@ -4059,7 +4110,9 @@ export function LearningWorkspace({
           </div>
         ) : null}
         <div className="learning-workspace-actions">
-          {guestCourse ? <TrialAccess board open={trialOpen} onOpenChange={open => {
+          {guestCourse ? <TrialAccess board open={trialOpen}
+            loginRedirect={`/course/${coursePack!.pack.manifest.packId}?version=${coursePack!.pack.manifest.version}&mode=learn`}
+            onOpenChange={open => {
             if (open && controlledOllLesson?.playing) controlledOllLesson.pause();
             setTrialOpen(open);
           }} /> : coursePreview ? (
@@ -4110,7 +4163,14 @@ export function LearningWorkspace({
           )}
         </div>
       </header>
-      {guestCourse && showHint && <button className="guest-orientation" data-learning-board-occlusion=""
+      {waitingForPlayback && (
+        // playMedia resumes the waiting clip on this gesture. Do not toggle the lesson or restart its beat.
+        <button type="button" className="learning-recording-play" data-oll-ink-input="ignore" onClick={unlockAudio}>
+          <Play size={20} fill="currentColor" aria-hidden="true" />
+          {tr("播放课程")}
+        </button>
+      )}
+      {guestCourse && showHint && <button className="guest-orientation" data-ink={previewInk || undefined} data-learning-board-occlusion=""
         onClick={() => setShowHint(false)}>{tr("横屏观看，图形更清晰，拖动互动控件更方便")} ×</button>}
 
       {voiceEnabled && conv.state === "starting" ? (
@@ -4136,7 +4196,8 @@ export function LearningWorkspace({
           runtime={controlledOllLesson ?? ollLesson}
           taskReactions={lessonReactions}
           portableCourseRegion={coursePack?.courseRegion}
-          inkSessionId={coursePreview ? undefined : inkSessionId}
+          inkSessionId={coursePreview && !previewInk ? undefined : inkSessionId}
+          temporaryInk={coursePreview}
           worksheet={worksheet.phase === "none" ? undefined : {
             controller: worksheet, lessons: worksheetLessons, focus: worksheetFocus,
             shown: atWorksheet, preparingLesson: Boolean(preparingItem), endAction: worksheetStart.button, again: worksheetStart.again, onSheet: onStartWorksheet,
@@ -4150,12 +4211,13 @@ export function LearningWorkspace({
           courseRegions={courseRegions}
           playbackCourseTarget={playbackCourseTarget}
           cameraFollowSequence={cameraFollowSequence}
-          learnerCameraHold={!coursePreview}
+          learnerCameraHold={!coursePreview || previewInk}
           onLearnerHoldChange={setLearnerCameraHeld}
+          onAdjustableChange={setBoardAdjustable}
           followLessonRequest={followLessonRequest}
           onPlaceQuestion={placeWhiteboardQuestion}
           onUpdateCourseRegion={updateCourseRegion}
-          onInkActivity={onWhiteboardActivity}
+          onInkActivity={coursePreview ? undefined : onWhiteboardActivity}
           closingInk={closingInk}
           onInkSaveHandlerChange={onInkSaveHandlerChange}
           onCourseRendered={handleCourseRendered}
@@ -4174,17 +4236,17 @@ export function LearningWorkspace({
           selectionCardLayouts={replayingWithoutStudentAdditions
             ? {}
             : selectionStateReady ? selectionState.card_layouts ?? {} : {}}
-          onClassifyInkSelection={classifyInkSelection}
-          onAskInkSelection={sendSelectionQuestion}
+          onClassifyInkSelection={coursePreview ? undefined : classifyInkSelection}
+          onAskInkSelection={coursePreview ? undefined : sendSelectionQuestion}
           onVoiceInkSelection={voiceEnabled
             ? startSelectionVoiceQuestion
             : undefined}
-          onVoiceInkSelectionCaptureChange={handleVoiceInkSelectionCaptureChange}
-          onReferenceInkSelection={referenceSelectionForLesson}
+          onVoiceInkSelectionCaptureChange={coursePreview ? undefined : handleVoiceInkSelectionCaptureChange}
+          onReferenceInkSelection={coursePreview ? undefined : referenceSelectionForLesson}
           onDeleteSelectionEnhancement={deleteSelectionEnhancement}
           onDeleteSelectionSources={deleteSelectionSources}
           onSelectionCardLayoutChange={updateSelectionCardLayout}
-          onRetryDegradedVisual={retryDegradedVisual}
+          onRetryDegradedVisual={coursePreview ? undefined : retryDegradedVisual}
           onAskReflection={coursePreview ? undefined : askAboutReflection}
           // Also while this board's lesson is still being generated: a request accepted as a background job ends
           // textTurnPending at acceptance, and a second press would ask again.
@@ -4236,14 +4298,16 @@ export function LearningWorkspace({
       )}
 
       <OctosTeacher
-        state={teacherState}
+        state={waitingForPlayback ? "idle" : teacherState}
         speech={teacherSpeech}
         preparing={lessonOwnsNarration && ollNarrationTts.preparing}
-        stateLabel={teacherStateLabel}
+        stateLabel={waitingForPlayback ? tr("准备好了") : teacherStateLabel}
         onClick={handleTeacherClick}
         disabled={coursePreview}
         teacherId={packLesson ? teacher.id : classroom.portrait.id}
         coursePortrait={packLesson}
+        readRecording={packLesson && lessonOwnsNarration ? ollNarrationTts.readRecording : undefined}
+        recordingUnavailable={packLesson && ollNarrationTts.recordingUnavailable}
         recordedVoice={packLesson && !packNarration.pending && packNarration.recordedTeacher !== teacher.id}
         docked={atWorksheet}
       />
@@ -4330,10 +4394,10 @@ export function LearningWorkspace({
           {tr("语音暂不可用，你可以继续打字、上传题目和阅读课程。") + " "}<button onClick={() => openCapabilitySettings("asr")}>{tr("配置语音输入")}</button>
         </div>
       )}
-      {import.meta.env.DEV && import.meta.env.MODE !== "test" && isTraceInspectorVisible ? (
+      {!guestCourse && import.meta.env.DEV && import.meta.env.MODE !== "test" && isTraceInspectorVisible ? (
         <LearningTraceInspector recorder={learnTrace} />
       ) : null}
-      {import.meta.env.MODE !== "test" && isJevDebuggerVisible ? (
+      {!guestCourse && import.meta.env.MODE !== "test" && isJevDebuggerVisible ? (
         <JevAdmissionDebugger />
       ) : null}
     </div>

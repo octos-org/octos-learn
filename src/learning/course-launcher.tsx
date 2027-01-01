@@ -39,7 +39,6 @@ import {
 import {
   createCoursePackLearningInstance,
   listedAccount,
-  listCoursePackLearningInstances,
   deleteLearningSession,
   updateLearningSession,
   type LearningSessionRecord,
@@ -47,6 +46,7 @@ import {
 import { useSavedSessions } from "./history/use-saved-sessions";
 import { learningSessionHref } from "./learning-session-href";
 import { groupCoursePacks, inCourseCollection } from "./course-collections";
+import { useSelectedProfile } from "./history/use-signed-in-token";
 import { AcademyHeader } from "./academy/academy-header";
 import { HallHero } from "./academy/hall-hero";
 import "./course-launcher.css";
@@ -54,6 +54,7 @@ import { CourseShowcase, CourseTeacherPicker, GuestShowcase } from "./guest-show
 import { TrialAccess } from "@/byok/trial-access";
 import { isAndroidRuntime } from "./oll/board-chrome-insets";
 import { GuestLessons, GuestFooter } from "./guest-lessons";
+import { CourseDetailsButton } from "./course-pack/course-details";
 
 type CatalogState = {
   catalog: CoursePackCatalog | null;
@@ -82,7 +83,11 @@ function courseTags(entry: CoursePackCatalogEntry): string {
   ].filter(Boolean).join(" · ");
 }
 
-function useLauncherCatalog(showcase: boolean): CatalogState {
+function isGraded(pack: CoursePackCatalogEntry) {
+  return !inCourseCollection(pack) && gradeOf(pack) > 0;
+}
+
+function useLauncherCatalog(): CatalogState {
   const [state, setState] = useState<CatalogState>(() => {
     const saved = loadSavedCoursePackCatalog();
     return {
@@ -107,8 +112,8 @@ function useLauncherCatalog(showcase: boolean): CatalogState {
       const embeddedPacks = embedded?.packs ?? [];
       const embeddedSet = new Set(embeddedPacks.map((p) => `${p.packId}@${p.version}`));
 
-      // A slow or unconfigured public library must not hold up the reviewed showcase.
-      const reviewed = showcase ? selectLatestCoursePacks(embeddedPacks.filter(pack => pack.recommended)) : [];
+      // A slow or unconfigured public library must not hold up the reviewed lessons.
+      const reviewed = selectLatestCoursePacks(embeddedPacks.filter(pack => pack.recommended));
       if (reviewed.length) {
         setState({ catalog: embedded, guestPacks: reviewed, embeddedIdentities: embeddedSet, live: true, loading: false, error: null });
       }
@@ -143,17 +148,20 @@ function useLauncherCatalog(showcase: boolean): CatalogState {
       } else {
         saveCoursePackCatalog(publicCatalogResult);
         const { packs: mergedPacks, publishedIds } = mergePublishedCoursePacks(publicCatalogResult.packs, embeddedPacks);
-        const flagshipPacks = showcase ? selectLatestCoursePacks(
-          mergedPacks.filter(pack => supportsGuestPreview(pack) && !inCourseCollection(pack) && gradeOf(pack) > 0),
-          { isEmbedded: entry => embeddedSet.has(`${entry.packId}@${entry.version}`) },
-        ) : [];
+        // If a newer release requires login, a reviewed copy of the same
+        // still-published lesson can continue to serve the guest preview.
+        const retained = reviewed.filter(pack => publishedIds.has(pack.packId));
+        const flagshipPacks = selectLatestCoursePacks([
+          ...retained.filter(isGraded),
+          ...mergedPacks.filter(pack => supportsGuestPreview(pack) && isGraded(pack)),
+        ]);
         setState({
           catalog: {
             schemaVersion: 1,
             generatedAt: publicCatalogResult.generatedAt,
             packs: mergedPacks,
           },
-          guestPacks: flagshipPacks.length ? flagshipPacks : reviewed.filter(pack => publishedIds.has(pack.packId)),
+          guestPacks: flagshipPacks.length ? flagshipPacks : retained,
           embeddedIdentities: embeddedSet,
           live: true,
           loading: false,
@@ -167,7 +175,7 @@ function useLauncherCatalog(showcase: boolean): CatalogState {
       cancelled = true;
       controller.abort();
     };
-  }, [showcase]);
+  }, []);
 
   return state;
 }
@@ -179,19 +187,21 @@ function CourseCard({
   installedThumbnail,
   authenticated,
   embedded,
+  latestInstance,
   index,
   collectionId,
   onChanged,
 }: {
   index: number;
   collectionId?: string;
-  onChanged: () => void;
+  onChanged?: () => void;
   entry: CoursePackCatalogEntry;
   live: boolean;
   installed: boolean;
   installedThumbnail?: string;
   authenticated: boolean;
   embedded: boolean;
+  latestInstance?: LearningSessionRecord;
 }) {
   useLocale();
   const navigate = useNavigate();
@@ -202,9 +212,6 @@ function CourseCard({
     version: entry.version,
     archiveSha256: entry.archiveSha256,
   };
-  const [latestInstance, setLatestInstance] = useState(
-    () => listCoursePackLearningInstances(source)[0] ?? null,
-  );
   const destination = (mode: "preview" | "learn", instanceId?: string) =>
     `/course/${encodeURIComponent(entry.packId)}`
       + `?version=${encodeURIComponent(entry.version)}`
@@ -213,8 +220,8 @@ function CourseCard({
       + (collectionId ? `&collection=${encodeURIComponent(collectionId)}` : "")
       + (instanceId ? `&instance=${encodeURIComponent(instanceId)}` : "");
   const startNewInstance = () => {
-    if (!authenticated && !(embedded && isAndroidRuntime())) {
-      navigate(destination(embedded ? "preview" : "learn"));
+    if (!authenticated) {
+      navigate(destination(embedded || supportsGuestPreview(entry) ? "preview" : "learn"));
       return;
     }
     const instance = createCoursePackLearningInstance(source, entry.title);
@@ -224,6 +231,23 @@ function CourseCard({
     if (!window.confirm(tr("从课程初始白板重新开始？原来的学习记录会保留。"))) return;
     startNewInstance();
   };
+  const guestLesson = !authenticated && !collectionId;
+  const studyAction = playable && (guestLesson ? (
+    <Link to={courseLink(entry)} className="course-launcher-start course-launcher-play"
+      aria-label={`${tr("开始互动")} · ${tr(entry.title)}`}>
+      {tr("开始互动") + " "}<ArrowRight size={16} aria-hidden="true" />
+    </Link>
+  ) : entry.capabilities.interactiveWhiteboard && (
+    latestInstance ? (
+      <Link to={destination("learn", latestInstance.id)} className="course-launcher-start">
+        {tr("继续学习") + " "}<ArrowRight size={16} aria-hidden="true" />
+      </Link>
+    ) : (
+      <button type="button" className="course-launcher-start" onClick={startNewInstance}>
+        {tr("开始互动") + " "}<ArrowRight size={16} aria-hidden="true" />
+      </button>
+    )
+  ));
   const [deleteError, setDeleteError] = useState("");
   const [deleting, setDeleting] = useState(false);
   const deleteProgress = async () => {
@@ -236,8 +260,7 @@ function CourseCard({
       const owner = await queueWhiteboardDeletion(latestInstance.id);
       if (!owner) throw new Error(tr("请登录后删除学习记录"));
       deleteLearningSession(latestInstance.id, owner, listed);
-      onChanged();
-      setLatestInstance(listCoursePackLearningInstances(source)[0] ?? null);
+      onChanged?.();
     } catch { setDeleteError(tr("删除请求尚未保存，原记录已保留，请重试。")); }
     finally { setDeleting(false); }
   };
@@ -254,25 +277,30 @@ function CourseCard({
       <div className="course-launcher-card-body">
         <div className="course-launcher-card-meta">
           <span className="course-launcher-grade">{courseTags(entry)}</span>
-          <span className="course-launcher-language">{entry.locale.startsWith("zh") ? tr("中文课程") : entry.locale.startsWith("en") ? tr("英文课程") : entry.locale}</span>
-          <span className="course-launcher-version">{tr("课程包 v")}{entry.version}</span>
+          {entry.topicCategory && <span className="showcase-topic">{tr(entry.topicCategory)}</span>}
+          {entry.featured && <span className="showcase-featured">{tr("热门")}</span>}
+          {collectionId && <>
+            <span className="course-launcher-language">{entry.locale.startsWith("zh") ? tr("中文课程") : entry.locale.startsWith("en") ? tr("英文课程") : entry.locale}</span>
+            <span className="course-launcher-version">{tr("课程包 v")}{entry.version}</span>
+          </>}
         </div>
-        {collectionId ? <div className="course-lesson-number">{tr("第") + " "}{String(index + 1).padStart(2, "0")} {tr("课")}</div>
-          : entry.topicCategory && <div className="course-lesson-number">{tr(entry.topicCategory)}</div>}
+        {collectionId && <div className="course-lesson-number">{tr("第") + " "}{String(index + 1).padStart(2, "0")} {tr("课")}</div>}
         <h3>{tr(entry.title)}</h3>
         <p>{tr(entry.description)}</p>
         <div className="course-launcher-facts">
-          <span><Clock3 size={14} aria-hidden="true" /> {Math.max(1, Math.ceil(entry.durationSeconds / 60))} {tr("分钟")}</span>
-          <span>{embedded && isAndroidRuntime() ? tr("内置课程 · 可离线") : installed ? tr("已下载 · 可离线") : tr("尚未下载")}</span>
+          <span><Clock3 size={14} aria-hidden="true" /> {entry.durationMinutes ?? Math.max(1, Math.ceil(entry.durationSeconds / 60))} {tr("分钟")}</span>
+          {embedded && isAndroidRuntime() ? <span>{tr("内置课程 · 可离线")}</span>
+            : !guestLesson && <span>{installed ? tr("已下载 · 可离线") : tr("尚未下载")}</span>}
+          {!guestLesson && <CourseDetailsButton entry={entry} action={studyAction} />}
         </div>
         <div className="course-launcher-card-footer">
           {playable ? (
             <div className="course-launcher-actions">
-              <Link to={destination("preview")} className="course-launcher-preview">
-                <Eye size={14} aria-hidden="true" /> {tr("预览")}</Link>
-              {entry.capabilities.interactiveWhiteboard ? (
-                latestInstance ? (
-                  <>
+              {guestLesson ? <CourseDetailsButton entry={entry} action={studyAction} /> : (
+                <Link to={destination("preview")} className="course-launcher-preview">
+                  <Eye size={14} aria-hidden="true" /> {tr("预览")}</Link>
+              )}
+              {entry.capabilities.interactiveWhiteboard && latestInstance && (
                     <details className="course-launcher-more" onKeyDown={event => {
                       if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); }
                     }} onBlur={event => {
@@ -292,19 +320,8 @@ function CourseCard({
                       <Trash2 size={14} aria-hidden="true" /> {tr("删除学习记录")}</button>
                       </div>
                     </details>
-                    <Link
-                      to={destination("learn", latestInstance.id)}
-                      className="course-launcher-start"
-                    >
-                      {tr("继续学习") + " "}<ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  </>
-                ) : (
-                  <button type="button" className="course-launcher-start" onClick={startNewInstance}>
-                    {tr("开始互动") + " "}<ArrowRight size={16} aria-hidden="true" />
-                  </button>
-                )
-              ) : null}
+              )}
+              {studyAction}
             </div>
           ) : (
             <span className="course-launcher-unavailable">
@@ -372,16 +389,32 @@ const WhiteboardSessionCard = memo(function WhiteboardSessionCard({
 const BOARD_PAGE_SIZE = 8;
 
 export function CourseLauncher() {
-  useLocale();
-  const history = useLearningHistoryRecorder("course-launcher");
   const { token } = useAuth();
+  return token ? <MemberLauncher /> : <Launcher />;
+}
+
+// Only an account can enumerate boards and learning instances. The guest hall
+// uses the public catalog and this tab's preview progress, even after logout.
+function MemberLauncher() {
+  const profile = useSelectedProfile();
+  const history = useLearningHistoryRecorder("course-launcher");
+  const saved = useSavedSessions();
+  return <Launcher key={profile} member={{ history, saved }} />;
+}
+
+function Launcher({ member }: {
+  member?: {
+    history: ReturnType<typeof useLearningHistoryRecorder>;
+    saved: ReturnType<typeof useSavedSessions>;
+  };
+}) {
+  useLocale();
   const [searchParams] = useSearchParams();
   const collectionId = searchParams.get("collection");
-  const showcase = !token && !collectionId && !isAndroidRuntime();
+  const guestHall = !member && !collectionId;
   const [trial, setTrial] = useState<"ask" | "board" | null>(null);
-  const state = useLauncherCatalog(showcase);
-  // Boards and course lessons to pick up; course previews are not lessons.
-  const { sessions, refresh: refreshWhiteboards } = useSavedSessions(Boolean(token));
+  const state = useLauncherCatalog();
+  const sessions = member?.saved.sessions ?? [];
   const [visibleBoards, setVisibleBoards] = useState(BOARD_PAGE_SIZE);
   const boardGrid = useRef<HTMLDivElement>(null);
   const focusNextBoard = useRef<number | null>(null);
@@ -394,11 +427,22 @@ export function CourseLauncher() {
     button?.scrollIntoView?.({ block: "nearest" });
   }, [visibleBoards]);
   const whiteboards = sessions.filter((session) => !session.source);
+  // The saved list is newest first. Match the archive pin as well as the
+  // release, once per render instead of reading storage again for every card.
+  const latestInstances = new Map<string, LearningSessionRecord>();
+  for (const session of sessions) {
+    const source = session.source;
+    if (source?.mode !== "instance" || !source.archiveSha256) continue;
+    const pin = `${source.packId}@${source.version}:${source.archiveSha256}`;
+    if (!latestInstances.has(pin)) latestInstances.set(pin, session);
+  }
   const [installed, setInstalled] = useState<InstalledCoursePack[]>([]);
   const [installedThumbnails, setInstalledThumbnails] = useState<Map<string, string>>(
     () => new Map(),
   );
+  const signedIn = Boolean(member);
   useEffect(() => {
+    if (!signedIn) return;
     let active = true;
     const createdUrls: string[] = [];
     void listInstalledCoursePacks().then((packs) => {
@@ -420,7 +464,7 @@ export function CourseLauncher() {
       active = false;
       for (const url of createdUrls) URL.revokeObjectURL(url);
     };
-  }, []);
+  }, [signedIn]);
   const installedByIdentity = new Map(installed.map((pack) => [pack.identity, pack]));
   const catalogPacks = state.catalog?.packs.filter((pack) => pack.recommended) ?? [];
   const candidatePacks = [...catalogPacks];
@@ -432,17 +476,19 @@ export function CourseLauncher() {
   const visiblePacks = selectLatestCoursePacks(candidatePacks, {
     isEmbedded: (entry) => state.embeddedIdentities.has(`${entry.packId}@${entry.version}`),
   });
-  const guestPacks = showcase ? state.guestPacks ?? [] : [];
-  const flagship = guestPacks.find(pack => pack.featured) ?? guestPacks[0];
-  const gradedPacks: CoursePackCatalogEntry[] = [];
-  const libraryPacks: CoursePackCatalogEntry[] = [];
-  for (const pack of visiblePacks) {
-    if (token && !inCourseCollection(pack) && gradeOf(pack) > 0) gradedPacks.push(pack);
-    else libraryPacks.push(pack);
-  }
+  const gradedPacks = (guestHall ? state.guestPacks ?? [] : visiblePacks).filter(isGraded);
+  // Legacy embedded samplers predate grade metadata and use subject filters.
+  const sampler = guestHall && !gradedPacks.length ? state.guestPacks ?? [] : [];
+  const libraryPacks = sampler.length ? [] : visiblePacks.filter(pack => !isGraded(pack)
+    && (!guestHall || !gradedPacks.length || supportsGuestPreview(pack)
+      || state.embeddedIdentities.has(`${pack.packId}@${pack.version}`)));
   const collections = groupCoursePacks(libraryPacks);
   const showGrades = !collectionId && gradedPacks.length > 0;
   const showLibrary = collectionId || collections.length > 0;
+  const lessons = sampler.length ? sampler : gradedPacks.filter(entry =>
+    supportsCoursePackPlayer(entry.minimumPlayerVersion)
+    && (state.live || installedByIdentity.get(`${entry.packId}@${entry.version}`)?.archiveSha256 === entry.archiveSha256)
+    && (!member || entry.capabilities.interactiveWhiteboard));
   // Old bookmarks used "other" even for catalogs containing only graded lessons.
   const selected = collections.find(group => group.id === collectionId)
     ?? (collectionId === "other" ? groupCoursePacks(gradedPacks)[0] : undefined);
@@ -450,20 +496,21 @@ export function CourseLauncher() {
     document.querySelector(".course-launcher")?.scrollTo?.(0, 0);
   }, [collectionId]);
   const courseGrid = (packs: CoursePackCatalogEntry[]) => (
-    <div className="course-launcher-grid">
+    <div className={collectionId ? "course-launcher-grid" : "course-launcher-grid showcase-grid"}>
       {packs.map((entry, index) => {
         const identity = `${entry.packId}@${entry.version}`;
         return (
           <CourseCard
             key={identity}
             entry={entry}
-            onChanged={refreshWhiteboards}
+            latestInstance={latestInstances.get(`${identity}:${entry.archiveSha256}`)}
+            onChanged={member?.saved.refresh}
             index={index}
             collectionId={selected?.id}
             live={state.live}
             installed={installedByIdentity.get(identity)?.archiveSha256 === entry.archiveSha256}
             installedThumbnail={installedThumbnails.get(identity)}
-            authenticated={Boolean(token)}
+            authenticated={signedIn}
             embedded={state.embeddedIdentities.has(identity)}
           />
         );
@@ -472,20 +519,16 @@ export function CourseLauncher() {
   );
   return (
     <main className="course-launcher">
-      {history.status.cleanupPending > 0 && <p role="status">{tr("白板删除请求已保存，清理结果仍待确认。")}<button onClick={() => { void history.coordinator?.retry(); }}>{tr("重试清理")}</button></p>}
-      <div className={token ? "course-launcher-inner academy-wide" : "course-launcher-inner guest-home"}>
-        <AcademyHeader guestAction={showcase && <TrialAccess
+      {member && member.history.status.cleanupPending > 0 && <p role="status">{tr("白板删除请求已保存，清理结果仍待确认。")}<button onClick={() => { void member.history.coordinator?.retry(); }}>{tr("重试清理")}</button></p>}
+      <div className="course-launcher-inner academy-wide">
+        <AcademyHeader guestAction={!member && <TrialAccess
           open={trial !== null}
           loginRedirect={trial === "board" ? "/board?new-board=1" : undefined}
           onOpenChange={open => setTrial(open ? "ask" : null)} />} />
 
-        {!collectionId && token && <HallHero recent={sessions} />}
-        {!collectionId && !token && <GuestLessons featured={flagship && courseLink(flagship)}
-          onAsk={showcase ? setTrial : undefined}>
-          {guestPacks.length > 0 && <GuestShowcase packs={guestPacks} />}
-        </GuestLessons>}
+        {!collectionId && <HallHero recent={sessions} lessons={lessons} onTrial={() => setTrial("board")} />}
 
-        { !collectionId && whiteboards.length > 0 && (
+        {member && !collectionId && whiteboards.length > 0 && (
           <section className="course-launcher-sessions" aria-labelledby="course-launcher-sessions-title">
             <div className="course-launcher-section-title">
               <div>
@@ -502,7 +545,7 @@ export function CourseLauncher() {
                   href={learningSessionHref(session)}
                   title={session.title}
                   status={session.status}
-                  onChanged={refreshWhiteboards}
+                  onChanged={member.saved.refresh}
                 />
               ))}
             </div>
@@ -518,20 +561,25 @@ export function CourseLauncher() {
           </section>
         )}
 
-        {!flagship && (token || showLibrary) && state.error && (
+        {state.error && (
           <p className="course-launcher-notice" role="status">
-            {state.catalog
+            {!member ? tr("课程目录暂不可用") : state.catalog
               ? tr("课程目录暂不可用，正在显示本机保存的目录；已下载课程仍可离线打开。")
               : tr("课程目录暂不可用；你仍可新建空白白板。")}
           </p>
         )}
-        {showGrades && <CourseShowcase packs={gradedPacks} filterBy="topic">
+        {showGrades && <CourseShowcase packs={gradedPacks} filterBy={gradedPacks.some(pack => pack.topicCategory) ? "topic" : "subject"}>
           {courseGrid}
         </CourseShowcase>}
+        {sampler.length > 0 && <GuestShowcase packs={sampler} />}
+        {!showGrades && !showLibrary && !sampler.length && (
+          state.loading ? <p className="course-launcher-state" role="status">{tr("正在读取课程目录…")}</p>
+            : <GuestLessons />
+        )}
 
-        {!flagship && showLibrary && <section className="course-launcher-library" aria-labelledby="course-launcher-library-title">
+        {showLibrary && <section className="course-launcher-library" aria-labelledby="course-launcher-library-title">
           {collectionId && <Link to="/" className="course-collection-back"><ArrowLeft size={17} /> {tr("全部课程集")}</Link>}
-          {token && !showGrades && visiblePacks.length > 0 && <CourseTeacherPicker />}
+          {!showGrades && visiblePacks.length > 0 && <CourseTeacherPicker />}
           <div className="course-launcher-section-title">
             <div>
               <p>{selected ? selected.level : tr("CURATED COLLECTIONS")}</p>
@@ -557,7 +605,7 @@ export function CourseLauncher() {
           </div>}
           {selected && courseGrid(selected.packs)}
         </section>}
-        {!token && <GuestFooter />}
+        {!member && <GuestFooter samples={!showGrades && !showLibrary && !sampler.length && !state.loading} />}
       </div>
     </main>
   );

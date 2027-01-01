@@ -1,6 +1,6 @@
 import { captionClock, recordedStageClock } from "./recorded-narration-clock";
 import { tr } from "@/i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { synthesizeSpeech, synthesizeCloudSpeech } from "@/api/voice";
 import { getVoiceRouting, markPrivateTtsFailed, peekVoiceRouting } from "@/api/voice-routing";
 import { ServiceError, type LessonVoices } from "@/byok/providers";
@@ -21,6 +21,8 @@ import {
 
 export interface OllNarrationTtsOptions {
   recordedOnly?: boolean;
+  /** The board and recording share an adjustable HTML media clock, even at 1×. */
+  adjustableRecording?: boolean;
   playbackRate?: number;
   recordingDurationMs?: number;
   language?: string;
@@ -77,6 +79,9 @@ export interface OllNarrationTtsOptions {
 export interface OllNarrationTtsState {
   error: string | null;
   preparing: boolean;
+  waitingForGesture?: boolean;
+  recordingUnavailable?: boolean;
+  readRecording?: AudioPlaybackClock["read"];
 }
 
 interface PrefetchedSpeech {
@@ -113,6 +118,7 @@ function speechKey(narrationId: string | undefined, text: string, voiceTag: stri
  */
 export function useOllNarrationTts({
   recordedOnly = false,
+  adjustableRecording = false,
   playbackRate = 1,
   recordingDurationMs,
   language,
@@ -142,7 +148,8 @@ export function useOllNarrationTts({
   readStartOffsetMs,
 }: OllNarrationTtsOptions): OllNarrationTtsState {
   const rate = useRef(playbackRate);
-  const recorded = useRef<{ key: string | null; clock: ReturnType<typeof recordedStageClock> } | null>(null);
+  const recorded = useRef<{ key: string | null; clock: ReturnType<typeof recordedStageClock>; media: AudioPlaybackClock } | null>(null);
+  const readRecording = useCallback(() => recorded.current?.media.read() ?? null, []);
   useEffect(() => {
     rate.current = playbackRate;
     recorded.current?.clock.setRate(playbackRate);
@@ -167,6 +174,7 @@ export function useOllNarrationTts({
   const upcomingKey = speechKey(upcomingNarrationId, normalizedUpcomingText, upcomingVoiceTag, upcomingLanguage ?? language);
   const [failure, setFailure] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const [blockedPlayback, setBlockedPlayback] = useState<string>();
   const [startedKey, setStartedKey] = useState<string | null>(null);
   const prefetchedSpeechRef = useRef<PrefetchedSpeech | null>(null);
   const nativePrefetchRef = useRef<{
@@ -336,7 +344,7 @@ export function useOllNarrationTts({
       if (!current || audioRequest.signal.aborted || !narrationId) return;
       if (recordedOnly) {
         const stage = recordedStageClock(clock, startedOffsetMs ? stageOffsetMs : 0, startedOffsetMs, rate.current);
-        recorded.current = { key: currentKey, clock: stage };
+        recorded.current = { key: currentKey, clock: stage, media: clock };
         clockForRequest = stage;
       } else {
         callbacksRef.current.onStageClock?.(narrationId, clock, key);
@@ -351,6 +359,12 @@ export function useOllNarrationTts({
           }
         : undefined;
       const start = startFor();
+      if (recordedOnly) {
+        return playAudioBlob(audio, finishAudio, audioRequest.signal, observe, {
+          offsetMs: 0, ...start, playbackRate: rate.current,
+          onGestureWait: waiting => setBlockedPlayback(waiting ? playbackId : undefined),
+        });
+      }
       if (start) return playAudioBlob(audio, finishAudio, audioRequest.signal, observe, start);
       return observe ? playAudioBlob(audio, finishAudio, audioRequest.signal, observe) : playAudioBlob(audio, finishAudio, audioRequest.signal);
     };
@@ -408,7 +422,7 @@ export function useOllNarrationTts({
           if (!audio) {
             return recordedOnly ? false : playFallbackTts();
           }
-          return nativePackagedAudioAvailable()
+          return nativePackagedAudioAvailable() && !(recordedOnly && adjustableRecording)
             ? playNativeAudioBlob(audio, finishAudio, audioRequest.signal)
             : playWebAudio(audio, true);
         })
@@ -428,8 +442,8 @@ export function useOllNarrationTts({
       setPreparing(false);
       setStartedKey(null);
       callbacksRef.current.onSpeakingChange?.(false);
+      setFailure(message);
       if (!recordedOnly) {
-        setFailure(message);
         completePlayback("failed");
         return;
       }
@@ -481,6 +495,7 @@ export function useOllNarrationTts({
     narrationId,
     playbackId,
     recordedOnly,
+    adjustableRecording,
     recordingDurationMs,
     playbackKey,
     normalizedText,
@@ -586,8 +601,12 @@ export function useOllNarrationTts({
     nativePrefetchRef.current = null;
   }, []);
 
+  const waitingForGesture = Boolean(recordedOnly && enabled && playing && !voicePending && playbackId && blockedPlayback === playbackId);
   return {
     error: enabled && !recordedOnly ? failure : null,
-    preparing,
+    preparing: preparing && !waitingForGesture,
+    waitingForGesture,
+    recordingUnavailable: recordedOnly && enabled && playing && !voicePending && !preparing && Boolean(failure),
+    readRecording: recordedOnly ? readRecording : undefined,
   };
 }

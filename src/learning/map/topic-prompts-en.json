@@ -256,6 +256,11 @@
       "I give away two of my five sweets. How many are left?",
       "What addition and subtraction stories can you tell with three red beans and two green ones?"
     ],
+    "cn:math:g1:additive-comparison": [
+      "How can I line up two ribbons to see how much longer one is?",
+      "Ming has 12 cards and Hong has 5 fewer. How many does Hong have?",
+      "Box A has 8 beads and B has 3 more. How many are in B, and how many are there altogether?"
+    ],
     "cn:math:g1:balance": [
       "I have four more stickers than you. Why does the gap shrink by two if I give you one?",
       "One plate has nine dates and one has three. How many should you move to make them equal?",
@@ -284,7 +289,7 @@
     "cn:math:g1:mental-sums-to-100": [
       "How does getting a pack of ten stickers differ from getting one extra sticker?",
       "How can you jump to 40 first to add 8 to 36?",
-      "Do 52 − 7 and 52 − (3 + 4) give the same result?"
+      "Does subtracting 3 and then 4 from 52 give the same result as subtracting 7?"
     ],
     "cn:math:g1:money": [
       "How can I make eight jiao to pay for a pencil?",
@@ -340,6 +345,11 @@
       "Which number shows how many pieces of fruit are left on an empty plate?",
       "How can you split four blocks into two nonempty piles?",
       "Is the third bead from the left the same as the first three beads?"
+    ],
+    "cn:math:g2:cardinal-directions": [
+      "At the school gate facing north, how can I point east?",
+      "If the field is south of the classrooms, where are the classrooms from the field?",
+      "I went east and then north to the library. Which directions take me back?"
     ],
     "cn:math:g2:column-sums": [
       "Why line up the ones when adding the prices of two books?",
@@ -407,7 +417,7 @@
       "How can you draw all the handshakes among four people exactly once?"
     ],
     "cn:math:g2:quotient": [
-      "How many boxes of eight will hold 56 pens?",
+      "How many boxes of 4 pencils do I need for 20 pencils?",
       "Which multiplication fact helps with 63 divided by 7?",
       "Find two different one-digit divisors of 36 that each give a one-digit quotient with no remainder."
     ],
@@ -485,6 +495,11 @@
       "If there are three more red flowers than yellow ones, is that always three times as many?",
       "There are four blue beads and sixteen white ones. How many times as many are white?",
       "One box has six pencils. A second has three more than twice as many. How many is that?"
+    ],
+    "cn:math:g3:number-codes": [
+      "How could a book code tell me its shelf number?",
+      "How do I encode class 3, number 7 using two digits for each part?",
+      "Class 1 number 23 and class 12 number 3 both become 123. How could we change the rule?"
     ],
     "cn:math:g3:outfits": [
       "With three pairs of pants that match a new shirt, how many outfits does the shirt add?",
@@ -576,6 +591,11 @@
       "Put three cubes side by side and one on the middle cube. How many squares show from above?",
       "Can four cubes make two stacks with matching front views but different top views?"
     ],
+    "cn:math:g4:day-trip": [
+      "How can we visit places with different opening hours?",
+      "Leaving at 9, we travel 40 minutes each way and visit for two hours. When can we be back?",
+      "Fares are 16 yuan and tickets 22 yuan per person. Is 100 enough for three people? What if tickets cost 60 in total?"
+    ],
     "cn:math:g4:decimal-sums": [
       "How do I compare long jumps measured in meters and centimeters in one subtraction?",
       "How should you line up 12.5 and 3.78 for subtraction?",
@@ -651,6 +671,11 @@
       "Two baskets hold 54 apples. One has eight more than the other. How many are in each?",
       "Two numbers differ by 24. One is four times the other. How do you show one unit on a bar model?"
     ],
+    "cn:math:g4:triangle-classification": [
+      "Does seeing an acute angle tell me what type of triangle I have?",
+      "How would you classify a triangle with sides of 5, 5 and 6 cm?",
+      "Draw a right triangle with equal legs. How do its angles and its sides classify it?"
+    ],
     "cn:math:g4:triangles": [
       "Why are triangles so common in bicycle frames?",
       "Can sticks measuring 3, 4 and 7 cm form a triangle?",
@@ -698,8 +723,8 @@
     ],
     "cn:math:g5:equations": [
       "How can I remove weights from a balanced scale and keep it level?",
-      "Three equal boxes of balls plus five loose balls total 20. What equation finds the number per box?",
-      "Why can't you divide both sides by zero when solving an equation?"
+      "If a scale balances, will it still balance when we add the same weight to both sides?",
+      "Why can we multiply both sides of an equality by zero but never divide by zero?"
     ],
     "cn:math:g5:equivalent": [
       "Why doesn't cutting each piece in half change my total share of cake?",
@@ -812,7 +837,7 @@
       "Ignoring seams, how much more card does a closed cylinder need than one without a lid?"
     ],
     "cn:math:g6:direct-inverse-proportion": [
-      "If I double my average speed on the same bike route, will I halve my travel time?",
+      "If I buy twice as many identical pencils, will the total cost always double?",
       "Pens cost 3 yuan each. Make a table for 2, 4 and 6 pens. How are total price and quantity related?",
       "A square's area increases when its side doubles. Why isn't this direct proportion?"
     ],
@@ -830,6 +855,11 @@
       "What fraction of a whole cake do I eat if I take a third of half a cake?",
       "How many pages have you read if you finish three eighths of a 120-page book?",
       "Use a quarter of a bag of rice, then a third of what remains. What fraction of the original bag is left?"
+    ],
+    "cn:math:g6:lunch-survey": [
+      "Does the most popular lunch meet both criteria in the problem?",
+      "If 16 out of 40 choose menu A, what percentage does it occupy on a pie chart?",
+      "How can we compare two groups of different sizes and use the given criteria to revise a weekly menu?"
     ],
     "cn:math:g6:map-scales": [
       "Why can two places close together on a map take so long to walk between?",
@@ -895,6 +925,11 @@
       "Do the two side wings made by the diagonals of a lopsided trapezoid have equal areas?",
       "The diagonals of a trapezoid form a left wing of 12 square centimeters. What is the right wing's area?",
       "Two triangles have equal heights and bases in a 3 to 5 ratio. Why are their areas in the same ratio?"
+    ],
+    "cn:math:g6:water-survey": [
+      "How can we compare water use fairly between two households?",
+      "With the same number of people, water use fell from 500 to 425 litres. What was the percentage decrease?",
+      "If someone was away after we installed a new tap, can all the savings be credited to the tap?"
     ],
     "cn:math:g6:work-rates": [
       "Why can't I add two printers' individual times to find how long they take together?",

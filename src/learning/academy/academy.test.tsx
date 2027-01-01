@@ -57,14 +57,20 @@ it("adds the Arcade place when the build turns it on, with or without an account
   const { unmount } = render(<MemoryRouter initialEntries={["/"]}><AcademyHeader arcadeEntry /></MemoryRouter>);
   expect(links()).toEqual([["大厅", "/"], ["星图", "/atlas"], ["成就", "/achievements"], ["记录", "/records"], ["游戏厅", "/arcade"]]);
   unmount();
-  // Offline and signed out, the Arcade is the only place that works, so it is the only one shown.
   auth.token = null;
   try {
     render(<MemoryRouter initialEntries={["/"]}><AcademyHeader arcadeEntry /></MemoryRouter>);
-    expect(links()).toEqual([["游戏厅", "/arcade"]]);
+    expect(links()).toEqual([["大厅", "/"], ["星图", "/atlas"], ["成就", "/achievements"], ["记录", "/records"], ["游戏厅", "/arcade"]]);
     cleanup();
-    render(<MemoryRouter initialEntries={["/"]}><AcademyHeader /></MemoryRouter>);
-    expect(screen.queryByRole("navigation", { name: tr("学院") })).toBeNull();
+    render(<MemoryRouter initialEntries={["/atlas"]}><AcademyHeader arcadeEntry={false} /></MemoryRouter>);
+    expect(links()).toEqual([["大厅", "/"], ["星图", "/atlas"], ["成就", "/achievements"], ["记录", "/records"]]);
+    const atlas = screen.getByRole("link", { name: "星图" });
+    expect(atlas.getAttribute("aria-current")).toBe("page");
+    atlas.focus();
+    fireEvent.keyDown(atlas, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "成就" }));
+    expect(screen.getByRole("link", { name: "登录" }).getAttribute("href")).toBe("/login");
+    expect(screen.queryByRole("button", { name: "退出" })).toBeNull();
   } finally {
     auth.token = "token";
   }
@@ -285,10 +291,15 @@ it("keeps the hall usable when the summary is unavailable", async () => {
 
 it("shows the star atlas as its own page, without a second list of topics", async () => {
   render(<MemoryRouter><AtlasPage /></MemoryRouter>);
-  expect(await screen.findByRole("img", { name: /数之星域：点亮 \d+ 颗/ })).toBeTruthy();
-  expect(screen.getByRole("button", { name: tr("揭开全部迷雾") })).toBeTruthy();
+  expect(await screen.findByRole("img", { name: /794 个知识点/ })).toBeTruthy();
+  const toggle = screen.getByRole("group", { name: "课程体系" });
+  expect(within(toggle).getAllByRole("button").map(button => button.textContent)).toEqual(["国内数学", "国际数学"]);
+  expect(screen.queryByText(/原星图与精品课|My course map/)).toBeNull();
+  expect(screen.getByRole("button", { name: tr("回到我点亮的星辰") })).toBeTruthy();
+  fireEvent.click(within(toggle).getByText("国际数学"));
+  expect(await screen.findByRole("img", { name: /514 个知识点/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: tr("回到我点亮的星辰") })).toBeNull();
   expect(screen.queryByText(/按星域列出/)).toBeNull();
-  expect(screen.getByText(new RegExp(tr("已探索表示听过相关讲解。正在练习表示做过课堂练习或练习卷上的相关题目。做出来过表示不用提示完成过课堂练习，或在练习卷中答对过。讲过表示你讲了这颗星并保存了课。这些都不等于已经掌握。").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), ""))).toBeTruthy();
 });
 
 it("shows every achievement in the hall: earned with who presented it, progress, hidden ones as question marks", async () => {

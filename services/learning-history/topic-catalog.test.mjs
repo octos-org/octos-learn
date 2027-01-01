@@ -39,6 +39,18 @@ test("canonical lookup is separate from alias resolution and enabled membership"
 test("bilingual queries rank the intended enabled topic first", () => {
   for (const [expected, queries] of [
     [slope, ["斜率", "一次函数", "求斜率", "如何求斜率？", "slope of a line", "slope", "gradient", "两点作图", "Two point graphs", "斜率 SLOPE"]],
+    ["cn:math:g1:additive-comparison", ["比较求差", "连续两问"]],
+    ["cn:math:g2:cardinal-directions", ["东南西北", "四个方向"]],
+    ["cn:math:g3:number-codes", ["数字编码", "用数字编码表示日期"]],
+    ["cn:math:g4:triangle-classification", ["三角形分类", "按边分类"]],
+    ["cn:math:g4:day-trip", ["旅游计划"]],
+    ["cn:math:g6:water-survey", ["节水方案"]],
+    ["cn:math:g6:lunch-survey", ["营养午餐", "读图比较营养午餐方案"]],
+    ["cn:math:g2:corners", ["两点之间线段最短", "用无刻度直尺和圆规作等长线段"]],
+    ["cn:math:g4:wide-product", ["计算器", "用计算器核查"]],
+    ["cn:math:g4:bar-charts", ["复式条形图"]],
+    ["cn:math:g5:polygon", ["平行四边形面积", "画对应高"]],
+    ["cn:math:g5:factors", ["最大公因数", "最小公倍数"]],
     ["cn:math:g5:sliding-curtain", ["拉窗帘"]],
     ["cn:math:g8:pythagorean-theorem", ["勾股定理"]],
     ["cn:math:g9:inscribed-angle", ["圆周角"]],

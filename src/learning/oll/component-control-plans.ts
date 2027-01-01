@@ -21,7 +21,7 @@ export interface ComponentControlPlan {
   /** The component card the controls belong to; they are docked under it. */
   nodeId: string;
   models: ComponentControlModel[];
-  /** Whether any control is shown now. */
+  /** Whether the panel is docked under its card now. One that is put away takes no room and has no height. */
   shown: boolean;
   /**
    * The panel's height with the row section closed. The section opens over the board (it does not take room in
@@ -44,6 +44,8 @@ export function componentControlPlans(
   topic: { nodeIds?: string[] },
   regionId: string,
   locked: (nodeId: string) => boolean,
+  /** Whether a card's controls are docked under it, or put away (`component-control-policy.ts`). */
+  docked: (nodeId: string) => boolean = () => true,
 ): ComponentControlPlan[] {
   if (!board) return [];
   const nodeIds = topic.nodeIds?.length
@@ -61,15 +63,17 @@ export function componentControlPlans(
         .filter((model) => model.section === "main" && !model.hidden)
         .map((model) => (isSlider(model) ? COMPONENT_CONTROL_SLIDER_HEIGHT : COMPONENT_CONTROL_ROW_HEIGHT));
       if (own.some((model) => model.section === "rows" && !model.hidden)) heights.push(COMPONENT_CONTROL_ROW_HEIGHT);
+      const shown = heights.length > 0 && docked(nodeId);
       return {
         nodeId,
         models: own,
-        shown: heights.length > 0,
-        height: heights.length > 0
+        shown,
+        height: shown
           ? COMPONENT_CONTROL_PANEL_PADDING + heights.reduce((sum, height) => sum + height, 0)
             + (heights.length - 1) * COMPONENT_CONTROL_ROW_GAP
           : 0,
-        signature: JSON.stringify(own.map((model) => [model.path, model.hidden])),
+        // A panel put away or docked again is measured anew.
+        signature: JSON.stringify([shown, own.map((model) => [model.path, model.hidden])]),
       };
     });
 }

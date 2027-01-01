@@ -1,8 +1,9 @@
 import { teacherArtUsesStaticPreview } from "@/components/model-preview";
 import { useLocale } from "@/i18n/use-locale";
 import { localizedCatalog, tr } from "@/i18n";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
+import type { AudioPlaybackClock } from "@/home/voice/audio-playback";
 import type { VoiceState } from "@/home/voice/use-voice-conversation";
 import { OctosSkinArt } from "@/components/octos-skin-art";
 import { MarkdownContent } from "@/components/markdown-renderer";
@@ -28,6 +29,8 @@ export function OctosTeacher({
   disabled = false,
   teacherId,
   recordedVoice = false,
+  recordingUnavailable = false,
+  readRecording,
   coursePortrait = false,
   docked = false,
 }: {
@@ -41,6 +44,8 @@ export function OctosTeacher({
   /** A course pack plays its own recorded narration, not the teacher's
    * voice; the caption says so instead of implying the teacher is speaking. */
   recordedVoice?: boolean;
+  recordingUnavailable?: boolean;
+  readRecording?: AudioPlaybackClock["read"];
   coursePortrait?: boolean;
   /** At a worksheet: a small round portrait in the strip under the page, which nothing makes room for. */
   docked?: boolean;
@@ -52,6 +57,31 @@ export function OctosTeacher({
   // A tap has no decoration of its own: the pose and caption already answer
   // it. The 3D companion skins still play their model's reaction clip.
   const [reactionKey, setReactionKey] = useState(0);
+  const caption = useRef<HTMLDivElement>(null);
+
+  // Recordings carry a duration, but no word timestamps. Page through long
+  // captions in whole lines using media time, including after seeks or rate
+  // changes. Never scroll the board, the speaker label or a paused clip.
+  useLayoutEffect(() => {
+    const text = caption.current?.querySelector<HTMLElement>(".octos-teacher-caption-content");
+    if (!text) return;
+    text.scrollTop = 0;
+    if (!readRecording) return;
+    const follow = () => {
+      const sample = readRecording();
+      if (!sample || sample.durationMs <= 0 || text.scrollHeight <= text.clientHeight) return;
+      const line = parseFloat(getComputedStyle(text.querySelector("p") ?? text).lineHeight);
+      if (!(line > 0)) return;
+      const lines = Math.round(text.scrollHeight / line);
+      const visible = Math.max(1, Math.round(text.clientHeight / line));
+      const current = Math.floor(lines * sample.positionMs / sample.durationMs);
+      const first = Math.min(lines - visible, Math.max(0, current - Math.floor((visible - 1) / 2)));
+      text.scrollTop = first * line;
+    };
+    follow();
+    const timer = window.setInterval(follow, 150);
+    return () => window.clearInterval(timer);
+  }, [speech, readRecording]);
 
   const handleClick = () => {
     if (disabled) return;
@@ -64,8 +94,10 @@ export function OctosTeacher({
     // appearance and dismissal must not change board layout or camera framing.
     <div className={docked ? "octos-teacher is-docked" : "octos-teacher"}>
       {speech && (
-        <div className="octos-teacher-caption" aria-live="polite">
-          {recordedVoice && (
+        <div className="octos-teacher-caption" ref={caption} aria-live="polite">
+          {recordingUnavailable ? (
+            <span className="octos-teacher-voice-note is-unavailable" title={tr("课程语音暂时不可用，旁白仍会显示。")}>{tr("音频暂不可用")}</span>
+          ) : recordedVoice && (
             <span className="octos-teacher-voice-note" title={tr("这节精品课的旁白是课程录制的原声，不是老师的声音")}>{tr("课程原声")}</span>
           )}
           <MarkdownContent

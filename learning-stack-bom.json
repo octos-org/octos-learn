@@ -16,13 +16,13 @@
       "repository": "alan0x/octos-lesson-language",
       "reviewed_main_ref": "15ee0095f317fe868c0f0af4bfae55abd8e70b55",
       "authoring_profile_ref": "3145b5da8bac399edbbe73b6bea0ad1c7225f790",
-      "web_runtime_ref": "3e8dfece828130ecdf71b10739a1953a3360c7a5"
+      "web_runtime_ref": "5f58223f28f439cd9be83b933a9bdccbef285383"
     },
     "octos_learn": {
       "repository": "octos-org/octos-learn",
       "main_baseline_ref": "0fecce1f0d3bc357978c20f460509303fd8869a0",
       "package_version": "0.1.21",
-      "oll_web_runtime_ref": "3e8dfece828130ecdf71b10739a1953a3360c7a5"
+      "oll_web_runtime_ref": "5f58223f28f439cd9be83b933a9bdccbef285383"
     },
     "octos": {
       "repository": "octos-org/octos",

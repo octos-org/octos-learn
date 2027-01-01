@@ -11,7 +11,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MEDIA_SEEK_TIMEOUT_MS, playAudioBlob, stopAudio, unlockAudio, type AudioPlaybackClock } from "./audio-playback";
+import { MEDIA_SEEK_TIMEOUT_MS, playAudioBlob, stopAudio, supportsRecordedPlaybackRates, unlockAudio, type AudioPlaybackClock } from "./audio-playback";
 
 class FakeSource {
   playbackRate = { value: 1 };
@@ -31,6 +31,9 @@ const originalRevokeObjectURL = URL.revokeObjectURL;
 
 class FakeMediaElement {
   currentTime = 0;
+  playbackRate = 1;
+  defaultPlaybackRate = 1;
+  preservesPitch = false;
   duration = NaN;
   readyState = 0;
   seekable: { length: number; start(index: number): number; end(index: number): number } = { length: 0, start: () => 0, end: () => 0 };
@@ -40,6 +43,8 @@ class FakeMediaElement {
   onerror: (() => void) | null = null;
   play = vi.fn(async () => {});
   pause = vi.fn();
+  removeAttribute(name: string) { if (name === "src") this.src = ""; }
+  load = vi.fn(() => { this.currentTime = 0; this.readyState = 0; });
   listeners = new Map<string, Set<() => void>>();
   addEventListener(name: string, listener: () => void) {
     if (!this.listeners.has(name)) this.listeners.set(name, new Set());
@@ -74,6 +79,12 @@ class FakeAudioContext {
 // same fake instance is shared by every test in this file (it is stateless;
 // per-clip state lives on the FakeSource entries in `sources`).
 vi.stubGlobal("AudioContext", FakeAudioContext);
+
+// Each recorded playback test simulates a fresh page with its own Audio constructor.
+async function freshRecorder() {
+  vi.resetModules();
+  return import("./audio-playback");
+}
 
 function makeBlob(): Blob {
   const blob = new Blob(["x"]);
@@ -193,20 +204,187 @@ describe("playAudioBlob / stopAudio", () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the stage clock continuous across changes of recorded lesson speed", async () => {
+  it("rejects missing, clamped and throwing WebView playback controls without starting audio", () => {
+    for (const media of [
+      { playbackRate: 1 },
+      { preservesPitch: true },
+      { preservesPitch: false, get playbackRate() { return 1; }, set playbackRate(_speed) {} },
+      { preservesPitch: false, get playbackRate() { return 1; }, set playbackRate(_speed) { throw new Error(); } },
+    ]) {
+      vi.stubGlobal("Audio", vi.fn(() => media));
+      expect(supportsRecordedPlaybackRates([0.85, 1])).toBe(false);
+    }
+  });
+
+  it("probes and uses the same prefixed pitch control on a WebView", async () => {
+    const { playAudioBlob } = await freshRecorder();
+    const media = Object.assign(new FakeMediaElement(), { webkitPreservesPitch: false });
+    Reflect.deleteProperty(media, "preservesPitch");
+    vi.stubGlobal("Audio", vi.fn(() => media));
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:recorded" });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    expect(supportsRecordedPlaybackRates([0.85, 1, 2])).toBe(true);
+    expect(media.play).not.toHaveBeenCalled();
+    media.webkitPreservesPitch = false;
+    await playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, { offsetMs: 0, playbackRate: 0.85 });
+    expect(media).toMatchObject({ playbackRate: 0.85, webkitPreservesPitch: true });
+    media.onended?.();
+  });
+
+  it("rejects a decoder that resets the chosen rate when starting", async () => {
+    const { playAudioBlob } = await freshRecorder();
+    const media = new FakeMediaElement();
+    media.play.mockImplementation(async () => { media.playbackRate = 1; });
+    vi.stubGlobal("Audio", vi.fn(() => media));
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:recorded" });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const ended = vi.fn();
+    await expect(playAudioBlob(makeBlob(), ended, undefined, undefined, { offsetMs: 0, playbackRate: 0.85 }))
+      .rejects.toThrow("Recording playback rate unavailable");
+    expect(media.pause).toHaveBeenCalledOnce();
+    expect(ended).not.toHaveBeenCalled();
+  });
+
+  it("keeps a single pitch-preserving media clock through slow, fast and normal lesson playback", async () => {
+    const { playAudioBlob } = await freshRecorder();
+    vi.stubGlobal("Audio", FakeMediaElement);
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:recorded" });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
     let clock!: AudioPlaybackClock;
-    const ctx = contexts[0];
-    const start = ctx.currentTime;
-    await playAudioBlob(makeBlob(), vi.fn(), undefined, value => { clock = value; });
-    ctx.currentTime = start + 1;
-    clock.setRate?.(1.5);
-    expect(sources[0].playbackRate.value).toBe(1.5);
-    expect(clock.read()?.positionMs).toBeCloseTo(1000);
-    ctx.currentTime += 1;
-    expect(clock.read()?.positionMs).toBeCloseTo(2500);
-    clock.setRate?.(.75);
-    ctx.currentTime += 1;
-    expect(clock.read()?.positionMs).toBeCloseTo(3250);
+    const ended = vi.fn();
+    await playAudioBlob(makeBlob(), ended, undefined, value => { clock = value; }, { offsetMs: 0, playbackRate: 1 });
+    const media = mediaElements[0];
+    media.duration = 4;
+    media.currentTime = 1.25;
+    for (const rate of [1, .75, .85, 1.25, 1.5, 2, 1]) {
+      clock.setRate?.(rate);
+      expect(media).toMatchObject({ playbackRate: rate, defaultPlaybackRate: rate, preservesPitch: true });
+      expect(clock.read()).toEqual({ positionMs: 1250, durationMs: 4000 });
+    }
+    expect(media.play).toHaveBeenCalledOnce();
+    expect(sources).toHaveLength(0);
+    media.onended?.();
+    expect(ended).toHaveBeenCalledOnce();
+    expect(clock.read()).toBeNull();
+    clock.setRate?.(2);
+    expect(media.playbackRate).toBe(1);
+  });
+
+  it("waits for a gesture on direct entry and drops an interrupted gesture wait", async () => {
+    const { playAudioBlob, stopAudio } = await freshRecorder();
+    class BlockedMedia extends FakeMediaElement {
+      constructor() {
+        super();
+        this.play.mockRejectedValueOnce(new DOMException("gesture required", "NotAllowedError"));
+      }
+    }
+    vi.stubGlobal("Audio", BlockedMedia);
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:recorded" });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const onGestureWait = vi.fn();
+    const start = { offsetMs: 0, playbackRate: 1.5, onGestureWait };
+    const first = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, start);
+    await Promise.resolve();
+    expect(onGestureWait.mock.calls).toEqual([[true]]);
+    stopAudio();
+    await expect(first).resolves.toBe(false);
+    expect(onGestureWait.mock.calls).toEqual([[true], [false]]);
+    mediaElements[0].play.mockRejectedValueOnce(new DOMException("still locked", "NotAllowedError"));
+    const second = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, start);
+    await Promise.resolve();
+    document.dispatchEvent(new Event("keydown"));
+    document.dispatchEvent(new Event("click"));
+    await expect(second).resolves.toBe(true);
+    expect(onGestureWait.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(mediaElements).toHaveLength(1);
+    expect(mediaElements[0].play).toHaveBeenCalledTimes(3);
+    expect(mediaElements[0].playbackRate).toBe(1.5);
+    stopAudio();
+  });
+
+  it("reuses the element unlocked by a Safari gesture and isolates source, rate, clock and cleanup per clip", async () => {
+    const { playAudioBlob, stopAudio } = await freshRecorder();
+    let inGesture = false;
+    class SafariMedia extends FakeMediaElement {
+      unlocked = false;
+      webkitPreservesPitch = false;
+      constructor() {
+        super();
+        this.play.mockImplementation(async () => {
+          if (inGesture) this.unlocked = true;
+          if (!this.unlocked) throw new DOMException("gesture required", "NotAllowedError");
+        });
+      }
+    }
+    vi.stubGlobal("Audio", SafariMedia);
+    const revoke = vi.fn();
+    let count = 0;
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:" + ++count });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revoke });
+    let clock!: AudioPlaybackClock;
+    const firstEnd = vi.fn(), secondEnd = vi.fn();
+    const first = playAudioBlob(makeBlob(), firstEnd, undefined, c => { clock = c; }, { offsetMs: 0, playbackRate: 1.5 });
+    await Promise.resolve();
+    inGesture = true;
+    document.dispatchEvent(new Event("click"));
+    inGesture = false;
+    await expect(first).resolves.toBe(true);
+    const media = mediaElements[0] as SafariMedia;
+    const lateEnd = media.onended!, lateError = media.onerror!;
+    media.currentTime = 3;
+    lateEnd();
+    expect(media.src).toBe("");
+    expect(media.onended).toBeNull();
+    expect(media.onerror).toBeNull();
+    expect(media.pause).toHaveBeenCalledOnce();
+    expect(media.load).toHaveBeenCalledOnce();
+    media.preservesPitch = false;
+    media.webkitPreservesPitch = false;
+    const request = new AbortController();
+    const second = playAudioBlob(makeBlob(), secondEnd, request.signal, undefined, { offsetMs: 0, playbackRate: 1 });
+    expect(mediaElements).toHaveLength(1);
+    await expect(second).resolves.toBe(true);
+    lateEnd();
+    lateError();
+    clock.setRate?.(2);
+    media.duration = 5;
+    expect(clock.read()).toBeNull();
+    expect(media).toMatchObject({
+      src: "blob:2", currentTime: 0, playbackRate: 1, defaultPlaybackRate: 1,
+      preservesPitch: true, webkitPreservesPitch: true,
+    });
+    expect(media.play).toHaveBeenCalledTimes(3);
+    expect(firstEnd).toHaveBeenCalledOnce();
+    expect(secondEnd).not.toHaveBeenCalled();
+    request.abort();
+    stopAudio();
+    expect(secondEnd).toHaveBeenCalledOnce();
+    expect(media.src).toBe("");
+    expect(revoke.mock.calls).toEqual([["blob:1"], ["blob:2"]]);
+  });
+
+  it("ignores a replaced recording's late play rejection on the reused element", async () => {
+    const { playAudioBlob, stopAudio } = await freshRecorder();
+    const media = new FakeMediaElement();
+    let reject!: (error: Error) => void;
+    media.play.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
+    vi.stubGlobal("Audio", vi.fn(() => media));
+    const revoke = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:recorded" });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revoke });
+    const start = { offsetMs: 0, playbackRate: 1, onGestureWait: vi.fn() };
+    const first = playAudioBlob(makeBlob(), vi.fn(), undefined, undefined, start);
+    const ended = vi.fn();
+    await playAudioBlob(makeBlob(), ended, undefined, undefined, start);
+    reject(new DOMException("late rejection", "NotAllowedError"));
+    await expect(first).resolves.toBe(false);
+    expect(start.onGestureWait).not.toHaveBeenCalled();
+    expect(ended).not.toHaveBeenCalled();
+    expect(media.pause).toHaveBeenCalledOnce();
+    expect(revoke).toHaveBeenCalledOnce();
+    stopAudio();
+    expect(ended).toHaveBeenCalledOnce();
+    expect(revoke).toHaveBeenCalledTimes(2);
   });
 
   it("stopAudio is a no-op when nothing is playing", () => {

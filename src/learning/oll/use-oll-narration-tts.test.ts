@@ -349,7 +349,7 @@ describe("useOllNarrationTts", () => {
     expect(mocks.synthesizeSpeech).not.toHaveBeenCalled(); expect(mocks.playAudioBlob).not.toHaveBeenCalled();
   });
 
-  it("routes packaged narration through Android MediaPlayer when available", async () => {
+  it.each([true, false])("keeps native 1× playback on older Android bridges with recordedOnly=%s", async recordedOnly => {
     let requestId = "";
     const playAudio = vi.fn((id: string) => {
       requestId = id;
@@ -357,23 +357,25 @@ describe("useOllNarrationTts", () => {
     });
     mocks.route = "cloud";
     window.OctosNativeTts = { playAudio };
-
+    const resolveAudio = () => new Blob([new Uint8Array([1, 2, 3])], { type: "audio/mpeg" });
+    const onPlaybackStart = vi.fn();
+    const onPlaybackComplete = vi.fn();
     renderHook(() => useOllNarrationTts({
       enabled: true,
       playing: true,
+      recordedOnly, adjustableRecording: false, playbackRate: 1,
       text: "Packaged narration.",
       narrationId: "pack-beat-native",
-      resolveAudio: () => new Blob([new Uint8Array([1, 2, 3])], {
-        type: "audio/mpeg",
-      }),
+      resolveAudio, onPlaybackStart, onPlaybackComplete,
     }));
 
     await waitFor(() => expect(playAudio).toHaveBeenCalledOnce());
     expect(mocks.playAudioBlob).not.toHaveBeenCalled();
-    window.__octosNativeTtsEvent?.(JSON.stringify({
-      requestId,
-      type: "started",
-    }));
+    act(() => window.__octosNativeTtsEvent?.(JSON.stringify({ requestId, type: "started" })));
+    await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("pack-beat-native"));
+    act(() => window.__octosNativeTtsEvent?.(JSON.stringify({ requestId, type: "ended" })));
+    expect(onPlaybackComplete).toHaveBeenCalledWith("pack-beat-native");
+    expect(mocks.synthesizeSpeech).not.toHaveBeenCalled();
   });
 
   it("reports preparation until audio really starts", async () => {
@@ -844,6 +846,7 @@ describe("useOllNarrationTts", () => {
       }), { initialProps: { tick: 0 } });
       await waitFor(() => expect(onPlaybackStart).toHaveBeenCalledWith("resume-beat", { offsetMs: 1_200, playbackKey: 3 }));
       expect(mocks.playAudioBlob.mock.calls[0]![4]).toMatchObject({ offsetMs: 1_200 });
+      expect(mocks.playAudioBlob.mock.calls[0]![4]).not.toHaveProperty("onGestureWait");
       // The stage moves on while the clip plays: no restart.
       offset = 3_000;
       rerender({ tick: 1 });

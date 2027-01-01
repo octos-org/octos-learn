@@ -10,6 +10,7 @@ export const TEACHER_CHANGE_EVENT = 'octos-learn-teacher-change';
  * account was not known yet. */
 const PENDING_KEY = 'octos-learn-teacher-unsynced';
 const OWNER_KEY = 'octos-learn-teacher-owner';
+const GUEST_KEY = 'octos-learn-guest-teacher';
 const revisionKey = (owner: string) => `octos-learn-teacher-revision:${owner}`;
 
 export type TeacherChoiceApi = Pick<HistoryApi, 'owner' | 'teacherChoice' | 'chooseTeacher'>;
@@ -25,7 +26,11 @@ function write(key: string, value: string | null) {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* the page keeps the choice */ }
 }
 
-export function deviceTeacherChoice(): string | null { return read(TEACHER_STORAGE_KEY); }
+export function deviceTeacherChoice(): string | null {
+  try {
+    return getToken() ? read(TEACHER_STORAGE_KEY) : sessionStorage.getItem(GUEST_KEY);
+  } catch { return null; }
+}
 
 function showChoice(id: string) {
   if (read(TEACHER_STORAGE_KEY) === id) return;
@@ -79,6 +84,14 @@ async function runSync({ isKnown, open = openHistoryApi }: TeacherChoiceOptions)
 
 /** Use the new teacher on this device at once, then save it to the account. */
 export async function chooseTeacher(id: string, { isKnown, open = openHistoryApi }: TeacherChoiceOptions): Promise<void> {
+  // A visitor on a shared TV should never overwrite a member's offline choice
+  // or enqueue a preference that syncs when someone else signs in.
+  if (!getToken()) {
+    if (!isKnown(id)) return;
+    try { sessionStorage.setItem(GUEST_KEY, id); } catch { /* update the current view only */ }
+    window.dispatchEvent(new CustomEvent(TEACHER_CHANGE_EVENT, { detail: id }));
+    return;
+  }
   showChoice(id);
   const knownOwner = read(OWNER_KEY) ?? '';
   write(PENDING_KEY, knownOwner);

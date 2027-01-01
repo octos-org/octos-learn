@@ -21,13 +21,29 @@ it("links exactly the flagship courses in the enabled curriculum", () => {
   const packIds = Object.values(courses.packs);
   expect(new Set(packIds).size).toBe(packIds.length);
   expect(packIds.sort()).toEqual(syllabus.map(course => course.packId).sort());
-  expect(catalog.topics.some(topic => "coursePackId" in topic)).toBe(false);
+  expect(catalog.topics.some(topic => "coursePackId" in topic || "reviewTopicId" in topic)).toBe(false);
 });
 
-it("covers every Grade 3 math topic with its corresponding pack", () => {
-  const grade3 = catalog.topics.filter(topic => topic.subject === "Mathematics" && topic.grade === 3);
-  expect(grade3).toHaveLength(22);
-  for (const { id } of grade3) {
-    expect(courses.packs).toHaveProperty(id, id.replace("cn:math:g3:", "g3-"));
+it("matches primary entries to actual course grades while retaining historical IDs", () => {
+  const topics = new Map(catalog.topics.map(topic => [topic.id, topic]));
+  const packs = new Map(syllabus.map(course => [course.packId, course]));
+  const counts = [0, 0, 0, 0, 0, 0];
+  for (const [id, packId] of Object.entries(courses.packs)) {
+    const topic = topics.get(id)!;
+    const course = packs.get(packId)!;
+    expect(course.grade, id).toBe(`grade-${topic.grade}`);
+    expect(course.gradeStage, id).toBe(topic.stage);
+    if (topic.stage === "primary") counts[topic.grade - 1]++;
+  }
+  expect(counts).toEqual([0, 3, 17, 21, 7, 2]);
+  expect(courses.packs).toHaveProperty("cn:math:g3:seconds", "g3-seconds");
+  expect(courses.packs).toHaveProperty("cn:math:g5:polygon", "g5-area-dissection");
+  expect(courses.reviews).toEqual({
+    "cn:math:g5:area-dissection": "cn:math:g5:polygon",
+    "cn:math:g5:loop-trees": "cn:math:g3:tree-planting",
+  });
+  for (const [id, primary] of Object.entries(courses.reviews)) {
+    expect(courses.packs).not.toHaveProperty(id);
+    expect(courses.packs).toHaveProperty(primary);
   }
 });

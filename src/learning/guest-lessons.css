@@ -1,40 +1,25 @@
-.guest-home {
-  --deep: #192e38;
+.sample-lessons, .guest-footer {
   --teal: #126977;
-  color: var(--deep);
-  padding-bottom: 28px;
-  width: min(1220px, calc(100% - 9vw));
 }
-.guest-home button { cursor: pointer; }
-.guest-home .academy-brand { font-size: 21px; letter-spacing: -.04em; }
-.guest-home .academy-account > a {
-  padding: 0 18px;
-  border: 1px solid #b3c4c0;
-  border-radius: 10px;
-  font-weight: 600;
-}
+.sample-lessons button { cursor: pointer; }
 .sample-stage {
   display: grid;
   grid-template-columns: 43fr 53fr;
   align-items: center;
   gap: 5%;
-  padding: clamp(42px, 5vw, 76px) 0;
+  padding-bottom: 32px;
   outline: none;
-  scroll-margin-top: 82px;
+  scroll-margin-top: 12px;
 }
-.sample-stage h1, .sample-list h2 { margin: 0; font-weight: 650; letter-spacing: -.045em; }
-.sample-intro h1 { font-size: clamp(40px, 4.6vw, 68px); line-height: 1.09; }
-.sample-intro em {
-  display: block;
-  font: italic 1.12em/1.1 Georgia, serif;
-  color: var(--teal);
+.sample-lessons h2 {
+  margin: 0;
+  color: #1b2457;
+  font: 400 clamp(26px, 2.6vw, 32px)/1.2 "ZCOOL XiaoWei", "Songti SC", "STSong", serif;
 }
-:lang(zh) .sample-intro h1 { font-size: clamp(35px, 4vw, 62px); line-height: 1.3; }
-:lang(zh) .sample-intro em { font: inherit; }
 .sample-stage p { margin: 22px 0; line-height: 1.65; color: #485f64; font-size: clamp(16px, 1.33vw, 19px); }
 .sample-actions, .sample-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
 .sample-actions { margin-top: 30px; }
-.sample-actions a, .sample-primary, .sample-back, .sample-answers button {
+.sample-primary, .sample-back, .sample-answers button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -56,9 +41,7 @@
   color: white;
 }
 .sample-primary:hover { background: #094e5b; }
-.sample-actions a:hover, .sample-back:hover, .guest-footer a:hover { text-decoration: underline; }
-.sample-intro small { display: block; margin-top: 14px; font-size: 13px; color: #576d6e; }
-.sample-guide h1 { font-size: clamp(30px, 3vw, 46px); line-height: 1.14; }
+.sample-back:hover, .guest-footer a:hover { text-decoration: underline; }
 .sample-back { padding: 0; margin-bottom: 10px; }
 .sample-guide strong { color: var(--teal); font-size: 18px; }
 .sample-guide svg { display: inline; vertical-align: middle; }
@@ -139,7 +122,6 @@
 .guest-footer p { max-width: 68ch; line-height: 1.7; margin: 12px 0; }
 .guest-footer a { color: var(--teal); text-decoration: none; }
 [data-runtime-platform="android"] .sample-stage { padding: 26px 0; }
-[data-runtime-platform="android"] .sample-intro h1 { font-size: clamp(30px, 3.7vw, 42px); }
 [data-runtime-platform="android"] .sample-stage p { font-size: 15px; margin: 12px 0; }
 [data-runtime-platform="android"] .sample-actions { margin-top: 16px; }
 [data-runtime-platform="android"] .sample-tools button { width: 44px; height: 44px; }
@@ -153,11 +135,9 @@
   .sample-choice > svg:last-child { display: none; }
 }
 @media (max-width: 800px) {
-  .guest-home { width: min(600px, calc(100% - 32px)); }
   .sample-stage { scroll-margin-top: 0; grid-template-columns: minmax(0,1fr); gap: 26px; padding: 32px 0; }
   .sample-stage p { margin: 14px 0; }
   .sample-actions { margin-top: 18px; }
-  .sample-intro small { margin-top: 10px; }
   .sample-list > div { grid-template-columns: 1fr; }
   .sample-choice .sample-graph { width: 84px; }
   .sample-choice > svg:last-child { display: block; }
@@ -165,12 +145,6 @@
   .guest-footer { flex-direction: column; }
 }
 @media (max-width: 540px) {
-  .guest-home .academy-header { gap: 6px; min-height: 66px; }
-  .guest-home .academy-brand { font-size: 16px; gap: 5px; }
-  .guest-home .academy-brand img { width: 27px; }
-  .guest-home .academy-account { gap: 8px; }
-  .guest-home .academy-account .language-switch button { padding: 0 4px; font-size: 13px; }
-  .guest-home .academy-account > a { padding: 0 9px; min-height: 36px; font-size: 13px; }
   .sample-board { padding: 6px 12px; border-radius: 16px; }
   .sample-tools, .sample-range { gap: 6px; min-height: 46px; font-size: 14px; }
   .sample-tools strong { font-size: 20px; }
@@ -180,11 +154,6 @@
 }
 
 @media (max-width: 365px) {
-  .guest-home .academy-brand { font-size: 14px; }
-  .guest-home .academy-brand img { width: 22px; }
-  .guest-home .academy-account { gap: 3px; }
-  .guest-home .academy-account .language-switch button { padding: 0 2px; font-size: 12px; }
-  .guest-home .academy-account > a { padding: 0 5px; font-size: 12px; }
   .sample-actions > * { font-size: 13px; }
   .sample-actions .sample-primary { padding: 0 10px; gap: 4px; }
   .sample-tools strong { font-size: 17px; }

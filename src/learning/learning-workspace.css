@@ -1803,6 +1803,133 @@
   }
 }
 
+/* Free exploration after a lesson whose component controls are put away (component-explorer.tsx): the finished board shows
+   none of it; the card under the pointer, the focus or the last tap has a thin outline and one small entry, the same
+   size on the screen at any zoom. The panel is on the screen beside the card and takes no room on the board. */
+.learning-explore-entry {
+  position: absolute;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 64px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(13, 112, 130, 0.28);
+  border-radius: 13px;
+  color: #0d7082;
+  background: rgba(255, 253, 248, 0.96);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transform: scale(var(--learning-board-unscale, 1));
+  transform-origin: 0 0;
+}
+.learning-explore-entry.is-active {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 120ms ease;
+}
+/* A finger's room around the small entry. */
+.learning-explore-entry::after {
+  position: absolute;
+  inset: -10px -6px;
+  content: "";
+}
+.learning-explore-entry:hover {
+  color: #fffdf8;
+  background: #168398;
+}
+.learning-explore-entry:focus-visible {
+  outline: 3px solid rgba(22, 131, 152, 0.55);
+  outline-offset: 2px;
+}
+.learning-explore-ring {
+  position: absolute;
+  border-radius: 12px;
+  outline: calc(1.5px * var(--learning-board-unscale, 1)) solid rgba(22, 131, 152, 0.6);
+  outline-offset: calc(4px * var(--learning-board-unscale, 1));
+  pointer-events: none;
+}
+.learning-explore-ring.is-open {
+  outline-color: rgba(22, 131, 152, 0.35);
+}
+[data-exploring] .board-node {
+  transition: opacity 200ms ease;
+}
+[data-exploring] .board-node:not([data-explored]) {
+  opacity: 0.3;
+}
+.learning-explore-panel {
+  --explore-width: 256;
+  position: absolute;
+  z-index: 17;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 12px 12px;
+  border: 1px solid rgba(63, 73, 67, 0.14);
+  border-radius: 14px;
+  background: #fffdf8;
+  box-shadow: 0 8px 24px rgba(54, 45, 34, 0.12);
+}
+.learning-explore-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #26383c;
+  font-size: 13px;
+}
+.learning-explore-panel > header > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.learning-explore-panel > header > button {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  color: #5d5952;
+  background: none;
+  cursor: pointer;
+}
+.learning-explore-panel > header > button:is(:hover, :focus-visible) {
+  background: rgba(22, 131, 152, 0.12);
+}
+/* On the screen and not under a card, the controls have a hand's size: a slider's row is 44px high. */
+.learning-explore-panel .oll-component-control {
+  min-height: 34px;
+  font-size: 13px;
+}
+.learning-explore-panel .oll-component-controls-main > .oll-component-control:is([data-type="number"], [data-type="integer"]) {
+  grid-template-rows: 18px 26px;
+}
+.learning-explore-panel .oll-component-control input[type="range"] {
+  height: 26px;
+}
+.learning-explore-panel .oll-component-control :is(input, select):focus-visible {
+  border-radius: 8px;
+  outline: 2px solid rgba(22, 131, 152, 0.55);
+  outline-offset: 0;
+}
+/* Under or over a wide card the panel is low and wide: two controls in a row. */
+.learning-explore-panel[data-wide="true"] .oll-component-controls-main {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+
 .learning-variable-controls > small.is-idle {
   visibility: hidden;
 }
@@ -4669,14 +4796,56 @@
   [data-runtime-platform="android"] .learning-whiteboard-loading-beam { animation: none; }
 }
 
+.learning-recording-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 12px 24px;
+  border-radius: 28px;
+  color: #fff;
+  background: #176d62;
+  box-shadow: 0 8px 24px #123f3938;
+  font: 700 18px var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.learning-recording-play:focus-visible { outline: 3px solid #176d62; outline-offset: 4px; }
 .guest-orientation { display: none; }
 [data-guest-course] { height: 100dvh; }
+/* Keep the source label still. Only the lines of the recording scroll. */
+[data-guest-course] .octos-teacher-caption-content {
+  max-height: var(--caption-lines-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-guest-course] .octos-teacher-caption-content p {
+  line-height: inherit;
+}
 [data-guest-course] .learning-workspace-topbar { left: 62px; }
 .learning-demo-controls select {
   font: 600 14px var(--font-body);
   color: #215f6c;
   height: 44px;
   cursor: pointer;
+}
+.learning-demo-controls select[data-testid="course-teacher"] {
+  padding-inline: 6px;
+  background-color: #e6f3ed;
+  border-radius: 10px;
+}
+[data-runtime-platform="android"] .learning-demo-controls select,
+[data-runtime-platform="android"] [data-guest-course] .trial-trigger {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  font-size: 13px;
+  border-radius: 8px;
 }
 /* Guest playback has no input dock. Signed-in widgets keep their usual
    avatar position above the dock and use a shallower caption beside it. */
@@ -4704,7 +4873,10 @@
   }
 
   [data-guest-course] .octos-teacher:not(.is-docked) .octos-teacher-caption {
-    max-height: min(96px, 14vh);
+    --caption-lines-height: 84px;
+    line-height: 21px;
+    padding-block: 5px;
+    max-height: 96px;
     margin-bottom: 16px;
   }
 
@@ -4712,37 +4884,112 @@
     line-height: inherit;
   }
 }
+@media (min-width: 901px) and (max-height: 685px) {
+  [data-guest-course] .octos-teacher:not(.is-docked) .octos-teacher-caption {
+    --caption-lines-height: 63px;
+  }
+}
 
 /* Short boards can place a separate row of course sliders below the visual.
    Keep the bubble at shoulder height so the whole row remains usable. */
 @media (min-width: 901px) and (max-height: 640px) {
-  [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)) {
+  [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)):not(:has([data-step-planning])) {
     --guest-caption-clearance: calc(124px + 14vh);
   }
-  [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)) .octos-teacher-caption {
+  [data-guest-course]:has(.learning-variable-controls.is-world):not(:has(.sandbox-widget-stage)):not(:has([data-step-planning])) .octos-teacher-caption {
     margin-bottom: 98px;
   }
 }
-/* A meeting display's caption is at most 44px high. Keep its band fixed while speaking
-   and silent. Guest playback has no dock, so the bubble can stay by the bottom edge
-   even when a separate row of variable controls is shown. */
+/* A recorded lesson's narration has one strip of its own beside the teacher. The board plans every Step above that
+   strip (--oll-caption-clearance, read by learningBoardInsets), speaking or silent, so a bubble can come and go without
+   covering a control or moving the camera. Two lines show at a time and long narration pages through them.
+   The television's WebView is Chrome 101, which drops any rule that contains :has(), so none may appear here. */
 @media (min-width: 901px) {
-  [data-runtime-platform="android"] .learning-oll-board[data-step-planning] {
-    --oll-caption-clearance: 100px; /* teacher bottom 54 + caption 44 + gap 2 */
+  [data-pack-lesson] .learning-oll-board[data-step-planning] { --oll-caption-clearance: 142px; } /* bottom 84 + strip 56 + gap 2 */
+  [data-guest-course] .learning-oll-board[data-step-planning] { --oll-caption-clearance: 120px; } /* 18 + 6 + up to 96 */
+  /* Android widgets also need this clearance when the camera frames them without step planning. */
+  [data-runtime-platform="android"] .learning-oll-board:is([data-step-planning], [data-widget-board]) { --oll-caption-clearance: 100px; } /* 54 + 44 + 2 */
+  [data-runtime-platform="android"] [data-guest-course] .learning-oll-board:is([data-step-planning], [data-widget-board]) { --oll-caption-clearance: 64px; } /* 18 + 44 + 2 */
+
+  [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption {
+    --caption-lines-height: 42px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: min(680px, calc(100vw - 230px));
+    max-height: 56px;
+    margin-bottom: -14px;
+    overflow: hidden;
+    padding: 6px 16px;
+    border-radius: 18px 18px 4px 18px;
+    font-size: 15.5px;
+    line-height: 21px;
   }
-  [data-runtime-platform="android"] [data-guest-course] .learning-oll-board[data-step-planning] {
-    --oll-caption-clearance: 64px; /* teacher bottom 18 + caption 44 + gap 2 */
+  [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption-content {
+    max-height: var(--caption-lines-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
-  [data-runtime-platform="android"] [data-guest-course]:has([data-step-planning])
-    .octos-teacher:not(.is-docked) .octos-teacher-caption {
-    margin-bottom: 0;
-    max-height: 44px;
+  [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption-content p { line-height: inherit; }
+  [data-guest-course] [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption {
+    --caption-lines-height: 84px;
+    max-height: 96px;
+    margin-bottom: 6px;
     padding-block: 5px;
-    font-size: 13px;
-    line-height: 1.3;
   }
+  [data-runtime-platform="android"] [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption,
+  [data-runtime-platform="android"] [data-guest-course] [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption {
+    --caption-lines-height: 36px;
+    max-height: 44px;
+    margin-bottom: 0;
+    padding-block: 3px;
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  /* A notice never lies over the narration: it takes the input dock's place, or the corner beside it. */
+  [data-pack-lesson] .learning-runtime-warning {
+    bottom: 22px;
+    left: 16px;
+    max-width: min(300px, calc(50vw - 390px));
+    transform: none;
+  }
+  [data-runtime-platform="android"] [data-pack-lesson] .learning-runtime-warning { bottom: 8px; left: 8px; max-width: 170px; }
+  [data-pack-lesson][data-no-dock] .learning-runtime-warning,
+  [data-runtime-platform="android"] [data-pack-lesson][data-no-dock] .learning-runtime-warning { left: 50%; max-width: 520px; transform: translateX(-50%); }
+}
+@media (min-width: 901px) and (max-height: 685px) {
+  [data-guest-course] [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption { --caption-lines-height: 63px; }
 }
 @media (max-width: 900px) {
+  /* Keep the playback controls available even when there is no space for
+     the course title. Long teacher names can scroll within their own row. */
+  .learning-workspace-topbar[data-course-controls] {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  [data-course-controls] > div:first-child { display: none; }
+  [data-course-controls] .learning-demo-controls {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0;
+  }
+  [data-course-controls] .learning-demo-controls > button {
+    display: grid;
+    min-width: 32px;
+    height: 44px;
+  }
+  [data-course-controls] .learning-demo-controls select { flex: none; font-size: 13px; }
+  [data-course-controls] .learning-follow-lesson-chip > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   [data-guest-course] { --guest-caption-clearance: 64px; }
   [data-guest-course] .learning-top-action-group { left: 6px; top: 8px; }
   [data-guest-course] .learning-workspace-topbar {
@@ -4759,6 +5006,11 @@
   [data-guest-course] .learning-demo-controls { gap: 0; }
   [data-guest-course] .learning-demo-controls > button { display: grid; width: 44px; height: 44px; }
   [data-guest-course] .trial-trigger { font-size: 13px; padding: 0 9px; white-space: nowrap; }
+  [data-guest-course] .learning-ink-toolbar {
+    top: 60px;
+    left: 8px;
+    max-width: calc(100vw - 16px);
+  }
   [data-guest-course] .oll-course-outline {
     --outline-bottom: max(8px, env(safe-area-inset-bottom));
     --outline-top: 64px;
@@ -4771,10 +5023,20 @@
   [data-guest-course] .octos-teacher-avatar { display: none; }
   [data-guest-course] .octos-teacher { left: 10px; right: 66px; bottom: 8px; width: auto; }
   [data-guest-course] .octos-teacher-caption {
+    --caption-lines-height: 36px;
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
     margin: 0; width: auto; max-width: 100%; max-height: 48px; overflow-y: auto;
     padding: 5px 10px; font-size: 13px; line-height: 18px;
   }
   [data-guest-course] .octos-teacher-voice-note { display: none; }
+  [data-guest-course] .octos-teacher-voice-note.is-unavailable {
+    display: inline-block;
+    max-width: 8em;
+    line-height: 16px;
+    padding-inline: 4px;
+  }
 }
 @media (max-width: 640px) and (orientation: portrait) {
   [data-guest-course] { --guest-caption-height: 109px; }
@@ -4789,6 +5051,7 @@
     bottom: max(8px, env(safe-area-inset-bottom));
   }
   [data-guest-course] .octos-teacher .octos-teacher-caption {
+    --caption-lines-height: 90px;
     flex: 1 1 0;
     min-width: 0;
     margin: 0;
@@ -4798,10 +5061,8 @@
     max-height: var(--guest-caption-height);
   }
 }
-@media (max-width: 410px) {
-  [data-guest-course] .learning-demo-controls > button:nth-child(2) { display: none; }
-}
 @media (max-width: 540px) and (orientation: portrait) {
+  .guest-orientation[data-ink] { top: 114px; }
   .guest-orientation {
     display: block;
     position: absolute;

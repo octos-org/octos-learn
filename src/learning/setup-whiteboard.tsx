@@ -20,6 +20,7 @@ import {
   isKnownEmbeddedCourseLocation,
   parseCoursePackRouteParams,
 } from "@/auth/embedded-course-access";
+import { fetchCoursePackCatalog, supportsGuestPreview } from "./course-pack/course-pack-catalog";
 import {
   LearningModelContext,
   LearningModelIssueContext,
@@ -36,7 +37,8 @@ export function LearningSetupGate({ children }: { children: ReactNode }) {
   useLocale();
   const location = useLocation();
   // CourseAccess has already admitted this guest. No profile or model setup is needed.
-  const guestCourse = !getToken() && location.pathname === "/board" && !!parseCoursePackRouteParams(location.search);
+  const course = location.pathname === "/board" ? parseCoursePackRouteParams(location.search) : null;
+  const guestCourse = !getToken() && Boolean(course);
   const [embeddedCourse, setEmbeddedCourse] = useState(
     () => isKnownEmbeddedCourseLocation(location),
   );
@@ -46,14 +48,24 @@ export function LearningSetupGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (guestCourse) return;
     let active = true;
+    const controller = new AbortController();
     void isEmbeddedCourseLocation(location).then((isEmbedded) => {
       if (!active) return;
       setEmbeddedCourse(isEmbedded);
       getMyProfile()
-        .then((p) => {
+        .then(async (p) => {
           if (active) {
             if (p?.id) { setSelectedProfileId(p.id); setLessonConfigured(hasLearningModel(p)); void prepareClientServices().catch(() => undefined); }
-            setRequired(p ? needsLearningSetup(p) : false);
+            let needsSetup = p ? needsLearningSetup(p) : false;
+            // An account without a model can open exactly the same public
+            // recordings as a guest. Keep onboarding for other boards.
+            if (needsSetup && !isEmbedded && course?.version) {
+              const catalog = await fetchCoursePackCatalog(controller.signal).catch(() => null);
+              if (!active) return;
+              if (catalog?.packs.some(entry => entry.packId === course.packId
+                && entry.version === course.version && supportsGuestPreview(entry))) needsSetup = false;
+            }
+            setRequired(needsSetup);
             setModelConfigured(p ? hasLearningModel(p) : !isEmbedded);
             setModelIssue(p ? learningModelIssue(p) : null);
           }
@@ -67,8 +79,8 @@ export function LearningSetupGate({ children }: { children: ReactNode }) {
     });
     const changed = () => { void getMyProfile().then(p => { if (active && p) { setModelConfigured(hasLearningModel(p)); setLessonConfigured(hasLearningModel(p)); setModelIssue(learningModelIssue(p)); } }).catch(() => undefined); };
     window.addEventListener("octos:settings-closed", changed);
-    return () => { active = false; window.removeEventListener("octos:settings-closed", changed); };
-  }, [guestCourse, location]);
+    return () => { active = false; controller.abort(); window.removeEventListener("octos:settings-closed", changed); };
+  }, [course?.packId, course?.version, guestCourse, location]);
   if (guestCourse) return <LearningModelContext.Provider value={false}>{children}</LearningModelContext.Provider>;
   if (embeddedCourse) {
     return (

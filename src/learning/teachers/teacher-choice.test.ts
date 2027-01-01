@@ -48,6 +48,18 @@ it('uses the account choice on a new device and announces it', async () => {
   expect(account.calls).toEqual([]);
 });
 
+it('separates a guest teacher in this tab from the member on the same device', async () => {
+  await chooseTeacher('doudou', options());
+  localStorage.removeItem(TOKEN_KEY);
+  expect(deviceTeacherChoice()).toBeNull();
+  await chooseTeacher('alan', options());
+  expect(deviceTeacherChoice()).toBe('alan');
+  localStorage.setItem(TOKEN_KEY, 'token');
+  await syncTeacherChoice(options());
+  expect(deviceTeacherChoice()).toBe('doudou');
+  expect(account.calls.map(item => item.teacherId)).toEqual(['doudou']);
+});
+
 it('saves the teacher chosen on this device before account storage existed, once', async () => {
   localStorage.setItem('octos-learn-teacher', 'doudou');
   await syncTeacherChoice(options());

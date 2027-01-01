@@ -25,7 +25,8 @@ test("all three sample lessons work without a session, provider, or saved progre
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("AI tutor");
+  await expect(page.getByRole("navigation", { name: "Academy" }).getByRole("link", { name: "Atlas" })).toBeVisible();
+  await expect(page.locator(".academy-hello")).toBeVisible();
   await expect(page.locator(".sample-choice")).toHaveCount(3);
   await expect(page.locator('a[href="mailto:yy@pitun.cc"]')).toBeVisible();
   await page.locator(".sample-choice").first().click();
@@ -64,7 +65,7 @@ test("all three sample lessons work without a session, provider, or saved progre
   expect(await page.evaluate(() => [localStorage.getItem("octos_session_token"),
     localStorage.getItem("octos_learning_sessions_v2:anonymous")])).toEqual([null, null]);
   expect(unexpected).toEqual([]);
-  await page.getByRole("link", { name: "New whiteboard" }).click();
+  await page.getByRole("link", { name: "Ask the AI tutor" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/login\?redirect=/);
   expect(new URL(page.url()).searchParams.get("redirect")).toBe("/board?new-board=1");

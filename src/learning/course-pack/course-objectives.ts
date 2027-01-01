@@ -1,0 +1,81 @@
+// The first reference places the main goal. Course placement can change independently.
+export type CurriculumStage = 1 | 2 | 3 | 4 | 5 | 6;
+
+export const courseObjectives = {
+  "g3-seconds": { topic: "时、分、秒与进率", category: "直接对应", stages: [1] },
+  "g3-estimate": { topic: "估算与预算判断", category: "直接对应", stages: [2, 3] },
+  "g3-metric": { topic: "长度单位与换算", category: "直接对应", stages: [2] },
+  "g3-tonnes": { topic: "吨、千克与质量换算", category: "直接对应", stages: [2] },
+  "g3-long-sums": { topic: "三位数加减与退位", category: "直接对应", stages: [1] },
+  "g3-multiplicative-comparison": { topic: "乘除意义与倍数比较", category: "综合应用", stages: [1] },
+  "g3-single-product": { topic: "多位数乘一位数与位值", category: "直接对应", stages: [2, 1] },
+  "g3-perimeter": { topic: "长方形与正方形的周长", category: "直接对应", stages: [2] },
+  "g3-fractions": { topic: "分数单位、比大小与同分母加减", category: "直接对应", stages: [2] },
+  "g3-sets": { topic: "总量与分量、重复计数", category: "方法拓展", stages: [2] },
+  "g3-perimeter-translation": { topic: "周长与图形平移", category: "方法拓展", stages: [2] },
+  "g3-directions": { topic: "方位辨认、换参照点和往返路线", category: "直接对应", stages: [2, 1, 3] },
+  "g3-single-division": { topic: "多位数除法、商的位值与验算", category: "直接对应", stages: [2, 1] },
+  "g3-double-table": { topic: "整理、合并和比较两组数据", category: "综合应用", stages: [2] },
+  "g3-two-product": { topic: "两位数乘两位数的算理", category: "直接对应", stages: [2] },
+  "g3-area": { topic: "面积单位、铺方格与进率", category: "直接对应", stages: [2] },
+  "g3-rect-area": { topic: "长方形和正方形的面积", category: "直接对应", stages: [2] },
+  "g3-calendar": { topic: "年月日、简单历法与 24 时记时", category: "直接对应", stages: [2, 1] },
+  "g3-tenths": { topic: "一位小数的意义、比较与加减", category: "直接对应", stages: [2] },
+  "g3-outfits": { topic: "乘法计数与有序列举", category: "方法拓展", stages: [1, 2] },
+  "g3-tree-planting": { topic: "间隔、端点与数量规律", category: "方法拓展", stages: [2] },
+  "g3-working-backward": { topic: "逆运算与倒推", category: "方法拓展", stages: [1, 2] },
+  "g4-large-numbers": { topic: "大数的位值、读数与用万亿改写", category: "直接对应", stages: [2] },
+  "g4-land": { topic: "公顷、平方千米及其进率", category: "直接对应", stages: [3] },
+  "g4-angles": { topic: "认线、辨角与量角器刻度", category: "直接对应", stages: [2] },
+  "g4-wide-product": { topic: "三位数乘两位数及积的变化", category: "直接对应", stages: [2] },
+  "g4-rates": { topic: "单价、数量、总价与速度、时间、路程", category: "直接对应", stages: [2] },
+  "g4-parallel": { topic: "平行、垂直与四边形分类", category: "直接对应", stages: [2, 3] },
+  "g4-two-division": { topic: "多位数除法、估商与调商", category: "直接对应", stages: [2, 1] },
+  "g4-bar-charts": { topic: "条形统计图的刻度与读图", category: "直接对应", stages: [2] },
+  "g4-optimize": { topic: "时间计算与安排方案", category: "方法拓展", stages: [2, 1] },
+  "g4-page-digit-counting": { topic: "十进位值、分段计数与规律", category: "方法拓展", stages: [1, 2] },
+  "g4-nested-operations": { topic: "整数混合运算、运算关系与括号", category: "直接对应", stages: [2, 1] },
+  "g4-cube-views": { topic: "从不同方向辨认组合体", category: "直接对应", stages: [3, 2] },
+  "g4-operation-laws": { topic: "交换律、结合律、分配律与简算", category: "直接对应", stages: [2] },
+  "g4-decimals": { topic: "小数单位、等值小数与数值变化", category: "直接对应", stages: [2, 3] },
+  "g4-triangles": { topic: "三角形分类、三边关系与内角和", category: "直接对应", stages: [3, 2] },
+  "g4-decimal-sums": { topic: "小数加减、对齐与退位", category: "直接对应", stages: [3, 2] },
+  "g4-grid-motion": { topic: "方格图平移、轴对称补图", category: "直接对应", stages: [3, 2] },
+  "g4-mean-and-grouped-bars": { topic: "平均数的意义、范围与条形图比较", category: "直接对应", stages: [2] },
+  "g4-sum-difference": { topic: "总量、差与倍数关系", category: "方法拓展", stages: [2, 1] },
+  "g4-ages": { topic: "年龄差不变与倍数变化", category: "方法拓展", stages: [2, 1] },
+  "g4-chicken-rabbit": { topic: "总量分解、减法与平均分", category: "方法拓展", stages: [2, 1] },
+  "g4-inclusion-exclusion-venn": { topic: "分类计数与重叠部分", category: "方法拓展", stages: [2] },
+  "g4-meeting-speed": { topic: "路程、速度、时间与合计速度", category: "综合应用", stages: [2] },
+  "g5-train-bridge": { topic: "行程建模与总路程分解", category: "综合应用", stages: [3, 2] },
+  "g5-area-dissection": { topic: "平行四边形、三角形的面积推导", category: "直接对应", stages: [3] },
+  "g5-sliding-curtain": { topic: "三角形面积与同底等高", category: "综合应用", stages: [3] },
+  "g6-trapezoid-butterfly": { topic: "等积三角形与面积差", category: "方法拓展", stages: [3, 2] },
+  "g6-circle-area": { topic: "圆面积公式的推导", category: "直接对应", stages: [3] },
+  "g7-absolute-distance": { topic: "数轴、绝对值与距离和最小值", category: "方法拓展", stages: [4] },
+  "g7-parallel-bend": { topic: "平行线性质与角的和差", category: "综合应用", stages: [4] },
+  "g8-general-horse-shortest-path": { topic: "轴对称、垂直平分线与最短距离", category: "综合应用", stages: [4] },
+  "g8-pythagorean-dissection": { topic: "勾股定理与面积证明", category: "直接对应", stages: [4] },
+  "g8-rotation-congruence": { topic: "等边三角形、全等判定与旋转", category: "综合应用", stages: [4] },
+  "g8-linear-functions": { topic: "一次函数图象与二元一次方程", category: "直接对应", stages: [4] },
+  "g9-inscribed-angle": { topic: "圆周角定理及其证明", category: "直接对应", stages: [4] },
+  "g9-linked-locus": { topic: "旋转、相似与位似", category: "方法拓展", stages: [4] },
+  "g9-weighted-shortest-path": { topic: "锐角三角函数、距离与最短路径", category: "方法拓展", stages: [4] },
+  "g9-quadratic-triangle-area": { topic: "二次函数最值与三角形面积", category: "综合应用", stages: [4, 3] },
+  "g10-sine-transform": { topic: "正弦函数图象与参数变化", category: "直接对应", stages: [5] },
+  "g10-exponential-inverse": { topic: "指数与对数函数互逆、单调性", category: "直接对应", stages: [5] },
+  "g11-conic-eccentricity": { topic: "圆锥曲线的定义、方程与几何性质", category: "方法拓展", stages: [6] },
+  "g11-derivative-secant-tangent": { topic: "导数的几何意义与极限直觉", category: "直接对应", stages: [6] },
+  "g11-derivative-zeros": { topic: "导数、单调性、极值与零点", category: "综合应用", stages: [6, 5] },
+  "g12-galton-board": { topic: "伯努利试验、二项分布与正态分布", category: "综合应用", stages: [6] },
+} as const satisfies Record<string, {
+  topic: string;
+  category: "直接对应" | "综合应用" | "方法拓展";
+  stages: readonly [CurriculumStage, ...CurriculumStage[]];
+}>;
+
+export type ReviewedPack = keyof typeof courseObjectives;
+
+export function isReviewedPack(packId: string): packId is ReviewedPack {
+  return Object.hasOwn(courseObjectives, packId);
+}

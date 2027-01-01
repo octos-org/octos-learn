@@ -2,6 +2,7 @@ import {
   BrowserRouter,
   matchPath,
   Navigate,
+  Outlet,
   Route,
   Routes,
   useLocation,
@@ -12,15 +13,19 @@ import {
 import { CapabilitySettingsDialog } from "./byok/settings-dialog";
 import { CourseAccess, UnavailableCourse } from "./auth/course-access";
 import { AuthProvider } from "./auth/auth-provider";
+import { useAuth } from "./auth/auth-context";
 import { AuthGuard } from "./auth/auth-guard";
 import { LoginPage } from "./auth/login-page";
 import { CourseLauncher } from "./learning/course-launcher";
+import { useFlagshipVersion } from "./learning/course-pack/use-flagship-version";
 import { isCoursePackIdentity } from "./learning/course-pack/course-pack-catalog";
 import { LearningSetupGate, SetupWhiteboard } from "./learning/setup-whiteboard";
 import { AdminSettingsPage } from "./settings/settings-page";
 import { AtlasPage } from "./learning/academy/atlas-page";
 import { AchievementsPage } from "./learning/academy/achievements-page";
 import { RecordsPage } from "./learning/academy/records-page";
+import { clearGuestProgress } from "./learning/academy/guest-progress";
+import { LearningStorageBoundary } from "./learning/learning-storage-boundary";
 import { TeachPlanPage } from "./learning/teach/teach-plan-page";
 import { TeachLessonsPage } from "./learning/teach/teach-lessons-page";
 import { AwardHost } from "./learning/academy/award-host";
@@ -57,11 +62,20 @@ function ProductRoot() {
     : <CourseLauncher />;
 }
 
+// Public academy pages render either the current account or this tab's
+// guest activity. Never keep an account's mounted panels across sign-out.
+function AcademyPages() {
+  const { user, token, loading } = useAuth();
+  if (loading) return <div className="workbench-shell grid h-screen place-items-center" role="status">{tr("Loading…")}</div>;
+  return <Outlet key={token ? `account:${user?.id ?? ""}` : "guest"} />;
+}
+
 function CourseRoute() {
   const { packId } = useParams();
   const [query] = useSearchParams();
-  const version = query.get("version");
+  const version = useFlagshipVersion(packId, query);
   const navigate = useNavigate();
+  if (version === undefined) return <main role="status">{tr("Loading…")}</main>;
   if (!packId || !version || !isCoursePackIdentity(packId, version)) {
     return <UnavailableCourse onRetry={() => navigate(0)} />;
   }
@@ -91,7 +105,7 @@ export function AppRoutes() {
   useEffect(() => {
     document.title = location.pathname === "/" ? tr("Octos Learn | AI Math Tutor & Interactive Whiteboard") : "Octos Learn";
     const description = document.querySelector('meta[name="description"]');
-    description?.setAttribute("content", tr("在互动白板上和 AI 老师一起探索数学。无需账号或 API Key，即可体验三个互动示例。"));
+    description?.setAttribute("content", tr("和 AI 老师一起探索数学星图，在互动白板上听精品课。无需登录或 API Key。"));
   }, [locale, location.pathname]);
   // Back and Forward can revisit the same history key. Each visit owns a fresh hold through
   // authentication, lazy loading and session discovery, released by that page or on departure.
@@ -119,7 +133,13 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={<ProductRoot />} />
+      <Route element={<AcademyPages />}>
+        <Route path="/" element={<ProductRoot />} />
+        <Route path="/atlas" element={<AtlasPage />} />
+        <Route path="/achievements" element={<AchievementsPage />} />
+        <Route path="/records" element={<RecordsPage />} />
+        <Route path="/report" element={<Navigate to="/records?tab=week" replace />} />
+      </Route>
       <Route path="/course/:packId" element={<CourseRoute />} />
       <Route path="/learn" element={<LegacyLearningRedirect />} />
       <Route path="/arcade/*" element={<Suspense fallback={null}><ArcadeApp /></Suspense>} />
@@ -129,10 +149,7 @@ export function AppRoutes() {
         <Route path="/board" element={<LearningSetupGate><Suspense fallback={loading}><LearningPage key={location.key} visit={visit} /></Suspense></LearningSetupGate>} />
         <Route path="/setup" element={<SetupWhiteboard />} />
         <Route path="/settings" element={<AdminSettingsPage />} />
-        <Route path="/atlas" element={<AtlasPage />} />
         <Route path="/teachers" element={<Navigate to="/settings?tab=teachers" replace />} />
-        <Route path="/achievements" element={<AchievementsPage />} />
-        <Route path="/records" element={<RecordsPage />} />
         <Route path="/teach" element={<TeachLessonsPage />} />
         <Route path="/teach/new" element={<TeachPlanPage />} />
         <Route path="/teach/avatar-lab" element={<Suspense fallback={null}><AvatarLabPage /></Suspense>} />
@@ -143,21 +160,33 @@ export function AppRoutes() {
         <Route path="/teach/lessons/:id/play" element={<Suspense fallback={loading}><TeachLessonPlayerPage /></Suspense>} />
         <Route path="/teach/:id" element={<Suspense fallback={loading}><TeachStudioPage /></Suspense>} />
         <Route path="/teach/:id/watch" element={<Suspense fallback={loading}><TeachWatchPage /></Suspense>} />
-        <Route path="/report" element={<Navigate to="/records?tab=week" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
 
+// Guests have no persistent documents to hydrate. Opening the account store
+// here would also run its migration and cleanup on a shared device.
+function LearningApp() {
+  const { user, token } = useAuth();
+  const location = useLocation();
+  useEffect(() => { if (user) clearGuestProgress(); }, [user]);
+  const content = <>
+    <AppRoutes />
+    <CapabilitySettingsDialog />
+    <AwardHost />
+    <LearnerProfileSender />
+  </>;
+  if (location.pathname === "/login" || (!token && import.meta.env.VITE_SKIP_AUTH !== "true")) return content;
+  return <LearningStorageBoundary>{content}</LearningStorageBoundary>;
+}
+
 export function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
-        <AppRoutes />
-        <CapabilitySettingsDialog />
-        <AwardHost />
-        <LearnerProfileSender />
+        <LearningApp />
       </AuthProvider>
     </BrowserRouter>
   );

@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTokenState(null);
     setUser(null);
     setPortal(null);
-    if (location.pathname !== "/login" && location.pathname !== "/" && !location.pathname.startsWith("/course/")) {
+    if (!["/login", "/", "/atlas", "/achievements", "/records", "/report"].includes(location.pathname) && !location.pathname.startsWith("/course/")) {
       navigate("/login", { replace: true });
     }
   }, [navigate, location.pathname]);

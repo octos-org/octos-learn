@@ -1,4 +1,5 @@
 import { localizedCatalog, tr } from "@/i18n";
+import { useAuth } from "@/auth/auth-context";
 import { useLocale } from "@/i18n/use-locale";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -13,6 +14,7 @@ import { worksheetPrototypeEnabled } from "../worksheet/worksheet-entry";
 import { isCurrentBook, type BookIdentity } from "../worksheet/use-mistake-book";
 import { MistakeBook } from "./mistake-book";
 import { AcademyHeader } from "./academy-header";
+import { GuestRecords } from "./guest-records";
 import "../learning-history.css";
 
 const ALL_TABS = localizedCatalog([
@@ -29,6 +31,7 @@ type Tab = (typeof ALL_TABS)[number]["id"];
  * recorded, and `?topic=` from a star for why it is lit. */
 export function RecordsPage() {
   useLocale();
+  const { token } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const topicId = params.get("topic");
@@ -80,7 +83,7 @@ export function RecordsPage() {
             </div>
           </div>
           <div id="academy-records-panel" role="tabpanel" aria-labelledby={`academy-records-tab-${tab}`} className="academy-records-panel">
-            {tab === "records" ? <>
+            {!token ? <GuestRecords tab={tab} topicId={topicId} /> : tab === "records" ? <>
               <div className="academy-records-views" role="group" aria-label={tr("记录内容")}>
                 <button type="button" aria-pressed={!facts} onClick={() => show("records")}>{tr("白板与课程")}</button>
                 <button type="button" aria-pressed={facts} onClick={() => show("facts")}>{tr("每次学习的经过")}</button>

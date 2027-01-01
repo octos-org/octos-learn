@@ -1,7 +1,7 @@
 import { useLocale } from "@/i18n/use-locale";
 import { localizedCatalog, tr } from "@/i18n";
 import { Award, Gamepad2, Landmark, LogOut, ScrollText, Settings, Sparkles } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 
 import { useAuth } from "@/auth/auth-context";
@@ -27,6 +27,17 @@ export const ACADEMY_PLACES = localizedCatalog([
  */
 export const ARCADE_ENTRY_ENABLED = import.meta.env.VITE_ARCADE_ENTRY === "true";
 
+// Let a keyboard or remote move across the places without activating a page.
+function moveBetweenPlaces(event: KeyboardEvent<HTMLElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const links = Array.from(event.currentTarget.querySelectorAll("a"));
+  const index = links.findIndex(link => link === event.target);
+  const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: links.length - 1 }[event.key];
+  if (index === -1 || next === undefined || !links[next]) return;
+  event.preventDefault();
+  links[next].focus();
+}
+
 export function AcademyHeader({ arcadeEntry = ARCADE_ENTRY_ENABLED, guestAction }: { arcadeEntry?: boolean; guestAction?: ReactNode } = {}) {
   useLocale();
   const { token, logout } = useAuth();
@@ -37,14 +48,12 @@ export function AcademyHeader({ arcadeEntry = ARCADE_ENTRY_ENABLED, guestAction 
         <img src="/images/octos-logo-color.svg" alt="" />
         <span>Octos Learn</span>
       </Link>
-      {(token || arcadeEntry) && (
-        <nav className="academy-places" aria-label={tr("学院")}>
-          {token && ACADEMY_PLACES.map((place) => (
-            <NavLink key={place.to} to={place.to} end={place.end}><place.icon size={17} aria-hidden="true" />{place.label}</NavLink>
-          ))}
-          {arcadeEntry && <NavLink to="/arcade"><Gamepad2 size={17} aria-hidden="true" />{tr("游戏厅")}</NavLink>}
-        </nav>
-      )}
+      <nav className="academy-places" aria-label={tr("学院")} onKeyDown={moveBetweenPlaces}>
+        {ACADEMY_PLACES.map((place) => (
+          <NavLink key={place.to} to={place.to} end={place.end}><place.icon size={17} aria-hidden="true" />{place.label}</NavLink>
+        ))}
+        {arcadeEntry && <NavLink to="/arcade"><Gamepad2 size={17} aria-hidden="true" />{tr("游戏厅")}</NavLink>}
+      </nav>
       <nav className="academy-account" aria-label={tr("账户")}>
         <LanguageSwitch />
         {token ? (

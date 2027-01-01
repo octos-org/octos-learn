@@ -20,7 +20,8 @@ const finish = (analysis, task, result) => {
 
 test("pinned catalog provides scoped definitions and bilingual lexical lookup", () => {
   const catalog = topicCatalog();
-  assert.equal(TOPIC_TAXONOMY.topic_count, 825);
+  assert.equal(TOPIC_TAXONOMY.enabled_topic_count, 252);
+  assert.equal(TOPIC_TAXONOMY.topic_count - TOPIC_TAXONOMY.enabled_topic_count, 580);
   assert.equal(TOPIC_TAXONOMY.commit, "cn-k12-v1");
   assert.equal(catalog.read([slope])[0].name, "一次函数的图像与性质");
   assert.ok(catalog.search("linear gradient intercept", 12).some(item => item.id === slope));

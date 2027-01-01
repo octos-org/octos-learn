@@ -12,6 +12,7 @@ import {
 import type { PlaybackOutlineBeat, PlaybackOutlineStep } from "octos-lesson-language/player";
 import { unlockAudio } from "@/home/voice/audio-playback";
 import { useTeacherSkin } from "@/hooks/use-teacher-skin";
+import { collapsedControlsEnabled } from "./component-control-policy";
 import { LessonText } from "./lesson-text";
 import { lessonPlainText } from "./lesson-plain-text";
 import type { OllLessonRuntimeController } from "./use-oll-lesson-runtime";
@@ -86,6 +87,7 @@ export function OllCourseOutline({
         type="button"
         ref={triggerRef}
         className="oll-course-outline-trigger"
+        data-learning-board-occlusion={collapsedControlsEnabled() ? "" : undefined}
         onClick={() => setOpen((current) => !current)}
         aria-haspopup="dialog"
         aria-expanded={open}

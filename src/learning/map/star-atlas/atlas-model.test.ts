@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import type { LearningMapTopic } from '../../history/history-api';
-import { buildAtlas, fitView, frameLevel, placeTopics } from './atlas-model';
+import { buildAtlas, fitView, frameLevel, traceRoots, placeTopics } from './atlas-model';
 import atlasJson from './atlas.json';
+import catalog from '../../../../services/learning-history/taxonomy/catalog.json';
 import metadata from '../../../../services/learning-history/taxonomy/metadata.json';
 
 const atlas = buildAtlas();
@@ -11,8 +12,9 @@ const topic = (topic_id: string, state: LearningMapTopic['state'], days = 1): Le
 it('is laid out from the pinned catalog: every mathematics topic once, prerequisites inside the atlas', () => {
   expect(atlasJson.catalog_sha256).toBe(metadata.catalog_sha256);
   expect(atlas.stars).toHaveLength(metadata.subjects.Mathematics);
+  const grades = new Map(catalog.topics.map(topic => [topic.id, topic.grade]));
   for (const star of atlas.stars) {
-    const grade = Number(/^cn:math:g(\d+):/.exec(star.id)?.[1]);
+    const grade = grades.get(star.id)!;
     expect(grade).toBeGreaterThan(0);
     expect(star.ring).toBe(grade <= 6 ? 0 : grade <= 9 ? 1 : 2);
   }
@@ -41,4 +43,17 @@ it('frames the learner stars, or the whole sky when there are none', () => {
   const one = fitView(atlas, [0], 1200, 800);
   expect(one.k).toBeGreaterThan(all.k);
   expect(one.x).toBe(-atlas.stars[0].x); expect(one.y).toBe(-atlas.stars[0].y);
+});
+
+it("counts shared prerequisites once, ignores siblings and stops at direct unlocks", () => {
+  const chart = buildAtlas({ domains: ["A"], rings: [100],
+    topics: Array.from({length:8},(_,i) => [String(i),0,0,i,i]),
+    edges: [[0,1],[1,2],[1,3],[2,4],[3,4],[4,5],[5,6],[1,7]] });
+  const path = traceRoots(chart,4);
+  expect(path.ancestors).toEqual(new Set([0,1,2,3]));
+  expect(path.active).toEqual(new Set([0,1,2,3,4,5]));
+  expect(path.roots).toEqual(new Set([0]));
+  expect(traceRoots(chart,0).ancestors.size).toBe(0);
+  chart.prerequisites[1].push(4);
+  expect(traceRoots(chart,4).ancestors).toEqual(path.ancestors);
 });

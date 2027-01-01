@@ -5,8 +5,9 @@ import { setLocale } from "@/i18n";
 import { showcaseEntry } from "@/test/showcase-catalog";
 import { parseCoursePackCatalog } from "./course-pack/course-pack-catalog";
 import { GuestShowcase } from "./guest-showcase";
+import { deviceTeacherChoice } from "./teachers/teacher-choice";
 
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); });
 
 const data = {
   schemaVersion: 1, generatedAt: "local", packs: [
@@ -74,9 +75,28 @@ it("keeps the selected portrait across remounts and publishes the shared teacher
     expect(button.getAttribute("aria-pressed")).toBe(String(id === "alan"));
   }
   choose("选择陪学老师", "窦鸢");
-  expect(localStorage.getItem("octos-learn-teacher")).toBe("doudou");
+  expect(deviceTeacherChoice()).toBe("doudou");
   expect(changes).toEqual(["doudou"]);
   cleanup();
   show();
   expect(screen.getByRole("button", { name: "窦鸢" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("moves remote focus between teachers, filters and lessons without changing the selection", () => {
+  show();
+  const heading = screen.getByRole("heading", { name: "互动精品课" });
+  heading.focus();
+  const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+  press("ArrowDown");
+  const selected = screen.getByRole("button", { name: "阿澜" });
+  expect(document.activeElement).toBe(selected);
+  press("ArrowRight");
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "窦鸢" }));
+  expect(selected.getAttribute("aria-pressed")).toBe("true");
+  for (const group of ["学段", "年级", "学科"]) {
+    press("ArrowDown");
+    expect(document.activeElement).toBe(within(screen.getByRole("group", { name: group })).getByRole("button", { name: "全部" }));
+  }
+  press("ArrowDown");
+  expect(document.activeElement).toBe(screen.getAllByRole("link")[0]);
 });

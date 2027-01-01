@@ -86,6 +86,8 @@ export function plannedControlHeights(
   steps: readonly TeachingStep[],
   topics: ReadonlyArray<InteractionClusterTopic>,
   regionIdFor: (topicId: string) => string,
+  /** Whether a component card's controls will ever dock under it; one whose controls are put away keeps no room. */
+  docked: (nodeId: string) => boolean = () => true,
 ): Record<string, Record<string, number>> {
   const heights: Record<string, Record<string, number>> = {};
   for (const topic of topics) {
@@ -94,7 +96,7 @@ export function plannedControlHeights(
     for (const step of steps) {
       if (step.regionId !== regionId || !step.created.length) continue;
       const created = new Set(step.created);
-      for (const plan of componentControlPlans(step.end, topic, regionId, () => false)) {
+      for (const plan of componentControlPlans(step.end, topic, regionId, () => false, docked)) {
         if (plan.shown && created.has(plan.nodeId)) own[plan.nodeId] = plan.height;
       }
       const controls = variableControlModels(step.end).filter((control) =>
@@ -107,4 +109,48 @@ export function plannedControlHeights(
     }
   }
   return heights;
+}
+
+/**
+ * The smallest scale a planned Step may be read at on a board without docked controls. The room they took is better
+ * spent on the explanation than on more of the board around it: below this, a picture an earlier Step left behind is
+ * no longer worth shrinking the writing for.
+ */
+export const CLEAN_BOARD_PLANNING_SCALE = .8;
+
+const comparisons = new WeakMap<TeachingStep, TeachingStep>();
+
+/**
+ * Tells the planner which picture a new one is compared with: the one of the same type shown just before it in the
+ * same Step with nothing written about it, so that the explanation written beside the new one is about both. It is
+ * asked for as context, which the planner shows while everything stays readable and leaves out otherwise. The same Step
+ * always gives the same result.
+ */
+export function withComparisons(steps: TeachingStep[]): TeachingStep[] {
+  return steps.map((step) => {
+    let shaped = comparisons.get(step);
+    if (!shaped) comparisons.set(step, shaped = withComparison(step));
+    return shaped;
+  });
+}
+
+function withComparison(step: TeachingStep): TeachingStep {
+  const created = new Set(step.created);
+  const type = (id: string) => created.has(id) ? (step.end.nodes[id]?.content as { component?: unknown } | undefined)?.component : undefined;
+  /** The picture each picture of the Step follows, and whether anything was written about it by then. */
+  let taught: { id: string; written: boolean; partner?: string } | undefined;
+  let found = false;
+  const beats = step.beats.map((beat) => {
+    const [picture, ...others] = beat.visuals;
+    if (!picture || others.length || beat.implied) { taught = undefined; return beat; }
+    if (taught?.id !== picture) {
+      const compared = taught && !taught.written && typeof type(picture) === "string" && type(picture) === type(taught.id);
+      taught = { id: picture, written: false, ...(compared ? { partner: taught!.id } : {}) };
+    }
+    taught.written ||= beat.cards.length > 0;
+    if (!taught.partner || !beat.cards.length) return beat;
+    found = true;
+    return { ...beat, visuals: [taught.partner, picture], cards: [picture, ...beat.cards], implied: true as const };
+  });
+  return found ? { ...step, beats } : step;
 }

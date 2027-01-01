@@ -1,0 +1,39 @@
+.guest-ledger, .guest-lesson-list > li {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  color: var(--navy);
+  padding: clamp(20px, 3vw, 38px);
+}
+.guest-ledger { display: grid; justify-items: center; gap: 20px; text-align: center; }
+.guest-ledger > svg { color: var(--gold-ink); }
+.guest-record-summary, .guest-lesson-list > li, .guest-lesson-evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.guest-record-summary, .guest-lesson-evidence, .guest-lesson-list small { color: #52666c; font-size: 15px; }
+.guest-lesson-list { list-style: none; display: grid; margin: 0; padding: 0; gap: 14px; }
+.guest-lesson-list > li > div { flex: 1 1 300px; min-width: 0; }
+.guest-lesson-list h2 { margin: 6px 0; font-size: clamp(18px, 2vw, 22px); overflow-wrap: anywhere; }
+.guest-lesson-evidence { justify-content: flex-start; row-gap: 4px; }
+.guest-lesson-list a, .guest-ledger a, .guest-record-summary a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--gold-ink);
+}
+.guest-ledger a, .guest-lesson-list .guest-replay {
+  background: var(--navy);
+  color: #f6dfa0;
+  padding: 0 22px;
+  border-radius: 50px;
+  min-height: 46px;
+}
+.guest-ledger a:hover, .guest-lesson-list .guest-replay:hover { background: #33417e; }
+.guest-lesson-evidence a:hover, .guest-record-summary a:hover { text-decoration: underline; }

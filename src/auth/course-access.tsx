@@ -8,7 +8,6 @@ import {
   resetEmbeddedCoursePackCatalogCache,
   supportsGuestPreview,
 } from "@/learning/course-pack/course-pack-catalog";
-import { isAndroidRuntime } from "@/learning/oll/board-chrome-insets";
 import { useAuth } from "./auth-context";
 
 type Access = "preview" | "login" | "unavailable";
@@ -20,7 +19,7 @@ async function guestAccess(packId: string, version: string | undefined, signal: 
   const catalog = await fetchCoursePackCatalog(signal);
   const release = catalog.packs.find(pack => pack.packId === packId && pack.version === version);
   if (!release) return "unavailable";
-  return !isAndroidRuntime() && supportsGuestPreview(release) ? "preview" : "login";
+  return supportsGuestPreview(release) ? "preview" : "login";
 }
 
 export function CourseAccess({ packId, version, children }: {
