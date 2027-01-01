@@ -110,9 +110,12 @@ for (const [width, height, dpr] of [[390, 844, 1], [844, 390, 1], [960, 540, 4],
 
 test("a recording decode failure leaves readable captions without an alert", async ({ page }) => {
   await page.addInitScript(() => {
-    AudioContext.prototype.decodeAudioData = async () => {
+    // Pitch-preserving recorded narration now decodes through an audio element.
+    const play = HTMLMediaElement.prototype.play;
+    HTMLAudioElement.prototype.play = async function () {
+      if (!this.src.startsWith("blob:")) return play.call(this);
       document.documentElement.dataset.decodeFailed = String(performance.now());
-      throw new DOMException("Invalid recording", "EncodingError");
+      throw new DOMException("Invalid recording", "NotSupportedError");
     };
   });
   await page.goto("/");
@@ -200,6 +203,11 @@ for (const [width, height, android] of [[1280, 800, false], [960, 540, true]] as
     // The Android host presents the widget's text card instead of running an iframe.
     const widget = page.locator(android ? '[data-widget-status="text"]' : ".sandbox-widget-frame");
     await expect(widget).toBeVisible();
+    // Measure after the camera has applied the host insets to the mounted card.
+    await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
     const caption = page.locator(".octos-teacher-caption");
     const box = (await caption.boundingBox())!;
     const frame = (await widget.boundingBox())!;

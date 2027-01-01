@@ -4907,8 +4907,9 @@
 @media (min-width: 901px) {
   [data-pack-lesson] .learning-oll-board[data-step-planning] { --oll-caption-clearance: 142px; } /* bottom 84 + strip 56 + gap 2 */
   [data-guest-course] .learning-oll-board[data-step-planning] { --oll-caption-clearance: 120px; } /* 18 + 6 + up to 96 */
-  [data-runtime-platform="android"] .learning-oll-board[data-step-planning] { --oll-caption-clearance: 100px; } /* 54 + 44 + 2 */
-  [data-runtime-platform="android"] [data-guest-course] .learning-oll-board[data-step-planning] { --oll-caption-clearance: 64px; } /* 18 + 44 + 2 */
+  /* Android widgets also need this clearance when the camera frames them without step planning. */
+  [data-runtime-platform="android"] .learning-oll-board:is([data-step-planning], [data-widget-board]) { --oll-caption-clearance: 100px; } /* 54 + 44 + 2 */
+  [data-runtime-platform="android"] [data-guest-course] .learning-oll-board:is([data-step-planning], [data-widget-board]) { --oll-caption-clearance: 64px; } /* 18 + 44 + 2 */
 
   [data-pack-lesson] .octos-teacher:not(.is-docked) .octos-teacher-caption {
     --caption-lines-height: 42px;

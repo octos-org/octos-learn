@@ -629,7 +629,8 @@ function learningBoardInsets(viewport: HTMLElement): ViewportInsets & {
   const bands = boardChromeInsets(viewportRect.width, viewportRect.height, chrome);
   // Captions are transient. Reserve their maximum footprint even between utterances so they never
   // move cards or make the camera chase the teacher. The host CSS defines the matching band.
-  const captionBand = viewport.hasAttribute("data-step-planning") && !embedded
+  const captionBand = !embedded && (viewport.hasAttribute("data-step-planning")
+    || (androidRuntime && viewport.hasAttribute("data-widget-board")))
     ? parseFloat(getComputedStyle(viewport).getPropertyValue("--oll-caption-clearance")) || 0 : 0;
   return {
     // Desktop keeps a modest band for the dock area as a floor; Android's
@@ -2010,6 +2011,8 @@ export function LearningWhiteboard({
   const spotlightTargets = runtime?.spotlightTargets;
   const spotlightComposition = runtime?.compositionTargets;
   const spotlightBoard = runtime?.board;
+  const hasWidget = useMemo(() => Object.values(spotlightBoard?.nodes ?? {})
+    .some(node => node.kind === "sandbox_widget"), [spotlightBoard?.nodes]);
   const spotlightCursor = runtime?.cursor ?? 0;
   const spotlightOutline = runtime?.outline;
   const spotlightStepId = runtime?.currentStepId;
@@ -4079,13 +4082,13 @@ export function LearningWhiteboard({
   // learner pan can change which stage visuals fit without advancing playback.
   useEffect(() => {
     const view = mountedRef.current?.view;
-    if (!view || !spotlightBoard || !Object.values(spotlightBoard.nodes).some(node => node.kind === "sandbox_widget")) return;
+    if (!view || !spotlightBoard || !hasWidget) return;
     const topicId = spotlightOutline?.find(topic => topic.steps.some(step => step.id === spotlightStepId))?.id;
     const stageView = view as unknown as StageCameraView;
     return view.subscribeCamera(camera => view.setSpotlight?.(withFramedStageWidgets(
       stageSpotlightIds, framedStageVisuals(stageView, camera, stageSpotlightIds), spotlightBoard, zoneOwnerOf, topicId,
     )));
-  }, [stageSpotlightIds, spotlightBoard, spotlightOutline, spotlightStepId, zoneOwnerOf]);
+  }, [stageSpotlightIds, spotlightBoard, spotlightOutline, spotlightStepId, zoneOwnerOf, hasWidget]);
 
   // Other lessons' docked cards recede with their lessons while the spotlight dims something (North Star M1b,
   // docked-dimming.ts). Read after the board effects above have set the spotlight in this commit.
@@ -4703,7 +4706,7 @@ export function LearningWhiteboard({
     measureViewportRef.current?.();
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLessonMeasured(true);
-  }, [lessonOnBoard]);
+  }, [lessonOnBoard, hasWidget]);
 
   const handwriting = useHandwritingInput({
     viewportRef, inputRef: handwritingInputRef, inkRef: inkRuntimeRef, enabled: handwritingEnabled,
@@ -4729,6 +4732,7 @@ export function LearningWhiteboard({
         data-testid="oll-lesson-board"
         data-embedded-lesson={embedded ? "" : undefined}
         data-step-planning={inkLayout.planned ? "" : undefined}
+        data-widget-board={hasWidget ? "" : undefined}
         aria-label={tr("OLL 无限白板")}
       />
       {dockedKeptCourse ? <style>{dockedDimmingCss(".learning-oll-board-shell", dockedKeptCourse)}</style> : null}
