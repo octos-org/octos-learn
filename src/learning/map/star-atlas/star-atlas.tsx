@@ -1,6 +1,7 @@
 import { localizedCatalog, tr } from "@/i18n";
 import { useLocale } from "@/i18n/use-locale";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Scan } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import {
@@ -154,6 +155,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
   const target = params.get("star");
   const selected = starIndex(atlas, catalog ? target ?? "" : resolveTopicId(target ?? "")) ?? null;
   const camera = useRef<ConeControls | null>(null);
+  const [zoomLimit, setZoomLimit] = useState<"min" | "max" | null>(null);
   const [domain, setDomain] = useState<number | null>(null);
   const trace = useMemo(() => catalog && selected !== null ? traceRoots(atlas,selected) : null, [atlas,catalog,selected]);
   const opening: Destination = selected ?? (target === "all" || (catalog && target !== "primary") ? "all" : guest || !hasProgress || target === "primary" ? "primary" : "home");
@@ -176,9 +178,10 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
     placed, scope, cursor: false, inset: 0, heading: [0, 0] as [number, number], width: 0, height: 0, flight: null as null | { from: View; to: View; start: number; ms: number }, igniteFrom: null as number | null });
   const reduceMotion = useMemo(() => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   useEffect(() => {
+    if (catalog) return;
     Object.assign(live.current, { placed, selected, unveil, findCourses, scope, heading: headingReach(canvasRef.current) });
     scheduleDraw.current();
-  }, [placed, selected, unveil, findCourses, scope, locale]);
+  }, [catalog, placed, selected, unveil, findCourses, scope, locale]);
 
   useEffect(() => {
     if (!card.current) return;
@@ -488,7 +491,6 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
   const focus = (destination: Destination) => {
     remember(destination);
     if (catalog) {
-      if (destination === "home") setDomain(null);
       if (destination === (selected ?? scope ?? "home")) camera.current?.reset();
       return;
     }
@@ -498,13 +500,15 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
   };
   const closeCard = () => {
     const walked = live.current.cursor;
-    if (catalog) remember(scope ?? null);
-    else dismiss();
+    if (catalog) {
+      remember(scope ?? null);
+      canvasRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    dismiss();
     // Back to wherever the star was chosen from.
     if (walked) { live.current.cursor = true; live.current.hover = selected; }
-    if (catalog && !walked) {
-      canvasRef.current?.closest(".star-atlas")?.querySelector<HTMLInputElement>(".catalog-search input")?.focus({ preventScroll: true });
-    } else (walked ? canvasRef : picker).current?.focus({ preventScroll: true });
+    (walked ? canvasRef : picker).current?.focus({ preventScroll: true });
   };
   const zoom = (factor: number) => {
     if (catalog) return camera.current?.zoom(factor);
@@ -556,7 +560,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
     }
     if (event.key === "ArrowDown" && event.target instanceof HTMLButtonElement && event.target.closest(".star-atlas-controls")) {
       const target = card.current?.querySelector<HTMLElement>(".star-atlas-course")
-        ?? card.current?.querySelector("button") ?? event.currentTarget.querySelector<HTMLButtonElement>(".star-atlas-zoom button");
+        ?? card.current?.querySelector("button") ?? event.currentTarget.querySelector<HTMLButtonElement>(".star-atlas-zoom button:enabled");
       if (target) { event.preventDefault(); target.focus(); }
     }
   }}>
@@ -564,7 +568,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
       selected={selected} pickerRef={picker} findCourses={findCourses} unveil={unveil}
       onMove={focus} onToggleCourses={toggleCourses} onToggleMist={toggleUnveil} />
     <div className="star-atlas-world" data-card={star ? "" : undefined}>
-      {catalog ? <ConeSky canvasRef={canvasRef} controlsRef={camera} atlas={atlas} scope={scope ?? "home"}
+      {catalog ? <ConeSky canvasRef={canvasRef} controlsRef={camera} onZoomLimit={setZoomLimit} atlas={atlas} scope={scope ?? "home"}
         domain={domain} trace={trace} lit={placed.lit} taught={placed.taught} courseMarks={courses}
         onPick={i => { if (i !== null) focus(i); else if (star) closeCard(); }} /> :
       <canvas ref={canvasRef} className="star-atlas-sky" role="img" tabIndex={0} onKeyDown={walkSky}
@@ -573,7 +577,7 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
         aria-label={tr("数之星域：点亮 {{v0}} 颗，正在破印 {{v1}} 颗，显现 {{v2}} 颗。拖动平移，滚轮或双指缩放，点击星辰查看详情。", { v0: counts.lit, v1: counts.sealed, v2: counts.seen })} />}
       {catalog && !star && <>
         <DomainLegend atlas={atlas} domain={domain} primary={scope === "primary"} onChange={setDomain} />
-        <p className="cone-hint">{tr("拖动旋转 · 滚轮缩放 · 点击星点追溯先修")}</p>
+        <p className="cone-hint">{tr("拖动旋转 · 双指缩放或平移 · 滚轮缩放 · 点星追溯先修")}</p>
       </>}
       {!unveil && !hasProgress && <p className="star-atlas-empty"><span>{tr("每学完一段讲解或练习，星图上就会留下足迹。")}</span></p>}
       <div className="star-atlas-top">
@@ -643,8 +647,11 @@ export function StarAtlas({ topics, taught = noTaughtTopics, onAsk, guest = fals
         </>}
       </div>}
       <div className="star-atlas-zoom">
-        <button type="button" aria-label={tr("放大")} onClick={() => zoom(1.5)}>+</button>
-        <button type="button" aria-label={tr("缩小")} onClick={() => zoom(1 / 1.5)}>−</button>
+        <button type="button" aria-label={tr("放大")} disabled={zoomLimit === "max"} onClick={() => zoom(1.5)}>+</button>
+        <button type="button" aria-label={tr("缩小")} disabled={zoomLimit === "min"} onClick={() => zoom(1 / 1.5)}>−</button>
+        {catalog && <button type="button" aria-label={tr("重置视角")} title={tr("重置视角")} onClick={() => camera.current?.reset()}>
+          <Scan size={21} aria-hidden="true" />
+        </button>}
         {hasProgress && <button type="button" aria-label={tr("回到我点亮的星辰")} onClick={() => focus("home")}>✦</button>}
       </div>
     </div>

@@ -1,8 +1,9 @@
 import { tr } from "@/i18n";
 import type { Atlas, traceRoots } from "./atlas-model";
-import { radiusAt, type Camera, type Cone, type Frame, type projector } from "./cone-layout";
+import { radiusAt, viewport, zoomBounds, type Camera, type Cone, type Frame, type projector } from "./cone-layout";
 
 export type Projected = { x: number; y: number; depth: number; i: number; size: number; visible: boolean };
+export type LabelHit = { i: number; x: number; y: number; w: number; h: number };
 export type Trace = ReturnType<typeof traceRoots>;
 const font = 'system-ui, "PingFang SC", sans-serif';
 const tau = Math.PI * 2;
@@ -43,10 +44,12 @@ type Box = [number,number,number,number];
 const overlaps = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 export function lineageLabels(ctx: CanvasRenderingContext2D, atlas: Atlas, points: Projected[], trace: Trace, frame: Frame) {
-  const { width, height, inset } = frame, wide = width > 680;
-  const right = wide ? width - 380 : width, floor = wide ? height - inset - 5 : height/2 - 14;
-  const taken: Box[] = wide ? [[0,0,255,103], [right-255,0,right,80]]
-    : [[width-115, floor-55, width,floor]];
+  const { width } = frame, wide = width > 680;
+  const right = wide ? width - 380 : width, floor = viewport(frame,true).bottom - 5;
+  const hits: LabelHit[] = [];
+  const zoom = zoomBounds(frame);
+  const taken: Box[] = wide ? [[0,0,255,103], [right-255,0,right,80], [0,zoom.top,zoom.right,zoom.bottom]]
+    : [];
   const stars = Array.from(trace.active, i => {
     const { x,y } = points[i];
     return [x-7,y-8,x+7,y+8] as Box;
@@ -67,12 +70,22 @@ export function lineageLabels(ctx: CanvasRenderingContext2D, atlas: Atlas, point
     const side = !focus && x < points[selected].x ? -1 : 1;
     const offsets = [[side*(half+gap),0],[-side*(half+gap),0],[0,-h-gap],[0,h+gap]];
     for (const d of [-28,28,-53,53]) offsets.push([half+gap+10,d],[-half-gap-10,d]);
+    let placement: { dx: number; dy: number; cx: number; cy: number; box: Box } | undefined;
     for (const [dx,dy] of offsets) {
       const cx = x+dx, cy = y+dy;
       const box: Box = [cx-half-3,cy-h-2,cx+half+3,cy+h+2];
-      if (box[0]<3 || box[2]>right-3 || box[1]<3 || box[3]>floor || taken.some(b => overlaps(box,b))
-        || (!focus && stars.some(b => overlaps(box,b)))) continue;
+      if (box[0]<3 || box[2]>right-3 || box[1]<3 || box[3]>floor || taken.some(b => overlaps(box,b))) continue;
+      if (stars.some(b => overlaps(box,b))) {
+        if (focus) placement ??= { dx,dy,cx,cy,box };
+        continue;
+      }
+      placement = { dx,dy,cx,cy,box };
+      break;
+    }
+    if (placement) {
+      const { dx,dy,cx,cy,box } = placement;
       taken.push(box);
+      hits.push({ i, x:cx-half, y:cy-h, w:half*2, h:h*2 });
       if (Math.abs(dy) > 20 && dx) {
         ctx.strokeStyle = color + "88"; ctx.lineWidth = .9;
         ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(cx - Math.sign(dx)*half,cy); ctx.stroke();
@@ -84,8 +97,8 @@ export function lineageLabels(ctx: CanvasRenderingContext2D, atlas: Atlas, point
       ctx.fill();
       if (focus) { ctx.lineWidth = 1; ctx.strokeStyle = "#ffda8eb0"; ctx.stroke(); }
       ctx.fillStyle = color; ctx.fillText(text,cx,cy,half*2-12);
-      break;
     }
   }
   ctx.restore();
+  return hits;
 }
