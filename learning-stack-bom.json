@@ -1,6 +1,6 @@
 {
   "schema": "octos.learning-stack.release-bom.v1",
-  "release_train": "octos-learn-v0.1.22",
+  "release_train": "octos-learn-v0.1.23",
   "status": "release-candidate",
   "components": {
     "learning_coach": {
@@ -21,7 +21,7 @@
     "octos_learn": {
       "repository": "octos-org/octos-learn",
       "main_baseline_ref": "0fecce1f0d3bc357978c20f460509303fd8869a0",
-      "package_version": "0.1.22",
+      "package_version": "0.1.23",
       "oll_web_runtime_ref": "5f58223f28f439cd9be83b933a9bdccbef285383"
     },
     "octos": {
