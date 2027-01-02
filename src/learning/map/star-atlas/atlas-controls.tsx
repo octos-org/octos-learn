@@ -42,7 +42,11 @@ export function AtlasControls({
 }: AtlasControlsProps) {
   const locale = useLocale();
   const groups = useMemo(() => {
-    if (atlas.curriculum) return null;
+    if (atlas.curriculum) return atlas.rings.map((_, ring) =>
+      <optgroup key={ring} label={atlas.curriculum?.id === "marble" ? ["3–6", "7–11", "12–15"][ring] :
+        (locale === "zh-CN" ? ["小学","初中","高中"] : ["Primary","Lower secondary","Upper secondary"])[ring]}>
+        {atlas.stars.map((s,i) => stageIndex(atlas,i) === ring && <option key={s.id} value={s.id}>{atlas.curriculum!.nodes[i].name}</option>)}
+      </optgroup>);
     const byGrade = gradeNames.map(() => [] as { id: string; label: string; kind?: StarCourse["kind"] }[]);
     atlas.stars.forEach(({ id }, i) => {
       byGrade[topicGrade(id) - 1].push({ id, label: topicLabel(id, id, locale), kind: courses.get(i)?.kind });
@@ -78,11 +82,7 @@ export function AtlasControls({
             if (index !== undefined) onMove(index);
           }}>
           <option value="" disabled>{tr("定位知识点")}</option>
-          {atlas.curriculum ? atlas.rings.map((_, ring) =>
-            <optgroup key={ring} label={atlas.curriculum?.id === "marble" ? ["3–6", "7–11", "12–15"][ring] :
-              (locale === "zh-CN" ? ["小学","初中","高中"] : ["Primary","Lower secondary","Upper secondary"])[ring]}>
-              {atlas.stars.map((s,i) => stageIndex(atlas,i) === ring && <option key={s.id} value={s.id}>{atlas.curriculum!.nodes[i].name}</option>)}
-            </optgroup>) : groups}
+          {groups}
         </select>
         <ChevronDown aria-hidden="true" size={16} />
       </div>

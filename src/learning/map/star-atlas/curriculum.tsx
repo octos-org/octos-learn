@@ -74,8 +74,15 @@ export function CatalogSearch({ atlas, onPick }: Pick) {
   return <div className="catalog-search" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) setText("");
   }} onKeyDown={e => {
+    // An empty search has nothing to dismiss. Let Escape close the card.
+    if (e.key === "Escape" && !text) return;
     e.stopPropagation();
-    if (e.key === "Escape") { setText(""); e.preventDefault(); }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.currentTarget.querySelector("input")?.focus({ preventScroll:true });
+      setText("");
+      return;
+    }
     if (e.target instanceof HTMLButtonElement && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
       const sibling = e.key === "ArrowDown" ? e.target.nextElementSibling : e.target.previousElementSibling;
@@ -115,7 +122,7 @@ export function CurriculumCard({ atlas, selected, onPick, onAsk, total, children
     const edge = (i: number) => catalog.links.get(before ? i + "/" + selected : selected + "/" + i)!;
     return <section className={before ? "catalog-before" : "catalog-next"}>
       <h4>{before ? tr("先学什么") : tr("接下来能学什么")}</h4>
-      {[...neighbors].sort((a,b) => edge(a).strength.localeCompare(edge(b).strength)).map(i => {
+      {[...neighbors].sort((a,b) => Number(edge(a).strength === "soft") - Number(edge(b).strength === "soft")).map(i => {
         const { strength, reason } = edge(i);
         return <div key={i} className="catalog-link">
           <button type="button" onClick={() => onPick(i)}>{catalog.nodes[i].name}

@@ -8,7 +8,21 @@ export const radiusAt = (y: number) => 32 + 725 * (y / 1000) ** 1.12;
 export type Position = { x: number; y: number; z: number; layer?: number };
 export type Camera = { yaw: number; pitch: number; scale: number; stretch: number; lift: number; x: number; y: number };
 export type Scope = "primary" | "all" | "home";
-export type Frame = { width: number; height: number; inset: number };
+type ZoomBounds = { left?: number; right: number; top: number; bottom: number };
+export type Frame = { width: number; height: number; inset: number; zoom?: ZoomBounds };
+
+// The mobile row sits 18px above the half-height sheet.
+const zoomRowTop = (height: number) => height/2 - 18 - 44;
+
+// Before measurement reserve all four buttons plus clearance in either layout.
+export function zoomBounds(frame: Frame): ZoomBounds {
+  if (frame.zoom) return frame.zoom;
+  if (frame.width <= 680) {
+    const top = zoomRowTop(frame.height);
+    return { left: frame.width-12-4*44-3*6-8, right: frame.width-12+8, top: top-8, bottom: top+44+8 };
+  }
+  return { right: 60+44+8, top: frame.height-84-4*44-3*7-8, bottom: frame.height };
+}
 
 export function grade(node: CurriculumNode) {
   if (!node.book) {
@@ -108,18 +122,22 @@ export function layoutCone(atlas: Atlas) {
     return { a, b, soft: catalog.links.get(a + "/" + b)?.strength === "soft",
       local: p.domain === q.domain && Math.hypot(p.x-q.x, p.z-q.z, p.y-q.y) < 245 };
   });
-  return { points, edges, stages };
+  const localEdges = edges.flatMap((edge,i) => edge.local ? [i] : []);
+  return { points, edges, localEdges, stages };
 }
 export type Cone = ReturnType<typeof layoutCone>;
 
 // Positive z points at the viewer. Rotate around the growth axis first.
 export function projector({ yaw, pitch, scale, x, y, stretch, lift }: Camera) {
   const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  return (p: Position) => {
+  return (p: Position, out = { x: 0, y: 0, depth: 0 }) => {
     const z = p.z*c - p.x*s, altitude = p.y + lift * ((p.layer ?? p.y) - p.y) - 500;
     const depth = z*cp + altitude*sp;
     const k = scale / (1 - depth * (1 - lift*.83) / 3800);
-    return { x: x + (p.x*c + p.z*s)*k*stretch, y: y + (z*sp - altitude*cp)*k, depth };
+    out.x = x + (p.x*c + p.z*s)*k*stretch;
+    out.y = y + (z*sp - altitude*cp)*k;
+    out.depth = depth;
+    return out;
   };
 }
 export const orbit = (camera: Camera, dx: number, dy: number) => ({
@@ -135,11 +153,20 @@ export function frameCone(cone: Cone, frame: Frame, primary: boolean, yaw = 0): 
   return { yaw, pitch: .255, stretch: 1, lift: 0, scale, x: width/2, y: (floor + top)/2 - (470 - h * .53) * scale };
 }
 
+export function viewport(frame: Frame, selected: boolean) {
+  const { width,height,inset } = frame;
+  const side = selected && width > 680;
+  return {
+    left: side ? zoomBounds(frame).right : 0,
+    right: side ? width - 390 : width,
+    bottom: selected && !side ? zoomRowTop(height) : height - inset,
+  };
+}
+
 export function framePath(cone: Cone, frame: Frame, ids: number[], yaw: number, selected: number | null): Camera {
-  const { width, height, inset } = frame;
-  const wide = width > 680, side = wide && selected !== null;
-  const right = side ? width - 390 : width;
-  const bottom = !wide && selected !== null ? height/2 - 26 : height - inset - 48;
+  const { width, height } = frame, wide = width > 680;
+  const { left,right,bottom:floor } = viewport(frame,selected !== null);
+  const bottom = floor - (!wide && selected !== null ? 26 : 48);
   const top = wide ? Math.min(114, bottom * .24) : 20;
   const focus = cone.points[selected ?? ids[0]];
   const delta = -Math.atan2(focus.x, focus.z) - yaw;
@@ -149,7 +176,6 @@ export function framePath(cone: Cone, frame: Frame, ids: number[], yaw: number, 
   const group = ids.map(i => project(cone.points[i]));
   const xs = group.map(p => p.x), ys = group.map(p => p.y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const left = side && right > 650 ? 100 : 0;
   const halfW = (right-left) * .41, halfH = (bottom-top)/2;
   const scale = Math.min(Math.max(.4, height / 275), 2*halfW / Math.max(1,maxX-minX), 2*halfH / Math.max(1,maxY-minY));
   // Give narrow lineages more horizontal room without losing the apex.
@@ -158,4 +184,86 @@ export function framePath(cone: Cone, frame: Frame, ids: number[], yaw: number, 
   return { ...camera, scale, stretch,
     x: (left + right)/2 - clamp(center.x*scale*stretch, maxX*scale*stretch-halfW, minX*scale*stretch+halfW),
     y: (top + bottom)/2 - clamp(center.y*scale, maxY*scale-halfH, minY*scale+halfH) };
+}
+
+export type Point = { x: number; y: number };
+
+function cameraBounds(frame: Frame, selected: boolean) {
+  const view = viewport(frame,selected);
+  const width = view.right-view.left, height = view.bottom;
+  const margin = Math.min(width*.15,height*.15,80);
+  const pad = Math.min(margin,20);
+  return {
+    left: view.left + (selected ? pad : Math.min(width*.25,230)),
+    right: view.right - (selected ? pad : Math.min(width*.2,115)),
+    top: margin, bottom: height-margin,
+  };
+}
+
+// An interrupted flight may still have its focus behind the card. Preserve
+// its screen position through the remaining unfold only inside the usable area.
+export function morphAround(camera: Camera, lift: number, stretch: number, anchor?: Position, frame?: Frame) {
+  const next = { ...camera, lift, stretch };
+  if (anchor) {
+    const before = projector(camera)(anchor), after = projector(next)(anchor);
+    if (frame) {
+      const bounds = cameraBounds(frame,true);
+      before.x = clamp(before.x,bounds.left,bounds.right);
+      before.y = clamp(before.y,bounds.top,bounds.bottom);
+    }
+    next.x += before.x-after.x;
+    next.y += before.y-after.y;
+  }
+  return next;
+}
+
+// Transform the old focal point into the new one. Equal scales give pure pan.
+export function zoomAround(camera: Camera, scale: number, from: Point, to = from): Camera {
+  const ratio = scale / camera.scale;
+  return { ...camera, scale, x: to.x + (camera.x-from.x)*ratio, y: to.y + (camera.y-from.y)*ratio };
+}
+
+// Button zoom has no pointer anchor. Keep the selection in place, shifting
+// only enough to clear the stack when another dot would land underneath it.
+export function zoomSelection(camera: Camera, scale: number, frame: Frame, focus: Position, points: Position[]) {
+  const from = projector(camera)(focus), bounds = cameraBounds(frame,true);
+  const x = clamp(from.x,bounds.left,bounds.right), y = clamp(from.y,bounds.top,bounds.bottom);
+  const next = zoomAround(camera,scale,from,{ x,y });
+  const mobile = frame.width <= 680, stack = zoomBounds(frame), project = projector(next);
+  const p = { x:0, y:0, depth:0 };
+  // Move right past the stack or up past the row. Include dots beyond the
+  // entry edge: clearing a nearer dot can pull the next one into the controls.
+  const distances: number[] = [];
+  const span = mobile ? stack.bottom-stack.top : stack.right+8;
+  for (const point of points) {
+    project(point,p);
+    if (mobile) {
+      if (p.x >= (stack.left ?? 0) && p.x <= stack.right && p.y >= stack.top) distances.push(p.y-stack.top);
+    } else if (p.y >= stack.top && p.y <= stack.bottom && p.x <= span) distances.push(span-p.x);
+  }
+  let shift = 0;
+  for (const distance of distances.sort((a,b) => a-b)) {
+    if (distance > shift+span) break;
+    shift = Math.floor(distance)+1;
+  }
+  if (mobile) next.y -= Math.min(shift,y-bounds.top);
+  else next.x += Math.min(shift,bounds.right-x);
+  return next;
+}
+
+// A fixed clamp on x/y fails for a high zoom or a narrow lineage displaced
+// from the cone axis. Keep at least one actual pickable star inside the view.
+export function constrainCamera(camera: Camera, frame: Frame, points: Position[], selected: boolean) {
+  const { left,right,top,bottom } = cameraBounds(frame,selected);
+  const project = projector(camera), p = { x:0, y:0, depth:0 };
+  let best = Infinity, dx = 0, dy = 0;
+  for (const point of points) {
+    project(point,p);
+    const x = clamp(p.x,left,right)-p.x;
+    const y = clamp(p.y,top,bottom)-p.y;
+    if (!x && !y) return camera;
+    const distance = x*x + y*y;
+    if (distance < best) { best = distance; dx = x; dy = y; }
+  }
+  return { ...camera, x: camera.x+dx, y: camera.y+dy };
 }

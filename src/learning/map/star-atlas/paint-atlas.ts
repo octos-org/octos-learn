@@ -6,7 +6,7 @@ import { fitCircle, frameLevel, onDisc, STAR_LEVEL, studyPath, type Atlas, type 
 import type { StarCourse } from "./course-marks";
 import { gemsAt, paintChart, RING_BAND, RING_EDGE, sectorOf } from "./celestial-chart";
 import { atmosphere } from "./cone-atmosphere";
-import { guides, lineageLabels, type Projected, type Trace } from "./cone-labels";
+import { guides, lineageLabels, type LabelHit, type Projected, type Trace } from "./cone-labels";
 import { COLORS, projector, type Camera, type Cone, type Frame } from "./cone-layout";
 import { light, paintSky } from "./galaxy-light";
 
@@ -453,10 +453,22 @@ function starSprite(color: string, distant: boolean, sprites: ConeSprites["stars
   return sprite;
 }
 
+// One buffer per mounted sky. The picker reads exactly the last painted frame.
+export function createConeBuffer(cone: Cone) {
+  return {
+    points: cone.points.map(({ i }) => ({ i, x:0, y:0, depth:0, size:0, visible:false })),
+    sorted: [] as Projected[],
+    labels: [] as LabelHit[],
+    trace: null as Trace | null,
+    edges: cone.localEdges,
+  };
+}
+
 export interface ConeScene extends Frame {
   /** Seconds of visible, motion-enabled time. */
   time?: number;
   android?: boolean;
+  moving?: boolean;
   camera: Camera; primary: boolean; domain: number | null; trace: Trace | null;
   hover: number | null; lit: PaintState["lit"]; taught: PaintState["taught"]; courseMarks: PaintState["courseMarks"];
 }
@@ -515,36 +527,53 @@ function pulse(ctx: CanvasRenderingContext2D, { from, to, bend, rise, next }: Pu
 }
 
 export function paintCone(ctx: CanvasRenderingContext2D, atlas: Atlas, cone: Cone, scene: ConeScene,
-  labels: CanvasRenderingContext2D | null = ctx, sprites = sharedSprites) {
+  labels: CanvasRenderingContext2D | null = ctx, sprites = sharedSprites, buffer = createConeBuffer(cone)) {
   const { width, height, camera, primary, domain, trace, hover, lit, taught, courseMarks, time = 0 } = scene;
   const project = projector(camera);
   ctx.clearRect(0,0,width,height);
   const scale = clamp(Math.sqrt(camera.scale / .48), .72, 2.4);
-  const dots: Projected[] = cone.points.map(p => {
-    const visible = trace !== null || (!primary || !atlas.stars[p.i].ring) && (domain === null || domain === p.domain);
-    const { x, y, depth } = project(p);
-    const size = (1.48 + 3.4 * p.weight) * scale * clamp(1 + depth / 2140, .74, 1.3);
-    return { i: p.i, x, y, depth, size, visible };
-  });
-  const sorted = dots.filter(p => p.visible).sort((a,b) => a.depth - b.depth);
+  if (buffer.trace !== trace) {
+    buffer.trace = trace;
+    buffer.edges = cone.localEdges;
+    if (trace) {
+      const indices: number[] = [];
+      cone.edges.forEach(({ a,b },i) => {
+        if (a === trace.selected || b === trace.selected || trace.ancestors.has(b)) indices.push(i);
+      });
+      buffer.edges = indices;
+    }
+    buffer.labels = [];
+  }
+  const lightMotion = scene.android && scene.moving;
+  if (lightMotion) { labels = trace ? null : ctx; buffer.labels.length = 0; }
+  const { points: dots, sorted } = buffer;
+  sorted.length = 0;
+  for (const p of cone.points) {
+    const dot = dots[p.i];
+    dot.visible = !!trace || (!primary || !atlas.stars[p.i].ring) && (domain === null || domain === p.domain);
+    if (!dot.visible) continue;
+    project(p,dot);
+    dot.size = (1.48 + 3.4 * p.weight) * scale * clamp(1 + dot.depth / 2140, .74, 1.3);
+    sorted.push(dot);
+  }
+  sorted.sort((a,b) => a.depth - b.depth);
   atmosphere(ctx,project,scene,scale,sprites);
   if (!trace && labels) guides(labels,cone,atlas,project,camera,scene,primary);
 
   // Batch the quiet local threads by colour and strength. Cross-domain links
   // and long jumps appear only in the selected lineage.
-  const paths = COLORS.map(() => [new Path2D(), new Path2D()]);
+  const paths = trace ? [] : COLORS.map(() => [new Path2D(), new Path2D()]);
   const pulses: Pulse[] = [];
   const accents = [[new Path2D(), new Path2D()], [new Path2D(), new Path2D()]];
-  for (const { a,b,soft,local } of cone.edges) {
+  for (const index of buffer.edges) {
+    const { a,b,soft } = cone.edges[index];
     const p = dots[a], q = dots[b];
     if (!p.visible || !q.visible) continue;
     const next = trace?.selected === a;
-    const before = trace && (b === trace.selected || trace.ancestors.has(b));
-    if (trace ? !before && !next : !local) continue;
-    const group = before || next ? accents[Number(next)] : paths[atlas.stars[a].domain];
+    const group = trace ? accents[Number(next)] : paths[atlas.stars[a].domain];
     const path = group[Number(soft)];
     path.moveTo(p.x,p.y);
-    if (next || before) {
+    if (trace) {
       const bend = clamp((q.x-p.x)*.14,-32,32);
       // Keep the control point between altitudes even for nearly horizontal steps.
       const limit = Math.abs(q.y-p.y)*.42;
@@ -606,6 +635,6 @@ export function paintCone(ctx: CanvasRenderingContext2D, atlas: Atlas, cone: Con
     if (strong) ring(x,y,r+9,selected ? "#ffde8c" : "#fff",1.7);
   }
   ctx.globalAlpha = 1;
-  if (trace && labels) lineageLabels(labels,atlas,dots,trace,scene);
+  if (trace && labels) buffer.labels = lineageLabels(labels,atlas,dots,trace,scene);
   return sorted;
 }

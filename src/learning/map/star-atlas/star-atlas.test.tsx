@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { setLocale, withLocale } from "@/i18n";
 import { MemoryRouter } from "react-router-dom";
@@ -8,9 +9,11 @@ import { resetEmbeddedCoursePackCatalogCache } from "../../course-pack/course-pa
 import type { LearningMapTopic } from "../../history/history-api";
 import { createCoursePackLearningInstance } from "../../learning-session-store";
 import cnRaw from "./cn-math.json?raw";
+import marbleRaw from "./marble-math.json?raw";
 import { ConeSky, type ConeControls } from "./cone-sky";
-import { layoutCone, frameCone, framePath } from "./cone-layout";
+import { layoutCone, frameCone, framePath, projector } from "./cone-layout";
 import { buildAtlas, readCurriculum, traceRoots } from "./atlas-model";
+import { courseStars } from "./course-marks";
 import { courseRay, igniteDuration, paintAtlas, paintCone, toScreen } from "./paint-atlas";
 import { StarAtlas } from "./star-atlas";
 
@@ -674,7 +677,7 @@ function coneFrame(ms: number) {
   const [callback] = frames.values();
   frames.clear();
   now = ms;
-  callback(now);
+  act(() => callback(now));
   return vi.mocked(paintCone).mock.calls.at(-1)![3];
 }
 
@@ -719,7 +722,9 @@ function recordCone() {
     quadraticCurveTo() { this.curves++; }
   });
   const methods = {
-    measureText: (text: string) => ({ width:text.length * 14 }),
+    measureText: vi.fn((text: string) => ({ width:text.length * 14 })),
+    drawImage: vi.fn(),
+    fillText: vi.fn(),
     createLinearGradient: () => {
       const stops: string[] = [];
       waves.push(stops);
@@ -736,24 +741,34 @@ function recordCone() {
   return { ctx, boxes, paths, waves };
 }
 
-function mountCone() {
+function mountCone(tv = false) {
   const recorded = recordCone();
   const atlas = readCurriculum(cnRaw), trace = traceRoots(atlas,atlas.byId.get("CNM-ATRI")!);
   const controls = { current: null as ConeControls | null };
   const settings = { domain:null, scope:"all" as const, lit:new Map(), taught:new Map(), courseMarks:new Map() };
-  const { container, unmount } = render(<ConeSky {...settings} atlas={atlas} trace={null} canvasRef={{ current:null }}
-    controlsRef={controls} onPick={() => {}} />);
+  const pick = vi.fn();
+  if (tv) {
+    settings.courseMarks = courseStars(atlas);
+    vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(494);
+    vi.spyOn(HTMLElement.prototype,"offsetHeight","get").mockReturnValue(62);
+  }
+  const { container, unmount } = render(<div className="star-atlas">
+    {tv && <div className="star-atlas-controls" style={{ position:"absolute" }} />}
+    <ConeSky {...settings} atlas={atlas} trace={null} canvasRef={{ current:null }}
+      controlsRef={controls} onPick={pick} />
+  </div>);
   const [canvas, labels] = container.querySelectorAll("canvas");
   canvas.setPointerCapture = vi.fn();
-  return { ...recorded, controls, settings, trace, canvas, labels, unmount };
+  return { ...recorded, atlas, pick, controls, settings, trace, canvas, labels, unmount };
 }
 
-it("settles the Android 4K cone and its lineage, then releases both layers and every sprite", () => {
-  vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockReturnValue(3840);
-  vi.spyOn(HTMLCanvasElement.prototype, "clientHeight", "get").mockReturnValue(2160);
+it.each([[960,494,4,988],[3840,2160,1,1080]])("uses one capped Android canvas at %i × %i DPR %i and releases every sprite", (width,height,dpr,pixels) => {
+  vi.stubGlobal("devicePixelRatio",dpr);
+  vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLCanvasElement.prototype, "clientHeight", "get").mockReturnValue(height);
   const { canvas, labels, controls, settings, trace, paths, waves, boxes, unmount } = mountCone();
   const first = coneFrame(0);
-  expect([canvas.width,canvas.height,labels.width,labels.height]).toEqual([1280,720,1920,1080]);
+  expect([canvas.width,canvas.height,labels.width,labels.height]).toEqual([1920,pixels,0,0]);
   expect(frames.size).toBe(0);
   controls.current!.update({ ...settings, trace:null, domain:1 });
   expect(coneFrame(1000).camera.yaw).toBe(first.camera.yaw);
@@ -772,12 +787,14 @@ it("settles the Android 4K cone and its lineage, then releases both layers and e
 
   const layers = new Set(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.contexts);
   expect(layers.has(canvas)).toBe(true);
-  expect(layers.has(labels)).toBe(true);
+  expect(layers.has(labels)).toBe(false);
+  expect([canvas.width,canvas.height,labels.width,labels.height]).toEqual([1920,pixels,0,0]);
   expect([...layers].some(c => c.width === 320)).toBe(true);
   expect([...layers].some(c => c.width === 96)).toBe(true);
   controls.current!.zoom(1.1);
   unmount();
   expect(frames.size).toBe(0);
+  expect([labels.width,labels.height]).toEqual([0,0]);
   for (const layer of layers) expect([layer.width,layer.height]).toEqual([0,0]);
 });
 
@@ -801,10 +818,20 @@ it("coalesces Android drag and wheel input at 33 ms and wakes only on changes", 
   expect(paintCone).toHaveBeenCalledTimes(3);
   const midway = coneFrame(99);
   expect(midway.camera.scale).toBeGreaterThan(initial.camera.scale);
-  expect(coneFrame(246).camera.scale).toBeGreaterThan(midway.camera.scale);
+  const zoomed = coneFrame(246).camera;
+  expect(zoomed.scale).toBeGreaterThan(midway.camera.scale);
   expect(frames.size).toBe(0);
   resize();
-  expect(coneFrame(500).camera.scale).toBe(initial.camera.scale);
+  vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockReturnValue(962);
+  resize();
+  expect(frames.size).toBe(0);
+  vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockReturnValue(1280);
+  vi.spyOn(HTMLCanvasElement.prototype, "clientHeight", "get").mockReturnValue(720);
+  resize();
+  const after = coneFrame(500);
+  expect(after.camera.yaw).toBe(zoomed.yaw);
+  const cone = vi.mocked(paintCone).mock.calls.at(-1)![2];
+  expect(after.camera.scale/frameCone(cone,after,false).scale).toBeCloseTo(zoomed.scale/initial.camera.scale);
   expect(frames.size).toBe(0);
 });
 
@@ -854,4 +881,769 @@ it("picks only displayed stars, paints back to front and keeps trace labels apar
   for (const [i,[l,t,r,b]] of boxes.entries()) {
     expect(boxes.slice(i+1).some(([x,y,u,v]) => l<u && r>x && t<v && b>y)).toBe(false);
   }
+});
+
+function pointer(canvas: HTMLCanvasElement, type: string, pointerId: number, clientX: number, clientY: number,
+  pointerType = "touch", button = 0) {
+  fireEvent(canvas, Object.assign(new MouseEvent(type, { clientX,clientY,button }), { pointerId,pointerType }));
+}
+
+function coneBuffer() {
+  return vi.mocked(paintCone).mock.calls.at(-1)![6]!;
+}
+
+it.each(["pointerup","pointercancel","lostpointercapture"])("locks pinch IDs and cools down after %s", end => {
+  const { canvas, pick } = mountCone();
+  const initial = coneFrame(0).camera;
+  pointer(canvas,"pointerdown",11,380,270);
+  pointer(canvas,"pointerdown",22,580,270);
+  pointer(canvas,"pointerdown",33,10,10);
+  pointer(canvas,"pointermove",33,930,515);
+  pointer(canvas,"pointermove",11,350,300);
+  pointer(canvas,"pointermove",22,650,300);
+  const zoomed = coneFrame(33).camera;
+  expect(zoomed.scale).toBeCloseTo(initial.scale*1.5);
+  expect(zoomed.x).toBeCloseTo(500+(initial.x-480)*1.5);
+  expect(zoomed.y).toBeCloseTo(300+(initial.y-270)*1.5);
+  expect(zoomed.yaw).toBe(initial.yaw);
+  pointer(canvas,"pointerup",33,930,515);
+  pointer(canvas,"pointermove",11,370,310);
+  pointer(canvas,"pointermove",22,670,310);
+  const pan = coneFrame(66).camera;
+  expect(pan).toEqual({ ...zoomed, x:zoomed.x+20, y:zoomed.y+10 });
+  pointer(canvas,end,11,370,310);
+  pointer(canvas,"pointermove",22,190,190);
+  pointer(canvas,"pointerdown",44,530,280);
+  pointer(canvas,"pointermove",44,610,100);
+  pointer(canvas,"pointerup",22,190,190);
+  pointer(canvas,"pointerup",44,610,100);
+  const final = coneFrame(99);
+  expect(final.camera).toEqual(pan);
+  expect(final.moving).toBe(false);
+  expect(frames.size).toBe(0);
+  expect(pick).not.toHaveBeenCalled();
+  tap(canvas,480,270);
+  expect(pick).toHaveBeenCalledOnce();
+});
+
+it("latches orbit from displacement, never from accumulated jitter, and ignores secondary mouse buttons", () => {
+  const { canvas,pick } = mountCone();
+  const initial = coneFrame(0).camera;
+  pointer(canvas,"pointerdown",1,480,270,"mouse",2);
+  pointer(canvas,"pointerup",1,480,270,"mouse",2);
+  expect(canvas.setPointerCapture).not.toHaveBeenCalled();
+  pointer(canvas,"pointerdown",2,480,270);
+  for (const dx of [4,-4,5,-5,6]) pointer(canvas,"pointermove",2,480+dx,274);
+  pointer(canvas,"pointerup",2,486,274);
+  expect(frames.size).toBe(0);
+  expect(pick).toHaveBeenCalledOnce();
+  pointer(canvas,"pointerdown",3,480,270,"mouse");
+  pointer(canvas,"pointermove",3,485,270,"mouse");
+  pointer(canvas,"pointerup",3,485,270,"mouse");
+  expect(coneFrame(33).camera.yaw).toBeCloseTo(initial.yaw+.035);
+  pointer(canvas,"pointerdown",4,480,270);
+  pointer(canvas,"pointermove",4,486,276);
+  pointer(canvas,"pointermove",4,480,270);
+  pointer(canvas,"pointerup",4,480,270);
+  pointer(canvas,"pointerdown",5,480,270);
+  pointer(canvas,"pointerup",5,495,270);
+  expect(pick).toHaveBeenCalledOnce();
+});
+
+it.each(["blur","hidden"])("discards a stuck pinch on %s and accepts a fresh gesture", reason => {
+  const { canvas,pick } = mountCone();
+  coneFrame(0);
+  pointer(canvas,"pointerdown",10,350,240);
+  pointer(canvas,"pointerdown",11,510,240);
+  if (reason === "blur") fireEvent(window,new Event("blur"));
+  else {
+    const hidden = vi.spyOn(document,"hidden","get").mockReturnValue(true);
+    fireEvent(document,new Event("visibilitychange"));
+    expect(frames.size).toBe(0);
+    hidden.mockReturnValue(false);
+    fireEvent(document,new Event("visibilitychange"));
+  }
+  expect(coneFrame(50).moving).toBe(false);
+  pointer(canvas,"pointermove",11,90,90);
+  pointer(canvas,"pointerup",11,90,90);
+  tap(canvas,480,270);
+  expect(pick).toHaveBeenCalledOnce();
+});
+
+it.each(["pinch","wheel","button","orbit"])("takes over a selection flight from its painted pose with %s", kind => {
+  const { canvas,controls,settings,trace } = mountCone();
+  const scene = coneFrame(0);
+  const cone = vi.mocked(paintCone).mock.calls.at(-1)![2];
+  const target = framePath(cone,scene,[...trace.active],0,trace.selected);
+  controls.current!.update({ ...settings, trace });
+  const midway = coneFrame(66).camera;
+  expect(midway.lift).toBeGreaterThan(0);
+  expect(Math.abs(midway.yaw-target.yaw)).toBeGreaterThan(.4);
+  let scale = midway.scale, yaw = midway.yaw;
+  if (kind === "pinch") {
+    pointer(canvas,"pointerdown",1,210,270);
+    pointer(canvas,"pointerdown",2,410,270);
+    pointer(canvas,"pointermove",2,430,270);
+    scale *= 1.1;
+    expect(coneFrame(99).camera.yaw).toBe(midway.yaw);
+    pointer(canvas,"pointerup",1,210,270);
+    pointer(canvas,"pointerup",2,430,270);
+  } else if (kind === "orbit") {
+    pointer(canvas,"pointerdown",1,210,270);
+    pointer(canvas,"pointermove",1,230,270);
+    pointer(canvas,"pointerup",1,230,270);
+    yaw += .14;
+  } else if (kind === "wheel") {
+    fireEvent.wheel(canvas,{ deltaMode:1, deltaY:-3 });
+    fireEvent.wheel(canvas,{ deltaMode:0, deltaY:-48 });
+    scale *= Math.exp(.0016*96);
+  } else {
+    controls.current!.zoom(1.1);
+    controls.current!.zoom(1.1);
+    scale *= 1.21;
+  }
+  const settled = coneFrame(260).camera;
+  expect(settled.yaw).toBeCloseTo(yaw);
+  expect(settled.pitch).toBe(midway.pitch);
+  expect(settled.scale).toBeCloseTo(scale);
+  expect(settled.lift).toBe(1);
+  expect(settled.stretch).toBeCloseTo(target.stretch);
+  expect(frames.size).toBe(0);
+  controls.current!.update({ ...settings, trace:null });
+  const back = coneFrame(330).camera;
+  expect(back.lift).toBeGreaterThan(0);
+  expect(back.lift).toBeLessThan(1);
+  pointer(canvas,"pointerdown",1,280,270);
+  pointer(canvas,"pointermove",1,230,270);
+  pointer(canvas,"pointerup",1,230,270);
+  const overview = coneFrame(490).camera;
+  expect(overview.yaw).toBeCloseTo(back.yaw-.35);
+  expect(overview.lift).toBe(0);
+  expect(overview.stretch).toBe(1);
+  expect(frames.size).toBe(0);
+});
+
+it("clamps page-wheel bursts and extreme two-finger pans, and sleeps on redundant zoom", () => {
+  const { canvas,controls } = mountCone();
+  const start = coneFrame(0).camera;
+  fireEvent.wheel(canvas,{ deltaMode:2,deltaY:100 });
+  expect(coneFrame(100).camera.scale).toBeCloseTo(start.scale*Math.exp(-.0016*320));
+  controls.current!.zoom(.001);
+  expect(coneFrame(300).camera.scale).toBeCloseTo(start.scale*.4);
+  controls.current!.zoom(.5);
+  expect(frames.size).toBe(0);
+  controls.current!.zoom(1000);
+  expect(coneFrame(500).camera.scale).toBe(5);
+  controls.current!.zoom(2);
+  expect(frames.size).toBe(0);
+  pointer(canvas,"pointerdown",1,100,250);
+  pointer(canvas,"pointerdown",2,200,250);
+  pointer(canvas,"pointermove",1,10100,-10750);
+  pointer(canvas,"pointermove",2,10200,-10750);
+  coneFrame(540);
+  expect(coneBuffer().sorted.some(p => p.x > 40 && p.x < 920 && p.y > 40 && p.y < 500)).toBe(true);
+  pointer(canvas,"pointerup",1,10100,-10750);
+  pointer(canvas,"pointerup",2,10200,-10750);
+  controls.current!.reset();
+  expect(coneFrame(740).camera).toEqual(start);
+});
+
+it("picks 三角形面积 over the nearly coincident dim 有理数比较, follows a painted label and closes on empty sky", () => {
+  const { ctx } = recordCone();
+  const atlas = readCurriculum(cnRaw);
+  vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(494);
+  vi.spyOn(HTMLElement.prototype,"offsetHeight","get").mockReturnValue(62);
+  const { container } = render(<MemoryRouter initialEntries={["/atlas?star=CNM-ATRI"]}>
+    <style>{".star-atlas-controls { position:absolute }"}</style>
+    <StarAtlas chart={atlas} topics={[]} onAsk={vi.fn()} />
+  </MemoryRouter>);
+  const canvas = container.querySelector("canvas")!;
+  canvas.setPointerCapture = vi.fn();
+  const touch = (x: number,y: number) => {
+    pointer(canvas,"pointerdown",8,x,y);
+    pointer(canvas,"pointerup",8,x,y);
+  };
+  const scene = coneFrame(0);
+  const { points } = coneBuffer();
+  const selected = points[scene.trace!.selected];
+  const dim = points[atlas.curriculum!.nodes.findIndex(n => n.name === "有理数比较")];
+  expect(Math.hypot(selected.x-dim.x,selected.y-dim.y)).toBeLessThan(.1);
+  expect(scene.trace!.active.has(dim.i)).toBe(false);
+  touch(selected.x+1,selected.y);
+  expect(screen.getByRole("dialog").getAttribute("aria-label")).toBe("三角形面积");
+  coneFrame(210);
+  const label = coneBuffer().labels.find(b => b.i !== selected.i)!;
+  const name = atlas.curriculum!.nodes[label.i].name;
+  const x = label.x+label.w/2, y = label.y+label.h/2;
+  expect(ctx.fillText).toHaveBeenCalledWith(name,x,y,label.w-12);
+  touch(x,y);
+  expect(screen.getByRole("dialog").getAttribute("aria-label")).toBe(name);
+  coneFrame(420);
+  touch(3,3);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(canvas);
+  expect(coneFrame(630).camera.lift).toBe(0);
+  expect(frames.size).toBe(0);
+});
+
+it.each([[960,540],[1920,1080]])("keeps the zoom stack usable beside the card at %i × %i and closes to the canvas", (w,h) => {
+  recordCone();
+  vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(w);
+  vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(h);
+  const atlas = readCurriculum(cnRaw);
+  const { container } = render(<MemoryRouter initialEntries={["/atlas?star=CNM-ATRI"]}>
+    <StarAtlas chart={atlas} topics={[]} onAsk={vi.fn()} />
+  </MemoryRouter>);
+  const canvas = container.querySelector("canvas")!;
+  const search = vi.spyOn(container.querySelector<HTMLInputElement>(".catalog-search input")!,"focus");
+  const stack = container.querySelector(".star-atlas-world[data-card] .star-atlas-zoom")!;
+  const [plus,minus,reset] = stack.querySelectorAll("button");
+  expect([plus,minus,reset].map(b => b.getAttribute("aria-label"))).toEqual(["放大","缩小","重置视角"]);
+  const initial = coneFrame(0).camera;
+  for (let i=0; i<16; i++) fireEvent.click(minus);
+  expect(minus.disabled).toBe(true);
+  expect(coneFrame(200).camera.scale).toBeLessThan(initial.scale);
+  fireEvent.click(minus);
+  expect(frames.size).toBe(0);
+  for (let i=0; i<16; i++) fireEvent.click(plus);
+  expect(plus.disabled).toBe(true);
+  expect(minus.disabled).toBe(false);
+  expect(coneFrame(400).camera.scale).toBeGreaterThan(initial.scale);
+  fireEvent.click(reset);
+  expect(coneFrame(600).camera).toEqual(initial);
+  expect(plus.disabled || minus.disabled).toBe(false);
+  fireEvent.keyDown(reset,{ key:"Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(canvas);
+  coneFrame(800);
+  fireEvent.change(container.querySelector("select")!,{ target:{ value:"CNM-ATRI" } });
+  fireEvent.click(container.querySelector(".star-atlas-close")!);
+  expect(search).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(canvas);
+  const input = container.querySelector<HTMLInputElement>(".catalog-search input")!;
+  input.focus();
+  fireEvent.change(input,{ target:{ value:"三角形面积" } });
+  fireEvent.keyDown(input,{ key:"Enter" });
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  fireEvent.keyDown(input,{ key:"Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(canvas);
+});
+
+it("coalesces mouse hover, ignores touch hover and favors the foreground only on a distance tie", () => {
+  const { canvas,pick,settings,controls } = mountCone();
+  const back = { i:0, x:100, y:100, depth:-500, size:1, visible:true };
+  const front = { i:1, x:102, y:100, depth:500, size:4, visible:true };
+  controls.current!.update({ ...settings,trace:null,courseMarks:new Map([[1,{ kind:"direct",packId:"test" }]]) });
+  vi.mocked(paintCone).mockReturnValueOnce([back,front]);
+  coneFrame(0);
+  pointer(canvas,"pointermove",8,100,100);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  expect(frames.size).toBe(0);
+  pointer(canvas,"pointerdown",8,100,100);
+  pointer(canvas,"pointerup",8,100,100);
+  expect(pick).toHaveBeenCalledWith(back.i);
+  pointer(canvas,"pointerdown",8,101,100);
+  pointer(canvas,"pointerup",8,101,100);
+  expect(pick).toHaveBeenLastCalledWith(front.i);
+  pointer(canvas,"pointermove",6,400,250,"mouse");
+  pointer(canvas,"pointermove",6,100,100,"mouse");
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  expect(coneFrame(33).hover).toBe(back.i);
+  expect(screen.getByRole("tooltip")).toBeTruthy();
+  pointer(canvas,"pointerdown",8,100,100);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+});
+
+it("keeps all cached cloud banks, dust and stage guides during Android orbit and pinch", () => {
+  const { controls,canvas,ctx } = mountCone(true);
+  coneFrame(0);
+  // Fit the whole dust field so normal viewport clipping cannot hide a missing mote.
+  controls.current!.zoom(.4);
+  const sprites = vi.mocked(paintCone).mock.calls.at(-1)![5]!;
+  const clouds = new Set(sprites.clouds.values());
+  const mote = sprites.lights.get("188,221,255");
+  const checkSky = (ms: number, moving: boolean) => {
+    vi.mocked(ctx.drawImage).mockClear();
+    vi.mocked(ctx.fillText).mockClear();
+    expect(coneFrame(ms).moving).toBe(moving);
+    const draws = vi.mocked(ctx.drawImage).mock.calls;
+    expect(draws.filter(([image]) => clouds.has(image as HTMLCanvasElement))).toHaveLength(12);
+    expect(draws.filter(([image]) => image === mote)).toHaveLength(80);
+    expect(vi.mocked(ctx.fillText).mock.calls.map(([text]) => text)).toEqual(["小学","初中","高中"]);
+  };
+  checkSky(200,false);
+  pointer(canvas,"pointerdown",1,380,240);
+  pointer(canvas,"pointermove",1,400,240);
+  checkSky(240,true);
+  pointer(canvas,"pointerdown",2,520,240);
+  pointer(canvas,"pointermove",2,526,240);
+  checkSky(280,true);
+  pointer(canvas,"pointerup",2,526,240);
+  pointer(canvas,"pointerup",1,400,240);
+  checkSky(320,false);
+  expect(frames.size).toBe(0);
+});
+
+it("keeps dimmed stars and cached edges during Android motion and restores labels at 190 ms", () => {
+  const { controls,settings,trace,ctx,waves,canvas } = mountCone();
+  coneFrame(0);
+  const { points, sorted } = coneBuffer();
+  const first = points[trace.selected];
+  const cone = vi.mocked(paintCone).mock.calls.at(-1)![2];
+  const scan = vi.spyOn(cone.edges,"forEach");
+  vi.mocked(ctx.measureText).mockClear();
+  vi.mocked(ctx.drawImage).mockClear();
+  controls.current!.update({ ...settings,trace });
+  for (const ms of [33,66,99,157]) {
+    expect(coneFrame(ms).moving).toBe(true);
+    expect(sorted).toHaveLength(794);
+    const stars = new Set(vi.mocked(paintCone).mock.calls.at(-1)![5]!.stars.values());
+    const drawn = vi.mocked(ctx.drawImage).mock.calls.filter(([image]) => stars.has(image as HTMLCanvasElement));
+    expect(drawn.length).toBeGreaterThan(trace.active.size);
+    expect(points[trace.selected]).toBe(first);
+    expect(ctx.measureText).not.toHaveBeenCalled();
+    expect(coneBuffer().labels).toHaveLength(0);
+    vi.mocked(ctx.drawImage).mockClear();
+  }
+  const settled = coneFrame(190);
+  expect(settled.camera.lift).toBe(1);
+  expect(settled.moving).toBe(false);
+  expect(scan).toHaveBeenCalledOnce();
+  expect(sorted).toHaveLength(794);
+  expect(ctx.measureText).toHaveBeenCalled();
+  expect(coneBuffer().labels.length).toBeGreaterThan(0);
+  expect(frames.size).toBe(0);
+  pointer(canvas,"pointerdown",1,100,200);
+  pointer(canvas,"pointermove",1,116,205);
+  expect(coneFrame(250).moving).toBe(true);
+  expect(sorted).toHaveLength(794);
+  expect(coneBuffer().labels).toHaveLength(0);
+  pointer(canvas,"pointerup",1,116,205);
+  expect(coneFrame(300).moving).toBe(false);
+  expect(coneBuffer().labels.length).toBeGreaterThan(0);
+  expect(scan).toHaveBeenCalledOnce();
+  expect(waves).toHaveLength(0);
+  expect(frames.size).toBe(0);
+});
+
+it("keeps English label hit boxes on the sharp desktop overlay across hover-only paints", () => {
+  delete document.documentElement.dataset.runtimePlatform;
+  setLocale("en-US",false);
+  vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(1920);
+  vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(1080);
+  const { ctx } = recordCone();
+  const chart = readCurriculum(marbleRaw);
+  const { container } = render(<MemoryRouter initialEntries={["/atlas?star=mt_yJmvUCCym7"]}>
+    <StarAtlas chart={chart} topics={[]} onAsk={vi.fn()} />
+  </MemoryRouter>);
+  const canvas = container.querySelector("canvas")!;
+  canvas.setPointerCapture = vi.fn();
+  const { trace } = coneFrame(0);
+  const hits = coneBuffer().labels;
+  const { i,x,y,w,h } = hits.find(hit => hit.i !== trace!.selected)!;
+  const name = chart.curriculum!.nodes[i].name;
+  expect(ctx.fillText).toHaveBeenCalledWith(name,x+w/2,y+h/2,w-12);
+  vi.mocked(ctx.measureText).mockClear();
+  pointer(canvas,"pointermove",1,x+w-2,y+h/2,"pen");
+  expect(coneFrame(40).hover).toBe(i);
+  expect(coneBuffer().labels).toBe(hits);
+  expect(ctx.measureText).not.toHaveBeenCalled();
+  pointer(canvas,"pointermove",1,x+w-4,y+h/2,"pen");
+  coneFrame(80);
+  expect(coneBuffer().labels).toBe(hits);
+  expect(ctx.measureText).not.toHaveBeenCalled();
+  pointer(canvas,"pointerdown",2,x+w-3,y+h/2);
+  pointer(canvas,"pointerup",2,x+w-3,y+h/2);
+  expect(screen.getByRole("dialog").getAttribute("aria-label")).toBe(name);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+});
+
+function tvAtlas(route = "/atlas", progress: LearningMapTopic[] = [], height = 494) {
+  recordCone();
+  vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(height);
+  vi.spyOn(HTMLElement.prototype,"offsetHeight","get").mockReturnValue(62);
+  const chart = readCurriculum(cnRaw);
+  const { container } = render(<MemoryRouter initialEntries={[route]}>
+    <style>{".star-atlas-controls { position:absolute }"}</style>
+    <StarAtlas chart={chart} topics={progress} onAsk={vi.fn()} />
+  </MemoryRouter>);
+  const canvas = container.querySelector("canvas")!;
+  canvas.setPointerCapture = vi.fn();
+  const select = (value: string) => fireEvent.change(container.querySelector("select")!,{ target:{ value } });
+  const dot = (id: string) => coneBuffer().points[chart.byId.get(id)!];
+  const close = () => fireEvent.click(container.querySelector(".star-atlas-close")!);
+  const reset = () => fireEvent.click(screen.getByLabelText("重置视角"));
+  return { chart,canvas,container,select,dot,close,reset };
+}
+
+it("lists hard links first in both directions and preserves order within each strength", () => {
+  const { container } = tvAtlas("/atlas?star=CNM-BORROW");
+  const labels = (section: string) => Array.from(container.querySelectorAll(section + " .catalog-link button"),
+    button => button.textContent);
+  expect(labels(".catalog-before")).toEqual(["十以内加减", "十位和个位", "加减互逆建议"]);
+  expect(labels(".catalog-next")).toEqual(["两位数笔算减法", "百以内口算建议", "按所问筛选数量建议"]);
+});
+
+it("keeps CNM-FOLD and every active dot of all 794 TV lineages clear of three or four zoom buttons", () => {
+  const { chart,dot } = tvAtlas("/atlas?star=CNM-FLAT");
+  const scene = coneFrame(0);
+  const cone = vi.mocked(paintCone).mock.calls.at(-1)![2];
+  expect(scene.trace!.active.has(dot("CNM-FOLD").i)).toBe(true);
+  expect(dot("CNM-FOLD").x).toBeGreaterThan(29+44+7);
+  expect(chart.stars).toHaveLength(794);
+  for (const count of [3,4]) {
+    const zoom = { right:29+44+8, top:494-70-(44*count+7*(count-1))-8, bottom:494-70+8 };
+    const frame = { width:960,height:494,inset:62,zoom };
+    const collisions = chart.stars.filter((_,i) => {
+      const ids = [...traceRoots(chart,i).active];
+      const project = projector(framePath(cone,frame,ids,0,i));
+      return ids.some(j => {
+        const p = project(cone.points[j]);
+        return p.x < zoom.right && p.y > zoom.top && p.y < zoom.bottom;
+      });
+    });
+    expect(collisions).toEqual([]);
+    expect(coneBuffer().labels.some(b => b.x < zoom.right && b.y+b.h > zoom.top && b.y < zoom.bottom)).toBe(false);
+  }
+});
+
+function zoomTvStar(id: string, height: number, count: number) {
+  const progress = count === 4 ? [{ ...topics[0], topic_id:id }] : [];
+  const { container,select,dot } = tvAtlas("/atlas",progress,height);
+  const stack = container.querySelector(".star-atlas-zoom")!;
+  expect(stack.children).toHaveLength(count);
+  const h = count*44+(count-1)*7;
+  Object.defineProperties(stack,{
+    offsetLeft:{ value:29 }, offsetWidth:{ value:44 }, offsetTop:{ value:height-70-h }, offsetHeight:{ value:h },
+  });
+  coneFrame(0);
+  select(id);
+  const fit = coneFrame(200);
+  fireEvent.click(screen.getByLabelText("放大"));
+  return { fit,dot };
+}
+
+it.each([[494,3],[494,4],[540,3],[540,4]])("keeps COUNT clear after zooming PLUS at 960 × %i with %i buttons", (height,count) => {
+  const { fit,dot } = zoomTvStar("CNM-PLUS",height,count);
+  for (const ms of [266,400]) {
+    expect(coneFrame(ms).camera.scale).toBeGreaterThan(fit.camera.scale);
+    expect(dot("CNM-COUNT").x).toBeGreaterThanOrEqual(29+44+8);
+    expect(dot("CNM-COUNT").y).toBeLessThan(height-62);
+    expect(dot("CNM-PLUS").x).toBeLessThan(960-390);
+  }
+});
+
+it.each([3,4])("keeps PBIS clear when zooming RNORMAL shifts offscreen dots toward the %i-button stack at 960 × 494", count => {
+  const { fit,dot } = zoomTvStar("CNM-RNORMAL",494,count);
+  const { camera,trace,zoom } = coneFrame(400);
+  expect(camera.scale).toBeCloseTo(fit.camera.scale*1.5);
+  expect(trace!.active.has(dot("CNM-PBIS").i)).toBe(true);
+  expect(dot("CNM-PBIS").x).toBeGreaterThanOrEqual(zoom!.right+8);
+  expect(dot("CNM-RNORMAL").x).toBeLessThanOrEqual(960-390-20);
+  for (const i of trace!.active) {
+    const { x,y } = coneBuffer().points[i];
+    expect(x < 0 || x >= zoom!.right+8 || y < zoom!.top || y > zoom!.bottom).toBe(true);
+  }
+});
+
+it("keeps CLASS above the zoom row after zooming FREQ at 390 × 608", () => {
+  vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(390);
+  vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(608);
+  const { atlas,controls,settings } = mountCone();
+  const trace = traceRoots(atlas,atlas.byId.get("CNM-FREQ")!);
+  coneFrame(0);
+  controls.current!.update({ ...settings,trace });
+  const fit = coneFrame(200);
+  controls.current!.zoom(1.5);
+  expect(coneFrame(400).camera.scale).toBeCloseTo(fit.camera.scale*1.5);
+  const top = 608/2-18-44, points = coneBuffer().points;
+  const id = atlas.byId.get("CNM-CLASS")!;
+  expect(trace.active.has(id)).toBe(true);
+  expect(points[id].y).toBeLessThanOrEqual(top-8);
+  expect(points[trace.selected].y).toBeGreaterThanOrEqual(top*.15);
+  for (const i of trace.active) {
+    const { x,y } = points[i];
+    expect(x < 390-12-4*44-3*6 || x > 390-12 || y <= top-8 || y > top+44).toBe(true);
+  }
+});
+
+it("fits SET, CLASS and all CN and Marble lineages above the 390 × 608 zoom row", () => {
+  vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(390);
+  vi.spyOn(HTMLCanvasElement.prototype,"clientHeight","get").mockReturnValue(608);
+  const { atlas,controls,settings } = mountCone();
+  const top = 608/2-18-44;
+  coneFrame(0);
+  controls.current!.update({ ...settings, trace:traceRoots(atlas,atlas.byId.get("CNM-SET")!) });
+  const frame = coneFrame(200);
+  for (const id of ["CNM-SET","CNM-CLASS"]) {
+    expect(coneBuffer().points[atlas.byId.get(id)!].y).toBeLessThan(top-16);
+  }
+  expect(coneBuffer().labels.some(b => b.y+b.h > top)).toBe(false);
+  for (const chart of [atlas,readCurriculum(marbleRaw)]) {
+    const cone = layoutCone(chart);
+    const collisions = chart.stars.filter((_,i) => {
+      const ids = [...traceRoots(chart,i).active];
+      const project = projector(framePath(cone,frame,ids,0,i));
+      return ids.some(j => project(cone.points[j]).y > top-16);
+    });
+    expect(collisions).toEqual([]);
+  }
+});
+
+it("moves the TIMESFIND label away from BASEGROUP and gives its dot priority even under a label", () => {
+  const { canvas,chart,dot } = tvAtlas("/atlas?star=CNM-TIMESFIND");
+  const scene = coneFrame(0);
+  const p = dot("CNM-BASEGROUP");
+  expect(scene.trace!.active.has(p.i)).toBe(true);
+  const label = coneBuffer().labels.find(b => b.i === scene.trace!.selected)!;
+  expect(p.x < label.x || p.x > label.x+label.w || p.y < label.y || p.y > label.y+label.h).toBe(true);
+  // Simulate the last-resort placement on a crowded branch.
+  label.x = p.x-label.w/2;
+  label.y = p.y-label.h/2;
+  pointer(canvas,"pointerdown",1,p.x,p.y);
+  pointer(canvas,"pointerup",1,p.x,p.y);
+  expect(screen.getByRole("dialog").getAttribute("aria-label")).toBe(chart.curriculum!.nodes[p.i].name);
+});
+
+it("reaches every one of 794 TV overview centers and agrees on hover and click", () => {
+  const { canvas,atlas,pick } = mountCone(true);
+  expect(coneFrame(0).camera.scale).toBeCloseTo(.336,3);
+  const { sorted } = coneBuffer();
+  expect(sorted).toHaveLength(794);
+  const missed = [];
+  for (const { x,y,i } of sorted) {
+    pointer(canvas,"pointerdown",1,x,y);
+    pointer(canvas,"pointerup",1,x,y);
+    const touched = pick.mock.lastCall?.[0];
+    // Reuse the real, stationary TV projection for hover-only redraws.
+    vi.mocked(paintCone).mockReturnValueOnce(sorted);
+    pointer(canvas,"pointermove",2,x,y,"mouse");
+    const hovered = coneFrame(now+40).hover;
+    pointer(canvas,"pointerdown",2,x,y,"mouse");
+    pointer(canvas,"pointerup",2,x,y,"mouse");
+    if (touched !== i || hovered !== i || pick.mock.lastCall?.[0] !== i) missed.push(atlas.stars[i].id);
+  }
+  expect(missed).toEqual([]);
+  const p = coneBuffer().points[atlas.byId.get("CNM-MCOMM")!];
+  for (const dx of [0,.5,2,6]) {
+    pointer(canvas,"pointermove",2,p.x+dx,p.y,"mouse");
+    const hovered = coneFrame(now+40).hover;
+    if (!dx) expect(hovered).toBe(p.i);
+    pointer(canvas,"pointerdown",2,p.x+dx,p.y,"mouse");
+    pointer(canvas,"pointerup",2,p.x+dx,p.y,"mouse");
+    expect(pick).toHaveBeenLastCalledWith(hovered);
+  }
+});
+
+it("restores the real overview after reselecting LEVER 66ms into a return flight", () => {
+  const { select,close } = tvAtlas();
+  const overview = coneFrame(0);
+  select("CNM-ATRI");
+  coneFrame(200);
+  close();
+  expect(coneFrame(266).camera.lift).toBeGreaterThan(0);
+  select("CNM-LEVER");
+  coneFrame(466);
+  close();
+  const back = coneFrame(666);
+  expect(back.camera.scale).toBeCloseTo(.336,3);
+  expect(Math.cos(back.camera.yaw-overview.camera.yaw)).toBeCloseTo(1,10);
+  expect({ ...back.camera,yaw:0 }).toEqual(overview.camera);
+  expect(coneBuffer().sorted.filter(p => p.x >= 0 && p.x < 960 && p.y >= 0 && p.y < 494)).toHaveLength(794);
+});
+
+it.each(["CNM-FREQ","CNM-BREAD"])("finishes the %s flight on a 960 × 540 TV after stationary fingers at 66ms", id => {
+  const { canvas,select,dot } = tvAtlas("/atlas",[],540);
+  coneFrame(0);
+  select(id);
+  const scene = coneFrame(66);
+  expect(scene.camera.lift).toBeLessThan(1);
+  const cone = vi.mocked(paintCone).mock.calls.at(-1)![2];
+  const target = framePath(cone,scene,[...scene.trace!.active],0,scene.trace!.selected);
+  pointer(canvas,"pointerdown",1,210,220);
+  pointer(canvas,"pointerdown",2,410,220);
+  coneFrame(99);
+  pointer(canvas,"pointerup",1,210,220);
+  pointer(canvas,"pointerup",2,410,220);
+  expect(coneFrame(198).camera).toEqual(target);
+  expect(dot(id).x).toBeGreaterThan(112);
+  expect(dot(id).x).toBeLessThan(960-390);
+});
+
+it("anchors an obscured FREQ outside the card when a pinch takes over at 66ms", () => {
+  const { canvas,select,dot } = tvAtlas("/atlas",[],540);
+  coneFrame(0);
+  select("CNM-FREQ");
+  const midway = coneFrame(66);
+  expect(dot("CNM-FREQ").x).toBeGreaterThan(601);
+  pointer(canvas,"pointerdown",1,210,220);
+  pointer(canvas,"pointerdown",2,410,220);
+  pointer(canvas,"pointermove",2,430,220);
+  pointer(canvas,"pointerup",1,210,220);
+  pointer(canvas,"pointerup",2,430,220);
+  expect(coneFrame(99).camera.scale).toBeCloseTo(midway.camera.scale*1.1);
+  const { x,y } = dot("CNM-FREQ");
+  expect(x).toBeGreaterThan(112);
+  expect(x).toBeLessThan(960-390);
+  expect(coneFrame(198).camera.lift).toBe(1);
+  expect(dot("CNM-FREQ").x).toBeCloseTo(x);
+  expect(dot("CNM-FREQ").y).toBeCloseTo(y);
+});
+
+it("frames visible domain stars when progress has no match, including after Reset", () => {
+  const { chart,container,reset } = tvAtlas("/atlas",[{ ...topics[0],topic_id:"CNM-BREAD" }]);
+  expect(chart.stars[chart.byId.get("CNM-BREAD")!].domain).not.toBe(3);
+  coneFrame(0);
+  fireEvent.click(screen.getByLabelText("回到我点亮的星辰"));
+  const home = coneFrame(200);
+  expect(home.lit.size).toBe(1);
+  fireEvent.click(container.querySelectorAll(".cone-domains button")[3]);
+  for (const ms of [400,600]) {
+    if (ms === 600) reset();
+    expect(coneFrame(ms).domain).toBe(3);
+    const dots = coneBuffer().sorted;
+    expect(dots.length).toBeGreaterThan(0);
+    expect(dots.every(p => chart.stars[p.i].domain === 3 && p.x > 0 && p.x < 960 && p.y > 0 && p.y < 432)).toBe(true);
+  }
+});
+
+it("resets BASE by the shortest angle after a 25px drag", () => {
+  const { canvas,reset } = tvAtlas("/atlas?star=CNM-BASE");
+  const initial = coneFrame(0).camera.yaw;
+  pointer(canvas,"pointerdown",1,240,230);
+  pointer(canvas,"pointermove",1,265,230);
+  pointer(canvas,"pointerup",1,265,230);
+  const dragged = coneFrame(33).camera.yaw;
+  expect(dragged-initial).toBeCloseTo(.175);
+  reset();
+  for (const ms of [66,132,198,231]) {
+    const yaw = coneFrame(ms).camera.yaw;
+    expect(Math.abs(yaw-dragged)).toBeLessThan(.18);
+    if (ms === 231) expect(yaw).toBeCloseTo(initial);
+  }
+});
+
+it("keeps the 680 × 540 bottom sheet separate from short landscape card overrides", () => {
+  // jsdom doesn't evaluate media queries. Check the card rules here and
+  // exercise actual computed geometry in atlas-touch.spec.ts.
+  const atlasCss = readFileSync("src/learning/map/star-atlas/star-atlas.css","utf8");
+  const { container } = render(<style>{atlasCss}</style>);
+  const rules = container.querySelector("style")!.sheet!.cssRules;
+  const media = Array.from(rules).filter((r): r is CSSMediaRule => r.type === CSSRule.MEDIA_RULE);
+  const cards = media.flatMap(rule => Array.from(rule.cssRules)
+    .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule && r.selectorText === ".star-atlas-card")
+    .map(r => ({ query:rule.conditionText,style:r.style })));
+  const sheet = cards.find(c => c.query === "(max-width: 680px)")!;
+  expect(sheet.style.top).toBe("auto");
+  expect(sheet.style.getPropertyValue("max-height")).toBe("50%");
+  const short = cards.filter(c => c.query.includes("max-height"));
+  expect(short.length).toBeGreaterThan(0);
+  for (const c of short) expect(c.query).toContain("(min-width: 681px)");
+});
+
+it("includes the lifting contact's final pinch movement without a preceding move", () => {
+  const { canvas } = mountCone();
+  const initial = coneFrame(0).camera;
+  pointer(canvas,"pointerdown",1,380,270);
+  pointer(canvas,"pointerdown",2,580,270);
+  pointer(canvas,"pointerup",2,680,270);
+  pointer(canvas,"pointerup",1,380,270);
+  const settled = coneFrame(33).camera;
+  expect(settled.scale).toBeCloseTo(initial.scale*1.5);
+  expect(settled.x).toBeCloseTo(530);
+});
+
+it("recovers an orphaned post-pinch contact only after inactivity and a fresh primary touch", () => {
+  const { canvas,pick } = mountCone();
+  coneFrame(0);
+  pointer(canvas,"pointerdown",1,380,270);
+  pointer(canvas,"pointerdown",2,580,270);
+  pointer(canvas,"pointerup",1,380,270);
+  coneFrame(33);
+  const primaryTap = (pointerId: number) => {
+    fireEvent(canvas,Object.assign(new MouseEvent("pointerdown",{ clientX:480,clientY:270 }),
+      { pointerId,pointerType:"touch",isPrimary:true }));
+    pointer(canvas,"pointerup",pointerId,480,270);
+  };
+  now = 2000;
+  pointer(canvas,"pointermove",2,590,270);
+  primaryTap(3);
+  expect(pick).not.toHaveBeenCalled();
+  // Contact 2 never reports its final lift.
+  now = 4000;
+  primaryTap(4);
+  expect(pick).toHaveBeenCalledOnce();
+});
+
+it("reframes across a single pixel at the sheet breakpoint in both directions", () => {
+  const width = vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(681);
+  const { controls,settings,trace } = mountCone();
+  coneFrame(0);
+  controls.current!.update({ ...settings,trace });
+  const side = coneFrame(200);
+  width.mockReturnValue(680);
+  resize();
+  expect(coneFrame(240).width).toBe(680);
+  expect([...trace.active].every(i => coneBuffer().points[i].y < 270)).toBe(true);
+  width.mockReturnValue(681);
+  resize();
+  expect(coneFrame(280).camera).toEqual(side.camera);
+});
+
+it("keeps manually zoomed ORD visible when resizing from 680 to 681px", () => {
+  const width = vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(680);
+  const { atlas,settings,controls } = mountCone();
+  const selected = atlas.byId.get("CNM-ORD")!;
+  coneFrame(0);
+  controls.current!.update({ ...settings,trace:traceRoots(atlas,selected) });
+  coneFrame(200);
+  controls.current!.zoom(1.5);
+  coneFrame(400);
+  width.mockReturnValue(681);
+  resize();
+  expect(coneFrame(440).width).toBe(681);
+  const { x,y } = coneBuffer().points[selected];
+  expect(x).toBeGreaterThan(112);
+  expect(x).toBeLessThan(681-390);
+  expect(y).toBeGreaterThan(16);
+  expect(y).toBeLessThan(540-16);
+});
+
+it("keeps the Android overlay released across mid-drag resize and repaints labels on release", () => {
+  const width = vi.spyOn(HTMLCanvasElement.prototype,"clientWidth","get").mockReturnValue(1920);
+  const { canvas,labels,controls,settings,trace } = mountCone();
+  coneFrame(0);
+  controls.current!.update({ ...settings,trace });
+  coneFrame(200);
+  expect([canvas.width,labels.width,labels.height]).toEqual([1920,0,0]);
+  expect(coneBuffer().labels.length).toBeGreaterThan(0);
+  pointer(canvas,"pointerdown",1,380,270);
+  pointer(canvas,"pointermove",1,400,270);
+  width.mockReturnValue(1600);
+  resize();
+  expect(coneFrame(240).moving).toBe(true);
+  expect([labels.width,labels.height]).toEqual([0,0]);
+  expect(coneBuffer().labels).toHaveLength(0);
+  pointer(canvas,"pointerup",1,400,270);
+  coneFrame(280);
+  expect([canvas.width,labels.width,labels.height]).toEqual([1920,0,0]);
+  expect(coneBuffer().labels.length).toBeGreaterThan(0);
+});
+
+it("returns Escape from a focused search result to the input, then closes the card", () => {
+  const { canvas,container } = tvAtlas("/atlas?star=CNM-BASE");
+  const input = container.querySelector<HTMLInputElement>(".catalog-search input")!;
+  input.focus();
+  fireEvent.change(input,{ target:{ value:"三角形" } });
+  fireEvent.keyDown(input,{ key:"ArrowDown" });
+  const result = container.querySelector(".catalog-results button")!;
+  expect(document.activeElement).toBe(result);
+  fireEvent.keyDown(result,{ key:"Escape" });
+  expect(document.activeElement).toBe(input);
+  expect(container.querySelector(".catalog-results")).toBeNull();
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  fireEvent.keyDown(input,{ key:"Escape" });
+  expect(document.activeElement).toBe(canvas);
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
